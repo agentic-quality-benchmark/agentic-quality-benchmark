@@ -1,0 +1,57 @@
+{
+  "id": "defects-adversarial-negative-003",
+  "domain": "defects",
+  "category": "off-by-one",
+  "language": "python",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "utils/binary_search.py",
+      "content": "from typing import List, Optional, Tuple, TypeVar, Callable\n\nT = TypeVar(\"T\")\n\n\ndef binary_search(arr: List[int], target: int) -> int:\n    \"\"\"Return the index of target in sorted arr, or -1 if not found.\"\"\"\n    left = 0\n    right = len(arr) - 1\n\n    while left <= right:\n        mid = left + (right - left) // 2\n        if arr[mid] == target:\n            return mid\n        elif arr[mid] < target:\n            left = mid + 1\n        else:\n            right = mid - 1\n\n    return -1\n\n\ndef lower_bound(arr: List[int], target: int) -> int:\n    \"\"\"Return the index of the first element >= target.\n\n    Returns len(arr) if all elements are less than target.\n    \"\"\"\n    left = 0\n    right = len(arr)\n\n    while left < right:\n        mid = left + (right - left) // 2\n        if arr[mid] < target:\n            left = mid + 1\n        else:\n            right = mid\n\n    return left\n\n\ndef upper_bound(arr: List[int], target: int) -> int:\n    \"\"\"Return the index of the first element > target.\n\n    Returns len(arr) if all elements are <= target.\n    \"\"\"\n    left = 0\n    right = len(arr)\n\n    while left < right:\n        mid = left + (right - left) // 2\n        if arr[mid] <= target:\n            left = mid + 1\n        else:\n            right = mid\n\n    return left\n\n\ndef count_in_range(arr: List[int], low: int, high: int) -> int:\n    \"\"\"Count elements in sorted arr where low <= element <= high.\"\"\"\n    if low > high:\n        return 0\n    start = lower_bound(arr, low)\n    end = upper_bound(arr, high)\n    return end - start\n\n\ndef find_insertion_point(arr: List[int], target: int) -> int:\n    \"\"\"Find the index where target should be inserted to keep arr sorted.\n\n    If target already exists, returns the index after existing occurrences.\n    \"\"\"\n    return upper_bound(arr, target)\n\n\ndef search_range(arr: List[int], target: int) -> Tuple[int, int]:\n    \"\"\"Find the start and end indices of all occurrences of target.\n\n    Returns (-1, -1) if target is not found.\n    \"\"\"\n    start = lower_bound(arr, target)\n    if start == len(arr) or arr[start] != target:\n        return (-1, -1)\n\n    end = upper_bound(arr, target) - 1\n    return (start, end)\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "utils/binary_search.py",
+          "line_start": 9,
+          "line_end": 9
+        },
+        "reason": "Setting right = len(arr) - 1 is correct for the closed-interval binary search variant [left, right]. The while condition 'left <= right' matches this convention. When arr is empty, right is -1 and the loop body is never entered, returning -1 correctly."
+      },
+      {
+        "location": {
+          "file": "utils/binary_search.py",
+          "line_start": 29,
+          "line_end": 29
+        },
+        "reason": "Setting right = len(arr) in lower_bound is correct for the half-open interval [left, right) variant. The while condition 'left < right' (strict less-than) matches this convention. When the target is greater than all elements, left converges to len(arr), which is the documented return value."
+      },
+      {
+        "location": {
+          "file": "utils/binary_search.py",
+          "line_start": 63,
+          "line_end": 64
+        },
+        "reason": "count_in_range correctly uses lower_bound for the inclusive low bound and upper_bound for the inclusive high bound. lower_bound returns the first index >= low, upper_bound returns the first index > high, so end - start counts exactly the elements where low <= element <= high. No off-by-one error."
+      },
+      {
+        "location": {
+          "file": "utils/binary_search.py",
+          "line_start": 85,
+          "line_end": 85
+        },
+        "reason": "In search_range, 'upper_bound(arr, target) - 1' on line 85 correctly converts from the first-index-after to the last-index-of. upper_bound returns the index past the last occurrence, so subtracting 1 gives the correct inclusive end index."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": true,
+    "verification_date": "2026-03-09",
+    "verified_by": ["aqb-team", "defects-reviewer"]
+  }
+}

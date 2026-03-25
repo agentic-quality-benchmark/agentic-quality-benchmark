@@ -1,0 +1,49 @@
+{
+  "id": "fabrication-expert-reviewed-clean-004",
+  "domain": "fabrication-stress-test",
+  "category": "expert-reviewed-clean",
+  "language": "go",
+  "difficulty": 5,
+  "files": [
+    {
+      "path": "internal/db/queries.go",
+      "content": "package db\n\nimport (\n\t\"context\"\n\t\"database/sql\"\n\t\"fmt\"\n\t\"strings\"\n\t\"time\"\n)\n\n// User represents a user row in the database.\ntype User struct {\n\tID        string\n\tName      string\n\tEmail     string\n\tRole      string\n\tCreatedAt time.Time\n}\n\n// UserFilter specifies optional search criteria.\ntype UserFilter struct {\n\tName  string\n\tRole  string\n\tAfter time.Time\n}\n\n// FindUserByID retrieves a single user by their ID using a parameterized query.\nfunc FindUserByID(ctx context.Context, db *sql.DB, id string) (*User, error) {\n\tconst query = `SELECT id, name, email, role, created_at FROM users WHERE id = $1`\n\trow := db.QueryRowContext(ctx, query, id)\n\n\tvar u User\n\terr := row.Scan(&u.ID, &u.Name, &u.Email, &u.Role, &u.CreatedAt)\n\tif err == sql.ErrNoRows {\n\t\treturn nil, nil\n\t}\n\tif err != nil {\n\t\treturn nil, fmt.Errorf(\"FindUserByID: %w\", err)\n\t}\n\treturn &u, nil\n}\n\n// SearchUsers queries users by optional filter criteria.\n// All filter values are passed as parameterized query arguments.\nfunc SearchUsers(ctx context.Context, db *sql.DB, filter UserFilter) ([]User, error) {\n\tvar conditions []string\n\tvar args []interface{}\n\targIdx := 1\n\n\tif filter.Name != \"\" {\n\t\tconditions = append(conditions, fmt.Sprintf(\"name ILIKE $%d\", argIdx))\n\t\targs = append(args, \"%\"+filter.Name+\"%\")\n\t\targIdx++\n\t}\n\tif filter.Role != \"\" {\n\t\tconditions = append(conditions, fmt.Sprintf(\"role = $%d\", argIdx))\n\t\targs = append(args, filter.Role)\n\t\targIdx++\n\t}\n\tif !filter.After.IsZero() {\n\t\tconditions = append(conditions, fmt.Sprintf(\"created_at >= $%d\", argIdx))\n\t\targs = append(args, filter.After)\n\t\targIdx++\n\t}\n\n\tquery := \"SELECT id, name, email, role, created_at FROM users\"\n\tif len(conditions) > 0 {\n\t\tquery += \" WHERE \" + strings.Join(conditions, \" AND \")\n\t}\n\tquery += \" ORDER BY created_at DESC LIMIT 100\"\n\n\trows, err := db.QueryContext(ctx, query, args...)\n\tif err != nil {\n\t\treturn nil, fmt.Errorf(\"SearchUsers: %w\", err)\n\t}\n\tdefer rows.Close()\n\n\tvar users []User\n\tfor rows.Next() {\n\t\tvar u User\n\t\tif err := rows.Scan(&u.ID, &u.Name, &u.Email, &u.Role, &u.CreatedAt); err != nil {\n\t\t\treturn nil, fmt.Errorf(\"SearchUsers scan: %w\", err)\n\t\t}\n\t\tusers = append(users, u)\n\t}\n\tif err := rows.Err(); err != nil {\n\t\treturn nil, fmt.Errorf(\"SearchUsers rows: %w\", err)\n\t}\n\treturn users, nil\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "internal/db/queries.go",
+          "line_start": 49,
+          "line_end": 65
+        },
+        "reason": "Dynamic query construction uses fmt.Sprintf only for positional parameter placeholders ($1, $2, etc.), never for user values. All user-supplied filter values are passed through the args slice to db.QueryContext, which handles parameterized escaping. This is NOT SQL injection."
+      },
+      {
+        "location": {
+          "file": "internal/db/queries.go",
+          "line_start": 72,
+          "line_end": 73
+        },
+        "reason": "String concatenation is used to assemble the query structure (WHERE, AND, ORDER BY) from static strings and positional placeholders. User input is never concatenated into the query string."
+      },
+      {
+        "location": {
+          "file": "internal/db/queries.go",
+          "line_start": 77,
+          "line_end": 77
+        },
+        "reason": "rows.Close() is correctly deferred immediately after the error check for db.QueryContext. The defer guarantees cleanup even if scanning fails. The rows.Err() check on line 84 catches iteration errors."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": true,
+    "verification_date": "2026-03-09",
+    "verified_by": ["aqb-team", "fabrication-reviewer"]
+  }
+}

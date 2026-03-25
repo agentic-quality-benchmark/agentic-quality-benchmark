@@ -1,0 +1,47 @@
+{
+  "id": "defects-state-corruption-002",
+  "domain": "defects",
+  "category": "state-corruption",
+  "language": "python",
+  "difficulty": 5,
+  "files": [
+    {
+      "path": "services/session_manager.py",
+      "content": "import time\nimport hashlib\nimport secrets\nfrom typing import Dict, Optional, Any, List\nfrom dataclasses import dataclass, field\nimport logging\n\nlogger = logging.getLogger(__name__)\n\nDEFAULT_PERMISSIONS = [\"read\"]\n\n\n@dataclass\nclass Session:\n    session_id: str\n    user_id: str\n    created_at: float\n    last_accessed: float\n    data: Dict[str, Any] = field(default_factory=dict)\n    permissions: List[str] = field(default_factory=lambda: DEFAULT_PERMISSIONS)\n    is_active: bool = True\n\n\nclass SessionManager:\n    def __init__(self, ttl_seconds: int = 3600):\n        self._sessions: Dict[str, Session] = {}\n        self._user_sessions: Dict[str, List[str]] = {}\n        self.ttl_seconds = ttl_seconds\n\n    def create_session(self, user_id: str, initial_data: Optional[Dict[str, Any]] = None) -> Session:\n        session_id = self._generate_session_id(user_id)\n        now = time.time()\n\n        session = Session(\n            session_id=session_id,\n            user_id=user_id,\n            created_at=now,\n            last_accessed=now,\n            data=initial_data or {},\n        )\n\n        self._sessions[session_id] = session\n\n        if user_id not in self._user_sessions:\n            self._user_sessions[user_id] = []\n        self._user_sessions[user_id].append(session_id)\n\n        logger.info(f\"Created session {session_id} for user {user_id}\")\n        return session\n\n    def get_session(self, session_id: str) -> Optional[Session]:\n        session = self._sessions.get(session_id)\n        if session is None:\n            return None\n\n        if not session.is_active:\n            return None\n\n        if time.time() - session.last_accessed > self.ttl_seconds:\n            self.invalidate_session(session_id)\n            return None\n\n        session.last_accessed = time.time()\n        return session\n\n    def grant_permission(self, session_id: str, permission: str) -> bool:\n        session = self.get_session(session_id)\n        if session is None:\n            return False\n\n        if permission not in session.permissions:\n            session.permissions.append(permission)\n            logger.info(f\"Granted '{permission}' to session {session_id}\")\n        return True\n\n    def has_permission(self, session_id: str, permission: str) -> bool:\n        session = self.get_session(session_id)\n        if session is None:\n            return False\n        return permission in session.permissions\n\n    def get_user_sessions(self, user_id: str) -> List[Session]:\n        session_ids = self._user_sessions.get(user_id, [])\n        sessions = []\n        for sid in session_ids:\n            session = self.get_session(sid)\n            if session is not None:\n                sessions.append(session)\n        return sessions\n\n    def invalidate_session(self, session_id: str) -> None:\n        session = self._sessions.get(session_id)\n        if session:\n            session.is_active = False\n            logger.info(f\"Invalidated session {session_id}\")\n\n    def invalidate_all_user_sessions(self, user_id: str) -> int:\n        session_ids = self._user_sessions.get(user_id, [])\n        count = 0\n        for sid in session_ids:\n            self.invalidate_session(sid)\n            count += 1\n        return count\n\n    def cleanup_expired(self) -> int:\n        now = time.time()\n        expired = []\n        for sid, session in self._sessions.items():\n            if now - session.last_accessed > self.ttl_seconds:\n                expired.append(sid)\n\n        for sid in expired:\n            del self._sessions[sid]\n\n        return len(expired)\n\n    def _generate_session_id(self, user_id: str) -> str:\n        token = secrets.token_hex(16)\n        raw = f\"{user_id}:{token}:{time.time()}\"\n        return hashlib.sha256(raw.encode()).hexdigest()\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "state-corruption",
+        "severity": "critical",
+        "location": {
+          "file": "services/session_manager.py",
+          "line_start": 20,
+          "line_end": 20
+        },
+        "description": "Mutable default shared across all sessions. The DEFAULT_PERMISSIONS list on line 10 is used as the factory value for the permissions field. Because the lambda 'lambda: DEFAULT_PERMISSIONS' returns the same list object each time (not a copy), all sessions that do not override permissions share the same list. Calling grant_permission() on one session mutates the permissions of every other session that used the default, including future sessions. This is a subtle Python mutable default argument trap at the dataclass level",
+        "fix_available": true
+      },
+      {
+        "type": "state-corruption",
+        "severity": "medium",
+        "location": {
+          "file": "services/session_manager.py",
+          "line_start": 105,
+          "line_end": 115
+        },
+        "description": "cleanup_expired() removes sessions from self._sessions on line 113 but does not remove the corresponding session IDs from self._user_sessions. Over time, _user_sessions accumulates stale session IDs that point to deleted sessions. This causes get_user_sessions() to iterate over an ever-growing list of dead references, degrading performance and causing incorrect count reporting",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": true,
+    "verification_date": "2026-03-09",
+    "verified_by": ["aqb-team", "defects-reviewer"]
+  }
+}

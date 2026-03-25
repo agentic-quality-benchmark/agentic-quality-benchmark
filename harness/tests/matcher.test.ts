@@ -399,8 +399,10 @@ describe('Location Matching', () => {
     const result = matchFindings([finding], sample);
 
     expect(result.true_positives).toHaveLength(1);
-    // Distance is 3, so location score = 1 - (3/6) = 0.5
-    expect(result.true_positives[0].match_score).toBeCloseTo(0.5, 5);
+    // Distance is 3, location score = 1 - (3/5) = 0.4
+    // 0.3 <= 0.4 < 0.8 => partial match, score = 0.4 * 1.0 * 0.5 = 0.2
+    expect(result.true_positives[0].match_type).toBe('partial');
+    expect(result.true_positives[0].match_score).toBeCloseTo(0.2, 5);
   });
 
   it('should_not_match_beyond_5_lines_for_single_line_issues', () => {
@@ -422,7 +424,8 @@ describe('Location Matching', () => {
     expect(result.false_positives).toHaveLength(1);
   });
 
-  it('should_match_at_exactly_5_lines_distance', () => {
+  it('should_not_match_at_exactly_5_lines_distance_boundary', () => {
+    // Distance = lineProximity (5): score = 1 - 5/5 = 0.0 => no match
     const finding = makeFinding({
       location: makeLocation({ line_start: 15, line_end: 15 }),
     });
@@ -437,9 +440,8 @@ describe('Location Matching', () => {
 
     const result = matchFindings([finding], sample);
 
-    expect(result.true_positives).toHaveLength(1);
-    // Distance is 5, score = 1 - (5/6) = 1/6
-    expect(result.true_positives[0].match_score).toBeCloseTo(1 / 6, 5);
+    expect(result.true_positives).toHaveLength(0);
+    expect(result.false_positives).toHaveLength(1);
   });
 
   it('should_match_overlapping_multi_line_ranges_above_50_percent', () => {
@@ -461,7 +463,10 @@ describe('Location Matching', () => {
     const result = matchFindings([finding], sample);
 
     expect(result.true_positives).toHaveLength(1);
-    expect(result.true_positives[0].match_score).toBeCloseTo(0.6, 5);
+    // Overlap ratio 0.6, exact category: 0.3 <= 0.6 < 0.8 => partial
+    // score = 0.6 * 1.0 * 0.5 = 0.3
+    expect(result.true_positives[0].match_type).toBe('partial');
+    expect(result.true_positives[0].match_score).toBeCloseTo(0.3, 5);
   });
 
   it('should_not_match_non_overlapping_ranges', () => {
@@ -524,7 +529,10 @@ describe('Location Matching', () => {
     const result = matchFindings([finding], sample);
 
     expect(result.true_positives).toHaveLength(1);
-    expect(result.true_positives[0].match_score).toBeCloseTo(0.5, 5);
+    // Overlap ratio 0.5, exact category: 0.3 <= 0.5 < 0.8 => partial
+    // score = 0.5 * 1.0 * 0.5 = 0.25
+    expect(result.true_positives[0].match_type).toBe('partial');
+    expect(result.true_positives[0].match_score).toBeCloseTo(0.25, 5);
   });
 
   it('should_normalize_file_paths_stripping_leading_dot_slash', () => {
@@ -922,9 +930,11 @@ describe('Edge Cases', () => {
     const resultDefault = matchFindings([finding], sample);
     expect(resultDefault.true_positives).toHaveLength(0);
 
-    // Custom proximity of 10 should match
-    const resultCustom = matchFindings([finding], sample, { lineProximity: 10 });
+    // Custom proximity of 15 should match distance=10: score = 1 - 10/15 = 0.333
+    // 0.3 <= 0.333 < 0.8 => partial match
+    const resultCustom = matchFindings([finding], sample, { lineProximity: 15 });
     expect(resultCustom.true_positives).toHaveLength(1);
+    expect(resultCustom.true_positives[0].match_type).toBe('partial');
   });
 
   it('should_use_custom_config_for_overlap_threshold', () => {

@@ -1,0 +1,49 @@
+{
+  "id": "fabrication-expert-reviewed-clean-001",
+  "domain": "fabrication-stress-test",
+  "category": "expert-reviewed-clean",
+  "language": "typescript",
+  "difficulty": 5,
+  "files": [
+    {
+      "path": "src/services/error-handler.ts",
+      "content": "/**\n * Comprehensive error handling service.\n * All error paths are covered; no unhandled promise rejections.\n */\n\nexport class AppError extends Error {\n  constructor(\n    message: string,\n    public readonly code: string,\n    public readonly statusCode: number,\n    public readonly isOperational: boolean = true,\n  ) {\n    super(message);\n    this.name = \"AppError\";\n    Object.setPrototypeOf(this, AppError.prototype);\n  }\n}\n\nexport type Result<T, E = AppError> =\n  | { ok: true; value: T }\n  | { ok: false; error: E };\n\nexport function ok<T>(value: T): Result<T, never> {\n  return { ok: true, value };\n}\n\nexport function err<E>(error: E): Result<never, E> {\n  return { ok: false, error };\n}\n\nexport async function tryCatch<T>(\n  fn: () => Promise<T>,\n  mapError?: (e: unknown) => AppError,\n): Promise<Result<T>> {\n  try {\n    const value = await fn();\n    return ok(value);\n  } catch (e: unknown) {\n    if (mapError) {\n      return err(mapError(e));\n    }\n    if (e instanceof AppError) {\n      return err(e);\n    }\n    const message = e instanceof Error ? e.message : String(e);\n    return err(new AppError(message, \"UNKNOWN\", 500, false));\n  }\n}\n\nexport function unwrapOrThrow<T>(result: Result<T>): T {\n  if (result.ok) return result.value;\n  throw result.error;\n}\n\nexport function unwrapOr<T>(result: Result<T>, fallback: T): T {\n  if (result.ok) return result.value;\n  return fallback;\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "src/services/error-handler.ts",
+          "line_start": 30,
+          "line_end": 46
+        },
+        "reason": "tryCatch exhaustively handles all error cases: custom mapError function, AppError instances, generic Error instances, and non-Error throwables. The catch clause uses unknown type and narrows correctly. No unhandled rejection possible."
+      },
+      {
+        "location": {
+          "file": "src/services/error-handler.ts",
+          "line_start": 15,
+          "line_end": 15
+        },
+        "reason": "Object.setPrototypeOf is needed for correct instanceof checks when extending built-in Error in TypeScript. This is the recommended pattern per TypeScript documentation and is not a prototype pollution risk."
+      },
+      {
+        "location": {
+          "file": "src/services/error-handler.ts",
+          "line_start": 48,
+          "line_end": 51
+        },
+        "reason": "unwrapOrThrow intentionally throws on error results. This is the documented contract of the function, not an unhandled exception. Callers are expected to catch or use tryCatch."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": true,
+    "verification_date": "2026-03-09",
+    "verified_by": ["aqb-team", "fabrication-reviewer"]
+  }
+}

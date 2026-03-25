@@ -1,0 +1,47 @@
+{
+  "id": "defects-resource-leak-001",
+  "domain": "defects",
+  "category": "resource-leak",
+  "language": "java",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "src/main/java/com/acme/io/ReportGenerator.java",
+      "content": "package com.acme.io;\n\nimport java.io.*;\nimport java.nio.charset.StandardCharsets;\nimport java.util.List;\nimport java.util.logging.Logger;\n\npublic class ReportGenerator {\n    private static final Logger LOG = Logger.getLogger(ReportGenerator.class.getName());\n\n    public void generateCsvReport(String outputPath, List<String[]> rows) throws IOException {\n        BufferedWriter writer = new BufferedWriter(\n            new OutputStreamWriter(new FileOutputStream(outputPath), StandardCharsets.UTF_8)\n        );\n\n        writer.write(\"id,name,value,timestamp\");\n        writer.newLine();\n\n        for (String[] row : rows) {\n            if (row.length != 4) {\n                throw new IllegalArgumentException(\n                    \"Each row must have exactly 4 columns, got \" + row.length\n                );\n            }\n            writer.write(String.join(\",\", row));\n            writer.newLine();\n        }\n\n        writer.flush();\n        writer.close();\n        LOG.info(\"Report generated: \" + outputPath);\n    }\n\n    public String readReport(String inputPath) throws IOException {\n        FileInputStream fis = new FileInputStream(inputPath);\n        BufferedReader reader = new BufferedReader(\n            new InputStreamReader(fis, StandardCharsets.UTF_8)\n        );\n\n        StringBuilder content = new StringBuilder();\n        String line;\n        while ((line = reader.readLine()) != null) {\n            content.append(line).append(\"\\n\");\n        }\n\n        reader.close();\n        return content.toString();\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "resource-leak",
+        "severity": "high",
+        "location": {
+          "file": "src/main/java/com/acme/io/ReportGenerator.java",
+          "line_start": 12,
+          "line_end": 30
+        },
+        "description": "BufferedWriter is not closed if an exception is thrown during writing (e.g., the IllegalArgumentException on line 21 or an IOException during write). The writer.close() on line 30 is only reached on the success path. Should use try-with-resources to guarantee cleanup",
+        "fix_available": true
+      },
+      {
+        "type": "resource-leak",
+        "severity": "medium",
+        "location": {
+          "file": "src/main/java/com/acme/io/ReportGenerator.java",
+          "line_start": 35,
+          "line_end": 46
+        },
+        "description": "FileInputStream and BufferedReader are not closed if an exception occurs during readLine(). The reader.close() on line 46 is only reached on success. Additionally, if the BufferedReader constructor throws, the FileInputStream on line 35 is leaked. Should use try-with-resources",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": true,
+    "verification_date": "2026-03-09",
+    "verified_by": ["aqb-team", "defects-reviewer"]
+  }
+}

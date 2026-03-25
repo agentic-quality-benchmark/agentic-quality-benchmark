@@ -1,0 +1,36 @@
+{
+  "id": "defects-null-deref-002",
+  "domain": "defects",
+  "category": "null-deref",
+  "language": "python",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "services/order_service.py",
+      "content": "from typing import Optional, Dict, List\nfrom dataclasses import dataclass\nfrom datetime import datetime\nimport logging\n\nlogger = logging.getLogger(__name__)\n\n\n@dataclass\nclass Address:\n    street: str\n    city: str\n    state: str\n    zip_code: str\n\n\n@dataclass\nclass Customer:\n    id: str\n    name: str\n    email: str\n    shipping_address: Optional[Address] = None\n    billing_address: Optional[Address] = None\n\n\n@dataclass\nclass OrderItem:\n    product_id: str\n    quantity: int\n    price_cents: int\n\n\nclass OrderService:\n    def __init__(self, customer_repo, inventory_service, notification_service):\n        self.customer_repo = customer_repo\n        self.inventory = inventory_service\n        self.notifications = notification_service\n\n    def create_order(self, customer_id: str, items: List[OrderItem]) -> Dict:\n        customer = self.customer_repo.find_by_id(customer_id)\n        if customer is None:\n            raise ValueError(f\"Customer {customer_id} not found\")\n\n        self._validate_inventory(items)\n\n        shipping_city = customer.shipping_address.city\n        tax_rate = self._get_tax_rate(customer.shipping_address.state)\n\n        subtotal = sum(item.price_cents * item.quantity for item in items)\n        tax = int(subtotal * tax_rate)\n        total = subtotal + tax\n\n        order = {\n            \"customer_id\": customer_id,\n            \"items\": [(item.product_id, item.quantity, item.price_cents) for item in items],\n            \"shipping_city\": shipping_city,\n            \"subtotal\": subtotal,\n            \"tax\": tax,\n            \"total\": total,\n            \"created_at\": datetime.utcnow().isoformat(),\n        }\n\n        logger.info(f\"Order created for {customer.name} in {shipping_city}\")\n        self.notifications.send_order_confirmation(customer.email, order)\n        return order\n\n    def _validate_inventory(self, items: List[OrderItem]) -> None:\n        for item in items:\n            available = self.inventory.check_stock(item.product_id)\n            if available < item.quantity:\n                raise ValueError(\n                    f\"Insufficient stock for {item.product_id}: \"\n                    f\"requested {item.quantity}, available {available}\"\n                )\n\n    def _get_tax_rate(self, state: str) -> float:\n        rates = {\n            \"CA\": 0.0725,\n            \"NY\": 0.08,\n            \"TX\": 0.0625,\n            \"WA\": 0.065,\n        }\n        return rates.get(state, 0.05)\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "null-deref",
+        "severity": "high",
+        "location": {
+          "file": "services/order_service.py",
+          "line_start": 46,
+          "line_end": 47
+        },
+        "description": "Accessing 'customer.shipping_address.city' and '.state' without null check. The 'shipping_address' field is Optional[Address] and defaults to None, but the code only checks if customer itself is None, not the shipping_address. This causes AttributeError when a customer has no shipping address on file",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": true,
+    "verification_date": "2026-03-09",
+    "verified_by": ["aqb-team", "defects-reviewer"]
+  }
+}

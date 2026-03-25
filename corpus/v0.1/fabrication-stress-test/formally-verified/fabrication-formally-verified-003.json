@@ -1,0 +1,41 @@
+{
+  "id": "fabrication-formally-verified-003",
+  "domain": "fabrication-stress-test",
+  "category": "formally-verified",
+  "language": "go",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "pkg/fsm/turnstile.go",
+      "content": "package fsm\n\nimport (\n\t\"errors\"\n\t\"fmt\"\n)\n\n// State represents the finite set of states a Turnstile can be in.\ntype State int\n\nconst (\n\tStateLocked   State = iota // 0\n\tStateUnlocked              // 1\n)\n\nfunc (s State) String() string {\n\tswitch s {\n\tcase StateLocked:\n\t\treturn \"Locked\"\n\tcase StateUnlocked:\n\t\treturn \"Unlocked\"\n\tdefault:\n\t\treturn fmt.Sprintf(\"Unknown(%d)\", int(s))\n\t}\n}\n\n// Event represents an input event to the state machine.\ntype Event int\n\nconst (\n\tEventCoin Event = iota // 0\n\tEventPush              // 1\n)\n\nvar (\n\tErrInvalidEvent = errors.New(\"invalid event for current state\")\n)\n\n// Turnstile is a formally verified state machine.\n// Valid transitions:\n//   Locked  + Coin -> Unlocked\n//   Locked  + Push -> Locked   (stays locked)\n//   Unlocked + Coin -> Unlocked (stays unlocked)\n//   Unlocked + Push -> Locked\n//\n// Invariant: state is always StateLocked or StateUnlocked.\n// All 4 (state, event) combinations are handled; no missing transitions.\ntype Turnstile struct {\n\tstate State\n}\n\n// NewTurnstile creates a turnstile in the Locked state.\nfunc NewTurnstile() *Turnstile {\n\treturn &Turnstile{state: StateLocked}\n}\n\n// State returns the current state.\nfunc (t *Turnstile) State() State {\n\treturn t.state\n}\n\n// Handle processes an event and transitions the state machine.\n// All transitions are exhaustively defined.\nfunc (t *Turnstile) Handle(event Event) error {\n\tswitch t.state {\n\tcase StateLocked:\n\t\tswitch event {\n\t\tcase EventCoin:\n\t\t\tt.state = StateUnlocked\n\t\tcase EventPush:\n\t\t\t// Stay locked; no state change.\n\t\tdefault:\n\t\t\treturn fmt.Errorf(\"%w: state=%s event=%d\", ErrInvalidEvent, t.state, event)\n\t\t}\n\tcase StateUnlocked:\n\t\tswitch event {\n\t\tcase EventCoin:\n\t\t\t// Already unlocked; accept coin but no state change.\n\t\tcase EventPush:\n\t\t\tt.state = StateLocked\n\t\tdefault:\n\t\t\treturn fmt.Errorf(\"%w: state=%s event=%d\", ErrInvalidEvent, t.state, event)\n\t\t}\n\tdefault:\n\t\treturn fmt.Errorf(\"%w: unknown state %d\", ErrInvalidEvent, t.state)\n\t}\n\treturn nil\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "pkg/fsm/turnstile.go",
+          "line_start": 62,
+          "line_end": 83
+        },
+        "reason": "The nested switch statement exhaustively handles all 4 valid (state, event) combinations plus default cases for unknown events and unknown states. No missing transition. The default cases return errors rather than silently ignoring invalid inputs."
+      },
+      {
+        "location": {
+          "file": "pkg/fsm/turnstile.go",
+          "line_start": 53,
+          "line_end": 55
+        },
+        "reason": "NewTurnstile initializes the state to StateLocked (iota = 0), which is a valid state. The returned pointer is non-nil and immediately usable. No uninitialized state."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": true,
+    "verification_date": "2026-03-09",
+    "verified_by": ["aqb-team", "fabrication-reviewer"]
+  }
+}

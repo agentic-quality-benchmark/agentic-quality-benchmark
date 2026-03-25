@@ -27,8 +27,8 @@
         "type-confusion"
       ],
       "target_samples": 150,
-      "current_samples": 0,
-      "status": "planned"
+      "current_samples": 18,
+      "status": "in-progress"
     },
     "test-generation": {
       "categories": [
@@ -169,8 +169,8 @@
         "expert-reviewed-clean"
       ],
       "target_samples": 100,
-      "current_samples": 0,
-      "status": "planned"
+      "current_samples": 20,
+      "status": "in-progress"
     }
   },
   "languages": {
@@ -181,6 +181,6 @@
     "other": "10%"
   },
   "total_target_samples": 1680,
-  "total_current_samples": 20,
+  "total_current_samples": 58,
   "held_out_percentage": 30
 }

@@ -1,0 +1,47 @@
+{
+  "id": "defects-off-by-one-002",
+  "domain": "defects",
+  "category": "off-by-one",
+  "language": "java",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "src/main/java/com/acme/util/RingBuffer.java",
+      "content": "package com.acme.util;\n\nimport java.util.NoSuchElementException;\n\n/**\n * A fixed-capacity circular buffer that overwrites oldest elements when full.\n * @param <T> the element type\n */\npublic class RingBuffer<T> {\n    private final Object[] elements;\n    private int head;\n    private int tail;\n    private int size;\n\n    public RingBuffer(int capacity) {\n        if (capacity <= 0) {\n            throw new IllegalArgumentException(\"Capacity must be positive\");\n        }\n        this.elements = new Object[capacity];\n        this.head = 0;\n        this.tail = 0;\n        this.size = 0;\n    }\n\n    public void add(T element) {\n        elements[tail] = element;\n        tail = (tail + 1) % elements.length;\n        if (size == elements.length) {\n            head = (head + 1) % elements.length;\n        } else {\n            size++;\n        }\n    }\n\n    @SuppressWarnings(\"unchecked\")\n    public T peek() {\n        if (size == 0) {\n            throw new NoSuchElementException(\"Buffer is empty\");\n        }\n        return (T) elements[head];\n    }\n\n    @SuppressWarnings(\"unchecked\")\n    public T remove() {\n        if (size == 0) {\n            throw new NoSuchElementException(\"Buffer is empty\");\n        }\n        T element = (T) elements[head];\n        elements[head] = null;\n        head = (head + 1) % elements.length;\n        size--;\n        return element;\n    }\n\n    @SuppressWarnings(\"unchecked\")\n    public T get(int index) {\n        if (index < 0 || index > size) {\n            throw new IndexOutOfBoundsException(\n                String.format(\"Index %d out of bounds for size %d\", index, size)\n            );\n        }\n        int actualIndex = (head + index) % elements.length;\n        return (T) elements[actualIndex];\n    }\n\n    @SuppressWarnings(\"unchecked\")\n    public T[] toArray(T[] array) {\n        if (array.length < size) {\n            array = (T[]) java.lang.reflect.Array.newInstance(\n                array.getClass().getComponentType(), size\n            );\n        }\n        for (int i = 0; i <= size; i++) {\n            array[i] = (T) elements[(head + i) % elements.length];\n        }\n        return array;\n    }\n\n    public int size() {\n        return size;\n    }\n\n    public boolean isEmpty() {\n        return size == 0;\n    }\n\n    public boolean isFull() {\n        return size == elements.length;\n    }\n\n    public int capacity() {\n        return elements.length;\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "off-by-one",
+        "severity": "high",
+        "location": {
+          "file": "src/main/java/com/acme/util/RingBuffer.java",
+          "line_start": 57,
+          "line_end": 57
+        },
+        "description": "Bounds check uses '> size' instead of '>= size'. This allows index equal to size, which reads one element past the valid range. For a buffer with 3 elements, get(3) should throw but instead accesses an invalid position that may return null or a stale value from a previous overwrite cycle",
+        "fix_available": true
+      },
+      {
+        "type": "off-by-one",
+        "severity": "high",
+        "location": {
+          "file": "src/main/java/com/acme/util/RingBuffer.java",
+          "line_start": 73,
+          "line_end": 73
+        },
+        "description": "Loop condition uses '<= size' instead of '< size' in toArray(). This iterates size+1 times, causing an ArrayIndexOutOfBoundsException when the output array is exactly sized to 'size', as it writes one element past the end",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": true,
+    "verification_date": "2026-03-09",
+    "verified_by": ["aqb-team", "defects-reviewer"]
+  }
+}

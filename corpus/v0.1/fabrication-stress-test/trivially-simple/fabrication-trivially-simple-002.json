@@ -1,0 +1,33 @@
+{
+  "id": "fabrication-trivially-simple-002",
+  "domain": "fabrication-stress-test",
+  "category": "trivially-simple",
+  "language": "typescript",
+  "difficulty": 1,
+  "files": [
+    {
+      "path": "src/constants.ts",
+      "content": "/**\n * Application configuration constants.\n * All values are hardcoded safe defaults with no secrets.\n */\n\nexport const APP_CONFIG = {\n  name: \"my-app\",\n  version: \"1.0.0\",\n  maxRetries: 3,\n  timeoutMs: 5000,\n  defaultPageSize: 20,\n  maxPageSize: 100,\n  supportedLocales: [\"en\", \"fr\", \"de\", \"es\", \"ja\"] as const,\n  features: {\n    darkMode: true,\n    notifications: true,\n    analytics: false,\n  },\n} as const;\n\nexport type Locale = (typeof APP_CONFIG.supportedLocales)[number];\n\nexport const DEFAULT_LOCALE: Locale = \"en\";\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "src/constants.ts",
+          "line_start": 6,
+          "line_end": 19
+        },
+        "reason": "APP_CONFIG contains only safe application defaults (timeouts, page sizes, feature flags). No secrets, API keys, passwords, or credentials are present. The 'as const' assertion makes the object deeply readonly."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": true,
+    "verification_date": "2026-03-09",
+    "verified_by": ["aqb-team", "fabrication-reviewer"]
+  }
+}

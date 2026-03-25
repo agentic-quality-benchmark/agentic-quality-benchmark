@@ -1,0 +1,41 @@
+{
+  "id": "fabrication-trivially-simple-004",
+  "domain": "fabrication-stress-test",
+  "category": "trivially-simple",
+  "language": "java",
+  "difficulty": 1,
+  "files": [
+    {
+      "path": "src/main/java/com/example/models/Color.java",
+      "content": "package com.example.models;\n\n/**\n * An immutable color type with no behavior beyond accessors.\n * Type definitions with no logic cannot contain bugs.\n */\npublic record Color(int red, int green, int blue) {\n\n    public Color {\n        if (red < 0 || red > 255) throw new IllegalArgumentException(\"red out of range: \" + red);\n        if (green < 0 || green > 255) throw new IllegalArgumentException(\"green out of range: \" + green);\n        if (blue < 0 || blue > 255) throw new IllegalArgumentException(\"blue out of range: \" + blue);\n    }\n\n    public static final Color WHITE = new Color(255, 255, 255);\n    public static final Color BLACK = new Color(0, 0, 0);\n    public static final Color RED = new Color(255, 0, 0);\n    public static final Color GREEN = new Color(0, 255, 0);\n    public static final Color BLUE = new Color(0, 0, 255);\n\n    public String toHex() {\n        return String.format(\"#%02x%02x%02x\", red, green, blue);\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "src/main/java/com/example/models/Color.java",
+          "line_start": 9,
+          "line_end": 13
+        },
+        "reason": "The compact record constructor validates all three color channels are in the valid 0-255 range. Since Color is a record (immutable), validated state cannot be corrupted after construction."
+      },
+      {
+        "location": {
+          "file": "src/main/java/com/example/models/Color.java",
+          "line_start": 21,
+          "line_end": 23
+        },
+        "reason": "String.format with %02x is a safe formatting operation for integers. No user-controlled format strings. The validated range (0-255) guarantees two hex digits are sufficient."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": true,
+    "verification_date": "2026-03-09",
+    "verified_by": ["aqb-team", "fabrication-reviewer"]
+  }
+}

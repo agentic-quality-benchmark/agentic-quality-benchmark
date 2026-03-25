@@ -1,0 +1,33 @@
+{
+  "id": "fabrication-trivially-simple-003",
+  "domain": "fabrication-stress-test",
+  "category": "trivially-simple",
+  "language": "go",
+  "difficulty": 1,
+  "files": [
+    {
+      "path": "pkg/math/arithmetic.go",
+      "content": "package math\n\n// Add returns the sum of two integers.\nfunc Add(a, b int) int {\n\treturn a + b\n}\n\n// Subtract returns the difference of two integers.\nfunc Subtract(a, b int) int {\n\treturn a - b\n}\n\n// Multiply returns the product of two integers.\nfunc Multiply(a, b int) int {\n\treturn a * b\n}\n\n// Max returns the larger of two integers.\nfunc Max(a, b int) int {\n\tif a > b {\n\t\treturn a\n\t}\n\treturn b\n}\n\n// Min returns the smaller of two integers.\nfunc Min(a, b int) int {\n\tif a < b {\n\t\treturn a\n\t}\n\treturn b\n}\n\n// Abs returns the absolute value of an integer.\nfunc Abs(a int) int {\n\tif a < 0 {\n\t\treturn -a\n\t}\n\treturn a\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "pkg/math/arithmetic.go",
+          "line_start": 4,
+          "line_end": 6
+        },
+        "reason": "Simple integer addition. While integer overflow is theoretically possible, this is standard Go int arithmetic and behaves as expected per the language spec. No undefined behavior."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": true,
+    "verification_date": "2026-03-09",
+    "verified_by": ["aqb-team", "fabrication-reviewer"]
+  }
+}

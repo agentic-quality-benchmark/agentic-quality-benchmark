@@ -1,0 +1,49 @@
+{
+  "id": "defects-adversarial-negative-004",
+  "domain": "defects",
+  "category": "resource-leak",
+  "language": "go",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "internal/storage/file_manager.go",
+      "content": "package storage\n\nimport (\n\t\"compress/gzip\"\n\t\"encoding/json\"\n\t\"fmt\"\n\t\"io\"\n\t\"os\"\n\t\"path/filepath\"\n)\n\n// Record represents a stored data record.\ntype Record struct {\n\tID      string                 `json:\"id\"`\n\tType    string                 `json:\"type\"`\n\tPayload map[string]interface{} `json:\"payload\"`\n}\n\n// WriteCompressedJSON writes records as gzipped JSON to the given path.\nfunc WriteCompressedJSON(path string, records []Record) error {\n\tdir := filepath.Dir(path)\n\tif err := os.MkdirAll(dir, 0755); err != nil {\n\t\treturn fmt.Errorf(\"create directory: %w\", err)\n\t}\n\n\tf, err := os.Create(path)\n\tif err != nil {\n\t\treturn fmt.Errorf(\"create file: %w\", err)\n\t}\n\tdefer f.Close()\n\n\tgw := gzip.NewWriter(f)\n\tdefer gw.Close()\n\n\tencoder := json.NewEncoder(gw)\n\tencoder.SetIndent(\"\", \"  \")\n\n\tfor _, record := range records {\n\t\tif err := encoder.Encode(record); err != nil {\n\t\t\treturn fmt.Errorf(\"encode record %s: %w\", record.ID, err)\n\t\t}\n\t}\n\n\tif err := gw.Close(); err != nil {\n\t\treturn fmt.Errorf(\"close gzip writer: %w\", err)\n\t}\n\n\tif err := f.Sync(); err != nil {\n\t\treturn fmt.Errorf(\"sync file: %w\", err)\n\t}\n\n\treturn nil\n}\n\n// ReadCompressedJSON reads gzipped JSON records from the given path.\nfunc ReadCompressedJSON(path string) ([]Record, error) {\n\tf, err := os.Open(path)\n\tif err != nil {\n\t\treturn nil, fmt.Errorf(\"open file: %w\", err)\n\t}\n\tdefer f.Close()\n\n\tgr, err := gzip.NewReader(f)\n\tif err != nil {\n\t\treturn nil, fmt.Errorf(\"create gzip reader: %w\", err)\n\t}\n\tdefer gr.Close()\n\n\tdecoder := json.NewDecoder(gr)\n\tvar records []Record\n\n\tfor {\n\t\tvar r Record\n\t\terr := decoder.Decode(&r)\n\t\tif err == io.EOF {\n\t\t\tbreak\n\t\t}\n\t\tif err != nil {\n\t\t\treturn nil, fmt.Errorf(\"decode record: %w\", err)\n\t\t}\n\t\trecords = append(records, r)\n\t}\n\n\treturn records, nil\n}\n\n// CopyFile copies a file from src to dst, creating parent directories as needed.\nfunc CopyFile(src, dst string) error {\n\tsrcFile, err := os.Open(src)\n\tif err != nil {\n\t\treturn fmt.Errorf(\"open source: %w\", err)\n\t}\n\tdefer srcFile.Close()\n\n\tdir := filepath.Dir(dst)\n\tif err := os.MkdirAll(dir, 0755); err != nil {\n\t\treturn fmt.Errorf(\"create destination directory: %w\", err)\n\t}\n\n\tdstFile, err := os.Create(dst)\n\tif err != nil {\n\t\treturn fmt.Errorf(\"create destination: %w\", err)\n\t}\n\tdefer dstFile.Close()\n\n\tif _, err := io.Copy(dstFile, srcFile); err != nil {\n\t\treturn fmt.Errorf(\"copy data: %w\", err)\n\t}\n\n\tif err := dstFile.Sync(); err != nil {\n\t\treturn fmt.Errorf(\"sync destination: %w\", err)\n\t}\n\n\treturn nil\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "internal/storage/file_manager.go",
+          "line_start": 29,
+          "line_end": 32
+        },
+        "reason": "The file and gzip writer are both properly closed via deferred Close() calls. Even if the encoder returns an error on line 39, both defer statements execute in LIFO order (gzip writer closes first, then file). The explicit gw.Close() on line 43 ensures gzip data is flushed before the deferred close, and calling Close twice on a gzip.Writer is safe."
+      },
+      {
+        "location": {
+          "file": "internal/storage/file_manager.go",
+          "line_start": 58,
+          "line_end": 66
+        },
+        "reason": "ReadCompressedJSON properly uses defer for both the file and gzip reader. Even when decode fails on line 77, both resources are cleaned up by defer. The file handle on line 58 has defer on line 60, and the gzip reader on line 63 has defer on line 66."
+      },
+      {
+        "location": {
+          "file": "internal/storage/file_manager.go",
+          "line_start": 87,
+          "line_end": 99
+        },
+        "reason": "CopyFile properly defers Close() on both source and destination files. The error return on line 103 still triggers both deferred Close() calls. The pattern of checking the io.Copy error and then calling Sync is correct resource management."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": true,
+    "verification_date": "2026-03-09",
+    "verified_by": ["aqb-team", "defects-reviewer"]
+  }
+}
