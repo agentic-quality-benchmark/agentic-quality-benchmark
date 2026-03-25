@@ -1,0 +1,69 @@
+{
+  "id": "quality-code-smell-002",
+  "domain": "quality",
+  "category": "code-smell",
+  "language": "python",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/report_generator.py",
+      "content": "from dataclasses import dataclass\nfrom typing import List, Optional\n\n\n@dataclass\nclass Customer:\n    id: str\n    name: str\n    email: str\n    address: str\n    city: str\n    state: str\n    zip_code: str\n    country: str\n    phone: str\n    tier: str\n    discount_rate: float\n    credit_limit: float\n    balance: float\n    payment_terms: int\n    tax_exempt: bool\n\n\nclass ReportGenerator:\n    \"\"\"Generates various reports about customer orders.\"\"\"\n\n    def generate_invoice(\n        self,\n        customer: Customer,\n        order_items: List[dict],\n    ) -> str:\n        total = 0.0\n        lines = []\n        for item in order_items:\n            line_total = item[\"quantity\"] * item[\"unit_price\"]\n            if customer.tier == \"gold\":\n                line_total *= (1 - customer.discount_rate)\n            elif customer.tier == \"platinum\":\n                line_total *= (1 - customer.discount_rate * 1.5)\n            total += line_total\n            lines.append(f\"{item['name']}: ${line_total:.2f}\")\n\n        tax = 0.0 if customer.tax_exempt else total * 0.08\n        shipping = self._calculate_shipping(\n            customer.address, customer.city, customer.state,\n            customer.zip_code, customer.country, len(order_items)\n        )\n\n        return self._format_invoice(\n            customer.name, customer.address, customer.city,\n            customer.state, customer.zip_code, customer.country,\n            customer.email, customer.phone, lines, total, tax, shipping\n        )\n\n    def generate_statement(\n        self,\n        customer: Customer,\n        transactions: List[dict],\n    ) -> str:\n        balance = customer.balance\n        entries = []\n        for txn in transactions:\n            if txn[\"type\"] == \"payment\":\n                balance -= txn[\"amount\"]\n            elif txn[\"type\"] == \"charge\":\n                balance += txn[\"amount\"]\n            entries.append(f\"{txn['date']} {txn['type']}: ${txn['amount']:.2f}  Balance: ${balance:.2f}\")\n\n        return self._format_statement(\n            customer.name, customer.address, customer.city,\n            customer.state, customer.zip_code, customer.country,\n            customer.email, customer.phone, entries, balance,\n            customer.credit_limit, customer.payment_terms\n        )\n\n    def _calculate_shipping(\n        self,\n        address: str,\n        city: str,\n        state: str,\n        zip_code: str,\n        country: str,\n        item_count: int,\n    ) -> float:\n        base_rate = 5.99 if country == \"US\" else 15.99\n        return base_rate + (item_count - 1) * 1.50\n\n    def _format_invoice(\n        self,\n        name: str,\n        address: str,\n        city: str,\n        state: str,\n        zip_code: str,\n        country: str,\n        email: str,\n        phone: str,\n        lines: List[str],\n        total: float,\n        tax: float,\n        shipping: float,\n    ) -> str:\n        header = f\"INVOICE\\nTo: {name}\\n{address}\\n{city}, {state} {zip_code}\\n{country}\\nEmail: {email}\\nPhone: {phone}\\n\"\n        body = \"\\n\".join(lines)\n        footer = f\"\\nSubtotal: ${total:.2f}\\nTax: ${tax:.2f}\\nShipping: ${shipping:.2f}\\nTotal: ${total + tax + shipping:.2f}\"\n        return header + body + footer\n\n    def _format_statement(\n        self,\n        name: str,\n        address: str,\n        city: str,\n        state: str,\n        zip_code: str,\n        country: str,\n        email: str,\n        phone: str,\n        entries: List[str],\n        balance: float,\n        credit_limit: float,\n        payment_terms: int,\n    ) -> str:\n        header = f\"STATEMENT\\nTo: {name}\\n{address}\\n{city}, {state} {zip_code}\\n{country}\\nEmail: {email}\\nPhone: {phone}\\n\"\n        body = \"\\n\".join(entries)\n        footer = f\"\\nBalance: ${balance:.2f}\\nCredit Limit: ${credit_limit:.2f}\\nPayment Terms: Net {payment_terms}\"\n        return header + body + footer\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "code-smell",
+        "severity": "low",
+        "location": {
+          "file": "src/report_generator.py",
+          "line_start": 34,
+          "line_end": 52
+        },
+        "description": "Feature envy: generate_invoice method excessively accesses Customer fields (tier, discount_rate, tax_exempt, address, city, state, zip_code, country, email, phone, name) rather than delegating discount and address logic to the Customer class or dedicated value objects.",
+        "fix_available": true
+      },
+      {
+        "type": "code-smell",
+        "severity": "low",
+        "location": {
+          "file": "src/report_generator.py",
+          "line_start": 82,
+          "line_end": 89
+        },
+        "description": "Data clump: address, city, state, zip_code, country are passed together as separate parameters to _calculate_shipping. These should be grouped into an Address value object.",
+        "fix_available": true
+      },
+      {
+        "type": "code-smell",
+        "severity": "low",
+        "location": {
+          "file": "src/report_generator.py",
+          "line_start": 92,
+          "line_end": 107
+        },
+        "description": "Long parameter list: _format_invoice takes 12 parameters. Address fields should be grouped into a value object, reducing the parameter count significantly.",
+        "fix_available": true
+      },
+      {
+        "type": "code-smell",
+        "severity": "low",
+        "location": {
+          "file": "src/report_generator.py",
+          "line_start": 112,
+          "line_end": 126
+        },
+        "description": "Long parameter list: _format_statement takes 12 parameters. Same data clump of address fields repeated again, indicating missing Address abstraction.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": true,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "quality-reviewer"]
+  }
+}

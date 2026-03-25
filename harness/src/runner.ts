@@ -1,0 +1,306 @@
+/**
+ * AQB Evaluation Runner
+ *
+ * Orchestrates the full evaluation pipeline: load corpus, resolve adapter,
+ * execute analysis with concurrency control, match findings, aggregate
+ * results, and produce a scorecard.
+ *
+ * Per ADR-003: supports configurable parallelism (semaphore-based),
+ * per-sample timeout, error isolation, and progress reporting.
+ */
+
+import type {
+  AQBToolAdapter,
+  CorpusSample,
+  Finding,
+  MatchedFinding,
+  UnmatchedFinding,
+  MissedIssue,
+  Scorecard,
+  Domain,
+} from './types.js';
+import { matchFindings } from './matcher.js';
+import { generateScorecard } from './scorecard.js';
+import type { EvaluationData } from './scorecard.js';
+import { loadCorpusFromDirectory } from './corpus/loader.js';
+import { registry } from './adapters/registry.js';
+
+// ─── Public Types ──────────────────────────────────────────────────────────
+
+export interface RunnerConfig {
+  /** Adapter name from registry */
+  adapter: string;
+  /** Path to corpus directory */
+  corpusDir: string;
+  /** Max parallel samples (default: 4) */
+  concurrency: number;
+  /** Per-sample timeout in ms (default: 30000) */
+  timeout: number;
+  /** Filter to specific domains */
+  domains?: string[];
+  /** Max samples to process */
+  limit?: number;
+  /** Progress callback, invoked after each sample completes */
+  onProgress?: (progress: RunProgress) => void;
+}
+
+export interface RunProgress {
+  completed: number;
+  total: number;
+  current_sample?: string;
+  elapsed_ms: number;
+}
+
+export interface RunResult {
+  scorecard: Scorecard;
+  raw: {
+    true_positives: MatchedFinding[];
+    false_positives: UnmatchedFinding[];
+    false_negatives: MissedIssue[];
+  };
+  samples_processed: number;
+  samples_failed: number;
+  errors: Array<{ sample_id: string; error: string }>;
+  duration_ms: number;
+}
+
+// ─── Per-sample result (internal) ──────────────────────────────────────────
+
+interface SampleResult {
+  sample: CorpusSample;
+  findings: Finding[];
+  true_positives: MatchedFinding[];
+  false_positives: UnmatchedFinding[];
+  false_negatives: MissedIssue[];
+  latency_ms: number;
+}
+
+// ─── Concurrency Helper ────────────────────────────────────────────────────
+
+/**
+ * Execute an async function over each item with bounded concurrency.
+ * Uses a simple semaphore pattern: maintains at most `concurrency`
+ * in-flight promises at any given time.
+ */
+async function withConcurrency<T>(
+  items: T[],
+  concurrency: number,
+  fn: (item: T) => Promise<void>,
+): Promise<void> {
+  const limit = Math.max(1, concurrency);
+  let running = 0;
+  let index = 0;
+
+  return new Promise<void>((resolve, reject) => {
+    let settled = false;
+    let completed = 0;
+
+    function onSettled(): void {
+      if (settled) return;
+      if (completed === items.length) {
+        settled = true;
+        resolve();
+        return;
+      }
+      scheduleNext();
+    }
+
+    function scheduleNext(): void {
+      while (running < limit && index < items.length) {
+        const currentIndex = index++;
+        running++;
+        fn(items[currentIndex])
+          .then(() => {
+            running--;
+            completed++;
+            onSettled();
+          })
+          .catch((err) => {
+            if (!settled) {
+              settled = true;
+              reject(err);
+            }
+          });
+      }
+    }
+
+    if (items.length === 0) {
+      resolve();
+      return;
+    }
+
+    scheduleNext();
+  });
+}
+
+// ─── Timeout Helper ────────────────────────────────────────────────────────
+
+/**
+ * Wrap a promise with a timeout. If the promise does not resolve within
+ * `ms` milliseconds, the returned promise rejects with a timeout error.
+ */
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      reject(new Error(`Timed out after ${ms}ms`));
+    }, ms);
+
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (err) => {
+        clearTimeout(timer);
+        reject(err);
+      },
+    );
+  });
+}
+
+// ─── Main Runner ───────────────────────────────────────────────────────────
+
+/**
+ * Run the full evaluation pipeline.
+ *
+ * 1. Load corpus samples from corpusDir, filtered by domains and limit
+ * 2. Resolve adapter from registry by name, call setup()
+ * 3. Execute samples with concurrency control and per-sample timeout
+ * 4. Match findings against ground truth per sample
+ * 5. Aggregate all TP/FP/FN across samples
+ * 6. Generate scorecard via generateScorecard()
+ * 7. Call adapter.teardown()
+ * 8. Return RunResult with scorecard, raw results, timing, errors
+ */
+export async function runEvaluation(config: RunnerConfig): Promise<RunResult> {
+  const startTime = Date.now();
+
+  // 1. Resolve adapter
+  const adapter = registry.get(config.adapter);
+  if (!adapter) {
+    throw new Error(
+      `Adapter "${config.adapter}" not found in registry. ` +
+      `Available adapters: ${registry.list().join(', ') || '(none)'}`,
+    );
+  }
+
+  // 2. Load corpus samples
+  let samples = loadCorpusFromDirectory(config.corpusDir);
+
+  // Filter by domains
+  if (config.domains && config.domains.length > 0) {
+    const domainSet = new Set(config.domains);
+    samples = samples.filter((s) => domainSet.has(s.domain));
+  }
+
+  // Apply limit
+  if (config.limit !== undefined && config.limit >= 0) {
+    samples = samples.slice(0, config.limit);
+  }
+
+  // 3. Setup adapter
+  if (adapter.setup) {
+    await adapter.setup();
+  }
+
+  // 4. Execute samples with concurrency
+  const results: SampleResult[] = [];
+  const errors: Array<{ sample_id: string; error: string }> = [];
+  let samplesProcessed = 0;
+  let samplesFailed = 0;
+  let completed = 0;
+
+  await withConcurrency(samples, config.concurrency, async (sample) => {
+    const sampleStart = Date.now();
+
+    try {
+      // Run adapter with timeout
+      const findings = await withTimeout(
+        adapter.analyze(sample),
+        config.timeout,
+      );
+
+      const latency = Date.now() - sampleStart;
+
+      // Match findings against ground truth
+      const matchResult = matchFindings(findings, sample);
+
+      results.push({
+        sample,
+        findings,
+        true_positives: matchResult.true_positives,
+        false_positives: matchResult.false_positives,
+        false_negatives: matchResult.false_negatives,
+        latency_ms: latency,
+      });
+
+      samplesProcessed++;
+    } catch (err) {
+      samplesFailed++;
+      const message = err instanceof Error ? err.message : String(err);
+      errors.push({ sample_id: sample.id, error: message });
+    }
+
+    completed++;
+
+    // Report progress
+    if (config.onProgress) {
+      config.onProgress({
+        completed,
+        total: samples.length,
+        current_sample: sample.id,
+        elapsed_ms: Date.now() - startTime,
+      });
+    }
+  });
+
+  // 5. Aggregate results
+  const allTP: MatchedFinding[] = [];
+  const allFP: UnmatchedFinding[] = [];
+  const allFN: MissedIssue[] = [];
+  let totalLatency = 0;
+
+  for (const result of results) {
+    allTP.push(...result.true_positives);
+    allFP.push(...result.false_positives);
+    allFN.push(...result.false_negatives);
+    totalLatency += result.latency_ms;
+  }
+
+  // 6. Generate scorecard
+  const processedSamples = results.map((r) => r.sample);
+  const evaluationData: EvaluationData = {
+    tool_name: adapter.name,
+    tool_version: adapter.version,
+    corpus_version: 'v0.1',
+    true_positives: allTP,
+    false_positives: allFP,
+    false_negatives: allFN,
+    samples: processedSamples,
+    total_latency_ms: totalLatency,
+    token_cost_usd: 0,
+  };
+
+  const scorecard = generateScorecard(evaluationData);
+
+  // 7. Teardown adapter
+  if (adapter.teardown) {
+    await adapter.teardown();
+  }
+
+  // 8. Return result
+  const duration = Date.now() - startTime;
+
+  return {
+    scorecard,
+    raw: {
+      true_positives: allTP,
+      false_positives: allFP,
+      false_negatives: allFN,
+    },
+    samples_processed: samplesProcessed,
+    samples_failed: samplesFailed,
+    errors,
+    duration_ms: duration,
+  };
+}

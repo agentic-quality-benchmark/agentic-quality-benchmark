@@ -1,0 +1,47 @@
+{
+  "id": "quality-complexity-001",
+  "domain": "quality",
+  "category": "complexity",
+  "language": "python",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "src/validators/form_validator.py",
+      "content": "from typing import Optional\n\n\ndef validate_registration(data: dict) -> list[str]:\n    \"\"\"Validate a user registration form with nested conditions.\"\"\"\n    errors: list[str] = []\n\n    if data.get(\"email\"):\n        email = data[\"email\"]\n        if \"@\" in email:\n            parts = email.split(\"@\")\n            if len(parts) == 2:\n                domain = parts[1]\n                if \".\" in domain:\n                    tld = domain.split(\".\")[-1]\n                    if len(tld) < 2:\n                        errors.append(\"Invalid TLD in email\")\n                    else:\n                        if tld.lower() in [\"test\", \"example\", \"invalid\"]:\n                            errors.append(\"Disposable email domain not allowed\")\n                        else:\n                            local = parts[0]\n                            if len(local) > 64:\n                                errors.append(\"Email local part too long\")\n                            else:\n                                if any(c in local for c in [' ', '..', '\"']):\n                                    errors.append(\"Invalid characters in email\")\n                else:\n                    errors.append(\"Email domain must contain a dot\")\n            else:\n                errors.append(\"Email must contain exactly one @ symbol\")\n        else:\n            errors.append(\"Email must contain @ symbol\")\n    else:\n        errors.append(\"Email is required\")\n\n    if data.get(\"password\"):\n        password = data[\"password\"]\n        if len(password) >= 8:\n            if any(c.isupper() for c in password):\n                if any(c.islower() for c in password):\n                    if any(c.isdigit() for c in password):\n                        if any(c in \"!@#$%^&*()-_=+\" for c in password):\n                            if data.get(\"password_confirm\"):\n                                if password != data[\"password_confirm\"]:\n                                    errors.append(\"Passwords do not match\")\n                            else:\n                                errors.append(\"Password confirmation required\")\n                        else:\n                            errors.append(\"Password must contain a special character\")\n                    else:\n                        errors.append(\"Password must contain a digit\")\n                else:\n                    errors.append(\"Password must contain a lowercase letter\")\n            else:\n                errors.append(\"Password must contain an uppercase letter\")\n        else:\n            errors.append(\"Password must be at least 8 characters\")\n    else:\n        errors.append(\"Password is required\")\n\n    return errors\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "complexity",
+        "severity": "medium",
+        "location": {
+          "file": "src/validators/form_validator.py",
+          "line_start": 8,
+          "line_end": 33
+        },
+        "description": "Deeply nested conditionals: email validation reaches 7 levels of nesting. Should be refactored using early returns or guard clauses to flatten the structure.",
+        "fix_available": true
+      },
+      {
+        "type": "complexity",
+        "severity": "medium",
+        "location": {
+          "file": "src/validators/form_validator.py",
+          "line_start": 35,
+          "line_end": 57
+        },
+        "description": "Deeply nested conditionals: password validation reaches 6 levels of nesting. Each validation rule should be an independent check rather than nested if-else chains.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": true,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "quality-reviewer"]
+  }
+}

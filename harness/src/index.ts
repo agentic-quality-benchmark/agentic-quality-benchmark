@@ -7,9 +7,13 @@
 export * from './types.js';
 export { matchFindings } from './matcher.js';
 export type { MatcherConfig } from './matcher.js';
+export { CWE_TAXONOMY, CATEGORY_TO_CWE, resolveAliases, categoriesMatch } from './cwe-taxonomy.js';
+export { normalizeCategory, categoryCompatibility } from './category-normalizer.js';
 export { computeMetrics, computeDomainMetrics, computeDifficultyMetrics } from './metrics.js';
 export type { MetricsInput } from './metrics.js';
 export { bootstrapMetricsCI } from './statistics.js';
 export type { ConfidenceInterval, MetricsWithCI, PerSampleResult, BootstrapOptions } from './statistics.js';
 export { generateScorecard, formatScorecardMarkdown, formatScorecardJSON, buildPerSampleResults } from './scorecard.js';
 export type { EvaluationData } from './scorecard.js';
+export { runEvaluation } from './runner.js';
+export type { RunnerConfig, RunProgress, RunResult } from './runner.js';

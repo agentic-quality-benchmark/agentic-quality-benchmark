@@ -1,0 +1,33 @@
+{
+  "id": "quality-adversarial-negative-002",
+  "domain": "quality",
+  "category": "adversarial-negatives",
+  "language": "java",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "src/main/java/com/example/pipeline/Pipeline.java",
+      "content": "package com.example.pipeline;\n\nimport java.util.ArrayList;\nimport java.util.Collections;\nimport java.util.List;\nimport java.util.function.Function;\nimport java.util.function.Predicate;\n\n/**\n * A composable data transformation pipeline using the Builder pattern.\n * Each stage is a pure function, making the pipeline easy to test and reason about.\n *\n * @param <T> the type of elements in the pipeline\n */\npublic class Pipeline<T> {\n\n    private final List<Function<List<T>, List<T>>> stages;\n\n    private Pipeline(List<Function<List<T>, List<T>>> stages) {\n        this.stages = Collections.unmodifiableList(stages);\n    }\n\n    public static <T> Builder<T> builder() {\n        return new Builder<>();\n    }\n\n    /**\n     * Execute the pipeline against the input data.\n     * Each stage transforms the full list and passes it to the next stage.\n     *\n     * @param input the input data\n     * @return the transformed data after all stages\n     */\n    public List<T> execute(List<T> input) {\n        List<T> current = new ArrayList<>(input);\n        for (Function<List<T>, List<T>> stage : stages) {\n            current = stage.apply(current);\n        }\n        return Collections.unmodifiableList(current);\n    }\n\n    public int stageCount() {\n        return stages.size();\n    }\n\n    /**\n     * Builder for constructing pipelines with a fluent API.\n     *\n     * @param <T> the type of elements in the pipeline\n     */\n    public static class Builder<T> {\n\n        private final List<Function<List<T>, List<T>>> stages = new ArrayList<>();\n\n        private Builder() {}\n\n        /**\n         * Add a filter stage that retains only elements matching the predicate.\n         */\n        public Builder<T> filter(Predicate<T> predicate) {\n            stages.add(items -> {\n                List<T> result = new ArrayList<>();\n                for (T item : items) {\n                    if (predicate.test(item)) {\n                        result.add(item);\n                    }\n                }\n                return result;\n            });\n            return this;\n        }\n\n        /**\n         * Add a transformation stage that applies a mapping function to each element.\n         */\n        public <R> Builder<T> map(Function<T, T> mapper) {\n            stages.add(items -> {\n                List<T> result = new ArrayList<>(items.size());\n                for (T item : items) {\n                    result.add(mapper.apply(item));\n                }\n                return result;\n            });\n            return this;\n        }\n\n        /**\n         * Add a custom stage with arbitrary list-to-list transformation.\n         */\n        public Builder<T> addStage(Function<List<T>, List<T>> stage) {\n            stages.add(stage);\n            return this;\n        }\n\n        /**\n         * Add a limiting stage that takes only the first N elements.\n         */\n        public Builder<T> limit(int maxSize) {\n            stages.add(items -> items.size() <= maxSize\n                    ? items\n                    : new ArrayList<>(items.subList(0, maxSize)));\n            return this;\n        }\n\n        public Pipeline<T> build() {\n            return new Pipeline<>(new ArrayList<>(stages));\n        }\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "src/main/java/com/example/pipeline/Pipeline.java",
+          "line_start": 15,
+          "line_end": 104
+        },
+        "reason": "Well-structured use of the Builder pattern with immutable Pipeline, clear generics, comprehensive Javadoc, and small focused methods. The class has multiple methods but each has a single clear purpose as part of a cohesive API. Not a God class."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": true,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "quality-reviewer"]
+  }
+}

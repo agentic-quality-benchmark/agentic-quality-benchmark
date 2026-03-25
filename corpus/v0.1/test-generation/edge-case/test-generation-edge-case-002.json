@@ -1,0 +1,69 @@
+{
+  "id": "test-generation-edge-case-002",
+  "domain": "test-generation",
+  "category": "edge-case",
+  "language": "python",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/auth/token_manager.py",
+      "content": "\"\"\"JWT token management utilities.\"\"\"\n\nimport base64\nimport json\nimport time\nfrom typing import Optional\n\n\ndef decode_jwt_payload(token: str) -> dict:\n    \"\"\"Decode the payload section of a JWT token without verification.\n\n    Args:\n        token: A JWT token string in the format header.payload.signature\n\n    Returns:\n        The decoded payload as a dictionary.\n    \"\"\"\n    parts = token.split('.')\n    payload_b64 = parts[1]\n    # Add padding if necessary\n    padding = 4 - len(payload_b64) % 4\n    if padding != 4:\n        payload_b64 += '=' * padding\n    decoded = base64.urlsafe_b64decode(payload_b64)\n    return json.loads(decoded)\n\n\ndef is_token_expired(token: str, clock_skew_seconds: int = 0) -> bool:\n    \"\"\"Check whether a JWT token has expired.\n\n    Args:\n        token: A JWT token string.\n        clock_skew_seconds: Allowed clock skew in seconds.\n\n    Returns:\n        True if the token is expired, False otherwise.\n    \"\"\"\n    payload = decode_jwt_payload(token)\n    exp = payload.get('exp')\n    if exp is None:\n        return False\n    return time.time() > (exp + clock_skew_seconds)\n\n\ndef extract_user_roles(token: str) -> list[str]:\n    \"\"\"Extract user roles from a JWT token's payload.\n\n    Args:\n        token: A JWT token string.\n\n    Returns:\n        List of role strings, empty list if no roles claim.\n    \"\"\"\n    payload = decode_jwt_payload(token)\n    roles = payload.get('roles', [])\n    if isinstance(roles, str):\n        return [roles]\n    return roles\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "edge-case",
+        "severity": "high",
+        "location": {
+          "file": "src/auth/token_manager.py",
+          "line_start": 9,
+          "line_end": 25
+        },
+        "description": "decode_jwt_payload() has no test for a token with fewer than 3 parts — accessing parts[1] raises IndexError on malformed tokens like '' or 'single-segment'",
+        "fix_available": true
+      },
+      {
+        "type": "edge-case",
+        "severity": "high",
+        "location": {
+          "file": "src/auth/token_manager.py",
+          "line_start": 9,
+          "line_end": 25
+        },
+        "description": "decode_jwt_payload() has no test for non-base64 payload content — urlsafe_b64decode raises binascii.Error on invalid characters",
+        "fix_available": true
+      },
+      {
+        "type": "edge-case",
+        "severity": "medium",
+        "location": {
+          "file": "src/auth/token_manager.py",
+          "line_start": 28,
+          "line_end": 41
+        },
+        "description": "is_token_expired() returns False when 'exp' claim is missing — needs test confirming this behavior and test for 'exp' set to 0 (epoch start)",
+        "fix_available": true
+      },
+      {
+        "type": "edge-case",
+        "severity": "medium",
+        "location": {
+          "file": "src/auth/token_manager.py",
+          "line_start": 44,
+          "line_end": 55
+        },
+        "description": "extract_user_roles() has no test for roles claim being a non-list, non-string type (e.g., integer or nested object) — would return the raw value unchecked",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": true,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "test-gen-reviewer"]
+  }
+}

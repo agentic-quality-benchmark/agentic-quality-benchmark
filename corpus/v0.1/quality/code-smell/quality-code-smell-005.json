@@ -1,0 +1,55 @@
+{
+  "id": "quality-code-smell-005",
+  "domain": "quality",
+  "category": "code-smell",
+  "language": "typescript",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "src/shapes/base-shape.ts",
+      "content": "export abstract class BaseShape {\n  abstract area(): number;\n  abstract perimeter(): number;\n  abstract serialize(): Record<string, unknown>;\n  abstract validate(): boolean;\n  abstract translate(dx: number, dy: number): void;\n  abstract rotate(angle: number): void;\n  abstract scale(factor: number): void;\n  abstract clone(): BaseShape;\n  abstract toString(): string;\n}\n"
+    },
+    {
+      "path": "src/shapes/circle.ts",
+      "content": "import { BaseShape } from './base-shape';\n\nexport class Circle extends BaseShape {\n  constructor(private x: number, private y: number, private radius: number) {\n    super();\n  }\n\n  area(): number {\n    return Math.PI * this.radius * this.radius;\n  }\n\n  perimeter(): number {\n    return 2 * Math.PI * this.radius;\n  }\n\n  serialize(): Record<string, unknown> {\n    return { type: 'circle', x: this.x, y: this.y, radius: this.radius };\n  }\n\n  validate(): boolean {\n    return this.radius > 0;\n  }\n\n  translate(dx: number, dy: number): void {\n    this.x += dx;\n    this.y += dy;\n  }\n\n  rotate(_angle: number): void {\n    // Circles are rotationally symmetric - nothing to do\n  }\n\n  scale(factor: number): void {\n    this.radius *= factor;\n  }\n\n  clone(): Circle {\n    return new Circle(this.x, this.y, this.radius);\n  }\n\n  toString(): string {\n    return `Circle(center=(${this.x},${this.y}), r=${this.radius})`;\n  }\n}\n"
+    },
+    {
+      "path": "src/shapes/line-segment.ts",
+      "content": "import { BaseShape } from './base-shape';\n\nexport class LineSegment extends BaseShape {\n  constructor(\n    private x1: number,\n    private y1: number,\n    private x2: number,\n    private y2: number\n  ) {\n    super();\n  }\n\n  area(): number {\n    // Lines have no area - forced to implement by BaseShape\n    return 0;\n  }\n\n  perimeter(): number {\n    // Lines have no perimeter - forced to implement by BaseShape\n    return this.length();\n  }\n\n  serialize(): Record<string, unknown> {\n    return { type: 'line', x1: this.x1, y1: this.y1, x2: this.x2, y2: this.y2 };\n  }\n\n  validate(): boolean {\n    return !(this.x1 === this.x2 && this.y1 === this.y2);\n  }\n\n  translate(dx: number, dy: number): void {\n    this.x1 += dx;\n    this.y1 += dy;\n    this.x2 += dx;\n    this.y2 += dy;\n  }\n\n  rotate(_angle: number): void {\n    // Not implemented - would need a center point\n    throw new Error('Rotation not supported for LineSegment without a center point');\n  }\n\n  scale(_factor: number): void {\n    // Not implemented - would need a center point\n    throw new Error('Scaling not supported for LineSegment without a center point');\n  }\n\n  clone(): LineSegment {\n    return new LineSegment(this.x1, this.y1, this.x2, this.y2);\n  }\n\n  toString(): string {\n    return `Line((${this.x1},${this.y1}) -> (${this.x2},${this.y2}))`;\n  }\n\n  length(): number {\n    const dx = this.x2 - this.x1;\n    const dy = this.y2 - this.y1;\n    return Math.sqrt(dx * dx + dy * dy);\n  }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "code-smell",
+        "severity": "medium",
+        "location": {
+          "file": "src/shapes/line-segment.ts",
+          "line_start": 3,
+          "line_end": 57
+        },
+        "description": "Refused bequest: LineSegment extends BaseShape but cannot meaningfully implement area() (returns 0), perimeter() (returns length instead), rotate() (throws), or scale() (throws). The class inherits an interface contract it cannot honor, violating the Liskov Substitution Principle.",
+        "fix_available": true
+      },
+      {
+        "type": "code-smell",
+        "severity": "low",
+        "location": {
+          "file": "src/shapes/circle.ts",
+          "line_start": 28,
+          "line_end": 30
+        },
+        "description": "Refused bequest (minor): Circle.rotate() is a no-op because circles are symmetric. While semantically correct, it reveals that the BaseShape interface is too broad and should use Interface Segregation.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": true,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "quality-reviewer"]
+  }
+}

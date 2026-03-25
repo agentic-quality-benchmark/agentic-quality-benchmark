@@ -14,6 +14,7 @@ import type {
   MatchType,
   CorpusSample,
 } from './types.js';
+import { CWE_TAXONOMY } from './cwe-taxonomy.js';
 
 /** Configuration for matching behavior */
 export interface MatcherConfig {
@@ -23,7 +24,7 @@ export interface MatcherConfig {
   overlapThreshold: number;
   /** Partial match score weight (default: 0.5) */
   partialMatchWeight: number;
-  /** Category compatibility map (e.g., CWE-89 matches sql-injection) */
+  /** Category compatibility map — overrides taxonomy when provided */
   categoryAliases: Record<string, string[]>;
   /** Proximity decay model: linear or exponential (default: 'linear') */
   proximityDecay: 'linear' | 'exponential';
@@ -33,6 +34,18 @@ export interface MatcherConfig {
   partialMatchThreshold: number;
 }
 
+/**
+ * Build default category aliases by merging the full CWE taxonomy.
+ * The taxonomy is the single source of truth; this ensures backward compatibility.
+ */
+function buildDefaultAliases(): Record<string, string[]> {
+  const aliases: Record<string, string[]> = {};
+  for (const [cwe, names] of Object.entries(CWE_TAXONOMY)) {
+    aliases[cwe] = [...names];
+  }
+  return aliases;
+}
+
 const DEFAULT_CONFIG: MatcherConfig = {
   lineProximity: 5,
   overlapThreshold: 0.5,
@@ -40,35 +53,7 @@ const DEFAULT_CONFIG: MatcherConfig = {
   proximityDecay: 'linear',
   fullMatchThreshold: 0.8,
   partialMatchThreshold: 0.3,
-  categoryAliases: {
-    'CWE-89': ['sql-injection', 'sqli'],
-    'CWE-79': ['xss', 'cross-site-scripting'],
-    'CWE-78': ['command-injection', 'os-injection'],
-    'CWE-22': ['path-traversal', 'directory-traversal'],
-    'CWE-798': ['hardcoded-secrets', 'hardcoded-credentials'],
-    'CWE-327': ['crypto-weakness', 'weak-cryptography'],
-    'CWE-918': ['ssrf', 'server-side-request-forgery'],
-    'CWE-20': ['input-validation', 'improper-input-validation'],
-    'CWE-77': ['command-injection-generic'],
-    'CWE-94': ['code-injection'],
-    'CWE-119': ['buffer-overflow', 'buffer-overrun'],
-    'CWE-125': ['out-of-bounds-read', 'buffer-over-read'],
-    'CWE-190': ['integer-overflow', 'integer-wrap'],
-    'CWE-200': ['information-exposure', 'info-leak'],
-    'CWE-269': ['privilege-escalation', 'improper-privilege'],
-    'CWE-287': ['improper-authentication', 'auth-bypass'],
-    'CWE-306': ['missing-authentication'],
-    'CWE-352': ['csrf', 'cross-site-request-forgery'],
-    'CWE-416': ['use-after-free', 'dangling-pointer'],
-    'CWE-434': ['unrestricted-upload', 'file-upload'],
-    'CWE-476': ['null-pointer-dereference', 'null-deref'],
-    'CWE-502': ['deserialization', 'insecure-deserialization'],
-    'CWE-611': ['xxe', 'xml-external-entity'],
-    'CWE-732': ['incorrect-permissions', 'permission-weakness', 'incorrect-permission', 'permission-assignment'],
-    'CWE-787': ['out-of-bounds-write', 'buffer-overflow-write'],
-    'CWE-862': ['missing-authorization', 'authz-bypass', 'authz-missing'],
-    'CWE-863': ['incorrect-authorization', 'authz-incorrect'],
-  },
+  categoryAliases: buildDefaultAliases(),
 };
 
 /**

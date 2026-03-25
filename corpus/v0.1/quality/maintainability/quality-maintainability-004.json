@@ -1,0 +1,66 @@
+{
+  "id": "quality-maintainability-004",
+  "domain": "quality",
+  "category": "maintainability",
+  "language": "java",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "src/main/java/com/example/services/NotificationService.java",
+      "content": "package com.example.services;\n\nimport java.util.Properties;\nimport javax.mail.*;\nimport javax.mail.internet.*;\nimport java.net.HttpURLConnection;\nimport java.net.URL;\nimport java.io.OutputStream;\nimport java.nio.charset.StandardCharsets;\n\npublic class NotificationService {\n\n    private static final String SMTP_HOST = \"smtp.company.internal\";\n    private static final int SMTP_PORT = 587;\n    private static final String API_BASE = \"https://api.pushservice.internal\";\n\n    private final Session mailSession;\n\n    public NotificationService() {\n        Properties props = new Properties();\n        props.put(\"mail.smtp.host\", SMTP_HOST);\n        props.put(\"mail.smtp.port\", String.valueOf(SMTP_PORT));\n        props.put(\"mail.smtp.starttls.enable\", \"true\");\n        this.mailSession = Session.getInstance(props);\n    }\n\n    public boolean sendEmail(String to, String subject, String body) {\n        try {\n            MimeMessage message = new MimeMessage(mailSession);\n            message.setFrom(new InternetAddress(\"noreply@company.internal\"));\n            message.setRecipients(Message.RecipientType.TO, InternetAddress.parse(to));\n            message.setSubject(subject);\n            message.setText(body);\n            Transport.send(message);\n            return true;\n        } catch (MessagingException e) {\n            return false;\n        }\n    }\n\n    public boolean sendSms(String phone, String text) {\n        try {\n            URL url = new URL(API_BASE + \"/sms/send\");\n            HttpURLConnection conn = (HttpURLConnection) url.openConnection();\n            conn.setRequestMethod(\"POST\");\n            conn.setRequestProperty(\"Content-Type\", \"application/json\");\n            conn.setDoOutput(true);\n            String json = String.format(\"{\\\"phone\\\":\\\"%s\\\",\\\"message\\\":\\\"%s\\\"}\", phone, text);\n            try (OutputStream os = conn.getOutputStream()) {\n                os.write(json.getBytes(StandardCharsets.UTF_8));\n            }\n            return conn.getResponseCode() == 200;\n        } catch (Exception e) {\n            return false;\n        }\n    }\n\n    public boolean sendPush(String userId, String title, String body) {\n        try {\n            URL url = new URL(API_BASE + \"/push/send\");\n            HttpURLConnection conn = (HttpURLConnection) url.openConnection();\n            conn.setRequestMethod(\"POST\");\n            conn.setRequestProperty(\"Content-Type\", \"application/json\");\n            conn.setDoOutput(true);\n            String json = String.format(\n                    \"{\\\"user_id\\\":\\\"%s\\\",\\\"title\\\":\\\"%s\\\",\\\"body\\\":\\\"%s\\\"}\",\n                    userId, title, body\n            );\n            try (OutputStream os = conn.getOutputStream()) {\n                os.write(json.getBytes(StandardCharsets.UTF_8));\n            }\n            return conn.getResponseCode() == 200;\n        } catch (Exception e) {\n            return false;\n        }\n    }\n}\n"
+    },
+    {
+      "path": "src/main/java/com/example/services/OrderProcessor.java",
+      "content": "package com.example.services;\n\nimport java.sql.*;\n\npublic class OrderProcessor {\n\n    private final NotificationService notifier;\n    private final Connection db;\n\n    public OrderProcessor() {\n        this.notifier = new NotificationService();\n        try {\n            this.db = DriverManager.getConnection(\"jdbc:sqlite:orders.db\");\n        } catch (SQLException e) {\n            throw new RuntimeException(\"Failed to connect to database\", e);\n        }\n    }\n\n    public boolean processOrder(String userId, String email, String phone, double total) {\n        try {\n            PreparedStatement stmt = db.prepareStatement(\n                    \"INSERT INTO orders (user_id, total, status) VALUES (?, ?, ?)\",\n                    Statement.RETURN_GENERATED_KEYS\n            );\n            stmt.setString(1, userId);\n            stmt.setDouble(2, total);\n            stmt.setString(3, \"processing\");\n            stmt.executeUpdate();\n\n            ResultSet keys = stmt.getGeneratedKeys();\n            long orderId = keys.next() ? keys.getLong(1) : 0;\n\n            notifier.sendEmail(\n                    email,\n                    \"Order #\" + orderId + \" Confirmed\",\n                    String.format(\"Your order for $%.2f is being processed.\", total)\n            );\n\n            if (phone != null && !phone.isEmpty()) {\n                notifier.sendSms(\n                        phone,\n                        String.format(\"Order #%d confirmed. Total: $%.2f\", orderId, total)\n                );\n            }\n\n            return true;\n        } catch (SQLException e) {\n            return false;\n        }\n    }\n}\n"
+    },
+    {
+      "path": "src/main/java/com/example/services/ReportScheduler.java",
+      "content": "package com.example.services;\n\nimport java.sql.*;\n\npublic class ReportScheduler {\n\n    private final NotificationService notifier;\n    private final Connection db;\n\n    public ReportScheduler() {\n        this.notifier = new NotificationService();\n        try {\n            this.db = DriverManager.getConnection(\"jdbc:sqlite:orders.db\");\n        } catch (SQLException e) {\n            throw new RuntimeException(\"Failed to connect to database\", e);\n        }\n    }\n\n    public boolean sendDailyReport(String adminEmail) {\n        try {\n            Statement stmt = db.createStatement();\n            ResultSet rs = stmt.executeQuery(\n                    \"SELECT COUNT(*), SUM(total) FROM orders WHERE date(created_at) = date('now')\"\n            );\n            if (rs.next()) {\n                int count = rs.getInt(1);\n                double total = rs.getDouble(2);\n                String body = String.format(\n                        \"Daily Report%nOrders: %d%nRevenue: $%.2f\", count, total\n                );\n                return notifier.sendEmail(adminEmail, \"Daily Order Report\", body);\n            }\n            return false;\n        } catch (SQLException e) {\n            return false;\n        }\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "maintainability",
+        "severity": "high",
+        "location": {
+          "file": "src/main/java/com/example/services/NotificationService.java",
+          "line_start": 11,
+          "line_end": 75
+        },
+        "description": "Tightly coupled class: NotificationService directly instantiates javax.mail.Session in its constructor and makes raw HttpURLConnection calls for SMS and push. There is no interface or abstraction, making it impossible to substitute implementations or test without real SMTP/HTTP endpoints.",
+        "fix_available": true
+      },
+      {
+        "type": "maintainability",
+        "severity": "high",
+        "location": {
+          "file": "src/main/java/com/example/services/OrderProcessor.java",
+          "line_start": 10,
+          "line_end": 17
+        },
+        "description": "Tight coupling: OrderProcessor constructor directly instantiates NotificationService and opens a JDBC connection rather than accepting them as injected dependencies. This makes the class untestable without a real database and SMTP server.",
+        "fix_available": true
+      },
+      {
+        "type": "maintainability",
+        "severity": "high",
+        "location": {
+          "file": "src/main/java/com/example/services/ReportScheduler.java",
+          "line_start": 10,
+          "line_end": 17
+        },
+        "description": "Tight coupling: ReportScheduler duplicates the same anti-pattern as OrderProcessor -- directly instantiating NotificationService and a JDBC connection. Both classes should depend on interfaces injected via constructor.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": true,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "quality-reviewer"]
+  }
+}

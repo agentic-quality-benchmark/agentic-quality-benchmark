@@ -1,0 +1,80 @@
+{
+  "id": "test-generation-error-path-003",
+  "domain": "test-generation",
+  "category": "error-path",
+  "language": "go",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "pkg/pipeline/processor.go",
+      "content": "package pipeline\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"sync\"\n)\n\n// StageFunc processes input data and returns output or an error.\ntype StageFunc func(ctx context.Context, data interface{}) (interface{}, error)\n\n// Pipeline executes a sequence of stages, passing output from one to the next.\ntype Pipeline struct {\n\tstages []StageFunc\n}\n\n// NewPipeline creates a pipeline from the given stages.\nfunc NewPipeline(stages ...StageFunc) *Pipeline {\n\treturn &Pipeline{stages: stages}\n}\n\n// Execute runs all stages sequentially, returning the final output.\n// If any stage fails, execution stops and the error is returned.\nfunc (p *Pipeline) Execute(ctx context.Context, input interface{}) (interface{}, error) {\n\tvar data interface{} = input\n\tfor i, stage := range p.stages {\n\t\tselect {\n\t\tcase <-ctx.Done():\n\t\t\treturn nil, fmt.Errorf(\"pipeline cancelled at stage %d: %w\", i, ctx.Err())\n\t\tdefault:\n\t\t}\n\n\t\tresult, err := stage(ctx, data)\n\t\tif err != nil {\n\t\t\treturn nil, fmt.Errorf(\"stage %d failed: %w\", i, err)\n\t\t}\n\t\tdata = result\n\t}\n\treturn data, nil\n}\n\n// ExecuteParallel runs all stages concurrently on the same input.\n// Returns results from all stages, or the first error encountered.\nfunc (p *Pipeline) ExecuteParallel(ctx context.Context, input interface{}) ([]interface{}, error) {\n\tresults := make([]interface{}, len(p.stages))\n\terrs := make([]error, len(p.stages))\n\n\tvar wg sync.WaitGroup\n\twg.Add(len(p.stages))\n\n\tfor i, stage := range p.stages {\n\t\tgo func(idx int, fn StageFunc) {\n\t\t\tdefer wg.Done()\n\t\t\tresult, err := fn(ctx, input)\n\t\t\tresults[idx] = result\n\t\t\terrs[idx] = err\n\t\t}(i, stage)\n\t}\n\n\twg.Wait()\n\n\tfor i, err := range errs {\n\t\tif err != nil {\n\t\t\treturn nil, fmt.Errorf(\"parallel stage %d failed: %w\", i, err)\n\t\t}\n\t}\n\treturn results, nil\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "error-path",
+        "severity": "high",
+        "location": {
+          "file": "pkg/pipeline/processor.go",
+          "line_start": 24,
+          "line_end": 38
+        },
+        "description": "Execute() has no test for context cancellation between stages — when ctx is cancelled after stage 0 completes but before stage 1 begins, the select case should catch it and return a wrapped context.Canceled error",
+        "fix_available": true
+      },
+      {
+        "type": "error-path",
+        "severity": "high",
+        "location": {
+          "file": "pkg/pipeline/processor.go",
+          "line_start": 32,
+          "line_end": 34
+        },
+        "description": "Execute() has no test for a stage that panics — a panic in a stage function would crash the entire process without recovery; error wrapping with stage index should be verified",
+        "fix_available": true
+      },
+      {
+        "type": "error-path",
+        "severity": "high",
+        "location": {
+          "file": "pkg/pipeline/processor.go",
+          "line_start": 42,
+          "line_end": 63
+        },
+        "description": "ExecuteParallel() has no test for multiple stages failing simultaneously — only the first error in index order is returned; tests should verify which error surfaces when stages 0 and 2 both fail",
+        "fix_available": true
+      },
+      {
+        "type": "error-path",
+        "severity": "medium",
+        "location": {
+          "file": "pkg/pipeline/processor.go",
+          "line_start": 42,
+          "line_end": 63
+        },
+        "description": "ExecuteParallel() has no test for context cancellation during parallel execution — goroutines do not check ctx.Done(), so cancelled context only affects stages that internally respect context",
+        "fix_available": true
+      },
+      {
+        "type": "error-path",
+        "severity": "low",
+        "location": {
+          "file": "pkg/pipeline/processor.go",
+          "line_start": 17,
+          "line_end": 19
+        },
+        "description": "NewPipeline() with zero stages should be tested — Execute() on an empty pipeline returns the input unchanged, ExecuteParallel() returns an empty slice; both behaviors need verification",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": true,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "test-gen-reviewer"]
+  }
+}

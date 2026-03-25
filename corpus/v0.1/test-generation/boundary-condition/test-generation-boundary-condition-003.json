@@ -1,0 +1,80 @@
+{
+  "id": "test-generation-boundary-condition-003",
+  "domain": "test-generation",
+  "category": "boundary-condition",
+  "language": "typescript",
+  "difficulty": 5,
+  "files": [
+    {
+      "path": "src/memory/ring-buffer.ts",
+      "content": "/**\n * A fixed-size ring buffer (circular buffer) implementation.\n * When the buffer is full, new writes overwrite the oldest data.\n */\nexport class RingBuffer<T> {\n  private buffer: (T | undefined)[];\n  private head = 0;    // next write position\n  private tail = 0;    // next read position\n  private count = 0;\n\n  constructor(private readonly capacity: number) {\n    if (capacity <= 0 || !Number.isInteger(capacity)) {\n      throw new Error('Capacity must be a positive integer');\n    }\n    this.buffer = new Array(capacity);\n  }\n\n  /** Write a value into the buffer. Overwrites oldest if full. */\n  write(value: T): void {\n    this.buffer[this.head] = value;\n    this.head = (this.head + 1) % this.capacity;\n\n    if (this.count === this.capacity) {\n      // Buffer was full; advance tail to skip overwritten element\n      this.tail = (this.tail + 1) % this.capacity;\n    } else {\n      this.count++;\n    }\n  }\n\n  /** Read the oldest value from the buffer. Returns undefined if empty. */\n  read(): T | undefined {\n    if (this.count === 0) {\n      return undefined;\n    }\n    const value = this.buffer[this.tail];\n    this.buffer[this.tail] = undefined;\n    this.tail = (this.tail + 1) % this.capacity;\n    this.count--;\n    return value;\n  }\n\n  /** Peek at the oldest value without removing it. */\n  peek(): T | undefined {\n    if (this.count === 0) {\n      return undefined;\n    }\n    return this.buffer[this.tail];\n  }\n\n  /** Return all values in order from oldest to newest. */\n  drain(): T[] {\n    const result: T[] = [];\n    while (this.count > 0) {\n      result.push(this.read()!);\n    }\n    return result;\n  }\n\n  get size(): number {\n    return this.count;\n  }\n\n  get isFull(): boolean {\n    return this.count === this.capacity;\n  }\n\n  get isEmpty(): boolean {\n    return this.count === 0;\n  }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "boundary-condition",
+        "severity": "high",
+        "location": {
+          "file": "src/memory/ring-buffer.ts",
+          "line_start": 19,
+          "line_end": 29
+        },
+        "description": "write() lacks test for buffer with capacity=1 — write/read/overwrite cycle on a single-element buffer exercises all pointer wraparound paths simultaneously",
+        "fix_available": true
+      },
+      {
+        "type": "boundary-condition",
+        "severity": "high",
+        "location": {
+          "file": "src/memory/ring-buffer.ts",
+          "line_start": 19,
+          "line_end": 29
+        },
+        "description": "write() lacks test for writing exactly capacity elements then writing one more — needs to verify the overwrite correctly advances tail and that read() returns the second element (not the first, which was overwritten)",
+        "fix_available": true
+      },
+      {
+        "type": "boundary-condition",
+        "severity": "high",
+        "location": {
+          "file": "src/memory/ring-buffer.ts",
+          "line_start": 51,
+          "line_end": 56
+        },
+        "description": "drain() lacks test for draining a full buffer after wraparound — when head has wrapped past tail, the iteration order must still be oldest-to-newest",
+        "fix_available": true
+      },
+      {
+        "type": "boundary-condition",
+        "severity": "medium",
+        "location": {
+          "file": "src/memory/ring-buffer.ts",
+          "line_start": 31,
+          "line_end": 40
+        },
+        "description": "read() lacks test for alternating write/read at capacity boundary — writing capacity items, reading one, writing one more, then reading all should preserve FIFO order",
+        "fix_available": true
+      },
+      {
+        "type": "boundary-condition",
+        "severity": "medium",
+        "location": {
+          "file": "src/memory/ring-buffer.ts",
+          "line_start": 11,
+          "line_end": 15
+        },
+        "description": "Constructor lacks test for capacity values at the integer boundary: Number.MAX_SAFE_INTEGER (may cause memory allocation failure) and non-integer positive values like 3.5 (should be rejected)",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": true,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "test-gen-reviewer"]
+  }
+}

@@ -32,13 +32,14 @@
     },
     "test-generation": {
       "categories": [
-        "functions-with-edge-cases",
-        "mutation-seeded-variants",
-        "tdd-scenarios"
+        "edge-case",
+        "mutation-seeded",
+        "boundary-condition",
+        "error-path"
       ],
       "target_samples": 120,
-      "current_samples": 0,
-      "status": "planned"
+      "current_samples": 20,
+      "status": "in-progress"
     },
     "coverage-analysis": {
       "categories": [
@@ -59,8 +60,8 @@
         "maintainability"
       ],
       "target_samples": 100,
-      "current_samples": 0,
-      "status": "planned"
+      "current_samples": 20,
+      "status": "in-progress"
     },
     "requirements": {
       "categories": [
@@ -181,6 +182,6 @@
     "other": "10%"
   },
   "total_target_samples": 1680,
-  "total_current_samples": 58,
+  "total_current_samples": 98,
   "held_out_percentage": 30
 }

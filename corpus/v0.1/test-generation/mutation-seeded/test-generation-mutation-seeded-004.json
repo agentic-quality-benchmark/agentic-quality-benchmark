@@ -1,0 +1,69 @@
+{
+  "id": "test-generation-mutation-seeded-004",
+  "domain": "test-generation",
+  "category": "mutation-seeded",
+  "language": "typescript",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "src/collections/sorted-set.ts",
+      "content": "/**\n * A sorted set backed by a plain array with binary search.\n * Elements are kept in ascending order based on a comparator.\n */\nexport class SortedSet<T> {\n  private items: T[] = [];\n\n  constructor(private comparator: (a: T, b: T) => number = (a, b) => {\n    if (a < b) return -1;\n    if (a > b) return 1;\n    return 0;\n  }) {}\n\n  /**\n   * Returns the index where the value should be inserted.\n   * If the value already exists, returns the index of the existing element.\n   */\n  private binarySearch(value: T): { index: number; found: boolean } {\n    let low = 0;\n    let high = this.items.length - 1;\n\n    while (low <= high) {\n      const mid = Math.floor((low + high) / 2);\n      const cmp = this.comparator(this.items[mid], value);\n\n      if (cmp === 0) {\n        return { index: mid, found: true };\n      } else if (cmp < 0) {\n        low = mid + 1;\n      } else {\n        high = mid - 1;\n      }\n    }\n\n    return { index: low, found: false };\n  }\n\n  /** Insert a value. Returns true if the value was added (not a duplicate). */\n  add(value: T): boolean {\n    const { index, found } = this.binarySearch(value);\n    if (found) return false;\n    this.items.splice(index, 0, value);\n    return true;\n  }\n\n  /** Remove a value. Returns true if the value was found and removed. */\n  remove(value: T): boolean {\n    const { index, found } = this.binarySearch(value);\n    if (!found) return false;\n    this.items.splice(index, 1);\n    return true;\n  }\n\n  /** Check whether the set contains the value. */\n  has(value: T): boolean {\n    return this.binarySearch(value).found;\n  }\n\n  /** Return the element at the given rank (0-based). */\n  at(rank: number): T | undefined {\n    if (rank < 0 || rank >= this.items.length) {\n      return undefined;\n    }\n    return this.items[rank];\n  }\n\n  /** Return all elements in the range [low, high] inclusive. */\n  range(low: T, high: T): T[] {\n    const startResult = this.binarySearch(low);\n    const endResult = this.binarySearch(high);\n    const startIdx = startResult.index;\n    const endIdx = endResult.found ? endResult.index + 1 : endResult.index;\n    return this.items.slice(startIdx, endIdx);\n  }\n\n  get size(): number {\n    return this.items.length;\n  }\n\n  toArray(): T[] {\n    return [...this.items];\n  }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "mutation-seeded",
+        "severity": "high",
+        "location": {
+          "file": "src/collections/sorted-set.ts",
+          "line_start": 23,
+          "line_end": 23
+        },
+        "description": "Mutating 'Math.floor' to 'Math.ceil' in binary search midpoint calculation would survive — no test with an even-length set that distinguishes floor vs ceil rounding",
+        "fix_available": true
+      },
+      {
+        "type": "mutation-seeded",
+        "severity": "high",
+        "location": {
+          "file": "src/collections/sorted-set.ts",
+          "line_start": 28,
+          "line_end": 28
+        },
+        "description": "Mutating 'cmp < 0' to 'cmp <= 0' in binary search would change behavior for equal elements — no test verifies that add() correctly rejects an exact duplicate after multiple insertions",
+        "fix_available": true
+      },
+      {
+        "type": "mutation-seeded",
+        "severity": "high",
+        "location": {
+          "file": "src/collections/sorted-set.ts",
+          "line_start": 68,
+          "line_end": 70
+        },
+        "description": "Mutating 'endResult.index + 1' to 'endResult.index' in range() would exclude the high bound when it exists — no test verifies that range() is inclusive of both bounds when both exist in the set",
+        "fix_available": true
+      },
+      {
+        "type": "mutation-seeded",
+        "severity": "medium",
+        "location": {
+          "file": "src/collections/sorted-set.ts",
+          "line_start": 59,
+          "line_end": 62
+        },
+        "description": "Mutating 'rank >= this.items.length' to 'rank > this.items.length' in at() would allow reading one past the end — no test for at(size) returning undefined",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": true,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "test-gen-reviewer"]
+  }
+}

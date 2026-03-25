@@ -1,0 +1,36 @@
+{
+  "id": "quality-duplication-002",
+  "domain": "quality",
+  "category": "duplication",
+  "language": "python",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/exporters/data_exporter.py",
+      "content": "import csv\nimport json\nimport io\nfrom typing import List, Dict, Any\nfrom datetime import datetime\n\n\nclass DataExporter:\n    \"\"\"Exports datasets in various formats.\"\"\"\n\n    def export_users_csv(self, users: List[Dict[str, Any]]) -> str:\n        output = io.StringIO()\n        writer = csv.writer(output)\n        writer.writerow([\"id\", \"name\", \"email\", \"created_at\", \"status\"])\n        for user in users:\n            created = datetime.fromisoformat(user[\"created_at\"])\n            writer.writerow([\n                user[\"id\"],\n                user[\"name\"],\n                user[\"email\"],\n                created.strftime(\"%Y-%m-%d %H:%M:%S\"),\n                user.get(\"status\", \"active\"),\n            ])\n        return output.getvalue()\n\n    def export_users_json(self, users: List[Dict[str, Any]]) -> str:\n        result = []\n        for user in users:\n            created = datetime.fromisoformat(user[\"created_at\"])\n            result.append({\n                \"id\": user[\"id\"],\n                \"name\": user[\"name\"],\n                \"email\": user[\"email\"],\n                \"created_at\": created.strftime(\"%Y-%m-%d %H:%M:%S\"),\n                \"status\": user.get(\"status\", \"active\"),\n            })\n        return json.dumps(result, indent=2)\n\n    def export_orders_csv(self, orders: List[Dict[str, Any]]) -> str:\n        output = io.StringIO()\n        writer = csv.writer(output)\n        writer.writerow([\"id\", \"user_id\", \"total\", \"created_at\", \"status\"])\n        for order in orders:\n            created = datetime.fromisoformat(order[\"created_at\"])\n            writer.writerow([\n                order[\"id\"],\n                order[\"user_id\"],\n                f\"{order['total']:.2f}\",\n                created.strftime(\"%Y-%m-%d %H:%M:%S\"),\n                order.get(\"status\", \"pending\"),\n            ])\n        return output.getvalue()\n\n    def export_orders_json(self, orders: List[Dict[str, Any]]) -> str:\n        result = []\n        for order in orders:\n            created = datetime.fromisoformat(order[\"created_at\"])\n            result.append({\n                \"id\": order[\"id\"],\n                \"user_id\": order[\"user_id\"],\n                \"total\": f\"{order['total']:.2f}\",\n                \"created_at\": created.strftime(\"%Y-%m-%d %H:%M:%S\"),\n                \"status\": order.get(\"status\", \"pending\"),\n            })\n        return json.dumps(result, indent=2)\n\n    def export_products_csv(self, products: List[Dict[str, Any]]) -> str:\n        output = io.StringIO()\n        writer = csv.writer(output)\n        writer.writerow([\"id\", \"name\", \"price\", \"created_at\", \"status\"])\n        for product in products:\n            created = datetime.fromisoformat(product[\"created_at\"])\n            writer.writerow([\n                product[\"id\"],\n                product[\"name\"],\n                f\"{product['price']:.2f}\",\n                created.strftime(\"%Y-%m-%d %H:%M:%S\"),\n                product.get(\"status\", \"available\"),\n            ])\n        return output.getvalue()\n\n    def export_products_json(self, products: List[Dict[str, Any]]) -> str:\n        result = []\n        for product in products:\n            created = datetime.fromisoformat(product[\"created_at\"])\n            result.append({\n                \"id\": product[\"id\"],\n                \"name\": product[\"name\"],\n                \"price\": f\"{product['price']:.2f}\",\n                \"created_at\": created.strftime(\"%Y-%m-%d %H:%M:%S\"),\n                \"status\": product.get(\"status\", \"available\"),\n            })\n        return json.dumps(result, indent=2)\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "duplication",
+        "severity": "medium",
+        "location": {
+          "file": "src/exporters/data_exporter.py",
+          "line_start": 11,
+          "line_end": 92
+        },
+        "description": "Duplicated logic across methods: six export methods follow identical patterns -- iterate records, format created_at timestamp, extract fields, write to CSV or JSON. The CSV and JSON serialization logic is duplicated three times each. Should use a generic export method parameterized by field mapping and output format.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": true,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "quality-reviewer"]
+  }
+}

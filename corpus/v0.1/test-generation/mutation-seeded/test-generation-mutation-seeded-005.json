@@ -1,0 +1,69 @@
+{
+  "id": "test-generation-mutation-seeded-005",
+  "domain": "test-generation",
+  "category": "mutation-seeded",
+  "language": "python",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "src/scheduling/rate_limiter.py",
+      "content": "\"\"\"Token-bucket rate limiter implementation.\"\"\"\n\nimport time\nfrom threading import Lock\n\n\nclass TokenBucket:\n    \"\"\"Rate limiter using the token bucket algorithm.\n\n    Tokens are added at a fixed rate up to a maximum capacity.\n    Each request consumes one or more tokens.\n    \"\"\"\n\n    def __init__(self, capacity: int, refill_rate: float):\n        \"\"\"Initialize the token bucket.\n\n        Args:\n            capacity: Maximum number of tokens.\n            refill_rate: Tokens added per second.\n        \"\"\"\n        if capacity <= 0:\n            raise ValueError(\"capacity must be positive\")\n        if refill_rate <= 0:\n            raise ValueError(\"refill_rate must be positive\")\n\n        self._capacity = capacity\n        self._tokens = float(capacity)\n        self._refill_rate = refill_rate\n        self._last_refill = time.monotonic()\n        self._lock = Lock()\n\n    def _refill(self) -> None:\n        \"\"\"Refill tokens based on elapsed time.\"\"\"\n        now = time.monotonic()\n        elapsed = now - self._last_refill\n        new_tokens = elapsed * self._refill_rate\n        self._tokens = min(self._capacity, self._tokens + new_tokens)\n        self._last_refill = now\n\n    def consume(self, tokens: int = 1) -> bool:\n        \"\"\"Try to consume the specified number of tokens.\n\n        Args:\n            tokens: Number of tokens to consume.\n\n        Returns:\n            True if tokens were consumed, False if insufficient.\n        \"\"\"\n        if tokens <= 0:\n            raise ValueError(\"tokens must be positive\")\n\n        with self._lock:\n            self._refill()\n            if self._tokens >= tokens:\n                self._tokens -= tokens\n                return True\n            return False\n\n    def wait_and_consume(self, tokens: int = 1, timeout: float = 10.0) -> bool:\n        \"\"\"Wait until tokens are available, then consume them.\n\n        Args:\n            tokens: Number of tokens to consume.\n            timeout: Maximum time to wait in seconds.\n\n        Returns:\n            True if tokens were consumed within timeout, False otherwise.\n        \"\"\"\n        if tokens > self._capacity:\n            return False\n\n        deadline = time.monotonic() + timeout\n        while time.monotonic() < deadline:\n            if self.consume(tokens):\n                return True\n            wait_time = (tokens - self._tokens) / self._refill_rate\n            time.sleep(min(wait_time, deadline - time.monotonic(), 0.1))\n        return False\n\n    @property\n    def available(self) -> float:\n        \"\"\"Return the current number of available tokens.\"\"\"\n        with self._lock:\n            self._refill()\n            return self._tokens\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "mutation-seeded",
+        "severity": "high",
+        "location": {
+          "file": "src/scheduling/rate_limiter.py",
+          "line_start": 51,
+          "line_end": 51
+        },
+        "description": "Mutating '>=' to '>' in 'self._tokens >= tokens' would reject requests when tokens exactly equals available — no test for consuming exactly all remaining tokens",
+        "fix_available": true
+      },
+      {
+        "type": "mutation-seeded",
+        "severity": "high",
+        "location": {
+          "file": "src/scheduling/rate_limiter.py",
+          "line_start": 36,
+          "line_end": 36
+        },
+        "description": "Mutating 'min(self._capacity, ...)' to just 'self._tokens + new_tokens' in _refill() would remove the capacity cap — no test verifies that tokens never exceed capacity after a long idle period",
+        "fix_available": true
+      },
+      {
+        "type": "mutation-seeded",
+        "severity": "medium",
+        "location": {
+          "file": "src/scheduling/rate_limiter.py",
+          "line_start": 67,
+          "line_end": 67
+        },
+        "description": "Mutating '>' to '>=' in 'tokens > self._capacity' guard of wait_and_consume() would reject requests for exactly capacity tokens — no test for consuming tokens equal to full capacity",
+        "fix_available": true
+      },
+      {
+        "type": "mutation-seeded",
+        "severity": "medium",
+        "location": {
+          "file": "src/scheduling/rate_limiter.py",
+          "line_start": 52,
+          "line_end": 52
+        },
+        "description": "Negating the return value 'return True' to 'return False' in the success branch of consume() would survive if tests only check boolean truthiness rather than exact return values",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": true,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "test-gen-reviewer"]
+  }
+}

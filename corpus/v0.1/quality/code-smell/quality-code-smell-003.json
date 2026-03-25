@@ -1,0 +1,58 @@
+{
+  "id": "quality-code-smell-003",
+  "domain": "quality",
+  "category": "code-smell",
+  "language": "java",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/main/java/com/example/analytics/MetricsCollector.java",
+      "content": "package com.example.analytics;\n\nimport java.util.Map;\nimport java.util.HashMap;\nimport java.util.List;\nimport java.util.ArrayList;\n\npublic class MetricsCollector {\n\n    private final Map<String, List<Double>> timeSeries;\n    private final Map<String, Double> aggregates;\n\n    public MetricsCollector() {\n        this.timeSeries = new HashMap<>();\n        this.aggregates = new HashMap<>();\n    }\n\n    public void recordLatency(\n            String service,\n            String endpoint,\n            String method,\n            String region,\n            String version,\n            String environment,\n            double latencyMs,\n            boolean isError\n    ) {\n        String key = service + \":\" + endpoint + \":\" + method + \":\" + region + \":\" + version + \":\" + environment;\n        timeSeries.computeIfAbsent(key, k -> new ArrayList<>()).add(latencyMs);\n        updateAggregate(key + \":count\", getAggregate(key + \":count\") + 1);\n        updateAggregate(key + \":total\", getAggregate(key + \":total\") + latencyMs);\n        if (isError) {\n            updateAggregate(key + \":errors\", getAggregate(key + \":errors\") + 1);\n        }\n    }\n\n    public void recordThroughput(\n            String service,\n            String endpoint,\n            String method,\n            String region,\n            String version,\n            String environment,\n            int requestCount,\n            int successCount\n    ) {\n        String key = service + \":\" + endpoint + \":\" + method + \":\" + region + \":\" + version + \":\" + environment;\n        updateAggregate(key + \":requests\", getAggregate(key + \":requests\") + requestCount);\n        updateAggregate(key + \":successes\", getAggregate(key + \":successes\") + successCount);\n    }\n\n    public Map<String, Object> getReport(\n            String service,\n            String endpoint,\n            String method,\n            String region,\n            String version,\n            String environment\n    ) {\n        String key = service + \":\" + endpoint + \":\" + method + \":\" + region + \":\" + version + \":\" + environment;\n        Map<String, Object> report = new HashMap<>();\n        report.put(\"service\", service);\n        report.put(\"endpoint\", endpoint);\n        report.put(\"method\", method);\n        report.put(\"region\", region);\n        report.put(\"version\", version);\n        report.put(\"environment\", environment);\n\n        double count = getAggregate(key + \":count\");\n        double total = getAggregate(key + \":total\");\n        report.put(\"avgLatency\", count > 0 ? total / count : 0);\n        report.put(\"errorRate\", count > 0 ? getAggregate(key + \":errors\") / count : 0);\n\n        double requests = getAggregate(key + \":requests\");\n        double successes = getAggregate(key + \":successes\");\n        report.put(\"successRate\", requests > 0 ? successes / requests : 0);\n\n        List<Double> latencies = timeSeries.getOrDefault(key, List.of());\n        if (!latencies.isEmpty()) {\n            List<Double> sorted = new ArrayList<>(latencies);\n            sorted.sort(Double::compareTo);\n            report.put(\"p50\", sorted.get(sorted.size() / 2));\n            report.put(\"p95\", sorted.get((int) (sorted.size() * 0.95)));\n            report.put(\"p99\", sorted.get((int) (sorted.size() * 0.99)));\n        }\n\n        return report;\n    }\n\n    private double getAggregate(String key) {\n        return aggregates.getOrDefault(key, 0.0);\n    }\n\n    private void updateAggregate(String key, double value) {\n        aggregates.put(key, value);\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "code-smell",
+        "severity": "low",
+        "location": {
+          "file": "src/main/java/com/example/analytics/MetricsCollector.java",
+          "line_start": 18,
+          "line_end": 26
+        },
+        "description": "Long parameter list: recordLatency takes 8 parameters including 6 string dimensions that always travel together. These should be encapsulated in a MetricDimensions value object.",
+        "fix_available": true
+      },
+      {
+        "type": "code-smell",
+        "severity": "low",
+        "location": {
+          "file": "src/main/java/com/example/analytics/MetricsCollector.java",
+          "line_start": 38,
+          "line_end": 46
+        },
+        "description": "Data clump: same 6 string parameters (service, endpoint, method, region, version, environment) repeated in recordThroughput, identical to recordLatency.",
+        "fix_available": true
+      },
+      {
+        "type": "code-smell",
+        "severity": "low",
+        "location": {
+          "file": "src/main/java/com/example/analytics/MetricsCollector.java",
+          "line_start": 53,
+          "line_end": 60
+        },
+        "description": "Data clump: same 6 string parameters repeated a third time in getReport. The repeated key construction pattern across all methods confirms the need for a MetricDimensions class.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": true,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "quality-reviewer"]
+  }
+}

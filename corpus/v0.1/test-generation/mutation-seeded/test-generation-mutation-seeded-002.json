@@ -1,0 +1,69 @@
+{
+  "id": "test-generation-mutation-seeded-002",
+  "domain": "test-generation",
+  "category": "mutation-seeded",
+  "language": "java",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/main/java/com/util/DateRange.java",
+      "content": "package com.util;\n\nimport java.time.LocalDate;\nimport java.time.temporal.ChronoUnit;\nimport java.util.Objects;\n\n/**\n * Represents an inclusive date range [start, end].\n */\npublic class DateRange {\n\n    private final LocalDate start;\n    private final LocalDate end;\n\n    public DateRange(LocalDate start, LocalDate end) {\n        Objects.requireNonNull(start, \"start must not be null\");\n        Objects.requireNonNull(end, \"end must not be null\");\n        if (start.isAfter(end)) {\n            throw new IllegalArgumentException(\"start must not be after end\");\n        }\n        this.start = start;\n        this.end = end;\n    }\n\n    /**\n     * Returns the number of days in this range (inclusive).\n     */\n    public long lengthInDays() {\n        return ChronoUnit.DAYS.between(start, end) + 1;\n    }\n\n    /**\n     * Checks whether a given date falls within this range (inclusive).\n     */\n    public boolean contains(LocalDate date) {\n        return !date.isBefore(start) && !date.isAfter(end);\n    }\n\n    /**\n     * Checks whether this range overlaps with another range.\n     */\n    public boolean overlaps(DateRange other) {\n        return !this.end.isBefore(other.start) && !other.end.isBefore(this.start);\n    }\n\n    /**\n     * Returns the gap in days between this range and another.\n     * Returns 0 if the ranges overlap or are adjacent.\n     */\n    public long gapDays(DateRange other) {\n        if (this.overlaps(other)) {\n            return 0;\n        }\n        if (this.end.isBefore(other.start)) {\n            return ChronoUnit.DAYS.between(this.end, other.start) - 1;\n        }\n        return ChronoUnit.DAYS.between(other.end, this.start) - 1;\n    }\n\n    public LocalDate getStart() { return start; }\n    public LocalDate getEnd() { return end; }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "mutation-seeded",
+        "severity": "high",
+        "location": {
+          "file": "src/main/java/com/util/DateRange.java",
+          "line_start": 29,
+          "line_end": 29
+        },
+        "description": "Mutating '+1' to '+0' (removing the inclusive adjustment) in lengthInDays() would survive — no test asserts that a single-day range (start == end) has length 1",
+        "fix_available": true
+      },
+      {
+        "type": "mutation-seeded",
+        "severity": "high",
+        "location": {
+          "file": "src/main/java/com/util/DateRange.java",
+          "line_start": 35,
+          "line_end": 35
+        },
+        "description": "Mutating 'isBefore' to 'equals' negation in contains() would survive — no test verifies that the start date itself is contained (boundary inclusivity)",
+        "fix_available": true
+      },
+      {
+        "type": "mutation-seeded",
+        "severity": "high",
+        "location": {
+          "file": "src/main/java/com/util/DateRange.java",
+          "line_start": 42,
+          "line_end": 42
+        },
+        "description": "Mutating 'isBefore' to 'equals' in overlaps() would change adjacent-range detection — no test for two ranges sharing exactly one boundary date (e.g., [Jan1-Jan5] and [Jan5-Jan10])",
+        "fix_available": true
+      },
+      {
+        "type": "mutation-seeded",
+        "severity": "medium",
+        "location": {
+          "file": "src/main/java/com/util/DateRange.java",
+          "line_start": 54,
+          "line_end": 54
+        },
+        "description": "Mutating '-1' to '-0' in gapDays() would survive — no test verifies the gap between adjacent ranges (e.g., [Jan1-Jan5] and [Jan7-Jan10] should have gap of 1)",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": true,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "test-gen-reviewer"]
+  }
+}

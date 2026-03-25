@@ -1,0 +1,33 @@
+{
+  "id": "quality-adversarial-negative-001",
+  "domain": "quality",
+  "category": "adversarial-negatives",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/money/money.ts",
+      "content": "/**\n * Value object representing a monetary amount with currency.\n * Immutable and follows the Value Object pattern.\n */\nexport class Money {\n  private constructor(\n    private readonly amount: number,\n    private readonly currency: string\n  ) {\n    if (!Number.isFinite(amount)) {\n      throw new RangeError(`Amount must be finite, got ${amount}`);\n    }\n    if (!/^[A-Z]{3}$/.test(currency)) {\n      throw new TypeError(`Currency must be a 3-letter ISO code, got \"${currency}\"`);\n    }\n  }\n\n  static of(amount: number, currency: string): Money {\n    return new Money(Math.round(amount * 100) / 100, currency);\n  }\n\n  static zero(currency: string): Money {\n    return new Money(0, currency);\n  }\n\n  getAmount(): number {\n    return this.amount;\n  }\n\n  getCurrency(): string {\n    return this.currency;\n  }\n\n  add(other: Money): Money {\n    this.assertSameCurrency(other);\n    return Money.of(this.amount + other.amount, this.currency);\n  }\n\n  subtract(other: Money): Money {\n    this.assertSameCurrency(other);\n    return Money.of(this.amount - other.amount, this.currency);\n  }\n\n  multiply(factor: number): Money {\n    return Money.of(this.amount * factor, this.currency);\n  }\n\n  isPositive(): boolean {\n    return this.amount > 0;\n  }\n\n  isZero(): boolean {\n    return this.amount === 0;\n  }\n\n  isNegative(): boolean {\n    return this.amount < 0;\n  }\n\n  equals(other: Money): boolean {\n    return this.amount === other.amount && this.currency === other.currency;\n  }\n\n  toString(): string {\n    return `${this.currency} ${this.amount.toFixed(2)}`;\n  }\n\n  private assertSameCurrency(other: Money): void {\n    if (this.currency !== other.currency) {\n      throw new TypeError(\n        `Cannot operate on different currencies: ${this.currency} vs ${other.currency}`\n      );\n    }\n  }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "src/money/money.ts",
+          "line_start": 6,
+          "line_end": 73
+        },
+        "reason": "Well-designed value object with single responsibility, immutability, proper validation, clear naming, and small focused methods. No code quality issues present."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": true,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "quality-reviewer"]
+  }
+}

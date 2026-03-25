@@ -1,0 +1,69 @@
+{
+  "id": "test-generation-mutation-seeded-001",
+  "domain": "test-generation",
+  "category": "mutation-seeded",
+  "language": "python",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "src/pricing/discount.py",
+      "content": "\"\"\"Tiered discount calculator for an e-commerce platform.\"\"\"\n\nfrom dataclasses import dataclass\nfrom decimal import Decimal, ROUND_HALF_UP\nfrom typing import List\n\n\n@dataclass(frozen=True)\nclass DiscountTier:\n    \"\"\"A single discount tier.\"\"\"\n    min_quantity: int\n    max_quantity: int  # -1 means unlimited\n    discount_percent: Decimal\n\n\nDEFAULT_TIERS: List[DiscountTier] = [\n    DiscountTier(min_quantity=1, max_quantity=9, discount_percent=Decimal('0')),\n    DiscountTier(min_quantity=10, max_quantity=49, discount_percent=Decimal('5')),\n    DiscountTier(min_quantity=50, max_quantity=99, discount_percent=Decimal('10')),\n    DiscountTier(min_quantity=100, max_quantity=-1, discount_percent=Decimal('15')),\n]\n\n\ndef calculate_discount(unit_price: Decimal, quantity: int,\n                       tiers: List[DiscountTier] = None) -> Decimal:\n    \"\"\"Calculate the discounted total price based on quantity tiers.\n\n    Args:\n        unit_price: Price per unit.\n        quantity: Number of units purchased.\n        tiers: Optional custom tier list; uses DEFAULT_TIERS if None.\n\n    Returns:\n        The total price after applying the tier discount.\n    \"\"\"\n    if tiers is None:\n        tiers = DEFAULT_TIERS\n\n    if quantity <= 0:\n        return Decimal('0')\n\n    applicable_discount = Decimal('0')\n    for tier in tiers:\n        if quantity >= tier.min_quantity and (\n            tier.max_quantity == -1 or quantity <= tier.max_quantity\n        ):\n            applicable_discount = tier.discount_percent\n            break\n\n    subtotal = unit_price * quantity\n    discount_amount = (subtotal * applicable_discount / Decimal('100')).quantize(\n        Decimal('0.01'), rounding=ROUND_HALF_UP\n    )\n    return subtotal - discount_amount\n\n\ndef is_eligible_for_free_shipping(total: Decimal, threshold: Decimal = Decimal('50.00')) -> bool:\n    \"\"\"Check whether the order total qualifies for free shipping.\"\"\"\n    return total >= threshold\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "mutation-seeded",
+        "severity": "high",
+        "location": {
+          "file": "src/pricing/discount.py",
+          "line_start": 43,
+          "line_end": 47
+        },
+        "description": "Mutating '>=' to '>' in 'quantity >= tier.min_quantity' (line 43) would survive — no test exercises the exact boundary where quantity equals min_quantity (e.g., quantity=10 for the 5% tier)",
+        "fix_available": true
+      },
+      {
+        "type": "mutation-seeded",
+        "severity": "high",
+        "location": {
+          "file": "src/pricing/discount.py",
+          "line_start": 43,
+          "line_end": 47
+        },
+        "description": "Mutating '<=' to '<' in 'quantity <= tier.max_quantity' (line 44) would survive — no test exercises the exact upper boundary (e.g., quantity=49 for the 5% tier)",
+        "fix_available": true
+      },
+      {
+        "type": "mutation-seeded",
+        "severity": "medium",
+        "location": {
+          "file": "src/pricing/discount.py",
+          "line_start": 38,
+          "line_end": 39
+        },
+        "description": "Mutating '<= 0' to '< 0' in the early return guard (line 38) would survive — no test confirms that quantity=0 returns Decimal('0')",
+        "fix_available": true
+      },
+      {
+        "type": "mutation-seeded",
+        "severity": "medium",
+        "location": {
+          "file": "src/pricing/discount.py",
+          "line_start": 55,
+          "line_end": 55
+        },
+        "description": "Mutating '>=' to '>' in is_eligible_for_free_shipping() would survive — no test for total exactly equal to threshold",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": true,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "test-gen-reviewer"]
+  }
+}
