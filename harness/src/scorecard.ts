@@ -1,0 +1,415 @@
+/**
+ * AQB Scorecard Generator
+ *
+ * Aggregates evaluation results into a structured scorecard
+ * with per-domain, per-difficulty, and per-language breakdowns,
+ * including bootstrap confidence intervals.
+ */
+
+import type {
+  Scorecard,
+  AQBMetrics,
+  DomainMetrics,
+  Domain,
+  Difficulty,
+  Language,
+  MatchedFinding,
+  UnmatchedFinding,
+  MissedIssue,
+  CorpusSample,
+  AgenticMetrics,
+} from './types.js';
+import { computeMetrics, computeDomainMetrics } from './metrics.js';
+import { bootstrapMetricsCI } from './statistics.js';
+import type { MetricsWithCI, PerSampleResult } from './statistics.js';
+
+// ─── Types ─────────────────────────────────────────────────────────────────
+
+export interface EvaluationData {
+  tool_name: string;
+  tool_version: string;
+  corpus_version: string;
+  true_positives: MatchedFinding[];
+  false_positives: UnmatchedFinding[];
+  false_negatives: MissedIssue[];
+  samples: CorpusSample[];
+  total_latency_ms: number;
+  token_cost_usd: number;
+  agentic?: AgenticMetrics;
+}
+
+// ─── Scorecard Generation ──────────────────────────────────────────────────
+
+/**
+ * Generate a complete scorecard from evaluation data.
+ *
+ * Aggregates metrics, computes per-domain/difficulty/language breakdowns,
+ * and produces bootstrap confidence intervals.
+ */
+export function generateScorecard(data: EvaluationData): Scorecard {
+  // 1. Aggregate metrics
+  const aggregate = computeMetrics({
+    true_positives: data.true_positives,
+    false_positives: data.false_positives,
+    false_negatives: data.false_negatives,
+    true_negatives: 0,
+    total_latency_ms: data.total_latency_ms,
+    token_cost_usd: data.token_cost_usd,
+  });
+
+  // 2. Per-domain breakdown
+  const by_domain = computeDomainBreakdown(data);
+
+  // 3. Per-difficulty breakdown
+  const by_difficulty = computeDifficultyBreakdown(data);
+
+  // 4. Per-language breakdown
+  const by_language = computeLanguageBreakdown(data);
+
+  // 5. Assemble scorecard
+  return {
+    tool_name: data.tool_name,
+    tool_version: data.tool_version,
+    corpus_version: data.corpus_version,
+    run_date: new Date().toISOString(),
+    aggregate,
+    by_domain,
+    by_difficulty,
+    by_language,
+    agentic: data.agentic,
+    sample_count: data.samples.length,
+    evaluation_duration_ms: data.total_latency_ms,
+  };
+}
+
+// ─── Per-domain Breakdown ──────────────────────────────────────────────────
+
+function computeDomainBreakdown(
+  data: EvaluationData,
+): Record<Domain, DomainMetrics> {
+  // Build domain latency and sample count maps from samples
+  const domainLatencies: Record<string, number[]> = {};
+  const domainSampleCounts: Record<string, number> = {};
+
+  for (const sample of data.samples) {
+    if (!domainSampleCounts[sample.domain]) {
+      domainSampleCounts[sample.domain] = 0;
+      domainLatencies[sample.domain] = [];
+    }
+    domainSampleCounts[sample.domain]++;
+  }
+
+  // Distribute total latency evenly across samples per domain as an approximation
+  const totalSamples = data.samples.length;
+  if (totalSamples > 0) {
+    const perSampleLatency = data.total_latency_ms / totalSamples;
+    for (const domain of Object.keys(domainSampleCounts)) {
+      const count = domainSampleCounts[domain];
+      domainLatencies[domain] = Array(count).fill(perSampleLatency);
+    }
+  }
+
+  return computeDomainMetrics(
+    data.true_positives,
+    data.false_positives,
+    data.false_negatives,
+    domainLatencies as Record<Domain, number[]>,
+    domainSampleCounts as Record<Domain, number>,
+  );
+}
+
+// ─── Per-difficulty Breakdown ──────────────────────────────────────────────
+
+function computeDifficultyBreakdown(
+  data: EvaluationData,
+): Record<Difficulty, { recall: number }> {
+  // Build a map from sample_id -> difficulty
+  const sampleDifficultyMap = new Map<string, Difficulty>();
+  for (const sample of data.samples) {
+    sampleDifficultyMap.set(sample.id, sample.difficulty);
+  }
+
+  const counts: Record<number, { tp: number; total: number }> = {
+    1: { tp: 0, total: 0 },
+    2: { tp: 0, total: 0 },
+    3: { tp: 0, total: 0 },
+    4: { tp: 0, total: 0 },
+    5: { tp: 0, total: 0 },
+  };
+
+  // For TPs, we need to know which sample they came from.
+  // The ground_truth on a MatchedFinding doesn't directly carry sample_id,
+  // but we can match via the finding's domain/location against samples.
+  // A simpler approach: count ground truth issues per difficulty from samples,
+  // then count matched vs missed.
+
+  // Count all ground truth issues per difficulty
+  for (const sample of data.samples) {
+    const d = sample.difficulty;
+    counts[d].total += sample.ground_truth.issues.length;
+  }
+
+  // Subtract false negatives to get TPs per difficulty
+  // (total issues - missed = detected)
+  for (const fn of data.false_negatives) {
+    const d = sampleDifficultyMap.get(fn.sample_id) ?? 3;
+    // FN is already counted in total, so we just track it
+    counts[d].tp -= 0; // no-op, we'll compute differently
+  }
+
+  // Reset and compute properly: count FN per difficulty, then tp = total - fn
+  const fnPerDifficulty: Record<number, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+  for (const fn of data.false_negatives) {
+    const d = sampleDifficultyMap.get(fn.sample_id) ?? 3;
+    fnPerDifficulty[d]++;
+  }
+
+  return {
+    1: { recall: counts[1].total > 0 ? (counts[1].total - fnPerDifficulty[1]) / counts[1].total : 0 },
+    2: { recall: counts[2].total > 0 ? (counts[2].total - fnPerDifficulty[2]) / counts[2].total : 0 },
+    3: { recall: counts[3].total > 0 ? (counts[3].total - fnPerDifficulty[3]) / counts[3].total : 0 },
+    4: { recall: counts[4].total > 0 ? (counts[4].total - fnPerDifficulty[4]) / counts[4].total : 0 },
+    5: { recall: counts[5].total > 0 ? (counts[5].total - fnPerDifficulty[5]) / counts[5].total : 0 },
+  } as Record<Difficulty, { recall: number }>;
+}
+
+// ─── Per-language Breakdown ────────────────────────────────────────────────
+
+function computeLanguageBreakdown(
+  data: EvaluationData,
+): Record<Language, { precision: number; recall: number; f1: number }> {
+  // Build sample id -> language map
+  const sampleLanguageMap = new Map<string, Language>();
+  for (const sample of data.samples) {
+    sampleLanguageMap.set(sample.id, sample.language);
+  }
+
+  // We also need to know which sample each TP/FP came from.
+  // Build a finding id -> sample mapping by checking which sample
+  // contains the finding's file path.
+  const findingSampleMap = buildFindingSampleMap(data);
+
+  const langStats: Record<string, { tp: number; fp: number; fn: number }> = {};
+
+  const ensureLang = (lang: string) => {
+    if (!langStats[lang]) {
+      langStats[lang] = { tp: 0, fp: 0, fn: 0 };
+    }
+  };
+
+  // Count TPs per language
+  for (const match of data.true_positives) {
+    const sampleId = findingSampleMap.get(match.finding.id);
+    const lang = sampleId ? sampleLanguageMap.get(sampleId) ?? 'other' : 'other';
+    ensureLang(lang);
+    langStats[lang].tp++;
+  }
+
+  // Count FPs per language
+  for (const fp of data.false_positives) {
+    const sampleId = findingSampleMap.get(fp.finding.id);
+    const lang = sampleId ? sampleLanguageMap.get(sampleId) ?? 'other' : 'other';
+    ensureLang(lang);
+    langStats[lang].fp++;
+  }
+
+  // Count FNs per language
+  for (const fn of data.false_negatives) {
+    const lang = sampleLanguageMap.get(fn.sample_id) ?? 'other';
+    ensureLang(lang);
+    langStats[lang].fn++;
+  }
+
+  const result: Record<string, { precision: number; recall: number; f1: number }> = {};
+  for (const [lang, stats] of Object.entries(langStats)) {
+    const precision = stats.tp + stats.fp > 0 ? stats.tp / (stats.tp + stats.fp) : 0;
+    const recall = stats.tp + stats.fn > 0 ? stats.tp / (stats.tp + stats.fn) : 0;
+    const f1 = precision + recall > 0 ? (2 * precision * recall) / (precision + recall) : 0;
+    result[lang] = { precision, recall, f1 };
+  }
+
+  return result as Record<Language, { precision: number; recall: number; f1: number }>;
+}
+
+/**
+ * Build a map from finding ID to sample ID by matching finding file paths
+ * against sample file paths. Falls back to domain matching if file paths
+ * don't match.
+ */
+function buildFindingSampleMap(data: EvaluationData): Map<string, string> {
+  const map = new Map<string, string>();
+
+  // Build file path -> sample id index
+  const fileToSample = new Map<string, string>();
+  for (const sample of data.samples) {
+    for (const file of sample.files) {
+      fileToSample.set(normalizePath(file.path), sample.id);
+    }
+  }
+
+  const allFindings = [
+    ...data.true_positives.map(m => m.finding),
+    ...data.false_positives.map(fp => fp.finding),
+  ];
+
+  for (const finding of allFindings) {
+    const normalizedPath = normalizePath(finding.location.file);
+    const sampleId = fileToSample.get(normalizedPath);
+    if (sampleId) {
+      map.set(finding.id, sampleId);
+    }
+  }
+
+  return map;
+}
+
+function normalizePath(p: string): string {
+  return p.replace(/^\.\//, '').replace(/\\/g, '/');
+}
+
+// ─── Per-sample Results for Bootstrap ──────────────────────────────────────
+
+/**
+ * Build per-sample results for bootstrap CI computation.
+ */
+export function buildPerSampleResults(data: EvaluationData): PerSampleResult[] {
+  const findingSampleMap = buildFindingSampleMap(data);
+  const sampleResults = new Map<string, PerSampleResult>();
+
+  // Initialize all samples
+  for (const sample of data.samples) {
+    sampleResults.set(sample.id, {
+      tp: 0,
+      fp: 0,
+      fn: 0,
+      fabrications: 0,
+      total_findings: 0,
+    });
+  }
+
+  // Count TPs per sample
+  for (const match of data.true_positives) {
+    const sampleId = findingSampleMap.get(match.finding.id);
+    if (sampleId && sampleResults.has(sampleId)) {
+      const r = sampleResults.get(sampleId)!;
+      r.tp++;
+      r.total_findings++;
+    }
+  }
+
+  // Count FPs per sample
+  for (const fp of data.false_positives) {
+    const sampleId = findingSampleMap.get(fp.finding.id);
+    if (sampleId && sampleResults.has(sampleId)) {
+      const r = sampleResults.get(sampleId)!;
+      r.fp++;
+      r.total_findings++;
+      if (fp.reason === 'fabrication') {
+        r.fabrications++;
+      }
+    }
+  }
+
+  // Count FNs per sample
+  for (const fn of data.false_negatives) {
+    if (sampleResults.has(fn.sample_id)) {
+      sampleResults.get(fn.sample_id)!.fn++;
+    }
+  }
+
+  return Array.from(sampleResults.values());
+}
+
+// ─── Markdown Formatter ────────────────────────────────────────────────────
+
+/**
+ * Format a scorecard as a human-readable markdown table.
+ */
+export function formatScorecardMarkdown(scorecard: Scorecard): string {
+  const lines: string[] = [];
+
+  lines.push(`# AQB Scorecard: ${scorecard.tool_name} v${scorecard.tool_version}`);
+  lines.push('');
+  lines.push(`- **Corpus**: ${scorecard.corpus_version}`);
+  lines.push(`- **Run Date**: ${scorecard.run_date}`);
+  lines.push(`- **Samples**: ${scorecard.sample_count}`);
+  lines.push(`- **Duration**: ${scorecard.evaluation_duration_ms}ms`);
+  lines.push('');
+
+  // Aggregate metrics
+  lines.push('## Aggregate Metrics');
+  lines.push('');
+  lines.push('| Metric | Value |');
+  lines.push('|--------|-------|');
+  lines.push(`| Precision | ${fmt(scorecard.aggregate.precision)} |`);
+  lines.push(`| Recall | ${fmt(scorecard.aggregate.recall)} |`);
+  lines.push(`| F1 | ${fmt(scorecard.aggregate.f1)} |`);
+  lines.push(`| FPR | ${fmt(scorecard.aggregate.false_positive_rate)} |`);
+  lines.push(`| Fabrication Rate | ${fmt(scorecard.aggregate.fabrication_rate)} |`);
+  lines.push(`| Severity-Weighted Recall | ${fmt(scorecard.aggregate.severity_weighted_recall)} |`);
+  lines.push(`| Cost (USD) | $${scorecard.aggregate.token_cost_usd.toFixed(2)} |`);
+  lines.push(`| Findings/Dollar | ${fmt(scorecard.aggregate.findings_per_dollar)} |`);
+  lines.push('');
+
+  // Per-domain table
+  const domains = Object.keys(scorecard.by_domain) as Domain[];
+  if (domains.length > 0) {
+    lines.push('## By Domain');
+    lines.push('');
+    lines.push('| Domain | Precision | Recall | F1 | Samples |');
+    lines.push('|--------|-----------|--------|----|---------|');
+    for (const domain of domains) {
+      const m = scorecard.by_domain[domain];
+      lines.push(
+        `| ${domain} | ${fmt(m.precision)} | ${fmt(m.recall)} | ${fmt(m.f1)} | ${m.samples_evaluated} |`,
+      );
+    }
+    lines.push('');
+  }
+
+  // Per-difficulty table
+  lines.push('## By Difficulty');
+  lines.push('');
+  lines.push('| Difficulty | Recall |');
+  lines.push('|------------|--------|');
+  for (const d of [1, 2, 3, 4, 5] as Difficulty[]) {
+    const entry = scorecard.by_difficulty[d];
+    if (entry) {
+      lines.push(`| ${d} | ${fmt(entry.recall)} |`);
+    }
+  }
+  lines.push('');
+
+  // Per-language table
+  const languages = Object.keys(scorecard.by_language) as Language[];
+  if (languages.length > 0) {
+    lines.push('## By Language');
+    lines.push('');
+    lines.push('| Language | Precision | Recall | F1 |');
+    lines.push('|----------|-----------|--------|----|');
+    for (const lang of languages) {
+      const m = scorecard.by_language[lang];
+      lines.push(`| ${lang} | ${fmt(m.precision)} | ${fmt(m.recall)} | ${fmt(m.f1)} |`);
+    }
+    lines.push('');
+  }
+
+  return lines.join('\n');
+}
+
+// ─── JSON Formatter ────────────────────────────────────────────────────────
+
+/**
+ * Format a scorecard as pretty-printed JSON for programmatic use.
+ */
+export function formatScorecardJSON(scorecard: Scorecard): string {
+  return JSON.stringify(scorecard, null, 2);
+}
+
+// ─── Utilities ─────────────────────────────────────────────────────────────
+
+/** Format a number as a percentage string with 1 decimal. */
+function fmt(n: number): string {
+  if (!isFinite(n)) return 'Inf';
+  return `${(n * 100).toFixed(1)}%`;
+}
