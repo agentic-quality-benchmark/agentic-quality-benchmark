@@ -1,0 +1,47 @@
+{
+  "id": "chaos-resilience-timeout-handling-001",
+  "domain": "chaos-resilience",
+  "category": "timeout-handling",
+  "language": "go",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "internal/gateway/api_gateway.go",
+      "content": "package gateway\n\nimport (\n\t\"encoding/json\"\n\t\"io\"\n\t\"net/http\"\n)\n\ntype APIGateway struct {\n\tclient *http.Client\n}\n\nfunc NewAPIGateway() *APIGateway {\n\treturn &APIGateway{\n\t\tclient: &http.Client{},\n\t}\n}\n\nfunc (g *APIGateway) FetchUserProfile(userID string) (map[string]interface{}, error) {\n\tresp, err := g.client.Get(\"http://user-service:8080/users/\" + userID)\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\tdefer resp.Body.Close()\n\n\tbody, err := io.ReadAll(resp.Body)\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\n\tvar profile map[string]interface{}\n\tjson.Unmarshal(body, &profile)\n\n\t// Fetch additional data with no timeout\n\tresp2, err := g.client.Get(\"http://preference-service:8081/prefs/\" + userID)\n\tif err != nil {\n\t\treturn profile, nil\n\t}\n\tdefer resp2.Body.Close()\n\n\tbody2, _ := io.ReadAll(resp2.Body)\n\tvar prefs map[string]interface{}\n\tjson.Unmarshal(body2, &prefs)\n\tprofile[\"preferences\"] = prefs\n\n\treturn profile, nil\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "timeout-handling",
+        "severity": "high",
+        "location": {
+          "file": "internal/gateway/api_gateway.go",
+          "line_start": 14,
+          "line_end": 16
+        },
+        "description": "HTTP client is created with zero timeout (http.Client{}). The default Go HTTP client has no timeout, meaning requests can block indefinitely if a downstream service hangs, eventually exhausting goroutines and file descriptors.",
+        "fix_available": true
+      },
+      {
+        "type": "timeout-handling",
+        "severity": "medium",
+        "location": {
+          "file": "internal/gateway/api_gateway.go",
+          "line_start": 19,
+          "line_end": 46
+        },
+        "description": "The FetchUserProfile function does not accept or use a context.Context parameter. Without context propagation, there is no way for callers to enforce request-scoped deadlines or cancel in-flight requests when the parent context is done.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": true,
+    "verification_date": "2026-03-25",
+    "verified_by": ["aqb-team", "domain-reviewer"]
+  }
+}

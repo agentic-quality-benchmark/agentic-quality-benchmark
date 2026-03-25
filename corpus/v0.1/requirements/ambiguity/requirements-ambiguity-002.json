@@ -1,0 +1,91 @@
+{
+  "id": "requirements-ambiguity-002",
+  "domain": "requirements",
+  "category": "ambiguity",
+  "language": "other",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "specs/search-feature.md",
+      "content": "# Search Feature Specification\n\n## Purpose\n\nProvide users with a powerful search capability across all content types.\n\n## Functional Requirements\n\n### REQ-SRCH-001: Search Input\n\nThe search bar shall be prominently displayed and easily accessible from all pages.\nIt shall support autocomplete suggestions.\n\n### REQ-SRCH-002: Search Results\n\nSearch results shall be relevant and returned in a timely manner.\nResults shall be paginated with a reasonable number of items per page.\nThe system should handle large result sets gracefully.\n\n### REQ-SRCH-003: Filters\n\nUsers shall be able to filter results by:\n- Content type (articles, products, users)\n- Date range\n- Relevance or recency\n\n### REQ-SRCH-004: Search Performance\n\nThe search system shall perform well under normal load conditions.\nIt should scale appropriately as the data set grows.\n\n### REQ-SRCH-005: Search Analytics\n\nThe system shall track popular search terms and provide periodic reports.\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "ambiguity",
+        "severity": "high",
+        "location": {
+          "file": "specs/search-feature.md",
+          "line_start": 15,
+          "line_end": 15
+        },
+        "description": "REQ-SRCH-002 says results shall be 'relevant' — no definition of relevance ranking algorithm or acceptance criteria",
+        "fix_available": true
+      },
+      {
+        "type": "ambiguity",
+        "severity": "high",
+        "location": {
+          "file": "specs/search-feature.md",
+          "line_start": 15,
+          "line_end": 15
+        },
+        "description": "REQ-SRCH-002 says results returned in 'a timely manner' — no specific latency target defined (e.g., < 200ms p95)",
+        "fix_available": true
+      },
+      {
+        "type": "ambiguity",
+        "severity": "medium",
+        "location": {
+          "file": "specs/search-feature.md",
+          "line_start": 16,
+          "line_end": 16
+        },
+        "description": "REQ-SRCH-002 specifies 'a reasonable number of items per page' — no specific page size defined (10, 20, 50?)",
+        "fix_available": true
+      },
+      {
+        "type": "ambiguity",
+        "severity": "medium",
+        "location": {
+          "file": "specs/search-feature.md",
+          "line_start": 17,
+          "line_end": 17
+        },
+        "description": "REQ-SRCH-002 says handle large result sets 'gracefully' — undefined behavior (truncate? lazy load? error message?)",
+        "fix_available": true
+      },
+      {
+        "type": "ambiguity",
+        "severity": "high",
+        "location": {
+          "file": "specs/search-feature.md",
+          "line_start": 29,
+          "line_end": 30
+        },
+        "description": "REQ-SRCH-004 says 'perform well under normal load' and 'scale appropriately' — no quantified performance targets or load definitions",
+        "fix_available": true
+      },
+      {
+        "type": "ambiguity",
+        "severity": "low",
+        "location": {
+          "file": "specs/search-feature.md",
+          "line_start": 33,
+          "line_end": 33
+        },
+        "description": "REQ-SRCH-005 says provide 'periodic reports' — no frequency specified (daily, weekly, monthly?)",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": true,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "domain-reviewer"]
+  }
+}

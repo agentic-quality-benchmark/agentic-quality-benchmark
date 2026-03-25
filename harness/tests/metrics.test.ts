@@ -10,6 +10,8 @@ import {
   computeMetrics,
   computeDomainMetrics,
   computeDifficultyMetrics,
+  computeLanguageMetrics,
+  computeCostMetrics,
   type MetricsInput,
 } from '../src/metrics.js';
 import type {
@@ -991,5 +993,262 @@ describe('Edge Cases', () => {
     expect(result[3].recall).toBe(0); // 0 TP, 2 FN at level 3 => 0/2 = 0
     expect(result[1].recall).toBe(0);
     expect(result[5].recall).toBe(0);
+  });
+});
+
+// ─── computeLanguageMetrics ────────────────────────────────────────────────
+
+describe('computeLanguageMetrics', () => {
+  it('should_compute_correct_metrics_for_single_language_all_findings', () => {
+    // Arrange: 3 TP, 1 FP, 1 FN all in typescript
+    // precision = 3/4, recall = 3/4, f1 = 3/4
+    const sampleLanguages = new Map<string, string>();
+    sampleLanguages.set('sample-ts-1', 'typescript');
+    sampleLanguages.set('sample-ts-2', 'typescript');
+
+    const tps: MatchedFinding[] = [
+      makeMatchedFinding({ finding: makeFinding({ id: 'tp-ts-1', metadata: { sample_id: 'sample-ts-1' } }) }),
+      makeMatchedFinding({ finding: makeFinding({ id: 'tp-ts-2', metadata: { sample_id: 'sample-ts-1' } }) }),
+      makeMatchedFinding({ finding: makeFinding({ id: 'tp-ts-3', metadata: { sample_id: 'sample-ts-2' } }) }),
+    ];
+    const fps: UnmatchedFinding[] = [
+      makeUnmatchedFinding({ finding: makeFinding({ id: 'fp-ts-1', metadata: { sample_id: 'sample-ts-1' } }) }),
+    ];
+    const fns: MissedIssue[] = [
+      makeMissedIssue({ sample_id: 'sample-ts-2' }),
+    ];
+
+    // Act
+    const result = computeLanguageMetrics(tps, fps, fns, sampleLanguages);
+
+    // Assert
+    expect(result['typescript']).toBeDefined();
+    expect(result['typescript'].precision).toBeCloseTo(3 / 4, 5);
+    expect(result['typescript'].recall).toBeCloseTo(3 / 4, 5);
+    expect(result['typescript'].f1).toBeCloseTo(3 / 4, 5);
+    expect(result['typescript'].samples_evaluated).toBe(2);
+    expect(result['typescript'].total_findings).toBe(4); // 3 TP + 1 FP
+    expect(result['typescript'].language).toBe('typescript');
+  });
+
+  it('should_compute_separate_metrics_for_two_languages_with_different_precision_recall', () => {
+    // Arrange:
+    // typescript: 2 TP, 0 FP, 1 FN => precision=1, recall=2/3
+    // python: 1 TP, 2 FP, 0 FN => precision=1/3, recall=1
+    const sampleLanguages = new Map<string, string>();
+    sampleLanguages.set('s-ts', 'typescript');
+    sampleLanguages.set('s-py', 'python');
+
+    const tps: MatchedFinding[] = [
+      makeMatchedFinding({ finding: makeFinding({ id: 'tp-ts-a', metadata: { sample_id: 's-ts' } }) }),
+      makeMatchedFinding({ finding: makeFinding({ id: 'tp-ts-b', metadata: { sample_id: 's-ts' } }) }),
+      makeMatchedFinding({ finding: makeFinding({ id: 'tp-py-a', metadata: { sample_id: 's-py' } }) }),
+    ];
+    const fps: UnmatchedFinding[] = [
+      makeUnmatchedFinding({ finding: makeFinding({ id: 'fp-py-1', metadata: { sample_id: 's-py' } }) }),
+      makeUnmatchedFinding({ finding: makeFinding({ id: 'fp-py-2', metadata: { sample_id: 's-py' } }) }),
+    ];
+    const fns: MissedIssue[] = [
+      makeMissedIssue({ sample_id: 's-ts' }),
+    ];
+
+    // Act
+    const result = computeLanguageMetrics(tps, fps, fns, sampleLanguages);
+
+    // Assert - typescript
+    expect(result['typescript'].precision).toBe(1); // 2/(2+0)
+    expect(result['typescript'].recall).toBeCloseTo(2 / 3, 5); // 2/(2+1)
+
+    // Assert - python
+    expect(result['python'].precision).toBeCloseTo(1 / 3, 5); // 1/(1+2)
+    expect(result['python'].recall).toBe(1); // 1/(1+0)
+  });
+
+  it('should_return_precision_0_for_language_with_no_TP', () => {
+    // Arrange: java has 0 TP, 3 FP, 2 FN
+    const sampleLanguages = new Map<string, string>();
+    sampleLanguages.set('s-java', 'java');
+
+    const tps: MatchedFinding[] = [];
+    const fps: UnmatchedFinding[] = [
+      makeUnmatchedFinding({ finding: makeFinding({ id: 'fp-j-1', metadata: { sample_id: 's-java' } }) }),
+      makeUnmatchedFinding({ finding: makeFinding({ id: 'fp-j-2', metadata: { sample_id: 's-java' } }) }),
+      makeUnmatchedFinding({ finding: makeFinding({ id: 'fp-j-3', metadata: { sample_id: 's-java' } }) }),
+    ];
+    const fns: MissedIssue[] = [
+      makeMissedIssue({ sample_id: 's-java' }),
+      makeMissedIssue({ sample_id: 's-java' }),
+    ];
+
+    // Act
+    const result = computeLanguageMetrics(tps, fps, fns, sampleLanguages);
+
+    // Assert
+    expect(result['java'].precision).toBe(0); // 0/(0+3)
+    expect(result['java'].recall).toBe(0); // 0/(0+2)
+    expect(result['java'].f1).toBe(0);
+    expect(result['java'].total_findings).toBe(3); // 3 FP
+  });
+
+  it('should_default_to_other_for_unknown_language_findings', () => {
+    // Arrange: findings reference sample IDs not in the language map
+    const sampleLanguages = new Map<string, string>();
+    // Deliberately NOT setting any sample language
+
+    const tps: MatchedFinding[] = [
+      makeMatchedFinding({ finding: makeFinding({ id: 'tp-unknown', metadata: { sample_id: 'nonexistent' } }) }),
+    ];
+    const fps: UnmatchedFinding[] = [];
+    const fns: MissedIssue[] = [
+      makeMissedIssue({ sample_id: 'also-nonexistent' }),
+    ];
+
+    // Act
+    const result = computeLanguageMetrics(tps, fps, fns, sampleLanguages);
+
+    // Assert: everything should be bucketed under 'other'
+    expect(result['other']).toBeDefined();
+    expect(result['other'].precision).toBe(1); // 1/(1+0)
+    expect(result['other'].recall).toBeCloseTo(0.5, 5); // 1/(1+1)
+    expect(result['other'].language).toBe('other');
+  });
+
+  it('should_return_empty_record_when_all_arrays_are_empty', () => {
+    const sampleLanguages = new Map<string, string>();
+
+    const result = computeLanguageMetrics([], [], [], sampleLanguages);
+
+    expect(Object.keys(result)).toHaveLength(0);
+  });
+
+  it('should_use_finding_id_as_fallback_key_in_sampleLanguages', () => {
+    // Arrange: finding.id is directly in the sampleLanguages map (no metadata.sample_id)
+    const sampleLanguages = new Map<string, string>();
+    sampleLanguages.set('finding-direct', 'go');
+
+    const tps: MatchedFinding[] = [
+      makeMatchedFinding({ finding: makeFinding({ id: 'finding-direct' }) }),
+    ];
+
+    // Act
+    const result = computeLanguageMetrics(tps, [], [], sampleLanguages);
+
+    // Assert
+    expect(result['go']).toBeDefined();
+    expect(result['go'].precision).toBe(1);
+    expect(result['go'].recall).toBe(1);
+    expect(result['go'].language).toBe('go');
+  });
+
+  it('should_track_sample_count_correctly_across_findings', () => {
+    // Arrange: 3 findings from 2 samples in typescript, 1 FN from a third sample
+    const sampleLanguages = new Map<string, string>();
+    sampleLanguages.set('s1', 'typescript');
+    sampleLanguages.set('s2', 'typescript');
+    sampleLanguages.set('s3', 'typescript');
+
+    const tps: MatchedFinding[] = [
+      makeMatchedFinding({ finding: makeFinding({ id: 'tp1', metadata: { sample_id: 's1' } }) }),
+      makeMatchedFinding({ finding: makeFinding({ id: 'tp2', metadata: { sample_id: 's1' } }) }),
+      makeMatchedFinding({ finding: makeFinding({ id: 'tp3', metadata: { sample_id: 's2' } }) }),
+    ];
+    const fns: MissedIssue[] = [
+      makeMissedIssue({ sample_id: 's3' }),
+    ];
+
+    // Act
+    const result = computeLanguageMetrics(tps, [], fns, sampleLanguages);
+
+    // Assert
+    expect(result['typescript'].samples_evaluated).toBe(3); // s1, s2, s3
+  });
+});
+
+// ─── computeCostMetrics ────────────────────────────────────────────────────
+
+describe('computeCostMetrics', () => {
+  it('should_compute_correct_metrics_with_known_costs', () => {
+    // Arrange: 5 TP, 10 total findings, 20 samples, $2 cost, 4000ms, 5000 tokens
+    const tps: MatchedFinding[] = Array.from({ length: 5 }, () => makeMatchedFinding());
+
+    // Act
+    const result = computeCostMetrics(tps, 10, 20, 2.0, 4000, 5000);
+
+    // Assert
+    expect(result.total_token_cost_usd).toBe(2.0);
+    expect(result.total_latency_ms).toBe(4000);
+    expect(result.findings_per_dollar).toBeCloseTo(5.0, 5); // 10/2
+    expect(result.findings_per_second).toBeCloseTo(2.5, 5); // 10/4
+    expect(result.cost_per_sample).toBeCloseTo(0.1, 5); // 2/20
+    expect(result.latency_per_sample_ms).toBeCloseTo(200, 5); // 4000/20
+    expect(result.cost_per_true_positive).toBeCloseTo(0.4, 5); // 2/5
+    expect(result.tokens_per_finding).toBeCloseTo(500, 5); // 5000/10
+  });
+
+  it('should_return_Infinity_findings_per_dollar_when_cost_is_zero', () => {
+    const tps: MatchedFinding[] = [makeMatchedFinding()];
+
+    const result = computeCostMetrics(tps, 5, 10, 0, 1000, 100);
+
+    expect(result.findings_per_dollar).toBe(Infinity);
+  });
+
+  it('should_return_Infinity_cost_per_true_positive_when_zero_TP', () => {
+    const result = computeCostMetrics([], 5, 10, 2.0, 1000, 100);
+
+    expect(result.cost_per_true_positive).toBe(Infinity);
+  });
+
+  it('should_return_0_tokens_per_finding_when_total_tokens_is_undefined', () => {
+    const tps: MatchedFinding[] = [makeMatchedFinding()];
+
+    const result = computeCostMetrics(tps, 5, 10, 1.0, 1000);
+
+    expect(result.tokens_per_finding).toBe(0);
+  });
+
+  it('should_return_0_tokens_per_finding_when_total_findings_is_zero', () => {
+    const result = computeCostMetrics([], 0, 10, 1.0, 1000, 500);
+
+    expect(result.tokens_per_finding).toBe(0);
+  });
+
+  it('should_return_Infinity_findings_per_second_when_latency_is_zero', () => {
+    const tps: MatchedFinding[] = [makeMatchedFinding()];
+
+    const result = computeCostMetrics(tps, 3, 5, 1.0, 0, 100);
+
+    expect(result.findings_per_second).toBe(Infinity);
+  });
+
+  it('should_handle_zero_samples_gracefully', () => {
+    const tps: MatchedFinding[] = [makeMatchedFinding()];
+
+    const result = computeCostMetrics(tps, 1, 0, 1.0, 1000, 100);
+
+    expect(result.cost_per_sample).toBe(0);
+    expect(result.latency_per_sample_ms).toBe(0);
+  });
+
+  it('should_passthrough_total_cost_and_latency', () => {
+    const result = computeCostMetrics([], 0, 0, 3.50, 12345);
+
+    expect(result.total_token_cost_usd).toBe(3.50);
+    expect(result.total_latency_ms).toBe(12345);
+  });
+
+  it('should_handle_all_zeros_without_NaN', () => {
+    const result = computeCostMetrics([], 0, 0, 0, 0, 0);
+
+    expect(result.findings_per_dollar).toBe(Infinity);
+    expect(result.findings_per_second).toBe(Infinity);
+    expect(result.cost_per_sample).toBe(0);
+    expect(result.latency_per_sample_ms).toBe(0);
+    expect(result.cost_per_true_positive).toBe(Infinity);
+    expect(result.tokens_per_finding).toBe(0);
+    // Verify no NaN
+    for (const value of Object.values(result)) {
+      expect(Number.isNaN(value)).toBe(false);
+    }
   });
 });

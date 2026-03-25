@@ -1,0 +1,58 @@
+{
+  "id": "flaky-tests-timing-dependent-001",
+  "domain": "flaky-tests",
+  "category": "timing-dependent",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "tests/cache.test.ts",
+      "content": "import { describe, it, expect } from 'vitest';\nimport { TimedCache } from '../src/cache';\n\ndescribe('TimedCache', () => {\n  it('should expire entries after TTL', async () => {\n    const cache = new TimedCache(100); // 100ms TTL\n    cache.set('key1', 'value1');\n\n    expect(cache.get('key1')).toBe('value1');\n\n    // Wait for expiry - but 100ms is too tight for CI\n    await new Promise(resolve => setTimeout(resolve, 110));\n\n    expect(cache.get('key1')).toBeUndefined();\n  });\n\n  it('should handle concurrent writes', async () => {\n    const cache = new TimedCache(5000);\n    const results: string[] = [];\n\n    // Race condition: concurrent async operations\n    const p1 = (async () => {\n      cache.set('shared', 'writer1');\n      await new Promise(r => setTimeout(r, 10));\n      results.push(cache.get('shared')!);\n    })();\n\n    const p2 = (async () => {\n      await new Promise(r => setTimeout(r, 5));\n      cache.set('shared', 'writer2');\n      results.push(cache.get('shared')!);\n    })();\n\n    await Promise.all([p1, p2]);\n\n    // Flaky: order depends on scheduler timing\n    expect(results[0]).toBe('writer2');\n    expect(results[1]).toBe('writer2');\n  });\n\n  it('should measure performance within bounds', async () => {\n    const cache = new TimedCache(5000);\n    const start = Date.now();\n\n    for (let i = 0; i < 10000; i++) {\n      cache.set(`key${i}`, `value${i}`);\n    }\n\n    const elapsed = Date.now() - start;\n    // Flaky: timing assertion depends on machine speed\n    expect(elapsed).toBeLessThan(50);\n  });\n});\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "timing-dependent",
+        "severity": "high",
+        "location": {
+          "file": "tests/cache.test.ts",
+          "line_start": 5,
+          "line_end": 15
+        },
+        "description": "TTL expiry test uses a 100ms TTL and waits 110ms, giving only a 10ms margin. On slow CI machines, GC pauses, or under CPU contention, setTimeout can be delayed well beyond 110ms causing the entry to already expire too early, or the 10ms margin may not be enough for the timer to fire, making the test flaky in both directions.",
+        "fix_available": true
+      },
+      {
+        "type": "timing-dependent",
+        "severity": "high",
+        "location": {
+          "file": "tests/cache.test.ts",
+          "line_start": 17,
+          "line_end": 39
+        },
+        "description": "Concurrent write test relies on exact setTimeout ordering (5ms vs 10ms delays) to determine which write happens last. The assertion assumes a specific interleaving (writer2 wins) but JavaScript timer resolution and event loop scheduling make this order non-deterministic, especially under load.",
+        "fix_available": true
+      },
+      {
+        "type": "timing-dependent",
+        "severity": "medium",
+        "location": {
+          "file": "tests/cache.test.ts",
+          "line_start": 41,
+          "line_end": 52
+        },
+        "description": "Performance assertion expects 10,000 operations to complete in under 50ms. This is highly environment-dependent and will fail on slower CI runners, VMs, or when the machine is under load. Performance tests should not use hard timing thresholds.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": true,
+    "verification_date": "2026-03-25",
+    "verified_by": ["aqb-team", "domain-reviewer"]
+  }
+}

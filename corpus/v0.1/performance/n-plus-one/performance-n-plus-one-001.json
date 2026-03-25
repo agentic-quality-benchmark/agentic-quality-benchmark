@@ -1,0 +1,47 @@
+{
+  "id": "performance-n-plus-one-001",
+  "domain": "performance",
+  "category": "n-plus-one",
+  "language": "python",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "app/views/dashboard.py",
+      "content": "from app.models import db, Order, Customer, Product, OrderItem\n\ndef get_dashboard_data():\n    \"\"\"Fetch data for the admin dashboard.\"\"\"\n    orders = Order.query.filter_by(status='pending').all()\n\n    dashboard_items = []\n    for order in orders:\n        # N+1: fetches customer for each order individually\n        customer = Customer.query.get(order.customer_id)\n\n        items = []\n        for item in OrderItem.query.filter_by(order_id=order.id).all():\n            # N+1 inside N+1: fetches product for each order item\n            product = Product.query.get(item.product_id)\n            items.append({\n                'product_name': product.name,\n                'quantity': item.quantity,\n                'subtotal': item.quantity * product.price\n            })\n\n        dashboard_items.append({\n            'order_id': order.id,\n            'customer_name': customer.name,\n            'customer_email': customer.email,\n            'items': items,\n            'total': sum(i['subtotal'] for i in items)\n        })\n\n    return dashboard_items\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "n-plus-one",
+        "severity": "high",
+        "location": {
+          "file": "app/views/dashboard.py",
+          "line_start": 10,
+          "line_end": 10
+        },
+        "description": "N+1 query: for each of the N pending orders, a separate query fetches the customer (Customer.query.get). This results in 1 query for orders + N queries for customers instead of a single join or eager load.",
+        "fix_available": true
+      },
+      {
+        "type": "n-plus-one",
+        "severity": "critical",
+        "location": {
+          "file": "app/views/dashboard.py",
+          "line_start": 13,
+          "line_end": 15
+        },
+        "description": "Nested N+1 queries: for each order, all order items are fetched (N queries), and for each order item, the product is fetched individually (M queries per order). For N orders with M items each, this produces 1 + N + N*M + N*M = O(N*M) queries, causing severe latency on large datasets.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": true,
+    "verification_date": "2026-03-25",
+    "verified_by": ["aqb-team", "domain-reviewer"]
+  }
+}

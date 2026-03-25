@@ -1,0 +1,62 @@
+{
+  "id": "contracts-schema-violation-001",
+  "domain": "contracts",
+  "category": "schema-violation",
+  "language": "python",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "schemas/event_schema.json",
+      "content": "{\n  \"type\": \"object\",\n  \"required\": [\"event_type\", \"timestamp\", \"payload\"],\n  \"properties\": {\n    \"event_type\": { \"type\": \"string\", \"enum\": [\"order.created\", \"order.updated\", \"order.cancelled\"] },\n    \"timestamp\": { \"type\": \"string\", \"format\": \"date-time\" },\n    \"payload\": {\n      \"type\": \"object\",\n      \"required\": [\"order_id\", \"customer_id\", \"total\"],\n      \"properties\": {\n        \"order_id\": { \"type\": \"string\" },\n        \"customer_id\": { \"type\": \"string\" },\n        \"total\": { \"type\": \"number\", \"minimum\": 0 }\n      }\n    }\n  }\n}\n"
+    },
+    {
+      "path": "publishers/order_publisher.py",
+      "content": "import json\nimport time\nfrom typing import Optional\n\ndef publish_order_created(order_id: str, customer_id: str, total: float, broker) -> None:\n    event = {\n        'event_type': 'order_created',\n        'timestamp': int(time.time()),\n        'payload': {\n            'order_id': order_id,\n            'total': str(total)\n        }\n    }\n    broker.publish('orders', json.dumps(event))\n\ndef publish_order_cancelled(order_id: str, reason: Optional[str], broker) -> None:\n    event = {\n        'event_type': 'order.cancelled',\n        'timestamp': time.strftime('%Y-%m-%dT%H:%M:%SZ'),\n        'payload': {\n            'order_id': order_id,\n            'reason': reason\n        }\n    }\n    broker.publish('orders', json.dumps(event))\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "schema-violation",
+        "severity": "high",
+        "location": {
+          "file": "publishers/order_publisher.py",
+          "line_start": 7,
+          "line_end": 7
+        },
+        "description": "Event type 'order_created' uses underscore instead of dot notation. The schema enum requires 'order.created', so this event will fail schema validation.",
+        "fix_available": true
+      },
+      {
+        "type": "schema-violation",
+        "severity": "high",
+        "location": {
+          "file": "publishers/order_publisher.py",
+          "line_start": 8,
+          "line_end": 8
+        },
+        "description": "Timestamp is published as a Unix epoch integer instead of an ISO 8601 date-time string as required by the schema's 'format: date-time' constraint.",
+        "fix_available": true
+      },
+      {
+        "type": "schema-violation",
+        "severity": "medium",
+        "location": {
+          "file": "publishers/order_publisher.py",
+          "line_start": 9,
+          "line_end": 12
+        },
+        "description": "Payload is missing required field 'customer_id' and 'total' is serialized as a string instead of a number, violating the schema type constraint.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": true,
+    "verification_date": "2026-03-25",
+    "verified_by": ["aqb-team", "domain-reviewer"]
+  }
+}

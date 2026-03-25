@@ -1,0 +1,62 @@
+{
+  "id": "coverage-analysis-uncovered-branch-004",
+  "domain": "coverage-analysis",
+  "category": "uncovered-branch",
+  "language": "go",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "pkg/cache/cache.go",
+      "content": "package cache\n\nimport (\n\t\"errors\"\n\t\"sync\"\n\t\"time\"\n)\n\nvar (\n\tErrNotFound  = errors.New(\"key not found\")\n\tErrExpired   = errors.New(\"key expired\")\n\tErrCapacity  = errors.New(\"cache at capacity\")\n)\n\ntype entry struct {\n\tvalue     interface{}\n\texpiresAt time.Time\n}\n\ntype Cache struct {\n\tmu       sync.RWMutex\n\titems    map[string]entry\n\tmaxSize  int\n\tonEvict  func(key string)\n}\n\nfunc New(maxSize int, onEvict func(string)) *Cache {\n\treturn &Cache{\n\t\titems:   make(map[string]entry),\n\t\tmaxSize: maxSize,\n\t\tonEvict: onEvict,\n\t}\n}\n\nfunc (c *Cache) Get(key string) (interface{}, error) {\n\tc.mu.RLock()\n\tdefer c.mu.RUnlock()\n\n\te, ok := c.items[key]\n\tif !ok {\n\t\treturn nil, ErrNotFound\n\t}\n\n\tif !e.expiresAt.IsZero() && time.Now().After(e.expiresAt) {\n\t\treturn nil, ErrExpired\n\t}\n\n\treturn e.value, nil\n}\n\nfunc (c *Cache) Set(key string, value interface{}, ttl time.Duration) error {\n\tc.mu.Lock()\n\tdefer c.mu.Unlock()\n\n\tif _, exists := c.items[key]; !exists && len(c.items) >= c.maxSize {\n\t\tif c.onEvict != nil {\n\t\t\toldest := c.findOldest()\n\t\t\tc.onEvict(oldest)\n\t\t\tdelete(c.items, oldest)\n\t\t} else {\n\t\t\treturn ErrCapacity\n\t\t}\n\t}\n\n\tvar expiresAt time.Time\n\tif ttl > 0 {\n\t\texpiresAt = time.Now().Add(ttl)\n\t}\n\n\tc.items[key] = entry{value: value, expiresAt: expiresAt}\n\treturn nil\n}\n\nfunc (c *Cache) findOldest() string {\n\tvar oldest string\n\tvar oldestTime time.Time\n\tfor k, v := range c.items {\n\t\tif oldest == \"\" || v.expiresAt.Before(oldestTime) {\n\t\t\toldest = k\n\t\t\toldestTime = v.expiresAt\n\t\t}\n\t}\n\treturn oldest\n}\n"
+    },
+    {
+      "path": "pkg/cache/cache_test.go",
+      "content": "package cache\n\nimport (\n\t\"testing\"\n\t\"time\"\n)\n\nfunc TestGet_ExistingKey(t *testing.T) {\n\tc := New(10, nil)\n\tc.Set(\"foo\", \"bar\", 0)\n\tval, err := c.Get(\"foo\")\n\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n\tif val != \"bar\" {\n\t\tt.Fatalf(\"expected bar, got %v\", val)\n\t}\n}\n\nfunc TestGet_MissingKey(t *testing.T) {\n\tc := New(10, nil)\n\t_, err := c.Get(\"missing\")\n\tif err != ErrNotFound {\n\t\tt.Fatalf(\"expected ErrNotFound, got %v\", err)\n\t}\n}\n\nfunc TestSet_BasicInsert(t *testing.T) {\n\tc := New(10, nil)\n\terr := c.Set(\"key\", \"value\", time.Minute)\n\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "uncovered-branch",
+        "severity": "medium",
+        "location": {
+          "file": "pkg/cache/cache.go",
+          "line_start": 43,
+          "line_end": 45
+        },
+        "description": "TTL expiration branch in Get() never exercised — no test inserts a key with a short TTL and reads it after expiry",
+        "fix_available": true
+      },
+      {
+        "type": "uncovered-branch",
+        "severity": "high",
+        "location": {
+          "file": "pkg/cache/cache.go",
+          "line_start": 54,
+          "line_end": 58
+        },
+        "description": "Eviction-with-callback branch in Set() never exercised — no test fills cache to capacity with an onEvict callback",
+        "fix_available": true
+      },
+      {
+        "type": "uncovered-branch",
+        "severity": "medium",
+        "location": {
+          "file": "pkg/cache/cache.go",
+          "line_start": 59,
+          "line_end": 60
+        },
+        "description": "Capacity error branch in Set() never exercised — no test fills cache to capacity without onEvict callback",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": true,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "domain-reviewer"]
+  }
+}

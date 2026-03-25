@@ -16,6 +16,30 @@ import type {
   MissedIssue,
 } from './types.js';
 
+// ─── Language Metrics ──────────────────────────────────────────────────────
+
+export interface LanguageMetrics {
+  language: string;
+  precision: number;
+  recall: number;
+  f1: number;
+  samples_evaluated: number;
+  total_findings: number;
+}
+
+// ─── Cost Metrics ──────────────────────────────────────────────────────────
+
+export interface CostMetrics {
+  total_token_cost_usd: number;
+  total_latency_ms: number;
+  findings_per_dollar: number;
+  findings_per_second: number;
+  cost_per_sample: number;
+  latency_per_sample_ms: number;
+  cost_per_true_positive: number;
+  tokens_per_finding: number;
+}
+
 export interface MetricsInput {
   true_positives: MatchedFinding[];
   false_positives: UnmatchedFinding[];
@@ -170,4 +194,127 @@ export function computeDifficultyMetrics(
     4: { recall: result[4].total > 0 ? result[4].tp / result[4].total : 0 },
     5: { recall: result[5].total > 0 ? result[5].tp / result[5].total : 0 },
   } as Record<Difficulty, { recall: number }>;
+}
+
+// ─── Per-Language Metrics ────────────────────────────────────────────────────
+
+/**
+ * Compute per-language metrics breakdown.
+ *
+ * Groups TP/FP/FN by language using the sampleLanguages map (sample_id -> language),
+ * then computes precision/recall/F1 for each language.
+ *
+ * For TP and FP findings, the sample_id is resolved from the finding's metadata
+ * (finding.metadata.sample_id) if present, or the finding.id as a fallback key
+ * into the sampleLanguages map. For FN (missed issues), the sample_id is directly
+ * available on the MissedIssue.
+ */
+export function computeLanguageMetrics(
+  true_positives: MatchedFinding[],
+  false_positives: UnmatchedFinding[],
+  false_negatives: MissedIssue[],
+  sampleLanguages: Map<string, string>,
+): Record<string, LanguageMetrics> {
+  const langStats: Record<string, { tp: number; fp: number; fn: number; samples: Set<string> }> = {};
+
+  const ensureLang = (lang: string) => {
+    if (!langStats[lang]) {
+      langStats[lang] = { tp: 0, fp: 0, fn: 0, samples: new Set() };
+    }
+  };
+
+  // Resolve finding to language via sample_id lookup
+  const findingLanguage = (finding: { id: string; metadata?: Record<string, unknown> }): string => {
+    const sampleId = finding.metadata?.sample_id as string | undefined;
+    if (sampleId && sampleLanguages.has(sampleId)) {
+      return sampleLanguages.get(sampleId)!;
+    }
+    if (sampleLanguages.has(finding.id)) {
+      return sampleLanguages.get(finding.id)!;
+    }
+    return 'other';
+  };
+
+  const findingSampleId = (finding: { id: string; metadata?: Record<string, unknown> }): string | undefined => {
+    const sampleId = finding.metadata?.sample_id as string | undefined;
+    if (sampleId && sampleLanguages.has(sampleId)) {
+      return sampleId;
+    }
+    if (sampleLanguages.has(finding.id)) {
+      return finding.id;
+    }
+    return undefined;
+  };
+
+  for (const match of true_positives) {
+    const lang = findingLanguage(match.finding);
+    ensureLang(lang);
+    langStats[lang].tp++;
+    const sid = findingSampleId(match.finding);
+    if (sid) langStats[lang].samples.add(sid);
+  }
+
+  for (const fp of false_positives) {
+    const lang = findingLanguage(fp.finding);
+    ensureLang(lang);
+    langStats[lang].fp++;
+    const sid = findingSampleId(fp.finding);
+    if (sid) langStats[lang].samples.add(sid);
+  }
+
+  for (const fn of false_negatives) {
+    const lang = sampleLanguages.get(fn.sample_id) ?? 'other';
+    ensureLang(lang);
+    langStats[lang].fn++;
+    langStats[lang].samples.add(fn.sample_id);
+  }
+
+  const result: Record<string, LanguageMetrics> = {};
+  for (const [lang, stats] of Object.entries(langStats)) {
+    const precision = stats.tp + stats.fp > 0 ? stats.tp / (stats.tp + stats.fp) : 0;
+    const recall = stats.tp + stats.fn > 0 ? stats.tp / (stats.tp + stats.fn) : 0;
+    const f1 = precision + recall > 0 ? (2 * precision * recall) / (precision + recall) : 0;
+
+    result[lang] = {
+      language: lang,
+      precision,
+      recall,
+      f1,
+      samples_evaluated: stats.samples.size,
+      total_findings: stats.tp + stats.fp,
+    };
+  }
+
+  return result;
+}
+
+// ─── Cost Efficiency Metrics ─────────────────────────────────────────────────
+
+/**
+ * Compute cost efficiency metrics from evaluation results.
+ *
+ * Tracks cost per finding, cost per true positive, latency per sample,
+ * and token usage efficiency.
+ */
+export function computeCostMetrics(
+  true_positives: MatchedFinding[],
+  total_findings: number,
+  total_samples: number,
+  token_cost_usd: number,
+  total_latency_ms: number,
+  total_tokens?: number,
+): CostMetrics {
+  const tp_count = true_positives.length;
+  const latency_seconds = total_latency_ms / 1000;
+
+  return {
+    total_token_cost_usd: token_cost_usd,
+    total_latency_ms,
+    findings_per_dollar: token_cost_usd > 0 ? total_findings / token_cost_usd : Infinity,
+    findings_per_second: latency_seconds > 0 ? total_findings / latency_seconds : Infinity,
+    cost_per_sample: total_samples > 0 ? token_cost_usd / total_samples : 0,
+    latency_per_sample_ms: total_samples > 0 ? total_latency_ms / total_samples : 0,
+    cost_per_true_positive: tp_count > 0 ? token_cost_usd / tp_count : Infinity,
+    tokens_per_finding: (total_tokens != null && total_findings > 0) ? total_tokens / total_findings : 0,
+  };
 }

@@ -1,0 +1,62 @@
+{
+  "id": "coverage-analysis-uncovered-branch-001",
+  "domain": "coverage-analysis",
+  "category": "uncovered-branch",
+  "language": "typescript",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "src/auth.ts",
+      "content": "import { hash, compare } from 'bcrypt';\nimport { UserRepository } from './user-repo';\nimport { Logger } from './logger';\n\nexport class AuthService {\n  constructor(\n    private repo: UserRepository,\n    private logger: Logger\n  ) {}\n\n  async login(email: string, password: string): Promise<string> {\n    const user = await this.repo.findByEmail(email);\n    if (!user) {\n      this.logger.warn(`Login attempt for unknown email: ${email}`);\n      throw new Error('Invalid credentials');\n    }\n\n    const valid = await compare(password, user.passwordHash);\n    if (!valid) {\n      this.logger.warn(`Failed login for user: ${user.id}`);\n      throw new Error('Invalid credentials');\n    }\n\n    if (user.lockedUntil && user.lockedUntil > new Date()) {\n      this.logger.warn(`Login attempt on locked account: ${user.id}`);\n      throw new Error('Account is locked');\n    }\n\n    if (user.requiresMfa) {\n      return this.initiateMfa(user.id);\n    }\n\n    this.logger.info(`Successful login: ${user.id}`);\n    return this.generateToken(user);\n  }\n\n  private async initiateMfa(userId: string): Promise<string> {\n    return `mfa-pending:${userId}`;\n  }\n\n  private generateToken(user: { id: string; role: string }): string {\n    return `token:${user.id}:${user.role}`;\n  }\n}\n"
+    },
+    {
+      "path": "tests/auth.test.ts",
+      "content": "import { AuthService } from '../src/auth';\nimport { describe, it, expect, vi } from 'vitest';\n\nconst mockRepo = {\n  findByEmail: vi.fn(),\n};\nconst mockLogger = {\n  info: vi.fn(),\n  warn: vi.fn(),\n};\n\ndescribe('AuthService.login', () => {\n  const service = new AuthService(mockRepo as any, mockLogger as any);\n\n  it('should return token for valid credentials', async () => {\n    mockRepo.findByEmail.mockResolvedValue({\n      id: '1', passwordHash: '$2b$10$valid', role: 'user',\n      lockedUntil: null, requiresMfa: false,\n    });\n    const token = await service.login('test@example.com', 'password');\n    expect(token).toContain('token:');\n  });\n\n  it('should throw for unknown email', async () => {\n    mockRepo.findByEmail.mockResolvedValue(null);\n    await expect(service.login('bad@example.com', 'pw')).rejects.toThrow('Invalid credentials');\n  });\n});\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "uncovered-branch",
+        "severity": "medium",
+        "location": {
+          "file": "src/auth.ts",
+          "line_start": 23,
+          "line_end": 26
+        },
+        "description": "Locked account branch never exercised — the condition where user.lockedUntil is set and in the future is not tested",
+        "fix_available": true
+      },
+      {
+        "type": "uncovered-branch",
+        "severity": "medium",
+        "location": {
+          "file": "src/auth.ts",
+          "line_start": 28,
+          "line_end": 30
+        },
+        "description": "MFA branch never exercised — the condition where user.requiresMfa is true is not tested",
+        "fix_available": true
+      },
+      {
+        "type": "uncovered-branch",
+        "severity": "low",
+        "location": {
+          "file": "src/auth.ts",
+          "line_start": 18,
+          "line_end": 21
+        },
+        "description": "Invalid password branch never exercised — the bcrypt compare returning false is not tested",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": true,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "domain-reviewer"]
+  }
+}

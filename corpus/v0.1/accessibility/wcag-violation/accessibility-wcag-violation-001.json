@@ -1,0 +1,47 @@
+{
+  "id": "accessibility-wcag-violation-001",
+  "domain": "accessibility",
+  "category": "wcag-violation",
+  "language": "typescript",
+  "difficulty": 1,
+  "files": [
+    {
+      "path": "src/components/ImageGallery.tsx",
+      "content": "import React from 'react';\n\ninterface GalleryProps {\n  images: Array<{ src: string; title: string }>;\n}\n\nexport function ImageGallery({ images }: GalleryProps) {\n  return (\n    <div className=\"gallery\">\n      {images.map((img, i) => (\n        <div key={i} className=\"gallery-item\">\n          <img src={img.src} />\n          <div className=\"caption\" style={{ color: '#ccc', backgroundColor: '#fff' }}>\n            {img.title}\n          </div>\n        </div>\n      ))}\n    </div>\n  );\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "WCAG-1.1.1",
+        "severity": "critical",
+        "location": {
+          "file": "src/components/ImageGallery.tsx",
+          "line_start": 12,
+          "line_end": 12
+        },
+        "description": "Image element is missing 'alt' attribute. WCAG 1.1.1 (Non-text Content) requires all images to have alternative text. Screen readers cannot convey the image content to visually impaired users.",
+        "fix_available": true
+      },
+      {
+        "type": "WCAG-1.4.3",
+        "severity": "high",
+        "location": {
+          "file": "src/components/ImageGallery.tsx",
+          "line_start": 13,
+          "line_end": 13
+        },
+        "description": "Caption text has insufficient contrast ratio. Light gray (#ccc) on white (#fff) yields a contrast ratio of approximately 1.6:1, far below the WCAG 1.4.3 minimum of 4.5:1 for normal text.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": true,
+    "verification_date": "2026-03-25",
+    "verified_by": ["aqb-team", "domain-reviewer"]
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "id": "performance-memory-leak-001",
+  "domain": "performance",
+  "category": "memory-leak",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/services/event-bus.ts",
+      "content": "type EventHandler = (...args: unknown[]) => void;\n\nclass EventBus {\n  private handlers: Map<string, EventHandler[]> = new Map();\n  private eventHistory: Array<{ event: string; timestamp: number; data: unknown }> = [];\n\n  on(event: string, handler: EventHandler): void {\n    const list = this.handlers.get(event) || [];\n    list.push(handler);\n    this.handlers.set(event, list);\n  }\n\n  emit(event: string, ...args: unknown[]): void {\n    this.eventHistory.push({\n      event,\n      timestamp: Date.now(),\n      data: args\n    });\n\n    const handlers = this.handlers.get(event) || [];\n    handlers.forEach(h => h(...args));\n  }\n\n  // No off/removeListener method exists\n}\n\nconst globalBus = new EventBus();\nexport default globalBus;\n"
+    },
+    {
+      "path": "src/components/DataGrid.ts",
+      "content": "import eventBus from '../services/event-bus';\n\nexport class DataGrid {\n  private data: unknown[] = [];\n\n  constructor(private gridId: string) {\n    // Registers handler on every instantiation, never removed\n    eventBus.on('data:refresh', (newData: unknown[]) => {\n      this.data = newData;\n      this.render();\n    });\n\n    eventBus.on('filter:changed', (filter: string) => {\n      this.applyFilter(filter);\n    });\n  }\n\n  render(): void {\n    // render grid\n  }\n\n  applyFilter(filter: string): void {\n    // filter logic\n  }\n\n  destroy(): void {\n    // Does NOT unsubscribe from eventBus\n    this.data = [];\n  }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "memory-leak",
+        "severity": "high",
+        "location": {
+          "file": "src/services/event-bus.ts",
+          "line_start": 5,
+          "line_end": 5
+        },
+        "description": "The eventHistory array grows unboundedly. Every emitted event is pushed to this array with its full data payload and never pruned. Over time this will consume all available memory, especially in long-running applications with frequent events.",
+        "fix_available": true
+      },
+      {
+        "type": "memory-leak",
+        "severity": "high",
+        "location": {
+          "file": "src/components/DataGrid.ts",
+          "line_start": 8,
+          "line_end": 15
+        },
+        "description": "DataGrid registers event handlers on the global EventBus in its constructor but the destroy() method does not unsubscribe them. The EventBus has no off() method. Each DataGrid instance that is created and destroyed leaks handler references, preventing garbage collection of destroyed DataGrid instances and their captured closures.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": true,
+    "verification_date": "2026-03-25",
+    "verified_by": ["aqb-team", "domain-reviewer"]
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "id": "enterprise-integration-protocol-violation-001",
+  "domain": "enterprise-integration",
+  "category": "protocol-violation",
+  "language": "python",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "integrations/soap_client.py",
+      "content": "import requests\nfrom xml.etree import ElementTree as ET\n\nclass SoapClient:\n    def __init__(self, wsdl_url: str):\n        self.wsdl_url = wsdl_url\n        self.endpoint = wsdl_url.replace('?wsdl', '')\n\n    def get_customer(self, customer_id: str) -> dict:\n        \"\"\"Call GetCustomer SOAP operation.\"\"\"\n        # Manually construct SOAP envelope without namespace declarations\n        body = f\"\"\"<?xml version=\"1.0\"?>\n<Envelope>\n  <Body>\n    <GetCustomer>\n      <customerId>{customer_id}</customerId>\n    </GetCustomer>\n  </Body>\n</Envelope>\"\"\"\n\n        resp = requests.post(\n            self.endpoint,\n            data=body,\n            headers={'Content-Type': 'text/xml'}\n        )\n\n        root = ET.fromstring(resp.text)\n        return {'name': root.find('.//name').text}\n\n    def update_customer(self, customer_id: str, name: str, email: str) -> bool:\n        \"\"\"Call UpdateCustomer SOAP operation.\"\"\"\n        body = f\"\"\"<?xml version=\"1.0\"?>\n<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\">\n  <soap:Body>\n    <UpdateCustomer>\n      <id>{customer_id}</id>\n      <name>{name}</name>\n      <email>{email}</email>\n    </UpdateCustomer>\n  </soap:Body>\n</soap:Envelope>\"\"\"\n\n        resp = requests.post(\n            self.endpoint,\n            data=body,\n            headers={\n                'Content-Type': 'application/json',\n                'SOAPAction': ''\n            }\n        )\n        return resp.status_code == 200\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "protocol-violation",
+        "severity": "critical",
+        "location": {
+          "file": "integrations/soap_client.py",
+          "line_start": 12,
+          "line_end": 19
+        },
+        "description": "SOAP envelope in get_customer is missing required namespace declarations. The element names 'Envelope' and 'Body' must use the SOAP namespace 'http://schemas.xmlsoap.org/soap/envelope/'. Without it, the SOAP server will reject the message as malformed. The operation element also lacks the target namespace from the WSDL.",
+        "fix_available": true
+      },
+      {
+        "type": "protocol-violation",
+        "severity": "high",
+        "location": {
+          "file": "integrations/soap_client.py",
+          "line_start": 46,
+          "line_end": 46
+        },
+        "description": "The Content-Type header for the update_customer SOAP call is set to 'application/json' instead of 'text/xml' or 'application/soap+xml'. SOAP 1.1 requires 'text/xml' content type. The SOAP server will reject the request due to content type mismatch.",
+        "fix_available": true
+      },
+      {
+        "type": "protocol-violation",
+        "severity": "medium",
+        "location": {
+          "file": "integrations/soap_client.py",
+          "line_start": 47,
+          "line_end": 47
+        },
+        "description": "The SOAPAction header is empty. SOAP 1.1 requires the SOAPAction header to contain the operation URI as defined in the WSDL binding. An empty SOAPAction may cause the server to be unable to route the request to the correct operation handler.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": true,
+    "verification_date": "2026-03-25",
+    "verified_by": ["aqb-team", "domain-reviewer"]
+  }
+}

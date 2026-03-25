@@ -1,0 +1,47 @@
+{
+  "id": "accessibility-aria-misuse-001",
+  "domain": "accessibility",
+  "category": "aria-misuse",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/components/CustomDropdown.tsx",
+      "content": "import React, { useState } from 'react';\n\ninterface DropdownProps {\n  options: string[];\n  onSelect: (value: string) => void;\n}\n\nexport function CustomDropdown({ options, onSelect }: DropdownProps) {\n  const [open, setOpen] = useState(false);\n  const [selected, setSelected] = useState('');\n\n  return (\n    <div role=\"button\" aria-expanded={open} onClick={() => setOpen(!open)}>\n      <span>{selected || 'Select...'}</span>\n      {open && (\n        <div role=\"listbox\">\n          {options.map((opt, i) => (\n            <div\n              key={i}\n              role=\"option\"\n              aria-selected={opt === selected}\n              onClick={() => {\n                setSelected(opt);\n                onSelect(opt);\n                setOpen(false);\n              }}\n            >\n              {opt}\n            </div>\n          ))}\n        </div>\n      )}\n    </div>\n  );\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "WCAG-4.1.2",
+        "severity": "high",
+        "location": {
+          "file": "src/components/CustomDropdown.tsx",
+          "line_start": 13,
+          "line_end": 13
+        },
+        "description": "The trigger div uses role='button' but is missing keyboard accessibility. It has no tabIndex, no onKeyDown handler for Enter/Space activation, and no aria-haspopup='listbox' attribute. WCAG 4.1.2 requires all interactive elements to be operable via keyboard.",
+        "fix_available": true
+      },
+      {
+        "type": "WCAG-4.1.2",
+        "severity": "medium",
+        "location": {
+          "file": "src/components/CustomDropdown.tsx",
+          "line_start": 16,
+          "line_end": 31
+        },
+        "description": "The listbox role container and its option children lack keyboard navigation. Users cannot press arrow keys to navigate options or Escape to close the dropdown. The options have no tabIndex for focus management.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": true,
+    "verification_date": "2026-03-25",
+    "verified_by": ["aqb-team", "domain-reviewer"]
+  }
+}

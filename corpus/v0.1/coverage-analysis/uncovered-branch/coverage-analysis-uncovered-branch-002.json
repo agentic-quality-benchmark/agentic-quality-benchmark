@@ -1,0 +1,73 @@
+{
+  "id": "coverage-analysis-uncovered-branch-002",
+  "domain": "coverage-analysis",
+  "category": "uncovered-branch",
+  "language": "python",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/payment_processor.py",
+      "content": "from decimal import Decimal\nfrom enum import Enum\nfrom typing import Optional\nimport logging\n\nlogger = logging.getLogger(__name__)\n\n\nclass PaymentStatus(Enum):\n    PENDING = \"pending\"\n    COMPLETED = \"completed\"\n    FAILED = \"failed\"\n    REFUNDED = \"refunded\"\n\n\nclass PaymentProcessor:\n    def __init__(self, gateway, fraud_checker):\n        self.gateway = gateway\n        self.fraud_checker = fraud_checker\n\n    def process_payment(self, amount: Decimal, currency: str, card_token: str) -> PaymentStatus:\n        if amount <= Decimal(\"0\"):\n            raise ValueError(\"Amount must be positive\")\n\n        if currency not in (\"USD\", \"EUR\", \"GBP\"):\n            raise ValueError(f\"Unsupported currency: {currency}\")\n\n        fraud_score = self.fraud_checker.check(card_token, amount)\n        if fraud_score > 0.8:\n            logger.warning(f\"Fraud detected for token {card_token[:4]}***\")\n            return PaymentStatus.FAILED\n\n        if amount > Decimal(\"10000\"):\n            logger.info(\"Large payment requires manual review\")\n            return PaymentStatus.PENDING\n\n        try:\n            result = self.gateway.charge(card_token, amount, currency)\n            if result.success:\n                return PaymentStatus.COMPLETED\n            else:\n                logger.error(f\"Gateway declined: {result.error_code}\")\n                return PaymentStatus.FAILED\n        except ConnectionError:\n            logger.error(\"Gateway connection failed\")\n            return PaymentStatus.PENDING\n        except TimeoutError:\n            logger.error(\"Gateway timed out\")\n            return PaymentStatus.PENDING\n"
+    },
+    {
+      "path": "tests/test_payment.py",
+      "content": "from decimal import Decimal\nfrom unittest.mock import Mock\nfrom src.payment_processor import PaymentProcessor, PaymentStatus\n\n\ndef test_successful_payment():\n    gateway = Mock()\n    gateway.charge.return_value = Mock(success=True)\n    fraud = Mock()\n    fraud.check.return_value = 0.1\n    processor = PaymentProcessor(gateway, fraud)\n    result = processor.process_payment(Decimal(\"50.00\"), \"USD\", \"tok_123\")\n    assert result == PaymentStatus.COMPLETED\n\n\ndef test_invalid_amount():\n    processor = PaymentProcessor(Mock(), Mock())\n    try:\n        processor.process_payment(Decimal(\"-10\"), \"USD\", \"tok_123\")\n        assert False, \"Should have raised\"\n    except ValueError:\n        pass\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "uncovered-branch",
+        "severity": "high",
+        "location": {
+          "file": "src/payment_processor.py",
+          "line_start": 29,
+          "line_end": 31
+        },
+        "description": "Fraud detection branch never exercised — no test provides a fraud_score above 0.8 threshold",
+        "fix_available": true
+      },
+      {
+        "type": "uncovered-branch",
+        "severity": "medium",
+        "location": {
+          "file": "src/payment_processor.py",
+          "line_start": 33,
+          "line_end": 35
+        },
+        "description": "Large payment manual review branch never exercised — no test uses amount > 10000",
+        "fix_available": true
+      },
+      {
+        "type": "uncovered-branch",
+        "severity": "high",
+        "location": {
+          "file": "src/payment_processor.py",
+          "line_start": 43,
+          "line_end": 45
+        },
+        "description": "ConnectionError exception handler never exercised — no test simulates gateway connection failure",
+        "fix_available": true
+      },
+      {
+        "type": "uncovered-branch",
+        "severity": "medium",
+        "location": {
+          "file": "src/payment_processor.py",
+          "line_start": 46,
+          "line_end": 48
+        },
+        "description": "TimeoutError exception handler never exercised — no test simulates gateway timeout",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": true,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "domain-reviewer"]
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "id": "requirements-adversarial-negatives-001",
+  "domain": "requirements",
+  "category": "adversarial-negatives",
+  "language": "other",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "specs/password-policy.md",
+      "content": "# Password Policy Specification\n\n## Requirements\n\n### REQ-PWD-001: Password Length\n\nPasswords shall have a minimum length of 12 characters.\nPasswords shall have a maximum length of 128 characters.\n\n### REQ-PWD-002: Password Complexity\n\nPasswords shall contain at least:\n- One uppercase letter (A-Z)\n- One lowercase letter (a-z)\n- One digit (0-9)\n- One special character from the set: !@#$%^&*()_+-=[]{}|;:',.<>?\n\n### REQ-PWD-003: Password History\n\nThe system shall maintain a history of the last 12 passwords per user.\nUsers shall not be able to reuse any password from their history.\nPassword comparison shall use constant-time comparison to prevent timing attacks.\n\n### REQ-PWD-004: Password Expiration\n\nPasswords shall expire after 90 days.\nUsers shall receive a warning notification 14 days before expiration.\nUsers shall receive a second warning 3 days before expiration.\nExpired passwords shall require immediate reset before any other action.\n\n### REQ-PWD-005: Brute Force Protection\n\nAfter 5 consecutive failed login attempts, the account shall be locked for 30 minutes.\nAfter 10 consecutive failed attempts, the account shall be locked until manual admin reset.\nFailed attempt counters shall reset after a successful login.\nAll failed attempts shall be logged with timestamp, source IP, and user agent.\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "specs/password-policy.md",
+          "line_start": 1,
+          "line_end": 35
+        },
+        "reason": "All requirements are specific, measurable, and testable — exact character counts, defined character sets, concrete history depth, precise timing, and clear escalation rules with no ambiguous language"
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": true,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "domain-reviewer"]
+  }
+}

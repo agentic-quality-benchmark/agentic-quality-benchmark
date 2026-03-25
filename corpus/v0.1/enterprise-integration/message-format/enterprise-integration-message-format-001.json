@@ -1,0 +1,47 @@
+{
+  "id": "enterprise-integration-message-format-001",
+  "domain": "enterprise-integration",
+  "category": "message-format",
+  "language": "java",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/main/java/com/app/messaging/EventPublisher.java",
+      "content": "package com.app.messaging;\n\nimport com.fasterxml.jackson.databind.ObjectMapper;\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Date;\n\npublic class EventPublisher {\n\n    private final ObjectMapper mapper = new ObjectMapper();\n    private final MessageBroker broker;\n\n    public EventPublisher(MessageBroker broker) {\n        this.broker = broker;\n    }\n\n    public void publishUserCreated(String userId, String email, String name) throws Exception {\n        Map<String, Object> event = new HashMap<>();\n        event.put(\"eventType\", \"USER_CREATED\");\n        event.put(\"timestamp\", new Date());\n        event.put(\"payload\", Map.of(\n            \"userId\", userId,\n            \"email\", email,\n            \"name\", name\n        ));\n        // Missing: event ID, schema version, correlation ID\n        broker.publish(\"user-events\", mapper.writeValueAsString(event));\n    }\n\n    public void publishUserDeleted(String userId) throws Exception {\n        // Inconsistent event structure compared to publishUserCreated\n        Map<String, Object> event = new HashMap<>();\n        event.put(\"type\", \"user.deleted\");\n        event.put(\"time\", System.currentTimeMillis());\n        event.put(\"user_id\", userId);\n        broker.publish(\"user_events\", mapper.writeValueAsString(event));\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "message-format-error",
+        "severity": "high",
+        "location": {
+          "file": "src/main/java/com/app/messaging/EventPublisher.java",
+          "line_start": 18,
+          "line_end": 27
+        },
+        "description": "User created event is missing required envelope fields for enterprise messaging: no unique event ID for deduplication, no schema version for evolution, and no correlation ID for distributed tracing. The timestamp uses java.util.Date which serializes inconsistently across Jackson versions.",
+        "fix_available": true
+      },
+      {
+        "type": "message-format-error",
+        "severity": "critical",
+        "location": {
+          "file": "src/main/java/com/app/messaging/EventPublisher.java",
+          "line_start": 32,
+          "line_end": 36
+        },
+        "description": "User deleted event uses a completely different structure than user created: 'type' vs 'eventType', 'time' (epoch millis) vs 'timestamp' (Date object), flat 'user_id' vs nested 'payload.userId'. It also publishes to a different topic name ('user_events' with underscore vs 'user-events' with hyphen). Consumers cannot parse both event types with a single schema.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": true,
+    "verification_date": "2026-03-25",
+    "verified_by": ["aqb-team", "domain-reviewer"]
+  }
+}

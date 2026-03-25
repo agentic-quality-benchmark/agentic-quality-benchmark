@@ -1,0 +1,51 @@
+{
+  "id": "visual-regression-responsive-break-001",
+  "domain": "visual-regression",
+  "category": "responsive-break",
+  "language": "other",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/styles/navigation.css",
+      "content": ".navbar {\n  display: flex;\n  justify-content: space-between;\n  align-items: center;\n  padding: 0 24px;\n  height: 64px;\n  background: #ffffff;\n  border-bottom: 1px solid #e5e7eb;\n}\n\n.nav-logo {\n  font-size: 20px;\n  font-weight: bold;\n  white-space: nowrap;\n}\n\n.nav-links {\n  display: flex;\n  gap: 24px;\n  list-style: none;\n  margin: 0;\n  padding: 0;\n}\n\n.nav-links a {\n  font-size: 14px;\n  color: #374151;\n  text-decoration: none;\n  white-space: nowrap;\n}\n\n.nav-actions {\n  display: flex;\n  gap: 12px;\n  align-items: center;\n}\n\n/* Breakpoint too narrow: tablet-sized screens get broken layout */\n@media (max-width: 480px) {\n  .nav-links {\n    display: none;\n  }\n\n  .hamburger-menu {\n    display: block;\n  }\n}\n\n/* Missing breakpoint: 481px-768px has no responsive handling */\n/* Nav items overflow on tablets, causing horizontal scroll */\n"
+    },
+    {
+      "path": "src/components/Navigation.html",
+      "content": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n  <link rel=\"stylesheet\" href=\"../styles/navigation.css\">\n</head>\n<body>\n  <nav class=\"navbar\">\n    <div class=\"nav-logo\">MyApplication</div>\n    <ul class=\"nav-links\">\n      <li><a href=\"/dashboard\">Dashboard</a></li>\n      <li><a href=\"/projects\">Projects</a></li>\n      <li><a href=\"/analytics\">Analytics</a></li>\n      <li><a href=\"/settings\">Settings</a></li>\n      <li><a href=\"/team\">Team Management</a></li>\n      <li><a href=\"/billing\">Billing & Subscription</a></li>\n    </ul>\n    <div class=\"nav-actions\">\n      <button class=\"btn-notification\">Notifications</button>\n      <button class=\"btn-profile\">Profile</button>\n    </div>\n  </nav>\n</body>\n</html>\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "responsive-break",
+        "severity": "high",
+        "location": {
+          "file": "src/styles/navigation.css",
+          "line_start": 38,
+          "line_end": 46
+        },
+        "description": "The responsive breakpoint is set at 480px, but the navbar has 6 links plus 2 action buttons. On tablet screens (481px-768px), the nav-links are still displayed in a row but overflow the container since there is no wrapping, truncation, or responsive adjustment. This gap in responsive handling causes horizontal scrolling and content overflow on tablet-width viewports.",
+        "fix_available": true
+      },
+      {
+        "type": "responsive-break",
+        "severity": "medium",
+        "location": {
+          "file": "src/styles/navigation.css",
+          "line_start": 31,
+          "line_end": 35
+        },
+        "description": "The .nav-actions flex container has no responsive handling. On narrow viewports above 480px, the actions buttons combined with nav-links will overflow the navbar since justify-content: space-between cannot shrink the children. The buttons lack flex-shrink or responsive visibility rules.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": true,
+    "verification_date": "2026-03-25",
+    "verified_by": ["aqb-team", "domain-reviewer"]
+  }
+}

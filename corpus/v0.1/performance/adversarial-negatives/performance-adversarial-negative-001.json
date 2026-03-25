@@ -1,0 +1,33 @@
+{
+  "id": "performance-adversarial-negative-001",
+  "domain": "performance",
+  "category": "adversarial-negative",
+  "language": "go",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "internal/cache/lru.go",
+      "content": "package cache\n\nimport (\n\t\"container/list\"\n\t\"sync\"\n)\n\ntype LRUCache struct {\n\tmu       sync.RWMutex\n\tcapacity int\n\titems    map[string]*list.Element\n\teviction *list.List\n}\n\ntype entry struct {\n\tkey   string\n\tvalue interface{}\n}\n\nfunc NewLRUCache(capacity int) *LRUCache {\n\treturn &LRUCache{\n\t\tcapacity: capacity,\n\t\titems:    make(map[string]*list.Element, capacity),\n\t\teviction: list.New(),\n\t}\n}\n\nfunc (c *LRUCache) Get(key string) (interface{}, bool) {\n\tc.mu.RLock()\n\telem, ok := c.items[key]\n\tc.mu.RUnlock()\n\tif !ok {\n\t\treturn nil, false\n\t}\n\tc.mu.Lock()\n\tc.eviction.MoveToFront(elem)\n\tc.mu.Unlock()\n\treturn elem.Value.(*entry).value, true\n}\n\nfunc (c *LRUCache) Put(key string, value interface{}) {\n\tc.mu.Lock()\n\tdefer c.mu.Unlock()\n\n\tif elem, ok := c.items[key]; ok {\n\t\tc.eviction.MoveToFront(elem)\n\t\telem.Value.(*entry).value = value\n\t\treturn\n\t}\n\n\tif c.eviction.Len() >= c.capacity {\n\t\toldest := c.eviction.Back()\n\t\tif oldest != nil {\n\t\t\tc.eviction.Remove(oldest)\n\t\t\tdelete(c.items, oldest.Value.(*entry).key)\n\t\t}\n\t}\n\n\telem := c.eviction.PushFront(&entry{key: key, value: value})\n\tc.items[key] = elem\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "internal/cache/lru.go",
+          "line_start": 8,
+          "line_end": 59
+        },
+        "reason": "This is a well-implemented LRU cache with proper bounded capacity, eviction policy, and concurrency safety via sync.RWMutex. Memory usage is bounded by the capacity parameter, the eviction list properly removes the oldest entries, and the map pre-allocates to the correct capacity. No memory leak, no performance regression."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": true,
+    "verification_date": "2026-03-25",
+    "verified_by": ["aqb-team", "domain-reviewer"]
+  }
+}

@@ -1,0 +1,80 @@
+{
+  "id": "requirements-incompleteness-002",
+  "domain": "requirements",
+  "category": "incompleteness",
+  "language": "other",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "specs/file-upload.md",
+      "content": "# File Upload Feature\n\n## Requirements\n\n### REQ-UPL-001: Upload Interface\n\nUsers shall be able to upload files via a drag-and-drop interface\nor a traditional file picker dialog.\nMultiple files may be uploaded simultaneously.\n\n### REQ-UPL-002: File Types\n\nThe system shall accept the following file types:\n- Images: JPEG, PNG, GIF\n- Documents: PDF, DOCX\n- Spreadsheets: XLSX, CSV\n\n### REQ-UPL-003: Upload Progress\n\nThe system shall display upload progress for each file.\nUsers shall be able to cancel an in-progress upload.\n\n### REQ-UPL-004: File Storage\n\nUploaded files shall be stored securely on the server.\nFiles shall be accessible via a unique URL after upload.\n\n### REQ-UPL-005: File Listing\n\nUsers shall be able to view a list of their uploaded files\nwith filename, upload date, and file size.\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "incompleteness",
+        "severity": "critical",
+        "location": {
+          "file": "specs/file-upload.md",
+          "line_start": 5,
+          "line_end": 29
+        },
+        "description": "No maximum file size specified — missing limit per file and per upload batch, which could lead to storage exhaustion or denial-of-service",
+        "fix_available": true
+      },
+      {
+        "type": "incompleteness",
+        "severity": "high",
+        "location": {
+          "file": "specs/file-upload.md",
+          "line_start": 12,
+          "line_end": 16
+        },
+        "description": "REQ-UPL-002 lists accepted types but no specification of what happens when a user uploads a disallowed type — missing error handling behavior",
+        "fix_available": true
+      },
+      {
+        "type": "incompleteness",
+        "severity": "medium",
+        "location": {
+          "file": "specs/file-upload.md",
+          "line_start": 23,
+          "line_end": 25
+        },
+        "description": "REQ-UPL-004 says files accessible via unique URL but no specification of access control — missing requirements for who can access uploaded files (public, owner-only, shared link?)",
+        "fix_available": true
+      },
+      {
+        "type": "incompleteness",
+        "severity": "medium",
+        "location": {
+          "file": "specs/file-upload.md",
+          "line_start": 5,
+          "line_end": 29
+        },
+        "description": "No requirement for file deletion — missing specification for how users remove uploaded files and whether deletion is permanent or soft-delete",
+        "fix_available": true
+      },
+      {
+        "type": "incompleteness",
+        "severity": "low",
+        "location": {
+          "file": "specs/file-upload.md",
+          "line_start": 12,
+          "line_end": 16
+        },
+        "description": "No specification for virus/malware scanning of uploaded files — security-critical gap for a file upload feature",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": true,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "domain-reviewer"]
+  }
+}

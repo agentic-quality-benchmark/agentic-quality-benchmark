@@ -1,0 +1,91 @@
+{
+  "id": "requirements-inconsistency-003",
+  "domain": "requirements",
+  "category": "inconsistency",
+  "language": "other",
+  "difficulty": 5,
+  "files": [
+    {
+      "path": "specs/api-gateway.md",
+      "content": "# API Gateway Specification\n\n## Requirements\n\n### REQ-GW-001: Authentication\n\nAll API endpoints shall require authentication via JWT tokens.\nTokens shall be validated on every request.\nPublic health check endpoints are exempt from authentication.\n\n### REQ-GW-002: Rate Limiting\n\nAuthenticated users shall be limited to 1000 requests per minute.\nUnauthenticated requests shall be rejected immediately.\nRate limits shall be applied per API key, not per user.\n\n### REQ-GW-003: Request Routing\n\nThe gateway shall route requests to backend services based on URL path.\nAll requests shall be load-balanced across service instances.\nThe gateway shall support sticky sessions for stateful services.\nLoad balancing shall use round-robin algorithm exclusively.\n\n### REQ-GW-004: Response Caching\n\nGET responses shall be cached for 5 minutes by default.\nThe gateway shall always return fresh data to authenticated users.\nCached responses shall include appropriate Cache-Control headers.\n\n### REQ-GW-005: Error Handling\n\nThe gateway shall return standardized error responses in JSON format.\nError responses shall never expose internal service details.\nDebug mode shall include full stack traces in error responses.\nDebug mode shall be available in all environments.\n\n### REQ-GW-006: Logging\n\nAll requests and responses shall be logged with full headers and body.\nThe gateway shall not log sensitive data such as tokens or passwords.\nRequest bodies larger than 1MB shall be logged in full for debugging.\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "inconsistency",
+        "severity": "high",
+        "location": {
+          "file": "specs/api-gateway.md",
+          "line_start": 12,
+          "line_end": 14
+        },
+        "description": "REQ-GW-002 says 'unauthenticated requests shall be rejected immediately' but REQ-GW-001 exempts health check endpoints from auth — unauthenticated health checks would be rejected by the rate limiter",
+        "fix_available": true
+      },
+      {
+        "type": "inconsistency",
+        "severity": "medium",
+        "location": {
+          "file": "specs/api-gateway.md",
+          "line_start": 13,
+          "line_end": 14
+        },
+        "description": "REQ-GW-002 says rate limits apply 'per API key, not per user' but the preceding line says 'authenticated users' are rate-limited — conflates user identity with API key identity",
+        "fix_available": true
+      },
+      {
+        "type": "inconsistency",
+        "severity": "high",
+        "location": {
+          "file": "specs/api-gateway.md",
+          "line_start": 20,
+          "line_end": 21
+        },
+        "description": "REQ-GW-003 requires 'sticky sessions for stateful services' but also mandates 'round-robin algorithm exclusively' — sticky sessions and round-robin are mutually exclusive load balancing strategies",
+        "fix_available": true
+      },
+      {
+        "type": "inconsistency",
+        "severity": "high",
+        "location": {
+          "file": "specs/api-gateway.md",
+          "line_start": 25,
+          "line_end": 26
+        },
+        "description": "REQ-GW-004 says cache GET responses for 5 minutes but also says 'always return fresh data to authenticated users' — since REQ-GW-001 requires all endpoints to be authenticated, caching is effectively disabled for all users",
+        "fix_available": true
+      },
+      {
+        "type": "inconsistency",
+        "severity": "critical",
+        "location": {
+          "file": "specs/api-gateway.md",
+          "line_start": 31,
+          "line_end": 33
+        },
+        "description": "REQ-GW-005 says 'never expose internal service details' but also says debug mode includes 'full stack traces' available 'in all environments' — stack traces in production violate the no-internal-details rule",
+        "fix_available": true
+      },
+      {
+        "type": "inconsistency",
+        "severity": "high",
+        "location": {
+          "file": "specs/api-gateway.md",
+          "line_start": 37,
+          "line_end": 39
+        },
+        "description": "REQ-GW-006 says 'log full headers and body' but also 'shall not log sensitive data such as tokens' — authorization headers contain tokens and would be logged under the first rule",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": true,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "domain-reviewer"]
+  }
+}

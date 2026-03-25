@@ -1,0 +1,47 @@
+{
+  "id": "chaos-resilience-circuit-breaker-002",
+  "domain": "chaos-resilience",
+  "category": "circuit-breaker",
+  "language": "java",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "src/main/java/com/app/client/ExternalApiClient.java",
+      "content": "package com.app.client;\n\nimport java.net.HttpURLConnection;\nimport java.net.URL;\nimport java.io.BufferedReader;\nimport java.io.InputStreamReader;\n\npublic class ExternalApiClient {\n\n    private static final String BASE_URL = \"http://third-party-api.example.com\";\n\n    public String fetchData(String endpoint) throws Exception {\n        URL url = new URL(BASE_URL + endpoint);\n        HttpURLConnection conn = (HttpURLConnection) url.openConnection();\n        // No connect timeout\n        // No read timeout\n        conn.setRequestMethod(\"GET\");\n\n        int responseCode = conn.getResponseCode();\n        if (responseCode >= 500) {\n            // Just retry immediately on server error\n            return fetchData(endpoint);\n        }\n\n        BufferedReader in = new BufferedReader(new InputStreamReader(conn.getInputStream()));\n        StringBuilder response = new StringBuilder();\n        String line;\n        while ((line = in.readLine()) != null) {\n            response.append(line);\n        }\n        in.close();\n        return response.toString();\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "circuit-breaker-missing",
+        "severity": "critical",
+        "location": {
+          "file": "src/main/java/com/app/client/ExternalApiClient.java",
+          "line_start": 12,
+          "line_end": 33
+        },
+        "description": "No circuit breaker, no retry limit, and no timeouts. The fetchData method uses unbounded recursion for retries on 5xx responses (line 22), which will cause StackOverflowError if the third-party API returns persistent 500s. Without connect/read timeouts, each call can also block indefinitely.",
+        "fix_available": false
+      },
+      {
+        "type": "cascade-failure",
+        "severity": "high",
+        "location": {
+          "file": "src/main/java/com/app/client/ExternalApiClient.java",
+          "line_start": 20,
+          "line_end": 23
+        },
+        "description": "Recursive retry on 5xx with no backoff, no limit, and no jitter. A sustained 500 response creates infinite recursion consuming the thread stack, while the connection to the failing service is never released, exhausting the client's connection pool and cascading failures to the calling service.",
+        "fix_available": false
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": true,
+    "verification_date": "2026-03-25",
+    "verified_by": ["aqb-team", "domain-reviewer"]
+  }
+}

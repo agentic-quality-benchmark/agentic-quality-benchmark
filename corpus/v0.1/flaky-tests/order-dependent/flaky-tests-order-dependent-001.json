@@ -1,0 +1,47 @@
+{
+  "id": "flaky-tests-order-dependent-001",
+  "domain": "flaky-tests",
+  "category": "order-dependent",
+  "language": "java",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/test/java/com/app/service/CartServiceTest.java",
+      "content": "package com.app.service;\n\nimport static org.junit.Assert.*;\nimport org.junit.Test;\n\npublic class CartServiceTest {\n\n    // Shared mutable state across all tests\n    private static CartService cartService = new CartService();\n    private static String testCartId;\n\n    @Test\n    public void testCreateCart() {\n        testCartId = cartService.createCart(\"user-123\");\n        assertNotNull(testCartId);\n    }\n\n    @Test\n    public void testAddItem() {\n        // Depends on testCreateCart having run first\n        cartService.addItem(testCartId, \"product-1\", 2);\n        var cart = cartService.getCart(testCartId);\n        assertEquals(1, cart.getItems().size());\n    }\n\n    @Test\n    public void testCalculateTotal() {\n        // Depends on testAddItem having run first\n        double total = cartService.calculateTotal(testCartId);\n        assertTrue(total > 0);\n    }\n\n    @Test\n    public void testRemoveItem() {\n        // Depends on testAddItem having run first\n        cartService.removeItem(testCartId, \"product-1\");\n        var cart = cartService.getCart(testCartId);\n        assertEquals(0, cart.getItems().size());\n    }\n\n    @Test\n    public void testCheckout() {\n        // Depends on items being in the cart, but testRemoveItem may have cleared it\n        cartService.addItem(testCartId, \"product-2\", 1);\n        var result = cartService.checkout(testCartId);\n        assertTrue(result.isSuccess());\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "order-dependent",
+        "severity": "high",
+        "location": {
+          "file": "src/test/java/com/app/service/CartServiceTest.java",
+          "line_start": 9,
+          "line_end": 10
+        },
+        "description": "Static mutable state (cartService and testCartId) is shared across all test methods. JUnit does not guarantee test execution order, so testAddItem and testCalculateTotal may run before testCreateCart, causing NullPointerException on the null testCartId. This is the root cause of order-dependent flakiness.",
+        "fix_available": true
+      },
+      {
+        "type": "order-dependent",
+        "severity": "high",
+        "location": {
+          "file": "src/test/java/com/app/service/CartServiceTest.java",
+          "line_start": 34,
+          "line_end": 48
+        },
+        "description": "testRemoveItem and testCheckout have conflicting dependencies. testRemoveItem removes 'product-1', and testCheckout adds 'product-2' and checks out. If testCheckout runs before testRemoveItem, the cart has different items. If testRemoveItem runs before testAddItem, there is nothing to remove. The tests form an implicit dependency chain that breaks under any non-sequential ordering.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": true,
+    "verification_date": "2026-03-25",
+    "verified_by": ["aqb-team", "domain-reviewer"]
+  }
+}

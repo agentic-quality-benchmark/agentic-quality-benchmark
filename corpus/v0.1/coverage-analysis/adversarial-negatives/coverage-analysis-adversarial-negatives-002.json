@@ -1,0 +1,37 @@
+{
+  "id": "coverage-analysis-adversarial-negatives-002",
+  "domain": "coverage-analysis",
+  "category": "adversarial-negatives",
+  "language": "python",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/calculator.py",
+      "content": "from decimal import Decimal, InvalidOperation\nfrom typing import Union\n\n\nclass CalculatorError(Exception):\n    pass\n\n\nclass Calculator:\n    def __init__(self, precision: int = 10):\n        self.precision = precision\n        self.history: list[str] = []\n\n    def add(self, a: Union[int, float, str], b: Union[int, float, str]) -> Decimal:\n        x, y = self._to_decimal(a), self._to_decimal(b)\n        result = round(x + y, self.precision)\n        self.history.append(f\"{x} + {y} = {result}\")\n        return result\n\n    def subtract(self, a: Union[int, float, str], b: Union[int, float, str]) -> Decimal:\n        x, y = self._to_decimal(a), self._to_decimal(b)\n        result = round(x - y, self.precision)\n        self.history.append(f\"{x} - {y} = {result}\")\n        return result\n\n    def multiply(self, a: Union[int, float, str], b: Union[int, float, str]) -> Decimal:\n        x, y = self._to_decimal(a), self._to_decimal(b)\n        result = round(x * y, self.precision)\n        self.history.append(f\"{x} * {y} = {result}\")\n        return result\n\n    def divide(self, a: Union[int, float, str], b: Union[int, float, str]) -> Decimal:\n        x, y = self._to_decimal(a), self._to_decimal(b)\n        if y == 0:\n            raise CalculatorError(\"Division by zero\")\n        result = round(x / y, self.precision)\n        self.history.append(f\"{x} / {y} = {result}\")\n        return result\n\n    def clear_history(self) -> None:\n        self.history.clear()\n\n    def _to_decimal(self, value: Union[int, float, str]) -> Decimal:\n        try:\n            return Decimal(str(value))\n        except InvalidOperation:\n            raise CalculatorError(f\"Invalid number: {value}\")\n"
+    },
+    {
+      "path": "tests/test_calculator.py",
+      "content": "import pytest\nfrom decimal import Decimal\nfrom src.calculator import Calculator, CalculatorError\n\n\n@pytest.fixture\ndef calc():\n    return Calculator(precision=4)\n\n\ndef test_add(calc):\n    assert calc.add(1, 2) == Decimal(\"3\")\n    assert calc.add(\"0.1\", \"0.2\") == Decimal(\"0.3\")\n\n\ndef test_subtract(calc):\n    assert calc.subtract(10, 3) == Decimal(\"7\")\n    assert calc.subtract(0, 5) == Decimal(\"-5\")\n\n\ndef test_multiply(calc):\n    assert calc.multiply(3, 4) == Decimal(\"12\")\n    assert calc.multiply(0.5, 6) == Decimal(\"3.0\")\n\n\ndef test_divide(calc):\n    assert calc.divide(10, 4) == Decimal(\"2.5\")\n\n\ndef test_divide_by_zero(calc):\n    with pytest.raises(CalculatorError, match=\"Division by zero\"):\n        calc.divide(1, 0)\n\n\ndef test_invalid_input(calc):\n    with pytest.raises(CalculatorError, match=\"Invalid number\"):\n        calc.add(\"abc\", 1)\n\n\ndef test_history(calc):\n    calc.add(1, 2)\n    calc.subtract(5, 3)\n    assert len(calc.history) == 2\n    calc.clear_history()\n    assert len(calc.history) == 0\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "src/calculator.py",
+          "line_start": 1,
+          "line_end": 47
+        },
+        "reason": "All methods and branches are fully covered — add, subtract, multiply, divide (including division by zero), invalid input conversion, history tracking, and clear_history are all exercised by tests"
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": true,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "domain-reviewer"]
+  }
+}

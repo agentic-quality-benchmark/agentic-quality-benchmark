@@ -1,0 +1,47 @@
+{
+  "id": "coverage-analysis-unreachable-code-001",
+  "domain": "coverage-analysis",
+  "category": "unreachable-code",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/rate-limiter.ts",
+      "content": "export interface RateLimitConfig {\n  maxRequests: number;\n  windowMs: number;\n  burstLimit: number;\n}\n\nexport class RateLimiter {\n  private counts = new Map<string, { count: number; resetAt: number }>();\n\n  constructor(private config: RateLimitConfig) {}\n\n  check(clientId: string): { allowed: boolean; retryAfterMs: number } {\n    const now = Date.now();\n    const record = this.counts.get(clientId);\n\n    if (!record || now >= record.resetAt) {\n      this.counts.set(clientId, { count: 1, resetAt: now + this.config.windowMs });\n      return { allowed: true, retryAfterMs: 0 };\n    }\n\n    if (record.count < this.config.maxRequests) {\n      record.count++;\n      return { allowed: true, retryAfterMs: 0 };\n    }\n\n    if (record.count < this.config.burstLimit) {\n      record.count++;\n      return { allowed: true, retryAfterMs: 0 };\n    }\n\n    return { allowed: false, retryAfterMs: record.resetAt - now };\n  }\n\n  reset(clientId: string): void {\n    this.counts.delete(clientId);\n  }\n\n  resetAll(): void {\n    this.counts.clear();\n  }\n\n  getStatus(clientId: string): string {\n    const record = this.counts.get(clientId);\n    if (!record) {\n      return 'no-record';\n    }\n    if (Date.now() >= record.resetAt) {\n      return 'expired';\n    }\n    if (record.count >= this.config.burstLimit) {\n      return 'blocked';\n    }\n    if (record.count >= this.config.maxRequests) {\n      return 'throttled';\n    }\n    if (record.count > this.config.burstLimit) {\n      return 'over-burst';\n    }\n    return 'active';\n  }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "unreachable-code",
+        "severity": "medium",
+        "location": {
+          "file": "src/rate-limiter.ts",
+          "line_start": 25,
+          "line_end": 28
+        },
+        "description": "Burst limit branch in check() is unreachable when burstLimit <= maxRequests — if maxRequests check fails, burstLimit check will also fail since burstLimit is typically <= maxRequests in valid configs",
+        "fix_available": true
+      },
+      {
+        "type": "unreachable-code",
+        "severity": "high",
+        "location": {
+          "file": "src/rate-limiter.ts",
+          "line_start": 55,
+          "line_end": 57
+        },
+        "description": "The 'over-burst' status branch in getStatus() is unreachable — the preceding condition (count >= burstLimit) at line 50 will always match first since count > burstLimit implies count >= burstLimit",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": true,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "domain-reviewer"]
+  }
+}

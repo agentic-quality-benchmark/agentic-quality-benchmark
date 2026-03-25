@@ -1,0 +1,80 @@
+{
+  "id": "requirements-ambiguity-003",
+  "domain": "requirements",
+  "category": "ambiguity",
+  "language": "other",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "specs/notification-system.md",
+      "content": "# Notification System\n\n## Overview\n\nThe notification system delivers messages to users across multiple channels.\n\n## Requirements\n\n### REQ-NOTIF-001: Channel Support\n\nThe system shall support the following notification channels:\n- Email\n- Push notifications (mobile)\n- In-app notifications\n- SMS (for critical alerts only)\n\n### REQ-NOTIF-002: Delivery Guarantees\n\nNotifications shall be delivered reliably. The system should retry\nfailed deliveries a sufficient number of times before giving up.\nCritical notifications must have higher priority.\n\n### REQ-NOTIF-003: User Preferences\n\nUsers shall be able to configure their notification preferences.\nThe system shall respect quiet hours and not disturb users\nduring inappropriate times.\n\n### REQ-NOTIF-004: Rate Limiting\n\nThe system shall implement rate limiting to avoid overwhelming users\nwith too many notifications. Batch similar notifications when appropriate.\n\n### REQ-NOTIF-005: Notification History\n\nUsers shall be able to view their recent notification history.\nOld notifications shall be archived after a reasonable period.\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "ambiguity",
+        "severity": "high",
+        "location": {
+          "file": "specs/notification-system.md",
+          "line_start": 19,
+          "line_end": 19
+        },
+        "description": "REQ-NOTIF-002 says retry 'a sufficient number of times' — no specific retry count or backoff strategy defined",
+        "fix_available": true
+      },
+      {
+        "type": "ambiguity",
+        "severity": "medium",
+        "location": {
+          "file": "specs/notification-system.md",
+          "line_start": 20,
+          "line_end": 20
+        },
+        "description": "REQ-NOTIF-002 says critical notifications have 'higher priority' — no definition of priority levels or how priority affects delivery timing",
+        "fix_available": true
+      },
+      {
+        "type": "ambiguity",
+        "severity": "high",
+        "location": {
+          "file": "specs/notification-system.md",
+          "line_start": 25,
+          "line_end": 26
+        },
+        "description": "REQ-NOTIF-003 says not disturb during 'inappropriate times' — no default quiet hours defined and 'inappropriate' is subjective",
+        "fix_available": true
+      },
+      {
+        "type": "ambiguity",
+        "severity": "medium",
+        "location": {
+          "file": "specs/notification-system.md",
+          "line_start": 30,
+          "line_end": 30
+        },
+        "description": "REQ-NOTIF-004 says avoid 'too many notifications' — no specific rate limit defined (per hour, per day?)",
+        "fix_available": true
+      },
+      {
+        "type": "ambiguity",
+        "severity": "low",
+        "location": {
+          "file": "specs/notification-system.md",
+          "line_start": 35,
+          "line_end": 35
+        },
+        "description": "REQ-NOTIF-005 says archived after 'a reasonable period' — no specific retention period defined (30 days, 90 days, 1 year?)",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": true,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "domain-reviewer"]
+  }
+}

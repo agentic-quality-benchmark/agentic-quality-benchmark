@@ -1,0 +1,40 @@
+{
+  "id": "code-intelligence-impact-prediction-001",
+  "domain": "code-intelligence",
+  "category": "impact-prediction",
+  "language": "typescript",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "src/core/user-service.ts",
+      "content": "import { EventEmitter } from 'events';\nimport { UserRepository } from './user-repository';\nimport { NotificationService } from '../notifications/notification-service';\nimport { AuditLogger } from '../audit/audit-logger';\nimport { CacheManager } from '../cache/cache-manager';\nimport { AnalyticsTracker } from '../analytics/analytics-tracker';\n\nexport class UserService extends EventEmitter {\n  constructor(\n    private repo: UserRepository,\n    private notifications: NotificationService,\n    private audit: AuditLogger,\n    private cache: CacheManager,\n    private analytics: AnalyticsTracker\n  ) {\n    super();\n  }\n\n  async updateEmail(userId: string, newEmail: string): Promise<void> {\n    const user = await this.repo.findById(userId);\n    if (!user) throw new Error('User not found');\n\n    const oldEmail = user.email;\n    user.email = newEmail;\n    await this.repo.save(user);\n\n    this.cache.invalidate(`user:${userId}`);\n    this.cache.invalidate(`user:email:${oldEmail}`);\n    await this.notifications.sendEmailChangeConfirmation(userId, oldEmail, newEmail);\n    await this.audit.log('email_change', { userId, oldEmail, newEmail });\n    this.analytics.track('user_email_updated', { userId });\n    this.emit('emailChanged', { userId, oldEmail, newEmail });\n  }\n}\n"
+    },
+    {
+      "path": "src/core/user-repository.ts",
+      "content": "export interface User {\n  id: string;\n  email: string;\n  name: string;\n}\n\nexport class UserRepository {\n  async findById(id: string): Promise<User | null> {\n    // DB lookup\n    return null;\n  }\n\n  async save(user: User): Promise<void> {\n    // DB save\n  }\n\n  async findByEmail(email: string): Promise<User | null> {\n    // DB lookup\n    return null;\n  }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "high-impact-change",
+        "severity": "high",
+        "location": {
+          "file": "src/core/user-service.ts",
+          "line_start": 20,
+          "line_end": 33
+        },
+        "description": "The updateEmail method has high fan-out coupling: it directly depends on 5 external services (repo, cache, notifications, audit, analytics) plus event emission. Any signature or behavior change here propagates to at least 6 downstream consumers, making it a high-impact change point.",
+        "fix_available": false
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": true,
+    "verification_date": "2026-03-25",
+    "verified_by": ["aqb-team", "domain-reviewer"]
+  }
+}

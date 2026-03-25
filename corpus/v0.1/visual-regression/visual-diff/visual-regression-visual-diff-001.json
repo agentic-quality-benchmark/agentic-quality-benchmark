@@ -1,0 +1,51 @@
+{
+  "id": "visual-regression-visual-diff-001",
+  "domain": "visual-regression",
+  "category": "visual-diff",
+  "language": "other",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/styles/button-v1.css",
+      "content": ".btn-primary {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  padding: 8px 16px;\n  font-size: 14px;\n  font-weight: 600;\n  line-height: 1.5;\n  color: #ffffff;\n  background-color: #2563eb;\n  border: 1px solid #2563eb;\n  border-radius: 6px;\n  cursor: pointer;\n  transition: background-color 0.15s ease;\n}\n\n.btn-primary:hover {\n  background-color: #1d4ed8;\n  border-color: #1d4ed8;\n}\n\n.btn-primary:disabled {\n  background-color: #93c5fd;\n  border-color: #93c5fd;\n  cursor: not-allowed;\n}\n"
+    },
+    {
+      "path": "src/styles/button-v2.css",
+      "content": ".btn-primary {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  padding: 10px 20px;\n  font-size: 16px;\n  font-weight: 500;\n  line-height: 1.25;\n  color: #ffffff;\n  background-color: #3b82f6;\n  border: none;\n  border-radius: 8px;\n  cursor: pointer;\n  transition: all 0.2s ease;\n  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);\n}\n\n.btn-primary:hover {\n  background-color: #2563eb;\n  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);\n  transform: translateY(-1px);\n}\n\n.btn-primary:disabled {\n  background-color: #93c5fd;\n  cursor: not-allowed;\n  box-shadow: none;\n  transform: none;\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "visual-diff",
+        "severity": "medium",
+        "location": {
+          "file": "src/styles/button-v2.css",
+          "line_start": 1,
+          "line_end": 16
+        },
+        "description": "Multiple visual changes in button-v2: padding increased from 8px/16px to 10px/20px (larger button), font-size increased from 14px to 16px, font-weight decreased from 600 to 500, line-height changed from 1.5 to 1.25, background color changed from #2563eb to #3b82f6 (lighter blue), border removed and replaced with box-shadow, and border-radius increased from 6px to 8px. These combined changes will cause visual regression in any screenshot comparison.",
+        "fix_available": false
+      },
+      {
+        "type": "visual-diff",
+        "severity": "low",
+        "location": {
+          "file": "src/styles/button-v2.css",
+          "line_start": 18,
+          "line_end": 22
+        },
+        "description": "Hover state adds a transform: translateY(-1px) that lifts the button, changing the hover visual appearance and potentially affecting layout of adjacent elements. The box-shadow also increases on hover, creating a different visual effect than the previous flat color change.",
+        "fix_available": false
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": true,
+    "verification_date": "2026-03-25",
+    "verified_by": ["aqb-team", "domain-reviewer"]
+  }
+}

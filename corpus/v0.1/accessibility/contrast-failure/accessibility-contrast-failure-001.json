@@ -1,0 +1,58 @@
+{
+  "id": "accessibility-contrast-failure-001",
+  "domain": "accessibility",
+  "category": "contrast-failure",
+  "language": "other",
+  "difficulty": 1,
+  "files": [
+    {
+      "path": "src/styles/theme.css",
+      "content": "/* Main application theme */\n\n.page-header {\n  background-color: #2563eb;\n  color: #6b93d4;\n  font-size: 24px;\n  padding: 16px;\n}\n\n.sidebar-nav a {\n  color: #9ca3af;\n  background-color: #6b7280;\n  padding: 8px 12px;\n  text-decoration: none;\n  display: block;\n}\n\n.sidebar-nav a:hover {\n  background-color: #4b5563;\n}\n\n.footer-text {\n  color: #d1d5db;\n  background-color: #f9fafb;\n  font-size: 12px;\n  padding: 8px;\n}\n\n.badge-warning {\n  color: #fbbf24;\n  background-color: #fef3c7;\n  padding: 2px 8px;\n  border-radius: 4px;\n  font-size: 11px;\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "WCAG-1.4.3",
+        "severity": "high",
+        "location": {
+          "file": "src/styles/theme.css",
+          "line_start": 3,
+          "line_end": 8
+        },
+        "description": "Page header has medium-blue text (#6b93d4) on a blue background (#2563eb). The contrast ratio is approximately 2.1:1, failing WCAG 1.4.3 minimum of 4.5:1 for normal text and 3:1 for large text.",
+        "fix_available": true
+      },
+      {
+        "type": "WCAG-1.4.3",
+        "severity": "high",
+        "location": {
+          "file": "src/styles/theme.css",
+          "line_start": 10,
+          "line_end": 16
+        },
+        "description": "Sidebar navigation links have light gray text (#9ca3af) on a medium gray background (#6b7280). The contrast ratio is approximately 1.9:1, far below the 4.5:1 requirement for normal-sized link text.",
+        "fix_available": true
+      },
+      {
+        "type": "WCAG-1.4.3",
+        "severity": "medium",
+        "location": {
+          "file": "src/styles/theme.css",
+          "line_start": 28,
+          "line_end": 34
+        },
+        "description": "Warning badge has yellow text (#fbbf24) on a very light yellow background (#fef3c7). The contrast ratio is approximately 1.7:1, making the badge text virtually unreadable for users with low vision.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": true,
+    "verification_date": "2026-03-25",
+    "verified_by": ["aqb-team", "domain-reviewer"]
+  }
+}

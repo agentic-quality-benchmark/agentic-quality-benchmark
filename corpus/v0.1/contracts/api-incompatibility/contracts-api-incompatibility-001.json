@@ -1,0 +1,51 @@
+{
+  "id": "contracts-api-incompatibility-001",
+  "domain": "contracts",
+  "category": "api-incompatibility",
+  "language": "java",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/main/java/com/api/v1/AuthController.java",
+      "content": "package com.api.v1;\n\nimport javax.ws.rs.*;\nimport javax.ws.rs.core.Response;\n\n@Path(\"/auth\")\npublic class AuthController {\n\n    @POST\n    @Path(\"/login\")\n    @Consumes(\"application/json\")\n    @Produces(\"application/json\")\n    public Response login(LoginRequest request) {\n        // Returns: { \"token\": \"jwt-string\", \"expires_in\": 3600 }\n        return Response.ok(new LoginResponse(\"jwt-abc\", 3600)).build();\n    }\n\n    @POST\n    @Path(\"/refresh\")\n    @Consumes(\"application/json\")\n    @Produces(\"application/json\")\n    public Response refresh(@HeaderParam(\"Authorization\") String token) {\n        return Response.ok(new LoginResponse(\"jwt-new\", 3600)).build();\n    }\n}\n"
+    },
+    {
+      "path": "src/main/java/com/api/v2/AuthController.java",
+      "content": "package com.api.v2;\n\nimport javax.ws.rs.*;\nimport javax.ws.rs.core.Response;\n\n@Path(\"/auth\")\npublic class AuthController {\n\n    @POST\n    @Path(\"/login\")\n    @Consumes(\"application/json\")\n    @Produces(\"application/json\")\n    public Response login(LoginRequestV2 request) {\n        // Returns: { \"access_token\": \"jwt-string\", \"refresh_token\": \"ref-string\", \"token_type\": \"Bearer\", \"expires_at\": \"2026-04-01T00:00:00Z\" }\n        return Response.ok(new LoginResponseV2(\"jwt-abc\", \"ref-abc\", \"Bearer\", \"2026-04-01T00:00:00Z\")).build();\n    }\n\n    @POST\n    @Path(\"/token/refresh\")\n    @Consumes(\"application/json\")\n    @Produces(\"application/json\")\n    public Response refresh(RefreshRequest request) {\n        return Response.ok(new LoginResponseV2(\"jwt-new\", \"ref-new\", \"Bearer\", \"2026-04-01T00:00:00Z\")).build();\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "api-incompatibility",
+        "severity": "critical",
+        "location": {
+          "file": "src/main/java/com/api/v2/AuthController.java",
+          "line_start": 14,
+          "line_end": 14
+        },
+        "description": "Login response field 'token' was renamed to 'access_token' and 'expires_in' (integer seconds) was changed to 'expires_at' (ISO timestamp). Clients parsing the old field names will get null values and fail authentication flows.",
+        "fix_available": true
+      },
+      {
+        "type": "api-incompatibility",
+        "severity": "high",
+        "location": {
+          "file": "src/main/java/com/api/v2/AuthController.java",
+          "line_start": 18,
+          "line_end": 18
+        },
+        "description": "Refresh endpoint path changed from '/auth/refresh' to '/auth/token/refresh'. Existing clients will receive 404 errors. Additionally, the refresh mechanism changed from an Authorization header to a request body with a refresh_token field.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": true,
+    "verification_date": "2026-03-25",
+    "verified_by": ["aqb-team", "domain-reviewer"]
+  }
+}

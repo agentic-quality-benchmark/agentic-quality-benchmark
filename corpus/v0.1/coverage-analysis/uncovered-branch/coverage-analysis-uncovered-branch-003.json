@@ -1,0 +1,73 @@
+{
+  "id": "coverage-analysis-uncovered-branch-003",
+  "domain": "coverage-analysis",
+  "category": "uncovered-branch",
+  "language": "java",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "src/main/java/com/app/OrderService.java",
+      "content": "package com.app;\n\nimport java.math.BigDecimal;\nimport java.time.LocalDate;\nimport java.util.List;\n\npublic class OrderService {\n    private final InventoryClient inventory;\n    private final DiscountEngine discounts;\n    private final NotificationService notifications;\n\n    public OrderService(InventoryClient inventory, DiscountEngine discounts,\n                        NotificationService notifications) {\n        this.inventory = inventory;\n        this.discounts = discounts;\n        this.notifications = notifications;\n    }\n\n    public OrderResult placeOrder(Order order) {\n        if (order.getItems().isEmpty()) {\n            return OrderResult.failure(\"Order must contain at least one item\");\n        }\n\n        for (OrderItem item : order.getItems()) {\n            if (!inventory.isAvailable(item.getSku(), item.getQuantity())) {\n                return OrderResult.failure(\"Item \" + item.getSku() + \" not available\");\n            }\n        }\n\n        BigDecimal total = calculateTotal(order);\n\n        if (order.getCustomer().isVip()) {\n            BigDecimal discount = discounts.getVipDiscount(order.getCustomer().getTier());\n            total = total.subtract(total.multiply(discount));\n        }\n\n        if (order.getShippingDate() != null\n                && order.getShippingDate().isBefore(LocalDate.now().plusDays(1))) {\n            total = total.add(new BigDecimal(\"15.00\"));\n        }\n\n        if (total.compareTo(order.getCustomer().getCreditLimit()) > 0) {\n            notifications.sendCreditAlert(order.getCustomer().getId());\n            return OrderResult.failure(\"Order exceeds credit limit\");\n        }\n\n        try {\n            inventory.reserve(order.getItems());\n            notifications.sendConfirmation(order.getCustomer().getEmail(), order.getId());\n            return OrderResult.success(order.getId(), total);\n        } catch (InventoryException e) {\n            return OrderResult.failure(\"Inventory reservation failed: \" + e.getMessage());\n        }\n    }\n\n    private BigDecimal calculateTotal(Order order) {\n        return order.getItems().stream()\n                .map(i -> i.getPrice().multiply(BigDecimal.valueOf(i.getQuantity())))\n                .reduce(BigDecimal.ZERO, BigDecimal::add);\n    }\n}\n"
+    },
+    {
+      "path": "src/test/java/com/app/OrderServiceTest.java",
+      "content": "package com.app;\n\nimport org.junit.jupiter.api.Test;\nimport java.math.BigDecimal;\nimport java.util.List;\nimport static org.junit.jupiter.api.Assertions.*;\nimport static org.mockito.Mockito.*;\n\nclass OrderServiceTest {\n    InventoryClient inventory = mock(InventoryClient.class);\n    DiscountEngine discounts = mock(DiscountEngine.class);\n    NotificationService notifications = mock(NotificationService.class);\n    OrderService service = new OrderService(inventory, discounts, notifications);\n\n    @Test\n    void shouldRejectEmptyOrder() {\n        Order order = new Order(List.of(), mockCustomer(false), null);\n        OrderResult result = service.placeOrder(order);\n        assertFalse(result.isSuccess());\n    }\n\n    @Test\n    void shouldPlaceValidOrder() {\n        when(inventory.isAvailable(\"SKU1\", 1)).thenReturn(true);\n        OrderItem item = new OrderItem(\"SKU1\", 1, new BigDecimal(\"25.00\"));\n        Order order = new Order(List.of(item), mockCustomer(false), null);\n        OrderResult result = service.placeOrder(order);\n        assertTrue(result.isSuccess());\n    }\n\n    private Customer mockCustomer(boolean vip) {\n        Customer c = mock(Customer.class);\n        when(c.isVip()).thenReturn(vip);\n        when(c.getCreditLimit()).thenReturn(new BigDecimal(\"99999\"));\n        when(c.getEmail()).thenReturn(\"test@example.com\");\n        when(c.getId()).thenReturn(\"CUST-1\");\n        return c;\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "uncovered-branch",
+        "severity": "high",
+        "location": {
+          "file": "src/main/java/com/app/OrderService.java",
+          "line_start": 31,
+          "line_end": 34
+        },
+        "description": "VIP discount branch never exercised — no test creates a VIP customer so the discount path is untested",
+        "fix_available": true
+      },
+      {
+        "type": "uncovered-branch",
+        "severity": "medium",
+        "location": {
+          "file": "src/main/java/com/app/OrderService.java",
+          "line_start": 36,
+          "line_end": 39
+        },
+        "description": "Express shipping surcharge branch never exercised — no test provides a shipping date within 24 hours",
+        "fix_available": true
+      },
+      {
+        "type": "uncovered-branch",
+        "severity": "high",
+        "location": {
+          "file": "src/main/java/com/app/OrderService.java",
+          "line_start": 41,
+          "line_end": 43
+        },
+        "description": "Credit limit exceeded branch never exercised — mockCustomer always returns high credit limit",
+        "fix_available": true
+      },
+      {
+        "type": "uncovered-branch",
+        "severity": "medium",
+        "location": {
+          "file": "src/main/java/com/app/OrderService.java",
+          "line_start": 49,
+          "line_end": 50
+        },
+        "description": "InventoryException catch block never exercised — no test simulates inventory reservation failure",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": true,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "domain-reviewer"]
+  }
+}

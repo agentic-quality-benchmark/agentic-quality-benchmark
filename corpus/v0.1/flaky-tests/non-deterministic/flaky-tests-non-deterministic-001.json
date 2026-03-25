@@ -1,0 +1,47 @@
+{
+  "id": "flaky-tests-non-deterministic-001",
+  "domain": "flaky-tests",
+  "category": "non-deterministic",
+  "language": "python",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "tests/test_user_service.py",
+      "content": "import random\nimport time\nfrom datetime import datetime\nfrom app.services.user_service import UserService\n\ndef test_generate_unique_id():\n    \"\"\"Test that generated IDs are unique.\"\"\"\n    service = UserService()\n    ids = set()\n    for _ in range(100):\n        new_id = service.generate_id()\n        assert new_id not in ids, f\"Duplicate ID generated: {new_id}\"\n        ids.add(new_id)\n\ndef test_user_sorting():\n    \"\"\"Test that users are sorted by name.\"\"\"\n    service = UserService()\n    users = [\n        {'name': 'Charlie', 'age': 30},\n        {'name': 'Alice', 'age': 25},\n        {'name': 'Bob', 'age': 28},\n    ]\n    # Uses dict which has insertion-order in Python 3.7+,\n    # but the service uses a set internally before sorting\n    result = service.sort_users(users)\n    assert result[0]['name'] == 'Alice'\n    assert result[1]['name'] == 'Bob'\n    assert result[2]['name'] == 'Charlie'\n\ndef test_random_sample_selection():\n    \"\"\"Test that random sample selection works.\"\"\"\n    random.seed(time.time_ns())  # Non-deterministic seed\n    service = UserService()\n    users = [{'name': f'User{i}'} for i in range(100)]\n    sample = service.select_random_sample(users, 10)\n    assert len(sample) == 10\n    # Flaky: asserts specific users are in the random sample\n    assert any(u['name'] == 'User0' for u in sample)\n    assert any(u['name'] == 'User99' for u in sample)\n\ndef test_timestamp_format():\n    \"\"\"Test that timestamps are formatted correctly.\"\"\"\n    service = UserService()\n    ts = service.get_current_timestamp()\n    # Flaky: depends on the exact current time\n    expected_date = datetime.now().strftime('%Y-%m-%d')\n    assert ts.startswith(expected_date)\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "non-deterministic",
+        "severity": "high",
+        "location": {
+          "file": "tests/test_user_service.py",
+          "line_start": 30,
+          "line_end": 38
+        },
+        "description": "test_random_sample_selection seeds the random number generator with time.time_ns() making results non-deterministic, then asserts specific items (User0, User99) exist in a random 10% sample. This test will fail ~81% of the time for each assertion since the probability of a specific user being selected is only 10%.",
+        "fix_available": true
+      },
+      {
+        "type": "non-deterministic",
+        "severity": "medium",
+        "location": {
+          "file": "tests/test_user_service.py",
+          "line_start": 40,
+          "line_end": 46
+        },
+        "description": "test_timestamp_format calls datetime.now() independently from the service's get_current_timestamp(). If the test runs near midnight or on a second boundary, the service's timestamp and the test's expected_date may differ, causing the assertion to fail intermittently.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": true,
+    "verification_date": "2026-03-25",
+    "verified_by": ["aqb-team", "domain-reviewer"]
+  }
+}

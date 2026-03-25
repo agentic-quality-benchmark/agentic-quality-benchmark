@@ -1,0 +1,51 @@
+{
+  "id": "contracts-breaking-change-002",
+  "domain": "contracts",
+  "category": "breaking-change",
+  "language": "go",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "api/v1/handler.go",
+      "content": "package api\n\nimport (\n\t\"encoding/json\"\n\t\"net/http\"\n)\n\ntype Product struct {\n\tID       string  `json:\"id\"`\n\tName     string  `json:\"name\"`\n\tPrice    float64 `json:\"price\"`\n\tCategory string  `json:\"category\"`\n\tInStock  bool    `json:\"in_stock\"`\n}\n\nfunc GetProduct(w http.ResponseWriter, r *http.Request) {\n\tp := Product{\n\t\tID:       \"prod-001\",\n\t\tName:     \"Widget\",\n\t\tPrice:    9.99,\n\t\tCategory: \"tools\",\n\t\tInStock:  true,\n\t}\n\tjson.NewEncoder(w).Encode(p)\n}\n"
+    },
+    {
+      "path": "api/v2/handler.go",
+      "content": "package api\n\nimport (\n\t\"encoding/json\"\n\t\"net/http\"\n)\n\ntype Product struct {\n\tID         string `json:\"id\"`\n\tName       string `json:\"name\"`\n\tPriceCents int    `json:\"price_cents\"`\n\tCategory   string `json:\"category\"`\n\tInventory  int    `json:\"inventory\"`\n}\n\nfunc GetProduct(w http.ResponseWriter, r *http.Request) {\n\tp := Product{\n\t\tID:         \"prod-001\",\n\t\tName:       \"Widget\",\n\t\tPriceCents: 999,\n\t\tCategory:   \"tools\",\n\t\tInventory:  42,\n\t}\n\tjson.NewEncoder(w).Encode(p)\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "breaking-change",
+        "severity": "critical",
+        "location": {
+          "file": "api/v2/handler.go",
+          "line_start": 11,
+          "line_end": 11
+        },
+        "description": "Field 'price' (float64) was replaced with 'price_cents' (int). This changes both the field name and the semantic meaning (dollars to cents). Consumers parsing the JSON 'price' field will get no data and those not handling the new 'price_cents' field will use a zero value.",
+        "fix_available": true
+      },
+      {
+        "type": "breaking-change",
+        "severity": "high",
+        "location": {
+          "file": "api/v2/handler.go",
+          "line_start": 13,
+          "line_end": 13
+        },
+        "description": "Boolean field 'in_stock' was removed and replaced with integer 'inventory'. Consumers relying on the boolean in_stock field for display logic or conditional rendering will break.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": true,
+    "verification_date": "2026-03-25",
+    "verified_by": ["aqb-team", "domain-reviewer"]
+  }
+}

@@ -44,13 +44,13 @@
     "coverage-analysis": {
       "categories": [
         "uncovered-branch",
-        "uncovered-function",
+        "uncovered-line",
         "dead-code",
-        "coverage-gap"
+        "unreachable-code"
       ],
       "target_samples": 100,
-      "current_samples": 0,
-      "status": "planned"
+      "current_samples": 15,
+      "status": "in-progress"
     },
     "quality": {
       "categories": [
@@ -71,8 +71,8 @@
         "untestable"
       ],
       "target_samples": 100,
-      "current_samples": 0,
-      "status": "planned"
+      "current_samples": 15,
+      "status": "in-progress"
     },
     "code-intelligence": {
       "categories": [
@@ -82,8 +82,8 @@
         "change-propagation"
       ],
       "target_samples": 100,
-      "current_samples": 0,
-      "status": "planned"
+      "current_samples": 5,
+      "status": "in-progress"
     },
     "contracts": {
       "categories": [
@@ -93,8 +93,8 @@
         "contract-drift"
       ],
       "target_samples": 100,
-      "current_samples": 0,
-      "status": "planned"
+      "current_samples": 5,
+      "status": "in-progress"
     },
     "accessibility": {
       "categories": [
@@ -104,8 +104,8 @@
         "keyboard-trap"
       ],
       "target_samples": 100,
-      "current_samples": 0,
-      "status": "planned"
+      "current_samples": 5,
+      "status": "in-progress"
     },
     "performance": {
       "categories": [
@@ -115,8 +115,8 @@
         "n-plus-one"
       ],
       "target_samples": 100,
-      "current_samples": 0,
-      "status": "planned"
+      "current_samples": 5,
+      "status": "in-progress"
     },
     "chaos-resilience": {
       "categories": [
@@ -126,8 +126,8 @@
         "circuit-breaker"
       ],
       "target_samples": 80,
-      "current_samples": 0,
-      "status": "planned"
+      "current_samples": 5,
+      "status": "in-progress"
     },
     "enterprise-integration": {
       "categories": [
@@ -137,8 +137,8 @@
         "compliance-gap"
       ],
       "target_samples": 80,
-      "current_samples": 0,
-      "status": "planned"
+      "current_samples": 5,
+      "status": "in-progress"
     },
     "flaky-tests": {
       "categories": [
@@ -148,8 +148,8 @@
         "resource-contention"
       ],
       "target_samples": 80,
-      "current_samples": 0,
-      "status": "planned"
+      "current_samples": 5,
+      "status": "in-progress"
     },
     "visual-regression": {
       "categories": [
@@ -159,8 +159,8 @@
         "responsive-break"
       ],
       "target_samples": 70,
-      "current_samples": 0,
-      "status": "planned"
+      "current_samples": 5,
+      "status": "in-progress"
     },
     "fabrication-stress-test": {
       "categories": [
@@ -182,6 +182,6 @@
     "other": "10%"
   },
   "total_target_samples": 1680,
-  "total_current_samples": 98,
+  "total_current_samples": 168,
   "held_out_percentage": 30
 }

@@ -1,0 +1,113 @@
+{
+  "id": "requirements-untestable-002",
+  "domain": "requirements",
+  "category": "untestable",
+  "language": "other",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "specs/platform-quality.md",
+      "content": "# Platform Quality Attributes\n\n## Non-Functional Requirements\n\n### REQ-NFR-001: Reliability\n\nThe platform shall be highly reliable and always available.\nDowntime shall be minimized to the greatest extent possible.\nThe system shall gracefully handle all possible failure scenarios.\n\n### REQ-NFR-002: Scalability\n\nThe platform shall scale to meet any future growth in users.\nPerformance shall not degrade as the system grows.\nThe architecture shall be future-proof.\n\n### REQ-NFR-003: Security\n\nThe platform shall be completely secure against all attack vectors.\nUser data shall be maximally protected at all times.\nThe system shall implement industry best practices for security.\n\n### REQ-NFR-004: Maintainability\n\nThe codebase shall be clean and well-organized.\nNew developers shall be able to understand the system easily.\nTechnical debt shall be kept to a minimum.\n\n### REQ-NFR-005: Performance\n\nThe system shall handle high traffic volumes without issues.\nResponse times shall be acceptable under all load conditions.\nResource usage shall be optimized for cost efficiency.\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "untestable",
+        "severity": "high",
+        "location": {
+          "file": "specs/platform-quality.md",
+          "line_start": 7,
+          "line_end": 7
+        },
+        "description": "REQ-NFR-001 says platform shall be 'always available' — 100% availability is physically impossible and untestable as an absolute; should specify a measurable SLA (e.g., 99.99% uptime)",
+        "fix_available": true
+      },
+      {
+        "type": "untestable",
+        "severity": "high",
+        "location": {
+          "file": "specs/platform-quality.md",
+          "line_start": 9,
+          "line_end": 9
+        },
+        "description": "REQ-NFR-001 says handle 'all possible failure scenarios' — the set of all possible failures is infinite and unknowable, making this requirement untestable",
+        "fix_available": true
+      },
+      {
+        "type": "untestable",
+        "severity": "high",
+        "location": {
+          "file": "specs/platform-quality.md",
+          "line_start": 13,
+          "line_end": 13
+        },
+        "description": "REQ-NFR-002 says scale to meet 'any future growth' — unbounded scalability cannot be tested; should specify concrete targets (e.g., 1M concurrent users)",
+        "fix_available": true
+      },
+      {
+        "type": "untestable",
+        "severity": "high",
+        "location": {
+          "file": "specs/platform-quality.md",
+          "line_start": 15,
+          "line_end": 15
+        },
+        "description": "REQ-NFR-002 says architecture shall be 'future-proof' — future-proofing cannot be objectively verified since future requirements are unknown",
+        "fix_available": true
+      },
+      {
+        "type": "untestable",
+        "severity": "critical",
+        "location": {
+          "file": "specs/platform-quality.md",
+          "line_start": 19,
+          "line_end": 19
+        },
+        "description": "REQ-NFR-003 says 'completely secure against all attack vectors' — complete security is impossible to prove; should specify concrete security standards and penetration test criteria",
+        "fix_available": true
+      },
+      {
+        "type": "untestable",
+        "severity": "medium",
+        "location": {
+          "file": "specs/platform-quality.md",
+          "line_start": 25,
+          "line_end": 25
+        },
+        "description": "REQ-NFR-004 says new developers shall understand the system 'easily' — developer comprehension is subjective and depends on experience level; should define onboarding time targets",
+        "fix_available": true
+      },
+      {
+        "type": "untestable",
+        "severity": "high",
+        "location": {
+          "file": "specs/platform-quality.md",
+          "line_start": 29,
+          "line_end": 29
+        },
+        "description": "REQ-NFR-005 says handle 'high traffic volumes without issues' — 'high traffic' and 'without issues' are both undefined; should specify concrete load targets and acceptable response times",
+        "fix_available": true
+      },
+      {
+        "type": "untestable",
+        "severity": "medium",
+        "location": {
+          "file": "specs/platform-quality.md",
+          "line_start": 30,
+          "line_end": 30
+        },
+        "description": "REQ-NFR-005 says response times shall be 'acceptable under all load conditions' — 'acceptable' is subjective and 'all conditions' is unbounded",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": true,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "domain-reviewer"]
+  }
+}

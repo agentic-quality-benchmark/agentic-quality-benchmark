@@ -1,0 +1,111 @@
+{
+  "id": "requirements-untestable-001",
+  "domain": "requirements",
+  "category": "untestable",
+  "language": "other",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "specs/user-experience.md",
+      "content": "# User Experience Requirements\n\n## Requirements\n\n### REQ-UX-001: Intuitive Navigation\n\nThe application navigation shall be intuitive and easy to understand.\nUsers shall be able to find any feature within a few clicks.\nThe navigation structure shall feel natural to users.\n\n### REQ-UX-002: Visual Design\n\nThe user interface shall be visually appealing and modern.\nColors and typography shall create a pleasant experience.\nThe design shall convey trust and professionalism.\n\n### REQ-UX-003: Responsiveness\n\nThe application shall respond instantly to user interactions.\nAnimations shall be smooth and not distracting.\nPage loads shall feel fast to the user.\n\n### REQ-UX-004: Error Messages\n\nError messages shall be helpful and guide users toward resolution.\nThe tone shall be friendly and non-technical.\nUsers shall never feel confused by error messages.\n\n### REQ-UX-005: Accessibility\n\nThe application shall be usable by all users regardless of ability.\nThe interface shall comply with WCAG 2.1 Level AA standards.\nKeyboard navigation shall be fully supported.\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "untestable",
+        "severity": "high",
+        "location": {
+          "file": "specs/user-experience.md",
+          "line_start": 7,
+          "line_end": 7
+        },
+        "description": "REQ-UX-001 says navigation shall be 'intuitive' — subjective quality that cannot be objectively verified or tested without defining measurable usability criteria (e.g., task completion rate > 90%)",
+        "fix_available": true
+      },
+      {
+        "type": "untestable",
+        "severity": "high",
+        "location": {
+          "file": "specs/user-experience.md",
+          "line_start": 9,
+          "line_end": 9
+        },
+        "description": "REQ-UX-001 says navigation shall 'feel natural' — no objective test can verify a subjective feeling",
+        "fix_available": true
+      },
+      {
+        "type": "untestable",
+        "severity": "high",
+        "location": {
+          "file": "specs/user-experience.md",
+          "line_start": 13,
+          "line_end": 13
+        },
+        "description": "REQ-UX-002 says UI shall be 'visually appealing and modern' — aesthetic judgments are inherently subjective and untestable without defined acceptance criteria",
+        "fix_available": true
+      },
+      {
+        "type": "untestable",
+        "severity": "medium",
+        "location": {
+          "file": "specs/user-experience.md",
+          "line_start": 15,
+          "line_end": 15
+        },
+        "description": "REQ-UX-002 says design shall 'convey trust and professionalism' — emotional impact cannot be objectively measured in automated testing",
+        "fix_available": true
+      },
+      {
+        "type": "untestable",
+        "severity": "medium",
+        "location": {
+          "file": "specs/user-experience.md",
+          "line_start": 19,
+          "line_end": 19
+        },
+        "description": "REQ-UX-003 says application shall 'respond instantly' — 'instantly' is not a measurable time (should specify a concrete threshold like < 100ms)",
+        "fix_available": true
+      },
+      {
+        "type": "untestable",
+        "severity": "medium",
+        "location": {
+          "file": "specs/user-experience.md",
+          "line_start": 21,
+          "line_end": 21
+        },
+        "description": "REQ-UX-003 says page loads shall 'feel fast' — perception of speed is subjective and cannot be objectively tested without concrete metrics",
+        "fix_available": true
+      },
+      {
+        "type": "untestable",
+        "severity": "medium",
+        "location": {
+          "file": "specs/user-experience.md",
+          "line_start": 27,
+          "line_end": 27
+        },
+        "description": "REQ-UX-004 says users shall 'never feel confused' — emotional state cannot be verified by automated or manual testing without user studies with defined success criteria",
+        "fix_available": true
+      }
+    ],
+    "false_positives": [
+      {
+        "location": {
+          "file": "specs/user-experience.md",
+          "line_start": 31,
+          "line_end": 33
+        },
+        "reason": "REQ-UX-005 accessibility requirements are testable — WCAG 2.1 AA compliance has specific, measurable success criteria and keyboard navigation can be verified with automated tools"
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": true,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "domain-reviewer"]
+  }
+}

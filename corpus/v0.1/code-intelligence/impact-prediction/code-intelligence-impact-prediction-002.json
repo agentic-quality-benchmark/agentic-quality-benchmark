@@ -1,0 +1,44 @@
+{
+  "id": "code-intelligence-impact-prediction-002",
+  "domain": "code-intelligence",
+  "category": "impact-prediction",
+  "language": "python",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "app/models/base.py",
+      "content": "from datetime import datetime\nfrom typing import Optional, List\n\nclass BaseModel:\n    \"\"\"Base model class used by every entity in the system.\"\"\"\n\n    def __init__(self, id: str, created_at: Optional[datetime] = None):\n        self.id = id\n        self.created_at = created_at or datetime.utcnow()\n        self._listeners: List[callable] = []\n\n    def to_dict(self) -> dict:\n        return {\n            'id': self.id,\n            'created_at': self.created_at.isoformat()\n        }\n\n    def validate(self) -> bool:\n        \"\"\"Override in subclass.\"\"\"\n        return bool(self.id)\n\n    def add_listener(self, fn: callable) -> None:\n        self._listeners.append(fn)\n\n    def notify(self, event: str) -> None:\n        for fn in self._listeners:\n            fn(event, self)\n"
+    },
+    {
+      "path": "app/models/order.py",
+      "content": "from app.models.base import BaseModel\n\nclass Order(BaseModel):\n    def __init__(self, id: str, customer_id: str, total: float):\n        super().__init__(id)\n        self.customer_id = customer_id\n        self.total = total\n        self.status = 'pending'\n"
+    },
+    {
+      "path": "app/models/invoice.py",
+      "content": "from app.models.base import BaseModel\n\nclass Invoice(BaseModel):\n    def __init__(self, id: str, order_id: str, amount: float):\n        super().__init__(id)\n        self.order_id = order_id\n        self.amount = amount\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "high-impact-change",
+        "severity": "high",
+        "location": {
+          "file": "app/models/base.py",
+          "line_start": 4,
+          "line_end": 27
+        },
+        "description": "BaseModel is the root of the entire model hierarchy. Changing its constructor signature (line 7), to_dict format (line 12-16), or validate contract (line 18-20) will cascade to every entity in the system. This class is a high-impact change point due to deep inheritance coupling.",
+        "fix_available": false
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": true,
+    "verification_date": "2026-03-25",
+    "verified_by": ["aqb-team", "domain-reviewer"]
+  }
+}

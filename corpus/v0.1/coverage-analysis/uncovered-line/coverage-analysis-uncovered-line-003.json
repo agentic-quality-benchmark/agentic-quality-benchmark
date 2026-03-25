@@ -1,0 +1,51 @@
+{
+  "id": "coverage-analysis-uncovered-line-003",
+  "domain": "coverage-analysis",
+  "category": "uncovered-line",
+  "language": "go",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "pkg/validator/validator.go",
+      "content": "package validator\n\nimport (\n\t\"fmt\"\n\t\"net\"\n\t\"net/mail\"\n\t\"regexp\"\n\t\"strings\"\n)\n\ntype ValidationError struct {\n\tField   string\n\tMessage string\n}\n\nfunc (e ValidationError) Error() string {\n\treturn fmt.Sprintf(\"%s: %s\", e.Field, e.Message)\n}\n\nfunc ValidateEmail(email string) error {\n\tif strings.TrimSpace(email) == \"\" {\n\t\treturn &ValidationError{Field: \"email\", Message: \"required\"}\n\t}\n\t_, err := mail.ParseAddress(email)\n\tif err != nil {\n\t\treturn &ValidationError{Field: \"email\", Message: \"invalid format\"}\n\t}\n\tparts := strings.Split(email, \"@\")\n\t_, err = net.LookupMX(parts[1])\n\tif err != nil {\n\t\treturn &ValidationError{Field: \"email\", Message: \"domain has no MX record\"}\n\t}\n\treturn nil\n}\n\nfunc ValidatePassword(password string) error {\n\tif len(password) < 8 {\n\t\treturn &ValidationError{Field: \"password\", Message: \"must be at least 8 characters\"}\n\t}\n\tif len(password) > 128 {\n\t\treturn &ValidationError{Field: \"password\", Message: \"must be at most 128 characters\"}\n\t}\n\thasUpper := regexp.MustCompile(`[A-Z]`).MatchString(password)\n\thasLower := regexp.MustCompile(`[a-z]`).MatchString(password)\n\thasDigit := regexp.MustCompile(`[0-9]`).MatchString(password)\n\tif !hasUpper || !hasLower || !hasDigit {\n\t\treturn &ValidationError{Field: \"password\", Message: \"must contain upper, lower, and digit\"}\n\t}\n\treturn nil\n}\n\nfunc ValidateUsername(username string) error {\n\tif len(username) < 3 || len(username) > 30 {\n\t\treturn &ValidationError{Field: \"username\", Message: \"must be 3-30 characters\"}\n\t}\n\tif !regexp.MustCompile(`^[a-zA-Z0-9_-]+$`).MatchString(username) {\n\t\treturn &ValidationError{Field: \"username\", Message: \"only alphanumeric, hyphens, underscores\"}\n\t}\n\treturn nil\n}\n"
+    },
+    {
+      "path": "pkg/validator/validator_test.go",
+      "content": "package validator\n\nimport \"testing\"\n\nfunc TestValidateEmail_Empty(t *testing.T) {\n\terr := ValidateEmail(\"\")\n\tif err == nil {\n\t\tt.Fatal(\"expected error for empty email\")\n\t}\n}\n\nfunc TestValidateEmail_Invalid(t *testing.T) {\n\terr := ValidateEmail(\"not-an-email\")\n\tif err == nil {\n\t\tt.Fatal(\"expected error for invalid email\")\n\t}\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "uncovered-line",
+        "severity": "high",
+        "location": {
+          "file": "pkg/validator/validator.go",
+          "line_start": 35,
+          "line_end": 49
+        },
+        "description": "Function ValidatePassword() is never called in tests — all password validation logic is entirely untested",
+        "fix_available": true
+      },
+      {
+        "type": "uncovered-line",
+        "severity": "medium",
+        "location": {
+          "file": "pkg/validator/validator.go",
+          "line_start": 51,
+          "line_end": 58
+        },
+        "description": "Function ValidateUsername() is never called in tests — all username validation logic is entirely untested",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": true,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "domain-reviewer"]
+  }
+}
