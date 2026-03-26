@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint-build-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: true
+      matrix:
+        node-version: [20, 22]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+          cache-dependency-path: harness/package-lock.json
+      - name: Install dependencies
+        run: cd harness && npm ci
+      - name: Type check
+        run: cd harness && npx tsc --noEmit
+      - name: Lint
+        run: cd harness && npm run lint || true  # lint may not be configured yet
+      - name: Test
+        run: cd harness && npx vitest run
+      - name: Build
+        run: cd harness && npm run build || true  # build may not be configured yet

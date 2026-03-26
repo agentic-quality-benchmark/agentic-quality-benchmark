@@ -24,6 +24,7 @@ import { generateScorecard } from './scorecard.js';
 import type { EvaluationData } from './scorecard.js';
 import { loadCorpusFromDirectory } from './corpus/loader.js';
 import { registry } from './adapters/registry.js';
+import type { RunnerEventEmitter } from './events.js';
 
 // ─── Public Types ──────────────────────────────────────────────────────────
 
@@ -42,6 +43,8 @@ export interface RunnerConfig {
   limit?: number;
   /** Progress callback, invoked after each sample completes */
   onProgress?: (progress: RunProgress) => void;
+  /** Optional event emitter for lifecycle events */
+  events?: RunnerEventEmitter;
 }
 
 export interface RunProgress {
@@ -174,6 +177,7 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
  */
 export async function runEvaluation(config: RunnerConfig): Promise<RunResult> {
   const startTime = Date.now();
+  const events = config.events;
 
   // 1. Resolve adapter
   const adapter = registry.get(config.adapter);
@@ -198,20 +202,48 @@ export async function runEvaluation(config: RunnerConfig): Promise<RunResult> {
     samples = samples.slice(0, config.limit);
   }
 
+  // Emit run:start
+  if (events) {
+    events.emit('run:start', {
+      adapter: config.adapter,
+      total_samples: samples.length,
+      concurrency: config.concurrency,
+      timestamp: new Date().toISOString(),
+    });
+  }
+
   // 3. Setup adapter
+  if (events) {
+    events.emit('adapter:setup', {
+      adapter: config.adapter,
+      timestamp: new Date().toISOString(),
+    });
+  }
   if (adapter.setup) {
     await adapter.setup();
   }
 
   // 4. Execute samples with concurrency
+  // Build indexed items so we can track sample position
+  const indexedSamples = samples.map((sample, idx) => ({ sample, index: idx }));
   const results: SampleResult[] = [];
   const errors: Array<{ sample_id: string; error: string }> = [];
   let samplesProcessed = 0;
   let samplesFailed = 0;
   let completed = 0;
 
-  await withConcurrency(samples, config.concurrency, async (sample) => {
+  await withConcurrency(indexedSamples, config.concurrency, async ({ sample, index }) => {
     const sampleStart = Date.now();
+
+    // Emit sample:start
+    if (events) {
+      events.emit('sample:start', {
+        sample_id: sample.id,
+        domain: sample.domain,
+        index,
+        timestamp: new Date().toISOString(),
+      });
+    }
 
     try {
       // Run adapter with timeout
@@ -225,6 +257,17 @@ export async function runEvaluation(config: RunnerConfig): Promise<RunResult> {
       // Match findings against ground truth
       const matchResult = matchFindings(findings, sample);
 
+      // Emit match:complete
+      if (events) {
+        events.emit('match:complete', {
+          sample_id: sample.id,
+          tp_count: matchResult.true_positives.length,
+          fp_count: matchResult.false_positives.length,
+          fn_count: matchResult.false_negatives.length,
+          timestamp: new Date().toISOString(),
+        });
+      }
+
       results.push({
         sample,
         findings,
@@ -235,10 +278,39 @@ export async function runEvaluation(config: RunnerConfig): Promise<RunResult> {
       });
 
       samplesProcessed++;
+
+      // Emit sample:complete
+      if (events) {
+        events.emit('sample:complete', {
+          sample_id: sample.id,
+          domain: sample.domain,
+          findings_count: findings.length,
+          tp_count: matchResult.true_positives.length,
+          fp_count: matchResult.false_positives.length,
+          fn_count: matchResult.false_negatives.length,
+          latency_ms: latency,
+          timestamp: new Date().toISOString(),
+        });
+      }
     } catch (err) {
       samplesFailed++;
       const message = err instanceof Error ? err.message : String(err);
       errors.push({ sample_id: sample.id, error: message });
+
+      // Emit sample:error or sample:timeout
+      const isTimeout = message.includes('Timed out');
+      const errorPayload = {
+        sample_id: sample.id,
+        error: message,
+        timestamp: new Date().toISOString(),
+      };
+      if (events) {
+        if (isTimeout) {
+          events.emit('sample:timeout', errorPayload);
+        } else {
+          events.emit('sample:error', errorPayload);
+        }
+      }
     }
 
     completed++;
@@ -293,12 +365,29 @@ export async function runEvaluation(config: RunnerConfig): Promise<RunResult> {
   const scorecard = generateScorecard(evaluationData);
 
   // 7. Teardown adapter
+  if (events) {
+    events.emit('adapter:teardown', {
+      adapter: config.adapter,
+      timestamp: new Date().toISOString(),
+    });
+  }
   if (adapter.teardown) {
     await adapter.teardown();
   }
 
   // 8. Return result
   const duration = Date.now() - startTime;
+
+  // Emit run:complete
+  if (events) {
+    events.emit('run:complete', {
+      adapter: config.adapter,
+      samples_processed: samplesProcessed,
+      samples_failed: samplesFailed,
+      duration_ms: duration,
+      timestamp: new Date().toISOString(),
+    });
+  }
 
   return {
     scorecard,

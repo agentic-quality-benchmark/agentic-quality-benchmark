@@ -17,5 +17,18 @@ export { generateScorecard, formatScorecardMarkdown, formatScorecardJSON, buildP
 export type { EvaluationData } from './scorecard.js';
 export { runEvaluation } from './runner.js';
 export type { RunnerConfig, RunProgress, RunResult } from './runner.js';
+export { RunnerEventEmitter } from './events.js';
+export type {
+  RunnerEvent,
+  RunStartEvent,
+  RunCompleteEvent,
+  RunErrorEvent,
+  SampleStartEvent,
+  SampleCompleteEvent,
+  SampleErrorEvent,
+  MatchCompleteEvent,
+  AdapterLifecycleEvent,
+} from './events.js';
 export { runPhase1, scoreExplanation } from './agentic/phase1.js';
 export type { Phase1Config, Phase1Result } from './agentic/phase1.js';
+export * from './leaderboard/index.js';
