@@ -1,10 +1,11 @@
 /**
- * AQE Adapter
+ * AQE Adapter (STUB)
  *
  * Wraps the Agentic QE (AQE) v3 MCP tools for use within the AQB evaluation
- * harness. Since AQE tools are delivered via MCP and may not be available at
- * runtime, this adapter gracefully degrades to a no-op mock that returns
- * empty results.
+ * harness. Currently a stub that returns empty results — the MCP integration
+ * is not yet implemented.
+ *
+ * STATUS: Stub. Returns empty findings. Not functional for evaluation.
  *
  * Once the MCP server is available, `runTool` can dispatch to:
  *   - mcp__agentic-qe__security_scan_comprehensive

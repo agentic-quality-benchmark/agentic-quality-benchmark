@@ -22,7 +22,8 @@ export type Domain =
   | 'code-intelligence'
   | 'enterprise-integration'
   | 'flaky-tests'
-  | 'visual-regression';
+  | 'visual-regression'
+  | 'fabrication-stress-test';
 
 export type Severity = 'critical' | 'high' | 'medium' | 'low' | 'info';
 
@@ -275,6 +276,7 @@ export interface Scorecard {
   by_difficulty: Record<Difficulty, { recall: number }>;
   by_language: Record<Language, { precision: number; recall: number; f1: number }>;
   agentic?: AgenticMetrics;
+  confidence_intervals?: import('./statistics.js').MetricsWithCI;
   sample_count: number;
   evaluation_duration_ms: number;
 }

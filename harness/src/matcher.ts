@@ -15,6 +15,7 @@ import type {
   CorpusSample,
 } from './types.js';
 import { CWE_TAXONOMY } from './cwe-taxonomy.js';
+import { normalizeCategory, categoryCompatibility } from './category-normalizer.js';
 
 /** Configuration for matching behavior */
 export interface MatcherConfig {
@@ -199,27 +200,40 @@ function computeCategoryScore(
   gt: GroundTruthIssue,
   cfg: MatcherConfig,
 ): number {
-  // Exact match
+  // Exact match (raw)
   if (finding.category === gt.type) return 1.0;
 
-  // Check aliases
+  // Normalized match (handles case, separators, abbreviations, CWE resolution)
+  const normFinding = normalizeCategory(finding.category);
+  const normGt = normalizeCategory(gt.type);
+  if (normFinding === normGt) return 1.0;
+
+  // Check config aliases (user overrides)
   const findingAliases = cfg.categoryAliases[finding.category] || [];
   const gtAliases = cfg.categoryAliases[gt.type] || [];
 
   if (findingAliases.includes(gt.type) || gtAliases.includes(finding.category)) {
     return 1.0;
   }
+  if (findingAliases.includes(normGt) || gtAliases.includes(normFinding)) {
+    return 1.0;
+  }
 
   // Check if they share any alias group
   for (const [, aliases] of Object.entries(cfg.categoryAliases)) {
-    const findingInGroup = aliases.includes(finding.category) || finding.category in cfg.categoryAliases;
-    const gtInGroup = aliases.includes(gt.type) || gt.type in cfg.categoryAliases;
+    const findingInGroup = aliases.includes(finding.category) || aliases.includes(normFinding) || finding.category in cfg.categoryAliases;
+    const gtInGroup = aliases.includes(gt.type) || aliases.includes(normGt) || gt.type in cfg.categoryAliases;
     if (findingInGroup && gtInGroup) {
       return 0.7; // Same family but not exact
     }
   }
 
-  // Domain match but different category (e.g., both security but different vuln type)
+  // Use category-normalizer for CWE-aware compatibility
+  const compat = categoryCompatibility(finding.category, gt.type);
+  if (compat >= 0.8) return 0.7; // CWE alias → treat as same family
+  if (compat >= 0.4) return 0.3; // Same domain group
+
+  // Domain match but different category
   if (finding.domain === domainFromType(gt.type)) {
     return 0.3;
   }

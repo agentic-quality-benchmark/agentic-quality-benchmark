@@ -1,13 +1,17 @@
 /**
- * LLM-Raw Adapter
+ * LLM-Raw Adapter (STUB — requires LLM API call function injection)
  *
  * Sends corpus sample code to any LLM API and parses the natural language
  * response into structured AQB findings. This is the most flexible adapter
  * — it works with any LLM that accepts text prompts and returns text.
  *
+ * STATUS: Requires a `callLLM` function to be injected via constructor.
+ * No default API implementation is provided — callers must supply their
+ * own HTTP client for Anthropic/OpenAI/custom endpoints.
+ *
  * Pipeline:
  *   1. Build a structured prompt from the sample's files and domain
- *   2. Call the LLM API (Anthropic, OpenAI, or custom endpoint)
+ *   2. Call the LLM API via injected callLLM function
  *   3. Parse the JSON response (handling markdown fences, malformed output)
  *   4. Map extracted objects into validated Finding[]
  *   5. Track token usage for cost-efficiency metrics

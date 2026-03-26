@@ -19,17 +19,13 @@ import type {
   CorpusSample,
   Domain,
   DomainMetrics,
-  Finding,
-  MatchedFinding,
-  UnmatchedFinding,
-  MissedIssue,
 } from './types.js';
-import { matchFindings } from './matcher.js';
 import { computeMetrics, computeDomainMetrics } from './metrics.js';
 import { loadCorpusFromDirectory } from './corpus/loader.js';
 import { validateCorpus } from './corpus/validator.js';
 import { loadManifest } from './corpus/loader.js';
 import { registry } from './adapters/registry.js';
+import { runEvaluation } from './runner.js';
 import { formatTable, formatJSON, formatMarkdown } from './cli/formatters.js';
 
 // ─── Version ────────────────────────────────────────────────────────────────
@@ -142,9 +138,8 @@ export async function runCommand(args: ParsedArgs): Promise<string> {
     throw new CliError('Missing required flag: --corpus <path>', 2);
   }
 
-  // Resolve adapter from registry
-  const adapter = registry.get(args.adapter);
-  if (!adapter) {
+  // Validate adapter exists before calling runner
+  if (!registry.has(args.adapter)) {
     const available = registry.list();
     const msg = available.length > 0
       ? `Adapter "${args.adapter}" not found. Available: ${available.join(', ')}`
@@ -152,105 +147,47 @@ export async function runCommand(args: ParsedArgs): Promise<string> {
     throw new CliError(msg, 3);
   }
 
-  // Load corpus
-  let samples: CorpusSample[];
+  // Delegate to the canonical runner
+  let runResult;
   try {
-    samples = loadCorpusFromDirectory(args.corpus);
+    runResult = await runEvaluation({
+      adapter: args.adapter,
+      corpusDir: args.corpus,
+      concurrency: 4,
+      timeout: 30_000,
+      domains: args.domain ? [args.domain] : undefined,
+      limit: args.limit,
+    });
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    throw new CliError(`Failed to load corpus: ${message}`, 2);
+    throw new CliError(`Evaluation failed: ${message}`, 2);
   }
 
-  if (samples.length === 0) {
+  if (runResult.samples_processed === 0 && runResult.samples_failed === 0) {
     throw new CliError(`No corpus samples found in: ${args.corpus}`, 2);
   }
 
-  // Filter by domain if specified
-  if (args.domain) {
-    samples = samples.filter(s => s.domain === args.domain);
-    if (samples.length === 0) {
-      throw new CliError(`No samples found for domain: ${args.domain}`, 2);
-    }
-  }
+  const metrics = runResult.scorecard.aggregate;
+  const domainMet = runResult.scorecard.by_domain;
 
-  // Apply limit
-  if (args.limit !== undefined && args.limit > 0) {
-    samples = samples.slice(0, args.limit);
-  }
-
-  // Setup adapter
-  if (adapter.setup) {
-    await adapter.setup();
-  }
-
-  // Run evaluation
-  const allTP: MatchedFinding[] = [];
-  const allFP: UnmatchedFinding[] = [];
-  const allFN: MissedIssue[] = [];
-  const domainLatencies: Record<string, number[]> = {};
-  const domainSampleCounts: Record<string, number> = {};
-  let totalLatencyMs = 0;
-
-  for (const sample of samples) {
-    const startTime = performance.now();
-    const findings = await adapter.analyze(sample);
-    const elapsed = performance.now() - startTime;
-    totalLatencyMs += elapsed;
-
-    // Track per-domain latency
-    if (!domainLatencies[sample.domain]) {
-      domainLatencies[sample.domain] = [];
-    }
-    domainLatencies[sample.domain].push(elapsed);
-    domainSampleCounts[sample.domain] = (domainSampleCounts[sample.domain] || 0) + 1;
-
-    const matchResult = matchFindings(findings, sample);
-    allTP.push(...matchResult.true_positives);
-    allFP.push(...matchResult.false_positives);
-    allFN.push(...matchResult.false_negatives);
-  }
-
-  // Teardown adapter
-  if (adapter.teardown) {
-    await adapter.teardown();
-  }
-
-  // Compute metrics
-  const metrics = computeMetrics({
-    true_positives: allTP,
-    false_positives: allFP,
-    false_negatives: allFN,
-    true_negatives: 0,
-    total_latency_ms: totalLatencyMs,
-    token_cost_usd: 0,
-  });
-
-  const domainMet = computeDomainMetrics(
-    allTP,
-    allFP,
-    allFN,
-    domainLatencies as Record<Domain, number[]>,
-    domainSampleCounts as Record<Domain, number>,
-  );
-
-  // Build result
+  // Build legacy AQBResult for JSON output compatibility
   const result: AQBResult = {
-    tool: adapter.name,
-    version: adapter.version,
+    tool: args.adapter,
+    version: registry.get(args.adapter)?.version ?? '0.0.0',
     run_id: `run_${crypto.randomUUID().slice(0, 8)}`,
     timestamp: new Date().toISOString(),
-    corpus_version: '0.1',
-    findings: allTP.map(tp => tp.finding),
+    corpus_version: runResult.scorecard.corpus_version,
+    findings: runResult.raw.true_positives.map(tp => tp.finding),
     matches: {
-      true_positives: allTP,
-      false_positives: allFP,
-      false_negatives: allFN,
+      true_positives: runResult.raw.true_positives,
+      false_positives: runResult.raw.false_positives,
+      false_negatives: runResult.raw.false_negatives,
       true_negatives: 0,
     },
     metrics,
     domain_metrics: domainMet,
-    difficulty_metrics: { 1: { recall: 0 }, 2: { recall: 0 }, 3: { recall: 0 }, 4: { recall: 0 }, 5: { recall: 0 } },
-    language_metrics: {} as AQBResult['language_metrics'],
+    difficulty_metrics: runResult.scorecard.by_difficulty,
+    language_metrics: runResult.scorecard.by_language,
   };
 
   // Format output

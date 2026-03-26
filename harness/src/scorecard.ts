@@ -19,7 +19,7 @@ import type {
   CorpusSample,
   AgenticMetrics,
 } from './types.js';
-import { computeMetrics, computeDomainMetrics } from './metrics.js';
+import { computeMetrics, computeDomainMetrics, computeLanguageMetrics, computeCostMetrics } from './metrics.js';
 import { bootstrapMetricsCI } from './statistics.js';
 import type { MetricsWithCI, PerSampleResult } from './statistics.js';
 
@@ -36,6 +36,8 @@ export interface EvaluationData {
   total_latency_ms: number;
   token_cost_usd: number;
   agentic?: AgenticMetrics;
+  /** Enable bootstrap CI computation (default: false — adds ~50ms) */
+  computeCI?: boolean;
 }
 
 // ─── Scorecard Generation ──────────────────────────────────────────────────
@@ -66,7 +68,14 @@ export function generateScorecard(data: EvaluationData): Scorecard {
   // 4. Per-language breakdown
   const by_language = computeLanguageBreakdown(data);
 
-  // 5. Assemble scorecard
+  // 5. Bootstrap CI (if requested)
+  let confidence_intervals: MetricsWithCI | undefined;
+  if (data.computeCI) {
+    const perSample = buildPerSampleResults(data);
+    confidence_intervals = bootstrapMetricsCI(perSample, { seed: 42 });
+  }
+
+  // 6. Assemble scorecard
   return {
     tool_name: data.tool_name,
     tool_version: data.tool_version,
@@ -79,6 +88,7 @@ export function generateScorecard(data: EvaluationData): Scorecard {
     agentic: data.agentic,
     sample_count: data.samples.length,
     evaluation_duration_ms: data.total_latency_ms,
+    confidence_intervals,
   };
 }
 
@@ -178,56 +188,30 @@ function computeDifficultyBreakdown(
 function computeLanguageBreakdown(
   data: EvaluationData,
 ): Record<Language, { precision: number; recall: number; f1: number }> {
-  // Build sample id -> language map
-  const sampleLanguageMap = new Map<string, Language>();
+  // Build sample/finding → language map for computeLanguageMetrics
+  const sampleLanguageMap = new Map<string, string>();
   for (const sample of data.samples) {
     sampleLanguageMap.set(sample.id, sample.language);
   }
-
-  // We also need to know which sample each TP/FP came from.
-  // Build a finding id -> sample mapping by checking which sample
-  // contains the finding's file path.
+  // Also map finding IDs to their sample's language via file path matching
   const findingSampleMap = buildFindingSampleMap(data);
-
-  const langStats: Record<string, { tp: number; fp: number; fn: number }> = {};
-
-  const ensureLang = (lang: string) => {
-    if (!langStats[lang]) {
-      langStats[lang] = { tp: 0, fp: 0, fn: 0 };
-    }
-  };
-
-  // Count TPs per language
-  for (const match of data.true_positives) {
-    const sampleId = findingSampleMap.get(match.finding.id);
-    const lang = sampleId ? sampleLanguageMap.get(sampleId) ?? 'other' : 'other';
-    ensureLang(lang);
-    langStats[lang].tp++;
+  for (const [findingId, sampleId] of findingSampleMap) {
+    const lang = sampleLanguageMap.get(sampleId);
+    if (lang) sampleLanguageMap.set(findingId, lang);
   }
 
-  // Count FPs per language
-  for (const fp of data.false_positives) {
-    const sampleId = findingSampleMap.get(fp.finding.id);
-    const lang = sampleId ? sampleLanguageMap.get(sampleId) ?? 'other' : 'other';
-    ensureLang(lang);
-    langStats[lang].fp++;
-  }
-
-  // Count FNs per language
-  for (const fn of data.false_negatives) {
-    const lang = sampleLanguageMap.get(fn.sample_id) ?? 'other';
-    ensureLang(lang);
-    langStats[lang].fn++;
-  }
+  // Delegate to canonical computeLanguageMetrics from metrics.ts
+  const langMetrics = computeLanguageMetrics(
+    data.true_positives,
+    data.false_positives,
+    data.false_negatives,
+    sampleLanguageMap,
+  );
 
   const result: Record<string, { precision: number; recall: number; f1: number }> = {};
-  for (const [lang, stats] of Object.entries(langStats)) {
-    const precision = stats.tp + stats.fp > 0 ? stats.tp / (stats.tp + stats.fp) : 0;
-    const recall = stats.tp + stats.fn > 0 ? stats.tp / (stats.tp + stats.fn) : 0;
-    const f1 = precision + recall > 0 ? (2 * precision * recall) / (precision + recall) : 0;
-    result[lang] = { precision, recall, f1 };
+  for (const [lang, m] of Object.entries(langMetrics)) {
+    result[lang] = { precision: m.precision, recall: m.recall, f1: m.f1 };
   }
-
   return result as Record<Language, { precision: number; recall: number; f1: number }>;
 }
 

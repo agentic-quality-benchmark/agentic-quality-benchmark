@@ -18,13 +18,12 @@ import type {
   GroundTruthIssue,
   Scorecard,
   Domain,
-  DomainMetrics,
   Difficulty,
   Language,
-  AQBMetrics,
 } from '../types.js';
 import { matchFindings } from '../matcher.js';
-import { computeMetrics } from '../metrics.js';
+import { generateScorecard } from '../scorecard.js';
+import type { EvaluationData } from '../scorecard.js';
 
 // ─── Configuration ──────────────────────────────────────────────────────────
 
@@ -269,115 +268,6 @@ function computeColdStartMetrics(scores: PerSampleScore[]): ColdStartMetrics {
   return { avg_f1, median_f1, f1_by_difficulty, f1_by_domain };
 }
 
-// ─── Build Scorecard from Results ───────────────────────────────────────────
-
-function buildScorecard(
-  adapter: AQBToolAdapter,
-  results: SampleEvalResult[],
-  totalLatency: number,
-): Scorecard {
-  // Aggregate all TP/FP/FN
-  const allTP: MatchedFinding[] = [];
-  const allFP: UnmatchedFinding[] = [];
-  const allFN: MissedIssue[] = [];
-
-  for (const r of results) {
-    allTP.push(...r.true_positives);
-    allFP.push(...r.false_positives);
-    allFN.push(...r.false_negatives);
-  }
-
-  // Compute aggregate metrics
-  const overall = computeMetrics({
-    true_positives: allTP,
-    false_positives: allFP,
-    false_negatives: allFN,
-    true_negatives: 0,
-    total_latency_ms: totalLatency,
-    token_cost_usd: 0,
-  });
-
-  // Per-domain breakdown
-  const domains: Partial<Record<Domain, { precision: number; recall: number; f1: number; samples_evaluated: number; avg_latency_ms: number }>> = {};
-  const domainGroups = new Map<string, SampleEvalResult[]>();
-  for (const r of results) {
-    const d = r.sample.domain;
-    if (!domainGroups.has(d)) domainGroups.set(d, []);
-    domainGroups.get(d)!.push(r);
-  }
-
-  for (const [domain, group] of domainGroups) {
-    let tp = 0;
-    let fp = 0;
-    let fn = 0;
-    let latencySum = 0;
-    for (const r of group) {
-      tp += r.true_positives.length;
-      fp += r.false_positives.length;
-      fn += r.false_negatives.length;
-      latencySum += r.latency_ms;
-    }
-    const p = tp + fp > 0 ? tp / (tp + fp) : 0;
-    const rc = tp + fn > 0 ? tp / (tp + fn) : 0;
-    const f1 = p + rc > 0 ? (2 * p * rc) / (p + rc) : 0;
-
-    domains[domain as Domain] = {
-      precision: p,
-      recall: rc,
-      f1,
-      samples_evaluated: group.length,
-      avg_latency_ms: latencySum / group.length,
-    };
-  }
-
-  // Per-difficulty breakdown
-  const difficulty: Partial<Record<Difficulty, { recall: number }>> = {};
-  const diffGroups = new Map<number, { tp: number; fn: number }>();
-  for (const r of results) {
-    const d = r.sample.difficulty;
-    if (!diffGroups.has(d)) diffGroups.set(d, { tp: 0, fn: 0 });
-    const g = diffGroups.get(d)!;
-    g.tp += r.true_positives.length;
-    g.fn += r.false_negatives.length;
-  }
-  for (const [diff, counts] of diffGroups) {
-    const total = counts.tp + counts.fn;
-    difficulty[diff as Difficulty] = {
-      recall: total > 0 ? counts.tp / total : 0,
-    };
-  }
-
-  // Per-language breakdown
-  const langGroups = new Map<string, { tp: number; fp: number; fn: number }>();
-  for (const r of results) {
-    const lang = r.sample.language;
-    if (!langGroups.has(lang)) langGroups.set(lang, { tp: 0, fp: 0, fn: 0 });
-    const g = langGroups.get(lang)!;
-    g.tp += r.true_positives.length;
-    g.fp += r.false_positives.length;
-    g.fn += r.false_negatives.length;
-  }
-  const languages: Record<string, { precision: number; recall: number }> = {};
-  for (const [lang, counts] of langGroups) {
-    const p = counts.tp + counts.fp > 0 ? counts.tp / (counts.tp + counts.fp) : 0;
-    const rc = counts.tp + counts.fn > 0 ? counts.tp / (counts.tp + counts.fn) : 0;
-    languages[lang] = { precision: p, recall: rc };
-  }
-
-  return {
-    tool_name: adapter.name,
-    tool_version: adapter.version,
-    corpus_version: 'v0.1',
-    run_date: new Date().toISOString(),
-    aggregate: overall,
-    by_domain: domains as Record<Domain, DomainMetrics>,
-    by_difficulty: difficulty as Record<Difficulty, { recall: number }>,
-    by_language: languages as Record<Language, { precision: number; recall: number; f1: number }>,
-    sample_count: results.length,
-    evaluation_duration_ms: totalLatency,
-  } as Scorecard;
-}
-
 // ─── Phase 1 Runner ─────────────────────────────────────────────────────────
 
 /**
@@ -407,25 +297,17 @@ export async function runPhase1(config: Phase1Config): Promise<Phase1Result> {
 
   // Handle empty corpus
   if (samples.length === 0) {
-    const emptyScorecard: Scorecard = {
+    const emptyScorecard = generateScorecard({
       tool_name: config.adapter.name,
       tool_version: config.adapter.version,
       corpus_version: 'v0.1',
-      run_date: new Date().toISOString(),
-      aggregate: computeMetrics({
-        true_positives: [],
-        false_positives: [],
-        false_negatives: [],
-        true_negatives: 0,
-        total_latency_ms: 0,
-        token_cost_usd: 0,
-      }),
-      by_domain: {} as Record<Domain, DomainMetrics>,
-      by_difficulty: {} as Record<Difficulty, { recall: number }>,
-      by_language: {} as Record<Language, { precision: number; recall: number; f1: number }>,
-      sample_count: 0,
-      evaluation_duration_ms: 0,
-    };
+      true_positives: [],
+      false_positives: [],
+      false_negatives: [],
+      samples: [],
+      total_latency_ms: 0,
+      token_cost_usd: 0,
+    });
 
     return {
       scorecard: emptyScorecard,
@@ -493,9 +375,28 @@ export async function runPhase1(config: Phase1Config): Promise<Phase1Result> {
   // Compute cold-start aggregate metrics
   const coldStartMetrics = computeColdStartMetrics(perSampleScores);
 
-  // Build scorecard
+  // Build scorecard via canonical generator
   const totalLatency = results.reduce((sum, r) => sum + r.latency_ms, 0);
-  const scorecard = buildScorecard(config.adapter, results, totalLatency);
+  const allTP: MatchedFinding[] = [];
+  const allFP: UnmatchedFinding[] = [];
+  const allFN: MissedIssue[] = [];
+  for (const r of results) {
+    allTP.push(...r.true_positives);
+    allFP.push(...r.false_positives);
+    allFN.push(...r.false_negatives);
+  }
+  const evalData: EvaluationData = {
+    tool_name: config.adapter.name,
+    tool_version: config.adapter.version,
+    corpus_version: 'v0.1',
+    true_positives: allTP,
+    false_positives: allFP,
+    false_negatives: allFN,
+    samples,
+    total_latency_ms: totalLatency,
+    token_cost_usd: 0,
+  };
+  const scorecard = generateScorecard(evalData);
 
   return {
     scorecard,
