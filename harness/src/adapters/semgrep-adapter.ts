@@ -106,7 +106,7 @@ export class SemgrepAdapter extends BaseAdapter {
     const tmpDir = await this.writeSampleFiles(sample);
     try {
       const output = await this.executeSemgrep(tmpDir);
-      return this.mapSemgrepResults(output, tmpDir);
+      return this.mapSemgrepResults(output, tmpDir, sample.domain);
     } finally {
       await this.cleanupTempDir(tmpDir);
     }
@@ -183,6 +183,7 @@ export class SemgrepAdapter extends BaseAdapter {
   mapSemgrepResults(
     output: SemgrepJsonOutput,
     tmpDir: string,
+    sampleDomain: Domain = 'security',
   ): Finding[] {
     if (!output.results || !Array.isArray(output.results)) {
       return [];
@@ -200,7 +201,7 @@ export class SemgrepAdapter extends BaseAdapter {
 
       const finding: Finding = {
         id: `semgrep-finding-${i + 1}`,
-        domain: 'security' as Domain,
+        domain: sampleDomain,
         category,
         severity,
         confidence: 0.8,

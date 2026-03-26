@@ -26,6 +26,7 @@ export const DomainSchema = z.enum([
   'enterprise-integration',
   'flaky-tests',
   'visual-regression',
+  'fabrication-stress-test',
 ]);
 
 export const SeveritySchema = z.enum([

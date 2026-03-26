@@ -35,6 +35,10 @@ export interface EvaluationData {
   samples: CorpusSample[];
   total_latency_ms: number;
   token_cost_usd: number;
+  /** Count of adversarial_negative samples with zero findings (default: 0) */
+  true_negatives?: number;
+  /** Wall-clock duration of the evaluation run (if different from total_latency_ms) */
+  wall_clock_duration_ms?: number;
   agentic?: AgenticMetrics;
   /** Enable bootstrap CI computation (default: false — adds ~50ms) */
   computeCI?: boolean;
@@ -54,7 +58,7 @@ export function generateScorecard(data: EvaluationData): Scorecard {
     true_positives: data.true_positives,
     false_positives: data.false_positives,
     false_negatives: data.false_negatives,
-    true_negatives: 0,
+    true_negatives: data.true_negatives ?? 0,
     total_latency_ms: data.total_latency_ms,
     token_cost_usd: data.token_cost_usd,
   });
@@ -87,7 +91,7 @@ export function generateScorecard(data: EvaluationData): Scorecard {
     by_language,
     agentic: data.agentic,
     sample_count: data.samples.length,
-    evaluation_duration_ms: data.total_latency_ms,
+    evaluation_duration_ms: data.wall_clock_duration_ms ?? data.total_latency_ms,
     confidence_intervals,
   };
 }

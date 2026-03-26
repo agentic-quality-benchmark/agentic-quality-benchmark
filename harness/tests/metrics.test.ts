@@ -898,8 +898,8 @@ describe('Edge Cases', () => {
     expect(metrics.f1).toBeCloseTo(0.5, 5);
     // FPR = 1 / (1+1) = 0.5
     expect(metrics.false_positive_rate).toBeCloseTo(0.5, 5);
-    // mean_time = 100 / 1 = 100
-    expect(metrics.mean_time_to_detect_ms).toBeCloseTo(100, 5);
+    // mean_time = 100 / (1 TP + 1 FN) = 50
+    expect(metrics.mean_time_to_detect_ms).toBeCloseTo(50, 5);
     // findings_per_dollar = 1 / 0.5 = 2
     expect(metrics.findings_per_dollar).toBeCloseTo(2, 5);
   });
@@ -925,8 +925,8 @@ describe('Edge Cases', () => {
     expect(metrics.f1).toBeCloseTo(0.5, 5);
     // FPR = 1000/2000 = 0.5
     expect(metrics.false_positive_rate).toBeCloseTo(0.5, 5);
-    // mean_time = 50000/1000 = 50
-    expect(metrics.mean_time_to_detect_ms).toBeCloseTo(50, 5);
+    // mean_time = 50000 / (1000 TP + 1000 FN) = 25
+    expect(metrics.mean_time_to_detect_ms).toBeCloseTo(25, 5);
     // findings_per_dollar = 1000/10 = 100
     expect(metrics.findings_per_dollar).toBeCloseTo(100, 5);
   });

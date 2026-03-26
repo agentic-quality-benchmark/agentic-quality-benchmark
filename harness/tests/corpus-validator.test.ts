@@ -414,7 +414,7 @@ describe('Corpus Validator', () => {
       expect(result.stats.domains_covered).toContain('defects');
       expect(result.stats.domains_missing).toContain('accessibility');
       expect(result.stats.domains_missing).toContain('performance');
-      expect(result.stats.domains_missing.length).toBe(12); // 14 - 2
+      expect(result.stats.domains_missing.length).toBe(13); // 15 - 2
     });
 
     it('should warn when adversarial negative ratio is below 20%', () => {
@@ -492,7 +492,7 @@ describe('Corpus Validator', () => {
 
       expect(result.valid).toBe(true);
       expect(result.stats.total_samples).toBe(0);
-      expect(result.stats.domains_missing.length).toBe(14);
+      expect(result.stats.domains_missing.length).toBe(15);
     });
   });
 });

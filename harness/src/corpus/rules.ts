@@ -24,6 +24,7 @@ export const VALID_DOMAINS: readonly string[] = [
   'enterprise-integration',
   'flaky-tests',
   'visual-regression',
+  'fabrication-stress-test',
 ] as const;
 
 export const VALID_LANGUAGES: readonly string[] = [

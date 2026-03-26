@@ -53,17 +53,19 @@ export interface MetricsInput {
  * Compute aggregate AQB metrics from matching results.
  */
 export function computeMetrics(input: MetricsInput): AQBMetrics {
-  const tp = input.true_positives.length;
+  // Score-weighted TP: partial matches contribute proportionally to their match_score
+  const scoreWeightedTP = input.true_positives.reduce((sum, m) => sum + m.match_score, 0);
   const fp = input.false_positives.length;
   const fn = input.false_negatives.length;
   const tn = input.true_negatives;
 
-  const precision = tp + fp > 0 ? tp / (tp + fp) : 0;
-  const recall = tp + fn > 0 ? tp / (tp + fn) : 0;
+  const precision = scoreWeightedTP + fp > 0 ? scoreWeightedTP / (scoreWeightedTP + fp) : 0;
+  const recall = scoreWeightedTP + fn > 0 ? scoreWeightedTP / (scoreWeightedTP + fn) : 0;
   const f1 = precision + recall > 0 ? (2 * precision * recall) / (precision + recall) : 0;
   const fpr = fp + tn > 0 ? fp / (fp + tn) : 0;
 
   // Fabrication rate: findings on adversarial negatives
+  const tp = input.true_positives.length;
   const fabrications = input.false_positives.filter(f => f.reason === 'fabrication').length;
   const totalFindings = tp + fp;
   const fabrication_rate = totalFindings > 0 ? fabrications / totalFindings : 0;
@@ -95,8 +97,10 @@ export function computeMetrics(input: MetricsInput): AQBMetrics {
   // Cost efficiency
   const findings_per_dollar = input.token_cost_usd > 0 ? tp / input.token_cost_usd : Infinity;
 
-  // Mean time to detect (average latency per true positive)
-  const mean_time_to_detect_ms = tp > 0 ? input.total_latency_ms / tp : 0;
+  // Mean time to detect: average per-finding latency from TPs that have latency metadata,
+  // falling back to total_latency / total_samples as a rough per-sample average
+  const totalSamples = tp + fn; // TP + FN approximates total ground-truth-bearing samples
+  const mean_time_to_detect_ms = totalSamples > 0 ? input.total_latency_ms / totalSamples : 0;
 
   return {
     precision,

@@ -259,12 +259,19 @@ export async function runEvaluation(config: RunnerConfig): Promise<RunResult> {
   const allFP: UnmatchedFinding[] = [];
   const allFN: MissedIssue[] = [];
   let totalLatency = 0;
+  let trueNegatives = 0;
 
   for (const result of results) {
     allTP.push(...result.true_positives);
     allFP.push(...result.false_positives);
     allFN.push(...result.false_negatives);
     totalLatency += result.latency_ms;
+
+    // Count true negatives: adversarial_negative samples with zero findings
+    const isAdversarial = result.sample.metadata.sourcing_method === 'adversarial_negative';
+    if (isAdversarial && result.findings.length === 0) {
+      trueNegatives++;
+    }
   }
 
   // 6. Generate scorecard
@@ -279,6 +286,8 @@ export async function runEvaluation(config: RunnerConfig): Promise<RunResult> {
     samples: processedSamples,
     total_latency_ms: totalLatency,
     token_cost_usd: 0,
+    true_negatives: trueNegatives,
+    wall_clock_duration_ms: Date.now() - startTime,
   };
 
   const scorecard = generateScorecard(evaluationData);
