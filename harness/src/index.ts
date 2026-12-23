@@ -6,7 +6,8 @@
 
 export * from './types.js';
 export { toAdapterSample, opaqueSampleId, presentedDomain } from './redact.js';
-export { matchFindings } from './matcher.js';
+export { matchFindings, computeCategoryScore } from './matcher.js';
+export { DOMAIN_ISSUE_TYPES, issueTypesFor } from './issue-types.js';
 export type { MatcherConfig } from './matcher.js';
 export { CWE_TAXONOMY, CATEGORY_TO_CWE, resolveAliases, categoriesMatch } from './cwe-taxonomy.js';
 export { normalizeCategory, categoryCompatibility } from './category-normalizer.js';

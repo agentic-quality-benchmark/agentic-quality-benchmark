@@ -204,163 +204,74 @@ describe('CWE Alias Matching', () => {
 // domainFromType is not exported, so we test it indirectly through matchFindings
 // by using findings in a specific domain and ground truth with types from that domain.
 
-describe('Domain Inference via matchFindings', () => {
-  it('should_treat_CWE_prefixed_types_as_security_domain', () => {
-    // Finding with domain=security but category doesn't alias-match the GT type.
-    // GT type starts with CWE- so domainFromType returns 'security'.
-    // If the finding.domain === 'security', they share domain => categoryScore > 0.
-    const finding = makeFinding({
-      domain: 'security',
-      category: 'some-unknown-security-issue',
-    });
-    const sample = makeCorpusSample({
-      ground_truth: {
-        issues: [makeGroundTruth({ type: 'CWE-999' })],
-        false_positives: [],
-      },
-    });
-
-    const result = matchFindings([finding], sample);
-
-    // Since they share domain (security), categoryScore = 0.3, producing a partial match
-    expect(result.true_positives).toHaveLength(1);
-    expect(result.true_positives[0].match_type).toBe('partial');
-  });
-
-  it('should_treat_defect_types_as_defects_domain', () => {
-    const defectTypes = ['null-deref', 'race-condition', 'off-by-one', 'resource-leak', 'state-corruption', 'type-confusion'];
-
-    for (const defectType of defectTypes) {
-      const finding = makeFinding({
-        domain: 'defects',
-        category: 'some-defect-category',
-      });
-      const sample = makeCorpusSample({
-        ground_truth: {
-          issues: [makeGroundTruth({ type: defectType })],
-          false_positives: [],
-        },
-      });
-
-      const result = matchFindings([finding], sample);
-
-      // Domain match => categoryScore = 0.3 => partial match
-      expect(result.true_positives.length).toBeGreaterThanOrEqual(1);
-      expect(result.true_positives[0].match_type).toBe('partial');
-    }
-  });
-
-  const domainTypeMappings: [Domain, string][] = [
-    ['test-generation', 'mutation-score'],
-    ['test-generation', 'edge-case'],
-    ['coverage-analysis', 'uncovered-branch'],
-    ['coverage-analysis', 'dead-code'],
-    ['requirements', 'ambiguity'],
-    ['requirements', 'incompleteness'],
-    ['contracts', 'breaking-change'],
-    ['contracts', 'schema-violation'],
-    ['quality', 'code-smell'],
-    ['quality', 'complexity'],
-    ['accessibility', 'wcag-violation'],
-    ['accessibility', 'aria-misuse'],
-    ['performance', 'latency-regression'],
-    ['performance', 'memory-leak'],
-    ['chaos-resilience', 'cascade-failure'],
-    ['chaos-resilience', 'timeout-handling'],
-    ['code-intelligence', 'impact-prediction'],
-    ['code-intelligence', 'dependency-risk'],
-    ['enterprise-integration', 'protocol-violation'],
-    ['enterprise-integration', 'schema-mismatch'],
-    ['flaky-tests', 'non-deterministic'],
-    ['flaky-tests', 'timing-dependent'],
-    ['visual-regression', 'layout-shift'],
-    ['visual-regression', 'visual-diff'],
+describe('Type must match: sharing a domain is not enough', () => {
+  // The domain is handed to the tool with the sample. A finding that points
+  // at the right line with an unrelated label must not count as a detection.
+  const cases: Array<[string, string, string]> = [
+    ['security', 'CWE-89', 'totally-unrelated-thing'],
+    ['security', 'CWE-999', 'generic-vuln'],
+    ['defects', 'null-deref', 'off-by-one'],
+    ['defects', 'race-condition', 'some-bug'],
+    ['quality', 'complexity', 'code-smell'],
+    ['requirements', 'ambiguity', 'untestable'],
+    ['performance', 'n-plus-one', 'memory-leak'],
+    ['flaky-tests', 'timing-dependent', 'order-dependent'],
   ];
 
-  describe('all 14 domains reachable via type prefixes', () => {
-    for (const [domain, type] of domainTypeMappings) {
-      it(`should_infer_${domain}_from_type_${type}`, () => {
-        const finding = makeFinding({
-          domain: domain,
-          category: 'unrelated-category-for-domain-test',
-        });
-        const sample = makeCorpusSample({
-          domain: domain,
-          ground_truth: {
-            issues: [makeGroundTruth({ type })],
-            false_positives: [],
-          },
-        });
-
-        const result = matchFindings([finding], sample);
-
-        // Domain match between finding.domain and domainFromType(gt.type) gives 0.3
-        expect(result.true_positives).toHaveLength(1);
-        expect(result.true_positives[0].match_type).toBe('partial');
-      });
-    }
-  });
-
-  it('should_also_infer_domains_from_type_prefixes', () => {
-    // Test prefix-based inference (e.g., "mutation-foo" -> "test-generation")
-    const prefixMappings: [Domain, string][] = [
-      ['test-generation', 'mutation-killed'],
-      ['coverage-analysis', 'coverage-delta'],
-      ['requirements', 'requirement-gap'],
-      ['contracts', 'contract-breach'],
-      ['quality', 'quality-metric'],
-      ['accessibility', 'a11y-error'],
-      ['performance', 'perf-spike'],
-      ['chaos-resilience', 'chaos-network-partition'],
-      ['chaos-resilience', 'fault-disk-full'],
-      ['code-intelligence', 'code-intel-graph'],
-      ['enterprise-integration', 'integration-failure'],
-      ['flaky-tests', 'flaky-env-dependent'],
-      ['visual-regression', 'visual-overlap'],
-    ];
-
-    for (const [domain, type] of prefixMappings) {
-      const finding = makeFinding({
-        domain: domain,
-        category: 'irrelevant',
-      });
-      const sample = makeCorpusSample({
-        domain: domain,
-        ground_truth: {
-          issues: [makeGroundTruth({ type })],
-          false_positives: [],
-        },
-      });
-
-      const result = matchFindings([finding], sample);
-
-      expect(result.true_positives).toHaveLength(1);
-      expect(result.true_positives[0].match_type).toBe('partial');
-    }
-  });
-
-  it('should_return_unknown_for_unrecognized_types_preventing_domain_match', () => {
-    // GT type that maps to 'unknown' domain shouldn't match finding domain 'security'
-    const finding = makeFinding({
-      domain: 'security',
-      category: 'totally-made-up',
-    });
+  it.each(cases)('%s: %s is not detected by a finding labelled %s', (domain, gtType, category) => {
+    const finding = makeFinding({ domain: domain as never, category });
     const sample = makeCorpusSample({
-      ground_truth: {
-        issues: [makeGroundTruth({ type: 'completely-unknown-type' })],
-        false_positives: [],
-      },
+      domain: domain as never,
+      ground_truth: { issues: [makeGroundTruth({ type: gtType })], false_positives: [] },
     });
 
     const result = matchFindings([finding], sample);
 
-    // domain mismatch (security vs unknown) => categoryScore = 0 => no match
     expect(result.true_positives).toHaveLength(0);
+    expect(result.false_negatives).toHaveLength(1);
     expect(result.false_positives).toHaveLength(1);
+    expect(result.false_positives[0].reason).toBe('wrong_type');
+  });
+
+  it('reports no_ground_truth, not wrong_type, when the place is wrong too', () => {
+    const finding = makeFinding({ category: 'generic-vuln', location: makeLocation({ line_start: 400, line_end: 400 }) });
+    const sample = makeCorpusSample({
+      ground_truth: { issues: [makeGroundTruth({ type: 'CWE-89' })], false_positives: [] },
+    });
+    expect(matchFindings([finding], sample).false_positives[0].reason).toBe('no_ground_truth');
+  });
+
+  it('two different CWEs are not the same type just because both are CWEs', () => {
+    // CWE-79 (XSS) and CWE-327 (weak crypto) share no family
+    const finding = makeFinding({ category: 'CWE-327' });
+    const sample = makeCorpusSample({
+      ground_truth: { issues: [makeGroundTruth({ type: 'CWE-79' })], false_positives: [] },
+    });
+    expect(matchFindings([finding], sample).true_positives).toHaveLength(0);
+  });
+
+  it('a related CWE in the same family is a partial match', () => {
+    // command injection reported where the truth is SQL injection
+    const finding = makeFinding({ category: 'CWE-78' });
+    const sample = makeCorpusSample({
+      ground_truth: { issues: [makeGroundTruth({ type: 'CWE-89' })], false_positives: [] },
+    });
+    const result = matchFindings([finding], sample);
+    expect(result.true_positives).toHaveLength(1);
+    expect(result.true_positives[0].match_type).toBe('partial');
+    expect(result.true_positives[0].match_score).toBeCloseTo(0.15, 5);
+  });
+
+  it('an alias of the same CWE is a full match', () => {
+    const finding = makeFinding({ category: 'SQL Injection' });
+    const sample = makeCorpusSample({
+      ground_truth: { issues: [makeGroundTruth({ type: 'CWE-89' })], false_positives: [] },
+    });
+    const result = matchFindings([finding], sample);
+    expect(result.true_positives[0].match_type).toBe('full');
+    expect(result.true_positives[0].match_score).toBe(1);
   });
 });
-
-// ─── 3. Location Matching ────────────────────────────────────────────────────
 
 describe('Location Matching', () => {
   it('should_match_exact_same_line', () => {
@@ -619,10 +530,10 @@ describe('matchFindings', () => {
   });
 
   it('should_classify_partial_match_with_nearby_line_and_same_domain', () => {
-    // Same file, nearby line but different (non-alias) category, same domain
+    // Same file, nearby line, a related CWE from the same family
     const finding = makeFinding({
       domain: 'security',
-      category: 'generic-vuln',
+      category: 'CWE-78',
       location: makeLocation({ line_start: 12, line_end: 12 }),
     });
     const sample = makeCorpusSample({
@@ -995,18 +906,18 @@ describe('Edge Cases', () => {
   });
 
   it('should_handle_partial_match_weight_in_scoring', () => {
-    // Same file, same line, but only domain match (no alias or category match)
+    // Same file, same line, but a related CWE from the same family, not the same type
     // categoryScore = 0.3, partialMatchWeight = 0.5
     // Expected score: locationScore * 0.3 * 0.5 = 1.0 * 0.3 * 0.5 = 0.15
     const finding = makeFinding({
       domain: 'security',
-      category: 'some-unaliased-category',
+      category: 'CWE-78',
       location: makeLocation({ line_start: 10, line_end: 10 }),
     });
     const sample = makeCorpusSample({
       ground_truth: {
         issues: [makeGroundTruth({
-          type: 'CWE-999',
+          type: 'CWE-89',
           location: makeLocation({ line_start: 10, line_end: 10 }),
         })],
         false_positives: [],
@@ -1023,13 +934,13 @@ describe('Edge Cases', () => {
   it('should_handle_custom_partial_match_weight', () => {
     const finding = makeFinding({
       domain: 'security',
-      category: 'some-unaliased-category',
+      category: 'CWE-78',
       location: makeLocation({ line_start: 10, line_end: 10 }),
     });
     const sample = makeCorpusSample({
       ground_truth: {
         issues: [makeGroundTruth({
-          type: 'CWE-999',
+          type: 'CWE-89',
           location: makeLocation({ line_start: 10, line_end: 10 }),
         })],
         false_positives: [],

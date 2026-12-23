@@ -18,6 +18,7 @@
  */
 
 import { BaseAdapter } from './base-adapter.js';
+import { issueTypesFor } from '../issue-types.js';
 import { normalizeGenericJson } from './normalizer.js';
 import type { RawToolOutput, FieldMappings } from './normalizer.js';
 import type { AdapterSample, Finding, Domain } from '../types.js';
@@ -107,8 +108,13 @@ const LLM_FIELD_MAPPINGS: FieldMappings = {
  *   - Instruction to analyze for the specific domain
  */
 export function buildPrompt(sample: AdapterSample): string {
+  const types = issueTypesFor(sample.domain);
   const parts: string[] = [
     `Analyze the following ${sample.language} code for ${sample.domain} issues.`,
+    types.length > 0
+      ? `Use one of these values for "type"${sample.domain === 'security' ? ' (or another CWE id)' : ''}: ${types.join(', ')}.`
+      : '',
+    'The code may contain several issues or none. Report only issues you can point to.',
     '',
   ];
 

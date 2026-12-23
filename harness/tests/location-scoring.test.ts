@@ -682,17 +682,17 @@ describe('Configurable Match Thresholds', () => {
   });
 
   it('should_require_exact_category_for_full_match_even_with_low_threshold', () => {
-    // Exact line (location=1.0 >= fullMatchThreshold) but only domain category match (0.3)
+    // Exact line (location=1.0 >= fullMatchThreshold) but a related-family category (0.3)
     // Should be partial, not full, because category < 1.0
     const finding = makeFinding({
       domain: 'security',
-      category: 'some-unaliased-category',
+      category: 'CWE-78',
       location: makeLocation({ line_start: 10, line_end: 10 }),
     });
     const sample = makeCorpusSample({
       ground_truth: {
         issues: [makeGroundTruth({
-          type: 'CWE-999',
+          type: 'CWE-89',
           location: makeLocation({ line_start: 10, line_end: 10 }),
         })],
         false_positives: [],
