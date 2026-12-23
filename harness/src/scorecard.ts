@@ -20,6 +20,8 @@ import type {
   AgenticMetrics,
 } from './types.js';
 import { computeMetrics, computeDomainMetrics, computeLanguageMetrics, computeCostMetrics } from './metrics.js';
+import { computeCoverage, formatCoverage } from './coverage.js';
+import type { CoverageContext } from './coverage.js';
 import { bootstrapMetricsCI } from './statistics.js';
 import type { MetricsWithCI, PerSampleResult } from './statistics.js';
 
@@ -40,6 +42,8 @@ export interface EvaluationData {
   /** Wall-clock duration of the evaluation run (if different from total_latency_ms) */
   wall_clock_duration_ms?: number;
   agentic?: AgenticMetrics;
+  /** Corpus, manifest and failures, so the scorecard can say what it missed */
+  coverage?: CoverageContext;
   /** Enable bootstrap CI computation (default: false — adds ~50ms) */
   computeCI?: boolean;
 }
@@ -91,6 +95,7 @@ export function generateScorecard(data: EvaluationData): Scorecard {
     by_language,
     agentic: data.agentic,
     sample_count: data.samples.length,
+    coverage: computeCoverage(data.samples, data.coverage),
     evaluation_duration_ms: data.wall_clock_duration_ms ?? data.total_latency_ms,
     confidence_intervals,
   };
@@ -323,6 +328,13 @@ export function formatScorecardMarkdown(scorecard: Scorecard): string {
   lines.push(`- **Run Date**: ${scorecard.run_date}`);
   lines.push(`- **Samples**: ${scorecard.sample_count}`);
   lines.push(`- **Duration**: ${scorecard.evaluation_duration_ms}ms`);
+  lines.push('');
+
+  lines.push('## Coverage');
+  lines.push('');
+  lines.push('```');
+  lines.push(formatCoverage(scorecard.coverage));
+  lines.push('```');
   lines.push('');
 
   // Aggregate metrics

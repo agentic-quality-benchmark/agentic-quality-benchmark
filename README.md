@@ -80,6 +80,9 @@ export default class MyToolAdapter implements AQBToolAdapter {
 
 Read fabrication rate next to recall: a tool that reports nothing scores 0 on both.
 
+Every scorecard also states which samples, domains, categories and languages it covered, and is
+marked incomplete, with reasons, when it falls short of the manifest or samples were skipped or failed.
+
 `harness/tests/controls.test.ts` pins what the numbers mean by running four control adapters over
 the real corpus. One that returns the ground truth scores 1.0. One that returns nothing, one that
 points at the right lines with an unrelated label, and one that flags line 1 of every file all

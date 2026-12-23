@@ -22,6 +22,7 @@ import type {
 import { computeMetrics, computeDomainMetrics } from './metrics.js';
 import { loadCorpusFromDirectory } from './corpus/loader.js';
 import { validateCorpus } from './corpus/validator.js';
+import { formatCoverage } from './coverage.js';
 import { loadManifest } from './corpus/loader.js';
 import { registry } from './adapters/registry.js';
 import { resolveAdapter, BUILTIN_ADAPTERS } from './adapters/builtin.js';
@@ -189,6 +190,7 @@ export async function runCommand(args: ParsedArgs): Promise<string> {
     run_id: `run_${crypto.randomUUID().slice(0, 8)}`,
     timestamp: new Date().toISOString(),
     corpus_version: runResult.scorecard.corpus_version,
+    coverage: runResult.scorecard.coverage,
     findings: runResult.raw.true_positives.map(tp => tp.finding),
     matches: {
       true_positives: runResult.raw.true_positives,
@@ -211,6 +213,7 @@ export async function runCommand(args: ParsedArgs): Promise<string> {
       const total = runResult.samples_processed + runResult.samples_failed;
       output += '\nSamples failed: ' + runResult.samples_failed + ' of ' + total;
     }
+    output += '\n' + formatCoverage(runResult.scorecard.coverage);
   }
 
   // Write to file or return for stdout
@@ -309,7 +312,8 @@ export async function scoreCommand(args: ParsedArgs): Promise<string> {
     {} as Record<Domain, number>,
   );
 
-  return formatOutput(args.format, metrics, domainMet, result);
+  const scored = formatOutput(args.format, metrics, domainMet, result);
+  return args.format === 'json' ? scored : scored + '\n' + formatCoverage(result.coverage);
 }
 
 /**

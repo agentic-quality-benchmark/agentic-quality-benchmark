@@ -18,6 +18,10 @@ export type { ConfidenceInterval, MetricsWithCI, PerSampleResult, BootstrapOptio
 export { generateScorecard, formatScorecardMarkdown, formatScorecardJSON, buildPerSampleResults } from './scorecard.js';
 export type { EvaluationData } from './scorecard.js';
 export { runEvaluation } from './runner.js';
+export { computeCoverage, formatCoverage } from './coverage.js';
+export type { ScorecardCoverage, CoverageContext } from './coverage.js';
+export { loadCorpusManifest } from './corpus/loader.js';
+export type { CorpusManifest } from './corpus/loader.js';
 export type { RunnerConfig, RunProgress, RunResult } from './runner.js';
 export { RunnerEventEmitter } from './events.js';
 export type {

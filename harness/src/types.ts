@@ -204,6 +204,7 @@ export interface AQBResult {
   run_id: string;
   timestamp: string;
   corpus_version: string;
+  coverage?: import('./coverage.js').ScorecardCoverage;
 
   findings: Finding[];
 
@@ -340,6 +341,8 @@ export interface Scorecard {
   agentic?: AgenticMetrics;
   confidence_intervals?: import('./statistics.js').MetricsWithCI;
   sample_count: number;
+  /** Which samples, domains, categories and languages the scores speak for */
+  coverage?: import('./coverage.js').ScorecardCoverage;
   evaluation_duration_ms: number;
   /** Tokens and cost, when the adapter reports them */
   usage?: RunUsage;

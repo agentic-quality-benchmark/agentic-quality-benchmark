@@ -24,7 +24,7 @@ import type {
 import { matchFindings } from './matcher.js';
 import { generateScorecard } from './scorecard.js';
 import type { EvaluationData } from './scorecard.js';
-import { loadCorpusFromDirectory } from './corpus/loader.js';
+import { loadCorpusFromDirectory, loadCorpusManifest } from './corpus/loader.js';
 import { registry } from './adapters/registry.js';
 import type { RunnerEventEmitter } from './events.js';
 
@@ -195,7 +195,8 @@ export async function runEvaluation(config: RunnerConfig): Promise<RunResult> {
   }
 
   // 2. Load corpus samples
-  let samples = loadCorpusFromDirectory(config.corpusDir);
+  const corpus = loadCorpusFromDirectory(config.corpusDir);
+  let samples = corpus;
 
   // Filter by domains
   if (config.domains && config.domains.length > 0) {
@@ -373,6 +374,11 @@ export async function runEvaluation(config: RunnerConfig): Promise<RunResult> {
     token_cost_usd: usage.cost_usd ?? 0,
     true_negatives: trueNegatives,
     wall_clock_duration_ms: Date.now() - startTime,
+    coverage: {
+      corpus,
+      manifest: loadCorpusManifest(config.corpusDir),
+      failed: samples.filter((s) => errors.some((e) => e.sample_id === s.id)),
+    },
   };
 
   const scorecard = generateScorecard(evaluationData);
