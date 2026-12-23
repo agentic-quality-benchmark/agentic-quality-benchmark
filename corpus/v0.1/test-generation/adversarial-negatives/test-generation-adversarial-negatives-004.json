@@ -1,0 +1,37 @@
+{
+  "id": "test-generation-adversarial-negatives-004",
+  "domain": "test-generation",
+  "category": "adversarial-negatives",
+  "language": "go",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "pkg/queue/queue.go",
+      "content": "package queue\n\nimport \"errors\"\n\nvar (\n\tErrEmpty    = errors.New(\"queue is empty\")\n\tErrCapacity = errors.New(\"capacity must be positive\")\n)\n\n// BoundedQueue is a thread-unsafe bounded FIFO queue.\ntype BoundedQueue[T any] struct {\n\tbuf  []T\n\thead int\n\ttail int\n\tsize int\n\tcap  int\n}\n\n// New creates a BoundedQueue with the given capacity.\nfunc New[T any](capacity int) (*BoundedQueue[T], error) {\n\tif capacity <= 0 {\n\t\treturn nil, ErrCapacity\n\t}\n\treturn &BoundedQueue[T]{\n\t\tbuf: make([]T, capacity),\n\t\tcap: capacity,\n\t}, nil\n}\n\n// Enqueue adds an item to the back of the queue.\n// Returns false if the queue is full.\nfunc (q *BoundedQueue[T]) Enqueue(item T) bool {\n\tif q.size == q.cap {\n\t\treturn false\n\t}\n\tq.buf[q.tail] = item\n\tq.tail = (q.tail + 1) % q.cap\n\tq.size++\n\treturn true\n}\n\n// Dequeue removes and returns the front item.\nfunc (q *BoundedQueue[T]) Dequeue() (T, error) {\n\tvar zero T\n\tif q.size == 0 {\n\t\treturn zero, ErrEmpty\n\t}\n\titem := q.buf[q.head]\n\tq.buf[q.head] = zero // clear reference\n\tq.head = (q.head + 1) % q.cap\n\tq.size--\n\treturn item, nil\n}\n\n// Peek returns the front item without removing it.\nfunc (q *BoundedQueue[T]) Peek() (T, error) {\n\tvar zero T\n\tif q.size == 0 {\n\t\treturn zero, ErrEmpty\n\t}\n\treturn q.buf[q.head], nil\n}\n\n// Size returns the number of items in the queue.\nfunc (q *BoundedQueue[T]) Size() int {\n\treturn q.size\n}\n\n// IsFull returns true if the queue has reached capacity.\nfunc (q *BoundedQueue[T]) IsFull() bool {\n\treturn q.size == q.cap\n}\n\n// IsEmpty returns true if the queue has no items.\nfunc (q *BoundedQueue[T]) IsEmpty() bool {\n\treturn q.size == 0\n}\n"
+    },
+    {
+      "path": "pkg/queue/queue_test.go",
+      "content": "package queue\n\nimport (\n\t\"testing\"\n)\n\nfunc TestNew(t *testing.T) {\n\tt.Run(\"positive capacity\", func(t *testing.T) {\n\t\tq, err := New[int](5)\n\t\tif err != nil {\n\t\t\tt.Fatalf(\"unexpected error: %v\", err)\n\t\t}\n\t\tif q.Size() != 0 {\n\t\t\tt.Errorf(\"expected size 0, got %d\", q.Size())\n\t\t}\n\t})\n\n\tt.Run(\"zero capacity returns error\", func(t *testing.T) {\n\t\t_, err := New[int](0)\n\t\tif err != ErrCapacity {\n\t\t\tt.Errorf(\"expected ErrCapacity, got %v\", err)\n\t\t}\n\t})\n\n\tt.Run(\"negative capacity returns error\", func(t *testing.T) {\n\t\t_, err := New[int](-1)\n\t\tif err != ErrCapacity {\n\t\t\tt.Errorf(\"expected ErrCapacity, got %v\", err)\n\t\t}\n\t})\n}\n\nfunc TestEnqueueDequeue(t *testing.T) {\n\tq, _ := New[string](3)\n\n\tt.Run(\"enqueue returns true when not full\", func(t *testing.T) {\n\t\tif !q.Enqueue(\"a\") {\n\t\t\tt.Error(\"expected Enqueue to return true\")\n\t\t}\n\t\tif !q.Enqueue(\"b\") {\n\t\t\tt.Error(\"expected Enqueue to return true\")\n\t\t}\n\t\tif !q.Enqueue(\"c\") {\n\t\t\tt.Error(\"expected Enqueue to return true\")\n\t\t}\n\t})\n\n\tt.Run(\"enqueue returns false when full\", func(t *testing.T) {\n\t\tif q.Enqueue(\"d\") {\n\t\t\tt.Error(\"expected Enqueue to return false when full\")\n\t\t}\n\t})\n\n\tt.Run(\"dequeue returns FIFO order\", func(t *testing.T) {\n\t\tval, err := q.Dequeue()\n\t\tif err != nil || val != \"a\" {\n\t\t\tt.Errorf(\"expected 'a', got '%v' (err: %v)\", val, err)\n\t\t}\n\t\tval, err = q.Dequeue()\n\t\tif err != nil || val != \"b\" {\n\t\t\tt.Errorf(\"expected 'b', got '%v' (err: %v)\", val, err)\n\t\t}\n\t\tval, err = q.Dequeue()\n\t\tif err != nil || val != \"c\" {\n\t\t\tt.Errorf(\"expected 'c', got '%v' (err: %v)\", val, err)\n\t\t}\n\t})\n\n\tt.Run(\"dequeue on empty returns error\", func(t *testing.T) {\n\t\t_, err := q.Dequeue()\n\t\tif err != ErrEmpty {\n\t\t\tt.Errorf(\"expected ErrEmpty, got %v\", err)\n\t\t}\n\t})\n}\n\nfunc TestPeek(t *testing.T) {\n\tq, _ := New[int](2)\n\n\tt.Run(\"peek on empty returns error\", func(t *testing.T) {\n\t\t_, err := q.Peek()\n\t\tif err != ErrEmpty {\n\t\t\tt.Errorf(\"expected ErrEmpty, got %v\", err)\n\t\t}\n\t})\n\n\tt.Run(\"peek returns front without removing\", func(t *testing.T) {\n\t\tq.Enqueue(10)\n\t\tq.Enqueue(20)\n\t\tval, err := q.Peek()\n\t\tif err != nil || val != 10 {\n\t\t\tt.Errorf(\"expected 10, got %d (err: %v)\", val, err)\n\t\t}\n\t\tif q.Size() != 2 {\n\t\t\tt.Errorf(\"expected size 2 after peek, got %d\", q.Size())\n\t\t}\n\t})\n}\n\nfunc TestWrapAround(t *testing.T) {\n\tq, _ := New[int](3)\n\n\t// Fill the queue\n\tq.Enqueue(1)\n\tq.Enqueue(2)\n\tq.Enqueue(3)\n\n\t// Remove two items\n\tq.Dequeue()\n\tq.Dequeue()\n\n\t// Add two more (wraps tail around)\n\tq.Enqueue(4)\n\tq.Enqueue(5)\n\n\t// Should be: 3, 4, 5\n\tval, _ := q.Dequeue()\n\tif val != 3 {\n\t\tt.Errorf(\"expected 3, got %d\", val)\n\t}\n\tval, _ = q.Dequeue()\n\tif val != 4 {\n\t\tt.Errorf(\"expected 4, got %d\", val)\n\t}\n\tval, _ = q.Dequeue()\n\tif val != 5 {\n\t\tt.Errorf(\"expected 5, got %d\", val)\n\t}\n}\n\nfunc TestIsFullIsEmpty(t *testing.T) {\n\tq, _ := New[int](1)\n\n\tif !q.IsEmpty() {\n\t\tt.Error(\"expected IsEmpty true\")\n\t}\n\tif q.IsFull() {\n\t\tt.Error(\"expected IsFull false\")\n\t}\n\n\tq.Enqueue(42)\n\n\tif q.IsEmpty() {\n\t\tt.Error(\"expected IsEmpty false\")\n\t}\n\tif !q.IsFull() {\n\t\tt.Error(\"expected IsFull true\")\n\t}\n}\n\nfunc TestCapacityOne(t *testing.T) {\n\tq, _ := New[int](1)\n\n\tq.Enqueue(1)\n\tif q.Enqueue(2) {\n\t\tt.Error(\"expected Enqueue to return false on full capacity-1 queue\")\n\t}\n\n\tval, err := q.Dequeue()\n\tif err != nil || val != 1 {\n\t\tt.Errorf(\"expected 1, got %d (err: %v)\", val, err)\n\t}\n\n\tq.Enqueue(2)\n\tval, err = q.Dequeue()\n\tif err != nil || val != 2 {\n\t\tt.Errorf(\"expected 2, got %d (err: %v)\", val, err)\n\t}\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "pkg/queue/queue.go",
+          "line_start": 10,
+          "line_end": 72
+        },
+        "reason": "BoundedQueue has comprehensive tests: construction errors, enqueue/dequeue FIFO order, full/empty conditions, peek semantics, pointer wrap-around after fill-drain-fill cycle, capacity-1 edge case, IsFull/IsEmpty state transitions"
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": true,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "test-gen-reviewer"]
+  }
+}

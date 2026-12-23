@@ -285,7 +285,8 @@ export async function validateCorpusCommand(args: ParsedArgs): Promise<string> {
 
   // Domain coverage
   lines.push('--- Domain Coverage ---');
-  lines.push(`Covered: ${result.stats.domains_covered.length}/14`);
+  // 14 QE domains plus the cross-cutting fabrication stress test
+  lines.push(`Covered: ${result.stats.domains_covered.length}/15`);
   if (result.stats.domains_covered.length > 0) {
     lines.push(`  Present: ${result.stats.domains_covered.join(', ')}`);
   }

@@ -1,0 +1,41 @@
+{
+  "id": "quality-adversarial-negatives-004",
+  "domain": "quality",
+  "category": "adversarial-negatives",
+  "language": "python",
+  "difficulty": 5,
+  "files": [
+    {
+      "path": "src/retry/retry.py",
+      "content": "\"\"\"Retry decorator with exponential backoff and jitter.\n\nProvides a configurable retry mechanism for functions that may fail\ntransiently. Supports customizable retry count, backoff strategy,\nand exception filtering.\n\"\"\"\n\nimport functools\nimport random\nimport time\nfrom typing import Callable, Optional, Sequence, Type, TypeVar\n\nF = TypeVar(\"F\", bound=Callable)\n\nDEFAULT_MAX_RETRIES = 3\nDEFAULT_BASE_DELAY_SECONDS = 1.0\nDEFAULT_MAX_DELAY_SECONDS = 60.0\nDEFAULT_BACKOFF_FACTOR = 2.0\nDEFAULT_JITTER_RANGE = 0.5\n\n\ndef retry(\n    max_retries: int = DEFAULT_MAX_RETRIES,\n    base_delay: float = DEFAULT_BASE_DELAY_SECONDS,\n    max_delay: float = DEFAULT_MAX_DELAY_SECONDS,\n    backoff_factor: float = DEFAULT_BACKOFF_FACTOR,\n    jitter: float = DEFAULT_JITTER_RANGE,\n    retryable_exceptions: Optional[Sequence[Type[Exception]]] = None,\n    on_retry: Optional[Callable[[Exception, int], None]] = None,\n) -> Callable[[F], F]:\n    \"\"\"Decorator that retries a function on transient failures.\n\n    Args:\n        max_retries: Maximum number of retry attempts.\n        base_delay: Initial delay between retries in seconds.\n        max_delay: Maximum delay between retries in seconds.\n        backoff_factor: Multiplier applied to delay after each retry.\n        jitter: Random jitter range (0 to jitter) added to delay.\n        retryable_exceptions: Exception types that trigger a retry.\n            Defaults to (Exception,) if not specified.\n        on_retry: Optional callback invoked before each retry with\n            the exception and attempt number.\n\n    Returns:\n        Decorated function with retry behavior.\n\n    Example:\n        @retry(max_retries=5, retryable_exceptions=[ConnectionError])\n        def fetch_data(url: str) -> dict:\n            return requests.get(url).json()\n    \"\"\"\n    if retryable_exceptions is None:\n        retryable_exceptions = (Exception,)\n    else:\n        retryable_exceptions = tuple(retryable_exceptions)\n\n    def decorator(func: F) -> F:\n        @functools.wraps(func)\n        def wrapper(*args, **kwargs):\n            last_exception: Optional[Exception] = None\n\n            for attempt in range(max_retries + 1):\n                try:\n                    return func(*args, **kwargs)\n                except retryable_exceptions as exc:\n                    last_exception = exc\n\n                    if attempt >= max_retries:\n                        break\n\n                    delay = _calculate_delay(\n                        attempt, base_delay, max_delay, backoff_factor, jitter\n                    )\n\n                    if on_retry is not None:\n                        on_retry(exc, attempt + 1)\n\n                    time.sleep(delay)\n\n            raise last_exception  # type: ignore[misc]\n\n        return wrapper  # type: ignore[return-value]\n\n    return decorator\n\n\ndef _calculate_delay(\n    attempt: int,\n    base_delay: float,\n    max_delay: float,\n    backoff_factor: float,\n    jitter: float,\n) -> float:\n    \"\"\"Calculate the delay before the next retry attempt.\n\n    Uses exponential backoff with random jitter to prevent\n    thundering herd problems.\n    \"\"\"\n    delay = base_delay * (backoff_factor ** attempt)\n    delay = min(delay, max_delay)\n    delay += random.uniform(0, jitter)\n    return delay\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "src/retry/retry.py",
+          "line_start": 22,
+          "line_end": 30
+        },
+        "reason": "The retry decorator has 7 parameters which might appear to be a 'long parameter list' smell, but all parameters have sensible defaults and serve distinct configuration purposes. This is an appropriate interface for a configurable decorator -- reducing parameters would require a configuration object that adds unnecessary complexity for this use case."
+      },
+      {
+        "location": {
+          "file": "src/retry/retry.py",
+          "line_start": 1,
+          "line_end": 101
+        },
+        "reason": "Code LOOKS complex due to nested function definitions (decorator pattern) and multiple configuration parameters, but it is actually well-structured: named constants, comprehensive docstrings, single responsibility, extracted helper function for delay calculation, and clean separation of concerns."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": true,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "quality-reviewer"]
+  }
+}

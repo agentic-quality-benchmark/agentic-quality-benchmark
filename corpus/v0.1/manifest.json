@@ -11,7 +11,8 @@
         "path-traversal",
         "command-injection",
         "crypto-weakness",
-        "ssrf"
+        "ssrf",
+        "adversarial-negatives"
       ],
       "target_samples": 200,
       "current_samples": 20,
@@ -24,7 +25,8 @@
         "off-by-one",
         "resource-leak",
         "state-corruption",
-        "type-confusion"
+        "type-confusion",
+        "adversarial-negatives"
       ],
       "target_samples": 150,
       "current_samples": 18,
@@ -35,7 +37,8 @@
         "edge-case",
         "mutation-seeded",
         "boundary-condition",
-        "error-path"
+        "error-path",
+        "adversarial-negatives"
       ],
       "target_samples": 120,
       "current_samples": 20,
@@ -46,7 +49,8 @@
         "uncovered-branch",
         "uncovered-line",
         "dead-code",
-        "unreachable-code"
+        "unreachable-code",
+        "adversarial-negatives"
       ],
       "target_samples": 100,
       "current_samples": 15,
@@ -57,7 +61,8 @@
         "code-smell",
         "complexity",
         "duplication",
-        "maintainability"
+        "maintainability",
+        "adversarial-negatives"
       ],
       "target_samples": 100,
       "current_samples": 20,
@@ -68,7 +73,8 @@
         "ambiguity",
         "incompleteness",
         "inconsistency",
-        "untestable"
+        "untestable",
+        "adversarial-negatives"
       ],
       "target_samples": 100,
       "current_samples": 15,
@@ -78,7 +84,8 @@
       "categories": [
         "impact-prediction",
         "dependency-risk",
-        "change-coupling"
+        "change-coupling",
+        "adversarial-negatives"
       ],
       "target_samples": 100,
       "current_samples": 5,
@@ -88,7 +95,8 @@
       "categories": [
         "breaking-change",
         "schema-violation",
-        "api-incompatibility"
+        "api-incompatibility",
+        "adversarial-negatives"
       ],
       "target_samples": 100,
       "current_samples": 5,
@@ -99,7 +107,8 @@
         "wcag-violation",
         "aria-misuse",
         "contrast-failure",
-        "keyboard-trap"
+        "keyboard-trap",
+        "adversarial-negatives"
       ],
       "target_samples": 100,
       "current_samples": 5,
@@ -109,7 +118,8 @@
       "categories": [
         "latency-regression",
         "memory-leak",
-        "n-plus-one"
+        "n-plus-one",
+        "adversarial-negatives"
       ],
       "target_samples": 100,
       "current_samples": 5,
@@ -119,7 +129,8 @@
       "categories": [
         "cascade-failure",
         "timeout-handling",
-        "circuit-breaker"
+        "circuit-breaker",
+        "adversarial-negatives"
       ],
       "target_samples": 80,
       "current_samples": 5,
@@ -129,7 +140,8 @@
       "categories": [
         "protocol-violation",
         "schema-mismatch",
-        "message-format"
+        "message-format",
+        "adversarial-negatives"
       ],
       "target_samples": 80,
       "current_samples": 5,
@@ -139,7 +151,8 @@
       "categories": [
         "non-deterministic",
         "timing-dependent",
-        "order-dependent"
+        "order-dependent",
+        "adversarial-negatives"
       ],
       "target_samples": 80,
       "current_samples": 5,
@@ -150,7 +163,8 @@
         "layout-shift",
         "visual-diff",
         "screenshot-mismatch",
-        "responsive-break"
+        "responsive-break",
+        "adversarial-negatives"
       ],
       "target_samples": 70,
       "current_samples": 5,

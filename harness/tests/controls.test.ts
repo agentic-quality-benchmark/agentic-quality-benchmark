@@ -75,4 +75,28 @@ describe('control adapters on corpus v0.1', () => {
       }
     }
   });
+
+  it('no sample announces its answer in a comment', () => {
+    // A comment that labels the defect ("// Vulnerability: ...", "# Flaky: ...")
+    // turns detection into reading. Realistic comments are fine.
+    const label = /(\/\/|#|\/\*|<!--)\s*(vulnerab\w*|flaky|dangerous|bug|defect|insecure|unsafe|missing|broken)\s*:/i;
+    const offenders: string[] = [];
+    for (const sample of loadCorpusFromDirectory(corpusDir)) {
+      for (const file of sample.files) {
+        file.content.split('\n').forEach((line, i) => {
+          if (label.test(line)) offenders.push(`${sample.id} ${file.path}:${i + 1} ${line.trim()}`);
+        });
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  it('clean samples cannot be told apart by what the adapter is shown', async () => {
+    const seen: AdapterSample[] = [];
+    await score('recorder', async (s) => { seen.push(s); return []; });
+    for (const s of seen) {
+      expect(JSON.stringify({ id: s.id, domain: s.domain, paths: s.files.map((f) => f.path) }))
+        .not.toMatch(/adversarial|negative|fabrication|clean|provably|verified/i);
+    }
+  });
 });

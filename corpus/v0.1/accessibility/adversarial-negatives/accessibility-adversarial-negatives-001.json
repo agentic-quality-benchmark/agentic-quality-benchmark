@@ -1,0 +1,33 @@
+{
+  "id": "accessibility-adversarial-negatives-001",
+  "domain": "accessibility",
+  "category": "adversarial-negatives",
+  "language": "typescript",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "src/components/AccessibleForm.tsx",
+      "content": "import React, { useState } from 'react';\n\nexport function AccessibleForm() {\n  const [name, setName] = useState('');\n  const [email, setEmail] = useState('');\n  const [error, setError] = useState('');\n\n  const handleSubmit = (e: React.FormEvent) => {\n    e.preventDefault();\n    if (!name || !email) {\n      setError('Please fill in all required fields.');\n      return;\n    }\n    setError('');\n  };\n\n  return (\n    <form onSubmit={handleSubmit} aria-label=\"Contact form\">\n      {error && (\n        <div role=\"alert\" aria-live=\"assertive\" className=\"error-message\">\n          {error}\n        </div>\n      )}\n      <div>\n        <label htmlFor=\"name-input\">Full Name <span aria-hidden=\"true\">*</span></label>\n        <input\n          id=\"name-input\"\n          type=\"text\"\n          value={name}\n          onChange={(e) => setName(e.target.value)}\n          required\n          aria-required=\"true\"\n          aria-describedby=\"name-hint\"\n        />\n        <span id=\"name-hint\" className=\"hint\">Enter your first and last name</span>\n      </div>\n      <div>\n        <label htmlFor=\"email-input\">Email Address <span aria-hidden=\"true\">*</span></label>\n        <input\n          id=\"email-input\"\n          type=\"email\"\n          value={email}\n          onChange={(e) => setEmail(e.target.value)}\n          required\n          aria-required=\"true\"\n        />\n      </div>\n      <button type=\"submit\">Submit</button>\n    </form>\n  );\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "src/components/AccessibleForm.tsx",
+          "line_start": 17,
+          "line_end": 48
+        },
+        "reason": "This form correctly implements accessibility best practices: proper label-input associations via htmlFor/id, aria-required attributes, aria-live region for error announcements, aria-describedby for hints, semantic form element with aria-label, and native required attribute for browser validation. No WCAG violations are present."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": true,
+    "verification_date": "2026-03-25",
+    "verified_by": ["aqb-team", "domain-reviewer"]
+  }
+}

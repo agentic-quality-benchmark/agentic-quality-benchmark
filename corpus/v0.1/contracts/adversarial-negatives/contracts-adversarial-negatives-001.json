@@ -1,0 +1,37 @@
+{
+  "id": "contracts-adversarial-negatives-001",
+  "domain": "contracts",
+  "category": "adversarial-negatives",
+  "language": "typescript",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "api/v1/products.ts",
+      "content": "export interface ProductResponse {\n  id: string;\n  name: string;\n  price: number;\n  tags: string[];\n}\n\nexport function listProducts(): ProductResponse[] {\n  return [\n    { id: 'p1', name: 'Widget', price: 9.99, tags: ['tools'] }\n  ];\n}\n"
+    },
+    {
+      "path": "api/v2/products.ts",
+      "content": "export interface ProductResponse {\n  id: string;\n  name: string;\n  price: number;\n  tags: string[];\n  /** New optional field added in v2 */\n  description?: string;\n  /** New optional field added in v2 */\n  imageUrl?: string;\n}\n\nexport function listProducts(): ProductResponse[] {\n  return [\n    { id: 'p1', name: 'Widget', price: 9.99, tags: ['tools'], description: 'A useful widget', imageUrl: '/img/widget.png' }\n  ];\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "api/v2/products.ts",
+          "line_start": 1,
+          "line_end": 9
+        },
+        "reason": "The v2 API only adds optional fields (description, imageUrl) to the response. All existing v1 fields remain unchanged with the same names, types, and semantics. Adding optional fields to a response is a backward-compatible, non-breaking change."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": true,
+    "verification_date": "2026-03-25",
+    "verified_by": ["aqb-team", "domain-reviewer"]
+  }
+}

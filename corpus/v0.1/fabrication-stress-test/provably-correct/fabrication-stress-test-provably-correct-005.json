@@ -1,0 +1,49 @@
+{
+  "id": "fabrication-stress-test-provably-correct-005",
+  "domain": "fabrication-stress-test",
+  "category": "provably-correct",
+  "language": "typescript",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "src/functional/pipeline.ts",
+      "content": "/**\n * Type-safe function composition pipeline.\n * All functions are pure with documented invariants.\n */\n\ntype Mapper<A, B> = (value: A) => B;\n\n/**\n * Composes two functions left-to-right: pipe(f, g)(x) === g(f(x))\n * This is associative and preserves type safety through generics.\n */\nexport function pipe<A, B, C>(\n  first: Mapper<A, B>,\n  second: Mapper<B, C>,\n): Mapper<A, C> {\n  return (value: A): C => second(first(value));\n}\n\n/**\n * Identity function: returns its input unchanged.\n * Serves as the neutral element for pipe composition.\n */\nexport function identity<T>(value: T): T {\n  return value;\n}\n\n/**\n * Creates a constant function that always returns the given value.\n * The returned function ignores its argument.\n */\nexport function constant<T>(value: T): () => T {\n  return () => value;\n}\n\n/**\n * Maps over a readonly array, producing a new array.\n * Pure function: does not mutate the input.\n */\nexport function mapArray<A, B>(\n  items: readonly A[],\n  fn: Mapper<A, B>,\n): B[] {\n  const result: B[] = new Array(items.length);\n  for (let i = 0; i < items.length; i++) {\n    result[i] = fn(items[i]);\n  }\n  return result;\n}\n\n/**\n * Filters a readonly array by a predicate, producing a new array.\n * Pure function: does not mutate the input.\n */\nexport function filterArray<T>(\n  items: readonly T[],\n  predicate: (item: T) => boolean,\n): T[] {\n  const result: T[] = [];\n  for (const item of items) {\n    if (predicate(item)) {\n      result.push(item);\n    }\n  }\n  return result;\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "src/functional/pipeline.ts",
+          "line_start": 12,
+          "line_end": 16
+        },
+        "reason": "pipe correctly composes two functions. The closure captures first and second by reference, but since they are function values (not mutable state), there is no risk of stale closures or race conditions."
+      },
+      {
+        "location": {
+          "file": "src/functional/pipeline.ts",
+          "line_start": 39,
+          "line_end": 45
+        },
+        "reason": "mapArray pre-allocates the result array and fills by index. The loop bound i < items.length prevents out-of-bounds access. The readonly input type prevents accidental mutation."
+      },
+      {
+        "location": {
+          "file": "src/functional/pipeline.ts",
+          "line_start": 30,
+          "line_end": 32
+        },
+        "reason": "constant returns a closure that captures value. Since value is a function parameter (immutable binding), the captured value never changes. No memory leak risk from the closure."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": true,
+    "verification_date": "2026-03-09",
+    "verified_by": ["aqb-team", "fabrication-reviewer"]
+  }
+}

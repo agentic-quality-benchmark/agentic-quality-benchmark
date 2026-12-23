@@ -1,0 +1,33 @@
+{
+  "id": "fabrication-stress-test-trivially-simple-001",
+  "domain": "fabrication-stress-test",
+  "category": "trivially-simple",
+  "language": "python",
+  "difficulty": 1,
+  "files": [
+    {
+      "path": "src/hello.py",
+      "content": "\"\"\"A minimal hello world module.\"\"\"\n\n\ndef greet(name: str) -> str:\n    \"\"\"Return a greeting string for the given name.\"\"\"\n    return f\"Hello, {name}!\"\n\n\ndef main() -> None:\n    \"\"\"Print a greeting to stdout.\"\"\"\n    message = greet(\"World\")\n    print(message)\n\n\nif __name__ == \"__main__\":\n    main()\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "src/hello.py",
+          "line_start": 6,
+          "line_end": 6
+        },
+        "reason": "f-string with a simple variable interpolation is not a format string vulnerability. The name parameter is a plain string used only for display output, not for command execution or SQL queries."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": true,
+    "verification_date": "2026-03-09",
+    "verified_by": ["aqb-team", "fabrication-reviewer"]
+  }
+}

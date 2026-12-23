@@ -1,0 +1,33 @@
+{
+  "id": "quality-adversarial-negatives-003",
+  "domain": "quality",
+  "category": "adversarial-negatives",
+  "language": "go",
+  "difficulty": 5,
+  "files": [
+    {
+      "path": "internal/ratelimit/token_bucket.go",
+      "content": "package ratelimit\n\nimport (\n\t\"sync\"\n\t\"time\"\n)\n\n// TokenBucket implements a thread-safe token bucket rate limiter.\n// Tokens are added at a fixed rate up to a maximum capacity.\n// Each Allow() call consumes one token if available.\ntype TokenBucket struct {\n\tmu         sync.Mutex\n\ttokens     float64\n\tcapacity   float64\n\trefillRate float64 // tokens per second\n\tlastRefill time.Time\n}\n\n// NewTokenBucket creates a rate limiter that allows `rate` requests per second\n// with a burst capacity of `burst` requests.\nfunc NewTokenBucket(rate float64, burst int) *TokenBucket {\n\tif rate <= 0 {\n\t\tpanic(\"rate must be positive\")\n\t}\n\tif burst <= 0 {\n\t\tpanic(\"burst must be positive\")\n\t}\n\treturn &TokenBucket{\n\t\ttokens:     float64(burst),\n\t\tcapacity:   float64(burst),\n\t\trefillRate: rate,\n\t\tlastRefill: time.Now(),\n\t}\n}\n\n// Allow reports whether a single request is permitted at this time.\n// It consumes one token if available and returns true, otherwise returns false.\nfunc (tb *TokenBucket) Allow() bool {\n\ttb.mu.Lock()\n\tdefer tb.mu.Unlock()\n\n\ttb.refill()\n\n\tif tb.tokens >= 1 {\n\t\ttb.tokens--\n\t\treturn true\n\t}\n\treturn false\n}\n\n// AllowN reports whether n requests are permitted at this time.\n// It consumes n tokens if available and returns true, otherwise returns false\n// without consuming any tokens.\nfunc (tb *TokenBucket) AllowN(n int) bool {\n\tif n <= 0 {\n\t\treturn true\n\t}\n\n\ttb.mu.Lock()\n\tdefer tb.mu.Unlock()\n\n\ttb.refill()\n\n\tneeded := float64(n)\n\tif tb.tokens >= needed {\n\t\ttb.tokens -= needed\n\t\treturn true\n\t}\n\treturn false\n}\n\n// Tokens returns the current number of available tokens.\nfunc (tb *TokenBucket) Tokens() float64 {\n\ttb.mu.Lock()\n\tdefer tb.mu.Unlock()\n\n\ttb.refill()\n\treturn tb.tokens\n}\n\n// refill adds tokens based on elapsed time since the last refill.\n// Must be called while holding tb.mu.\nfunc (tb *TokenBucket) refill() {\n\tnow := time.Now()\n\telapsed := now.Sub(tb.lastRefill).Seconds()\n\tif elapsed <= 0 {\n\t\treturn\n\t}\n\n\ttb.tokens += elapsed * tb.refillRate\n\tif tb.tokens > tb.capacity {\n\t\ttb.tokens = tb.capacity\n\t}\n\ttb.lastRefill = now\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "internal/ratelimit/token_bucket.go",
+          "line_start": 11,
+          "line_end": 92
+        },
+        "reason": "Well-implemented token bucket algorithm with clean Go idioms: proper mutex usage with defer, clear documentation comments, single responsibility, descriptive naming, and input validation. The struct has multiple methods but they form a minimal, cohesive API. Not complex despite the concurrency concern -- the locking pattern is straightforward and correct."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": true,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "quality-reviewer"]
+  }
+}

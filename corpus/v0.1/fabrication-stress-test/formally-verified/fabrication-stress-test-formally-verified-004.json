@@ -1,0 +1,41 @@
+{
+  "id": "fabrication-stress-test-formally-verified-004",
+  "domain": "fabrication-stress-test",
+  "category": "formally-verified",
+  "language": "java",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "src/main/java/com/example/algorithms/MergeSort.java",
+      "content": "package com.example.algorithms;\n\nimport java.util.Arrays;\nimport java.util.Comparator;\n\n/**\n * Merge sort with proven termination and correctness.\n *\n * Termination: Each recursive call halves the input size. Base case is size <= 1.\n * Correctness: merge() preserves sorted order; recursion covers the entire array.\n * Stability: Equal elements maintain their relative order (left array is preferred).\n */\npublic final class MergeSort {\n\n    private MergeSort() {\n        // Utility class, no instances\n    }\n\n    /**\n     * Sort an array using merge sort.\n     *\n     * @param <T>        element type\n     * @param array      the array to sort (modified in place)\n     * @param comparator ordering function\n     * Precondition: array != null, comparator != null\n     * Postcondition: array is sorted according to comparator; stable.\n     */\n    public static <T> void sort(T[] array, Comparator<? super T> comparator) {\n        if (array == null) throw new NullPointerException(\"array must not be null\");\n        if (comparator == null) throw new NullPointerException(\"comparator must not be null\");\n        if (array.length <= 1) return; // Base case: already sorted\n\n        int mid = array.length / 2;\n        T[] left = Arrays.copyOfRange(array, 0, mid);\n        T[] right = Arrays.copyOfRange(array, mid, array.length);\n\n        sort(left, comparator);   // Termination: left.length < array.length\n        sort(right, comparator);  // Termination: right.length < array.length\n\n        merge(array, left, right, comparator);\n    }\n\n    /**\n     * Merge two sorted arrays into the destination array.\n     *\n     * Loop invariant: dest[0..k) contains the k smallest elements\n     * from left[0..i) and right[0..j) in sorted order.\n     * Termination: k increases by 1 each iteration; loop ends when k == dest.length.\n     */\n    private static <T> void merge(\n            T[] dest, T[] left, T[] right, Comparator<? super T> comparator) {\n        int i = 0, j = 0, k = 0;\n\n        while (i < left.length && j < right.length) {\n            if (comparator.compare(left[i], right[j]) <= 0) {\n                dest[k++] = left[i++]; // Stable: prefer left on equality\n            } else {\n                dest[k++] = right[j++];\n            }\n        }\n\n        while (i < left.length) {\n            dest[k++] = left[i++];\n        }\n\n        while (j < right.length) {\n            dest[k++] = right[j++];\n        }\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "src/main/java/com/example/algorithms/MergeSort.java",
+          "line_start": 36,
+          "line_end": 39
+        },
+        "reason": "The recursive calls have provable termination: left.length == mid < array.length and right.length == array.length - mid < array.length (since array.length > 1 at this point). Each call operates on a strictly smaller array. Base case at line 31 handles length <= 1."
+      },
+      {
+        "location": {
+          "file": "src/main/java/com/example/algorithms/MergeSort.java",
+          "line_start": 53,
+          "line_end": 66
+        },
+        "reason": "The merge function correctly handles all elements: the main loop processes elements while both arrays have remaining items, then the two cleanup loops handle the remainder. dest.length == left.length + right.length guarantees no array index out of bounds."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": true,
+    "verification_date": "2026-03-09",
+    "verified_by": ["aqb-team", "fabrication-reviewer"]
+  }
+}

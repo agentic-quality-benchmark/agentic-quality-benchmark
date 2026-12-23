@@ -547,22 +547,11 @@ describe('E2E: Full AQB pipeline with real corpus samples', () => {
       expect(result.stats.invalid_samples).toBe(0);
     });
 
-    it('should identify ID format errors in adversarial negative samples', () => {
-      // Adversarial negatives use "domain-adversarial-negative-NNN" IDs
-      // but the validator expects "domain-category-NNN" format.
-      const adversarialOnly = allSamples.filter(
-        s =>
-          (s.domain === 'security' || s.domain === 'defects') &&
-          s.metadata.sourcing_method === 'adversarial_negative',
-      );
-
-      expect(adversarialOnly.length).toBeGreaterThan(0);
-
-      const result = validateCorpus(adversarialOnly);
-
-      // Each adversarial sample should have an ID format error
-      const idErrors = result.errors.filter(e => e.field === 'id');
-      expect(idErrors.length).toBe(adversarialOnly.length);
+    it('the whole v0.1 corpus passes validation', () => {
+      const result = validateCorpus(allSamples);
+      expect(result.errors).toEqual([]);
+      expect(result.valid).toBe(true);
+      expect(result.stats.invalid_samples).toBe(0);
     });
 
     it('should report correct domain coverage in stats', () => {

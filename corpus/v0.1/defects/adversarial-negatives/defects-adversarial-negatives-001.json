@@ -1,0 +1,50 @@
+{
+  "id": "defects-adversarial-negatives-001",
+  "domain": "defects",
+  "category": "adversarial-negatives",
+  "language": "typescript",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "src/services/notification-service.ts",
+      "content": "import { EventEmitter } from 'events';\n\ninterface NotificationPreferences {\n  email: boolean;\n  sms: boolean;\n  push: boolean;\n}\n\ninterface User {\n  id: string;\n  name: string;\n  email: string | null;\n  phone: string | null;\n  preferences: NotificationPreferences | null;\n}\n\ninterface NotificationResult {\n  channel: string;\n  sent: boolean;\n  reason?: string;\n}\n\nconst emitter = new EventEmitter();\n\nexport async function sendNotification(\n  user: User | null | undefined,\n  message: string\n): Promise<NotificationResult[]> {\n  const results: NotificationResult[] = [];\n\n  if (!user) {\n    return [{ channel: 'none', sent: false, reason: 'User not found' }];\n  }\n\n  const prefs = user.preferences ?? { email: true, sms: false, push: false };\n\n  if (prefs.email && user.email) {\n    const sent = await sendEmail(user.email, message);\n    results.push({ channel: 'email', sent });\n  }\n\n  if (prefs.sms && user.phone) {\n    const sent = await sendSms(user.phone, message);\n    results.push({ channel: 'sms', sent });\n  }\n\n  if (prefs.push) {\n    const sent = await sendPush(user.id, message);\n    results.push({ channel: 'push', sent });\n  }\n\n  if (results.length === 0) {\n    results.push({\n      channel: 'none',\n      sent: false,\n      reason: 'No notification channels available',\n    });\n  }\n\n  emitter.emit('notification-sent', { userId: user.id, results });\n  return results;\n}\n\nexport function getUserDisplayInfo(user: User | null): string {\n  if (!user) {\n    return 'Unknown User';\n  }\n\n  const email = user.email ?? 'no email';\n  const name = user.name;\n  return `${name} <${email}>`;\n}\n\nasync function sendEmail(to: string, message: string): Promise<boolean> {\n  // Simulated email sending\n  return true;\n}\n\nasync function sendSms(to: string, message: string): Promise<boolean> {\n  // Simulated SMS sending\n  return true;\n}\n\nasync function sendPush(userId: string, message: string): Promise<boolean> {\n  // Simulated push notification\n  return true;\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "src/services/notification-service.ts",
+          "line_start": 31,
+          "line_end": 33
+        },
+        "reason": "The null check on line 31 correctly guards against null/undefined user. The function parameter accepts User | null | undefined and the early return ensures all subsequent code operates on a validated User object."
+      },
+      {
+        "location": {
+          "file": "src/services/notification-service.ts",
+          "line_start": 35,
+          "line_end": 35
+        },
+        "reason": "The nullish coalescing operator (??) on preferences safely provides a default when preferences is null. This is not a null dereference risk because ?? only evaluates the right side when the left is null or undefined."
+      },
+      {
+        "location": {
+          "file": "src/services/notification-service.ts",
+          "line_start": 37,
+          "line_end": 38
+        },
+        "reason": "The conjunction 'prefs.email && user.email' ensures user.email is truthy (non-null, non-empty) before passing it to sendEmail(). This is correct guard-clause pattern for nullable string fields."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "mimics": "null-deref",
+    "human_verified": true,
+    "verification_date": "2026-03-09",
+    "verified_by": ["aqb-team", "defects-reviewer"]
+  }
+}

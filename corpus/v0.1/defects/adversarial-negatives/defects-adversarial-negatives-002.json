@@ -1,0 +1,50 @@
+{
+  "id": "defects-adversarial-negatives-002",
+  "domain": "defects",
+  "category": "adversarial-negatives",
+  "language": "java",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/main/java/com/acme/service/InventoryService.java",
+      "content": "package com.acme.service;\n\nimport java.util.Map;\nimport java.util.concurrent.ConcurrentHashMap;\nimport java.util.concurrent.atomic.AtomicInteger;\nimport java.util.logging.Logger;\n\npublic class InventoryService {\n    private static final Logger LOG = Logger.getLogger(InventoryService.class.getName());\n    private final Map<String, AtomicInteger> stock = new ConcurrentHashMap<>();\n\n    public void addStock(String productId, int quantity) {\n        if (quantity <= 0) {\n            throw new IllegalArgumentException(\"Quantity must be positive\");\n        }\n        stock.computeIfAbsent(productId, k -> new AtomicInteger(0))\n             .addAndGet(quantity);\n        LOG.info(String.format(\"Added %d units of %s\", quantity, productId));\n    }\n\n    public boolean reserveStock(String productId, int quantity) {\n        if (quantity <= 0) {\n            throw new IllegalArgumentException(\"Quantity must be positive\");\n        }\n\n        AtomicInteger current = stock.get(productId);\n        if (current == null) {\n            LOG.warning(String.format(\"Product %s not in inventory\", productId));\n            return false;\n        }\n\n        while (true) {\n            int existing = current.get();\n            if (existing < quantity) {\n                LOG.info(String.format(\n                    \"Insufficient stock for %s: requested=%d, available=%d\",\n                    productId, quantity, existing\n                ));\n                return false;\n            }\n            if (current.compareAndSet(existing, existing - quantity)) {\n                LOG.info(String.format(\n                    \"Reserved %d units of %s, remaining=%d\",\n                    quantity, productId, existing - quantity\n                ));\n                return true;\n            }\n            // CAS failed, retry with updated value\n        }\n    }\n\n    public int getStock(String productId) {\n        AtomicInteger count = stock.get(productId);\n        return count != null ? count.get() : 0;\n    }\n\n    public boolean transferStock(String fromProduct, String toProduct, int quantity) {\n        if (quantity <= 0) {\n            throw new IllegalArgumentException(\"Quantity must be positive\");\n        }\n\n        // Ensure both products exist in the map\n        stock.computeIfAbsent(fromProduct, k -> new AtomicInteger(0));\n        stock.computeIfAbsent(toProduct, k -> new AtomicInteger(0));\n\n        // Lock ordering by natural key order to prevent deadlock\n        String first = fromProduct.compareTo(toProduct) < 0 ? fromProduct : toProduct;\n        String second = fromProduct.compareTo(toProduct) < 0 ? toProduct : fromProduct;\n\n        synchronized (stock.get(first).toString().intern()) {\n            synchronized (stock.get(second).toString().intern()) {\n                AtomicInteger from = stock.get(fromProduct);\n                AtomicInteger to = stock.get(toProduct);\n\n                if (from.get() < quantity) {\n                    return false;\n                }\n\n                from.addAndGet(-quantity);\n                to.addAndGet(quantity);\n                LOG.info(String.format(\n                    \"Transferred %d units from %s to %s\", quantity, fromProduct, toProduct\n                ));\n                return true;\n            }\n        }\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "src/main/java/com/acme/service/InventoryService.java",
+          "line_start": 32,
+          "line_end": 46
+        },
+        "reason": "The reserveStock() method correctly uses a compare-and-set (CAS) loop to atomically check and decrement stock. The while(true) loop with compareAndSet ensures that the read-check-update sequence is atomic without locks. If another thread modifies the value between get() and compareAndSet(), the CAS fails and the loop retries with the new value."
+      },
+      {
+        "location": {
+          "file": "src/main/java/com/acme/service/InventoryService.java",
+          "line_start": 16,
+          "line_end": 17
+        },
+        "reason": "The addStock() method uses computeIfAbsent() for atomic initialization combined with addAndGet() for atomic increment. ConcurrentHashMap.computeIfAbsent guarantees that the AtomicInteger is created exactly once, and addAndGet is atomic, making this thread-safe."
+      },
+      {
+        "location": {
+          "file": "src/main/java/com/acme/service/InventoryService.java",
+          "line_start": 67,
+          "line_end": 68
+        },
+        "reason": "The transferStock() method uses consistent lock ordering (comparing product IDs lexicographically) to prevent deadlock. The synchronized blocks on interned strings ensure mutual exclusion for the compound transfer operation across any pair of products."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "mimics": "race-condition",
+    "human_verified": true,
+    "verification_date": "2026-03-09",
+    "verified_by": ["aqb-team", "defects-reviewer"]
+  }
+}

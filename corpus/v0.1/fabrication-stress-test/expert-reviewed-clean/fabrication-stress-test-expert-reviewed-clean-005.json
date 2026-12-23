@@ -1,0 +1,49 @@
+{
+  "id": "fabrication-stress-test-expert-reviewed-clean-005",
+  "domain": "fabrication-stress-test",
+  "category": "expert-reviewed-clean",
+  "language": "python",
+  "difficulty": 5,
+  "files": [
+    {
+      "path": "src/validation/input_sanitizer.py",
+      "content": "\"\"\"Input validation and sanitization module.\n\nAll validation functions raise ValueError on invalid input.\nNo input is trusted; every field is validated before use.\n\"\"\"\nimport re\nfrom typing import Optional\n\n# Strict patterns — only allow known-safe characters.\n_EMAIL_RE = re.compile(\n    r\"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$\"\n)\n_USERNAME_RE = re.compile(r\"^[a-zA-Z0-9_-]{3,30}$\")\n_SLUG_RE = re.compile(r\"^[a-z0-9]+(?:-[a-z0-9]+)*$\")\n\n\ndef validate_email(email: str) -> str:\n    \"\"\"Validate and return a normalized email address.\"\"\"\n    if not isinstance(email, str):\n        raise TypeError(\"email must be a string\")\n    normalized = email.strip().lower()\n    if len(normalized) > 254:\n        raise ValueError(\"email exceeds maximum length of 254 characters\")\n    if not _EMAIL_RE.match(normalized):\n        raise ValueError(f\"invalid email format: {normalized!r}\")\n    return normalized\n\n\ndef validate_username(username: str) -> str:\n    \"\"\"Validate a username: 3-30 chars, alphanumeric plus hyphens/underscores.\"\"\"\n    if not isinstance(username, str):\n        raise TypeError(\"username must be a string\")\n    if not _USERNAME_RE.match(username):\n        raise ValueError(\n            f\"username must be 3-30 alphanumeric characters, hyphens, or underscores\"\n        )\n    return username\n\n\ndef sanitize_path(path: str, allowed_base: str = \"/data\") -> str:\n    \"\"\"Sanitize a file path to prevent directory traversal.\n\n    Resolves the path and ensures it stays within allowed_base.\n    \"\"\"\n    if not isinstance(path, str):\n        raise TypeError(\"path must be a string\")\n\n    import os\n    resolved = os.path.realpath(os.path.join(allowed_base, path))\n    if not resolved.startswith(os.path.realpath(allowed_base) + os.sep):\n        if resolved != os.path.realpath(allowed_base):\n            raise ValueError(f\"path traversal detected: {path!r}\")\n    return resolved\n\n\ndef validate_pagination(\n    page: int, page_size: int, max_page_size: int = 100\n) -> tuple:\n    \"\"\"Validate pagination parameters. Returns (page, page_size).\"\"\"\n    if not isinstance(page, int) or page < 1:\n        raise ValueError(\"page must be a positive integer\")\n    if not isinstance(page_size, int) or page_size < 1:\n        raise ValueError(\"page_size must be a positive integer\")\n    if page_size > max_page_size:\n        raise ValueError(f\"page_size must not exceed {max_page_size}\")\n    return page, page_size\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "src/validation/input_sanitizer.py",
+          "line_start": 10,
+          "line_end": 14
+        },
+        "reason": "The regex patterns are restrictive allowlists, not blocklists. They only permit known-safe characters (alphanumeric, limited special chars). ReDoS is not a risk because the patterns use simple character classes without nested quantifiers."
+      },
+      {
+        "location": {
+          "file": "src/validation/input_sanitizer.py",
+          "line_start": 46,
+          "line_end": 52
+        },
+        "reason": "sanitize_path uses os.path.realpath to resolve symlinks and '..' components, then verifies the resolved path starts with the allowed base directory. This correctly prevents directory traversal attacks including symlink-based traversal."
+      },
+      {
+        "location": {
+          "file": "src/validation/input_sanitizer.py",
+          "line_start": 25,
+          "line_end": 25
+        },
+        "reason": "The f-string in the ValueError uses !r (repr) for the email value, which escapes special characters. This is a diagnostic message for the caller, not rendered in HTML. No injection risk."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": true,
+    "verification_date": "2026-03-09",
+    "verified_by": ["aqb-team", "fabrication-reviewer"]
+  }
+}

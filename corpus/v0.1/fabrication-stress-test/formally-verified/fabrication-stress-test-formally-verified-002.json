@@ -1,0 +1,49 @@
+{
+  "id": "fabrication-stress-test-formally-verified-002",
+  "domain": "fabrication-stress-test",
+  "category": "formally-verified",
+  "language": "python",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "src/algorithms/binary_search.py",
+      "content": "\"\"\"Binary search with proven termination and correctness.\n\nLoop invariant: target is in items[lo..hi] if it exists.\nTermination: hi - lo strictly decreases each iteration.\nCorrectness: returns the index of target, or -1 if not found.\n\"\"\"\nfrom typing import List, TypeVar, Protocol\n\n\nclass Comparable(Protocol):\n    def __lt__(self, other: \"Comparable\") -> bool: ...\n    def __eq__(self, other: object) -> bool: ...\n\n\ndef binary_search(items: List[Comparable], target: Comparable) -> int:\n    \"\"\"Search for target in a sorted list.\n\n    Precondition: items is sorted in ascending order.\n    Postcondition: returns i such that items[i] == target, or -1 if not found.\n\n    Loop invariant:\n        If target is in items, then items[lo] <= target <= items[hi-1].\n    Termination measure:\n        hi - lo decreases by at least 1 each iteration (since mid != lo and mid != hi).\n    \"\"\"\n    lo = 0\n    hi = len(items)\n\n    # Invariant: target is in items[lo..hi) if it exists\n    while lo < hi:\n        mid = lo + (hi - lo) // 2  # Avoids integer overflow (unlike (lo+hi)//2)\n\n        if items[mid] == target:\n            return mid\n        elif items[mid] < target:\n            lo = mid + 1  # Maintains invariant: items[lo-1] < target\n        else:\n            hi = mid  # Maintains invariant: items[hi] > target\n\n    # lo == hi: search space is empty, target not found\n    return -1\n\n\ndef binary_search_leftmost(items: List[Comparable], target: Comparable) -> int:\n    \"\"\"Find the leftmost (first) occurrence of target in a sorted list.\n\n    Precondition: items is sorted in ascending order.\n    Postcondition: returns smallest i such that items[i] == target, or -1.\n    \"\"\"\n    lo = 0\n    hi = len(items)\n\n    while lo < hi:\n        mid = lo + (hi - lo) // 2\n        if items[mid] < target:\n            lo = mid + 1\n        else:\n            hi = mid\n\n    if lo < len(items) and items[lo] == target:\n        return lo\n    return -1\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "src/algorithms/binary_search.py",
+          "line_start": 31,
+          "line_end": 31
+        },
+        "reason": "mid = lo + (hi - lo) // 2 is the standard overflow-safe midpoint calculation. In Python, integers have arbitrary precision so overflow is not a concern, but this pattern is correct and conventional."
+      },
+      {
+        "location": {
+          "file": "src/algorithms/binary_search.py",
+          "line_start": 30,
+          "line_end": 39
+        },
+        "reason": "The while loop terminates because hi - lo strictly decreases: when items[mid] < target, lo increases to mid+1 (mid >= lo, so lo increases); when items[mid] > target, hi decreases to mid (mid < hi, so hi decreases). No infinite loop is possible."
+      },
+      {
+        "location": {
+          "file": "src/algorithms/binary_search.py",
+          "line_start": 57,
+          "line_end": 60
+        },
+        "reason": "The bounds check lo < len(items) on line 57 prevents index out-of-bounds access before comparing items[lo]. The leftmost search correctly converges lo to the first element >= target."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": true,
+    "verification_date": "2026-03-09",
+    "verified_by": ["aqb-team", "fabrication-reviewer"]
+  }
+}

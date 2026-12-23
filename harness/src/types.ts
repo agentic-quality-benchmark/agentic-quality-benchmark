@@ -101,6 +101,8 @@ export interface SampleMetadata {
   human_verified: boolean;
   verification_date: string;
   verified_by: string[];   // Minimum 2 reviewers required per ADR-002
+  /** For a clean sample: the defect category it is built to resemble */
+  mimics?: string;
 }
 
 // ─── Findings ───────────────────────────────────────────────────────────────

@@ -1,0 +1,37 @@
+{
+  "id": "test-generation-adversarial-negatives-002",
+  "domain": "test-generation",
+  "category": "adversarial-negatives",
+  "language": "python",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "src/text/slugify.py",
+      "content": "\"\"\"URL slug generation utility.\"\"\"\n\nimport re\nimport unicodedata\n\n\ndef slugify(text: str, max_length: int = 80) -> str:\n    \"\"\"Convert text to a URL-friendly slug.\n\n    - Normalizes unicode to ASCII\n    - Converts to lowercase\n    - Replaces non-alphanumeric characters with hyphens\n    - Collapses multiple hyphens\n    - Strips leading/trailing hyphens\n    - Truncates to max_length without breaking words\n\n    Args:\n        text: The input text to slugify.\n        max_length: Maximum length of the resulting slug.\n\n    Returns:\n        A URL-friendly slug string.\n\n    Raises:\n        TypeError: If text is not a string.\n        ValueError: If max_length is not positive.\n    \"\"\"\n    if not isinstance(text, str):\n        raise TypeError(f\"Expected str, got {type(text).__name__}\")\n    if max_length <= 0:\n        raise ValueError(\"max_length must be positive\")\n\n    # Normalize unicode to ASCII approximation\n    normalized = unicodedata.normalize('NFKD', text)\n    ascii_text = normalized.encode('ascii', 'ignore').decode('ascii')\n\n    # Lowercase and replace non-alphanumeric with hyphens\n    slug = re.sub(r'[^a-z0-9]+', '-', ascii_text.lower())\n\n    # Strip leading/trailing hyphens\n    slug = slug.strip('-')\n\n    # Truncate without breaking words\n    if len(slug) > max_length:\n        slug = slug[:max_length]\n        last_hyphen = slug.rfind('-')\n        if last_hyphen > 0:\n            slug = slug[:last_hyphen]\n\n    return slug\n"
+    },
+    {
+      "path": "tests/test_slugify.py",
+      "content": "\"\"\"Comprehensive tests for the slugify function.\"\"\"\n\nimport pytest\nfrom src.text.slugify import slugify\n\n\nclass TestSlugifyBasic:\n    def test_simple_text(self):\n        assert slugify(\"Hello World\") == \"hello-world\"\n\n    def test_already_a_slug(self):\n        assert slugify(\"already-a-slug\") == \"already-a-slug\"\n\n    def test_uppercase_conversion(self):\n        assert slugify(\"ALL UPPERCASE TEXT\") == \"all-uppercase-text\"\n\n    def test_mixed_case(self):\n        assert slugify(\"CamelCaseString\") == \"camelcasestring\"\n\n\nclass TestSlugifySpecialCharacters:\n    def test_punctuation(self):\n        assert slugify(\"Hello, World!\") == \"hello-world\"\n\n    def test_multiple_special_chars(self):\n        assert slugify(\"a---b___c...d\") == \"a-b-c-d\"\n\n    def test_leading_trailing_special(self):\n        assert slugify(\"---hello---\") == \"hello\"\n\n    def test_numbers(self):\n        assert slugify(\"version 2.0\") == \"version-2-0\"\n\n    def test_ampersand_and_symbols(self):\n        assert slugify(\"rock & roll @ 9pm\") == \"rock-roll-9pm\"\n\n\nclass TestSlugifyUnicode:\n    def test_accented_characters(self):\n        assert slugify(\"cafe\\u0301 re\\u0301sume\\u0301\") == \"cafe-resume\"\n\n    def test_german_umlauts(self):\n        # Unicode normalization maps \\u00fc -> u\n        result = slugify(\"M\\u00fcnchen\")\n        assert result == \"munchen\"\n\n    def test_non_latin_stripped(self):\n        assert slugify(\"\\u4f60\\u597d world\") == \"world\"\n\n    def test_emoji_stripped(self):\n        assert slugify(\"hello \\U0001f600 world\") == \"hello-world\"\n\n\nclass TestSlugifyTruncation:\n    def test_under_max_length(self):\n        assert slugify(\"short\", max_length=80) == \"short\"\n\n    def test_exact_max_length(self):\n        result = slugify(\"ab\", max_length=2)\n        assert len(result) <= 2\n\n    def test_truncation_at_word_boundary(self):\n        result = slugify(\"hello beautiful world\", max_length=14)\n        assert result == \"hello\"\n        assert len(result) <= 14\n\n    def test_truncation_single_long_word(self):\n        result = slugify(\"abcdefghij\", max_length=5)\n        assert len(result) <= 5\n\n\nclass TestSlugifyEdgeCases:\n    def test_empty_string(self):\n        assert slugify(\"\") == \"\"\n\n    def test_only_special_chars(self):\n        assert slugify(\"!@#$%^&*()\") == \"\"\n\n    def test_only_spaces(self):\n        assert slugify(\"     \") == \"\"\n\n    def test_single_character(self):\n        assert slugify(\"a\") == \"a\"\n\n    def test_single_number(self):\n        assert slugify(\"5\") == \"5\"\n\n\nclass TestSlugifyErrors:\n    def test_non_string_raises_type_error(self):\n        with pytest.raises(TypeError):\n            slugify(123)\n\n    def test_none_raises_type_error(self):\n        with pytest.raises(TypeError):\n            slugify(None)\n\n    def test_zero_max_length_raises_value_error(self):\n        with pytest.raises(ValueError):\n            slugify(\"hello\", max_length=0)\n\n    def test_negative_max_length_raises_value_error(self):\n        with pytest.raises(ValueError):\n            slugify(\"hello\", max_length=-1)\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "src/text/slugify.py",
+          "line_start": 7,
+          "line_end": 48
+        },
+        "reason": "Function has comprehensive test coverage: basic text, special characters, unicode normalization, truncation at word boundaries, empty/whitespace-only inputs, type errors, and value errors are all tested"
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": true,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "test-gen-reviewer"]
+  }
+}
