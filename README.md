@@ -1,130 +1,144 @@
 # AQB: Agentic Quality Benchmark
 
-A multi-domain benchmark for evaluating AI-powered quality engineering agents.
-
-**AQB measures how well QE agents actually find bugs, generate tests, and assess quality — not just whether the code runs.**
+A benchmark for AI quality-engineering agents: do they find the defects that are there, and do they
+keep quiet when nothing is wrong?
 
 [![License: MIT](https://img.shields.io/badge/Code-MIT-blue.svg)](LICENSE-CODE)
 [![License: CC BY 4.0](https://img.shields.io/badge/Data-CC%20BY%204.0-lightgrey.svg)](LICENSE-DATA)
 
-## Why AQB?
+> **Status: v0.1 preview.** The harness runs and is tested. The corpus has 498 samples, most of
+> them in two of the fourteen domains. There is no held-out set and no leaderboard yet. See
+> [What is and is not here](#what-is-and-is-not-here) before quoting a score.
 
-Existing benchmarks evaluate narrow slices of software engineering:
+## Why
 
-| Benchmark | Scope | Limitation |
-|-----------|-------|------------|
+Existing benchmarks cover slices of the work:
+
+| Benchmark | Scope | Gap |
+|-----------|-------|-----|
 | SWE-bench | Bug fixing | Coding agents, not QE |
 | SastBench | SAST triage | Security only |
-| TestGenEval | Test generation | Non-agentic, single-shot |
+| TestGenEval | Test generation | Single-shot, not agentic |
 
-**No benchmark evaluates the full QE lifecycle**: security scanning, defect prediction, test generation, coverage analysis, quality assessment, requirements validation, accessibility auditing, chaos engineering, and more.
+AQB aims at the whole QE lifecycle, with metrics that matter for agents: invented findings on
+clean code, whether memory helps, and what a run costs.
 
-AQB fills this gap with **1,680+ labeled samples across 14 QE domains**, a standardized evaluation harness, and metrics designed specifically for agentic systems (learning transfer, swarm coordination, fabrication detection).
-
-## Quick Start
+## Quick start
 
 ```bash
-# Install the harness
-npm install
-npm run build
+cd harness
+npm ci
 
-# Run evaluation with a built-in adapter
-npx aqb run --adapter semgrep --corpus corpus/v0.1 --domain security
+# Run a built-in adapter
+npm run aqb -- run --adapter axe --corpus ../corpus/v0.1 --domain accessibility
 
-# Run with your own adapter
-npx aqb run --adapter ./my-adapter.ts --corpus corpus/v0.1
+# Run your own adapter module
+npm run aqb -- run --adapter ./my-adapter.ts --corpus ../corpus/v0.1 --format json --output results.json
 
-# Generate scorecard
-npx aqb scorecard --results results/my-tool/
+# Check the corpus
+npm run aqb -- validate-corpus --corpus ../corpus/v0.1
 ```
 
-## Architecture
+Built-in adapters: `eslint` and `semgrep` (each needs its tool installed) and `axe`, which is a
+small set of static HTML checks written for this repository, not axe-core. An adapter for Agentic
+QE exists only as a stub and cannot be run. `llm-raw` needs a function that calls your model, so
+wrap it in a module and pass the path.
 
-```
-┌─────────────────────────────────────────────────┐
-│            Layer 3: Agentic Behavior             │
-│  Learning transfer, swarm coordination,          │
-│  fabrication detection, explanation quality       │
-├─────────────────────────────────────────────────┤
-│            Layer 2: Evaluation Harness            │
-│  Dockerized runner, finding-to-truth matching,   │
-│  precision/recall/F1, cost/latency tracking      │
-├─────────────────────────────────────────────────┤
-│            Layer 1: Seeded Defect Corpus          │
-│  1,680+ labeled samples across 14 QE domains,   │
-│  5 languages, difficulty-rated, human-verified   │
-└─────────────────────────────────────────────────┘
-```
-
-## Domains (14)
-
-| # | Domain | Samples | Primary Metric | Corpus Source |
-|---|--------|---------|----------------|---------------|
-| 1 | Security | ~200 | Recall@CWE-Top25 | Juliet + SastBench |
-| 2 | Defects | ~150 | AUC-ROC | Defects4J + BugsInPy |
-| 3 | Test Generation | ~120 | Mutation Score | TestGenEval |
-| 4 | Coverage Analysis | ~100 | Gap Detection Accuracy | Synthetic + LCOV |
-| 5 | Quality | ~120 | Expert Agreement | Expert-rated |
-| 6 | Requirements | ~200 | Ambiguity F1 | Synthetic + real specs |
-| 7 | Code Intelligence | ~80 | Impact Prediction F1 | Annotated repos |
-| 8 | Contracts | ~80 | Breaking Change F1 | API version pairs |
-| 9 | Accessibility | ~100 | WCAG Violation Recall | axe-core fixtures |
-| 10 | Performance | ~60 | Latency Prediction | Profiled apps |
-| 11 | Chaos-Resilience | ~60 | Fault Detection Rate | Microservices |
-| 12 | Enterprise Integration | ~80 | Protocol Compliance | WSDL/SAP/Kafka |
-| 13 | Flaky Tests | ~80 | Detection Recall | iDFlakies |
-| 14 | Visual Regression | ~60 | Change Detection F1 | Screenshot pairs |
-
-Plus cross-cutting evaluations:
-- **Fabrication Stress Test** (~100 samples of provably clean code)
-- **Composite Scenarios** (~30 end-to-end QE pipeline tests)
-
-## Agentic Metrics (What Makes AQB Different)
-
-Beyond standard precision/recall, AQB measures capabilities unique to agentic systems:
-
-| Metric | What It Measures |
-|--------|-----------------|
-| Fabrication Rate | Does the agent hallucinate findings on clean code? |
-| Learning Transfer | Does recall improve when memory persists across runs? |
-| Swarm Coordination | Do multi-agent setups find more than single agents? |
-| Explanation Quality | Are findings actionable? (LLM-as-judge + human eval) |
-| Fix Success Rate | Do suggested fixes actually resolve the issue? |
-| Severity Calibration | Does priority ranking match expert consensus? |
-| Cost Efficiency | Findings per dollar of LLM inference |
-| Temporal Decay | Does effectiveness degrade as codebases evolve? |
-
-## Writing an Adapter
-
-To evaluate your tool against AQB, implement the adapter interface:
+## Writing an adapter
 
 ```typescript
-import { AQBToolAdapter, CorpusSample, Finding } from '@aqb/harness';
+import type { AQBToolAdapter, AdapterSample, Finding } from '@aqb/harness';
 
-export class MyToolAdapter implements AQBToolAdapter {
+export default class MyToolAdapter implements AQBToolAdapter {
   name = 'my-tool';
   version = '1.0.0';
 
-  async analyze(sample: CorpusSample): Promise<Finding[]> {
-    // Run your tool against sample.files
-    // Return findings in AQB format
+  async analyze(sample: AdapterSample): Promise<Finding[]> {
+    // sample has: id, domain, language, files. No labels.
+    // Return findings with a category, a file and a line range.
   }
 }
 ```
 
-See [Adapter Guide](docs/adapter-guide.md) for details.
+- **You get no labels.** The harness hands an adapter an opaque id, the domain, the language and
+  the files. Clean-code samples look like any other.
+- **Name the issue type.** A finding counts as a detection only if its `category` is the
+  ground-truth type, an alias of it, or the same CWE. `DOMAIN_ISSUE_TYPES` lists the types used in
+  each domain. A finding in the right place with the wrong type is a false positive.
+- **Optional hooks:** `getUsage()` reports tokens and cost; `resetMemory()` lets the
+  learning-transfer protocol test a tool that remembers.
 
-## Submitting Results
+## How scoring works
 
-1. Fork this repo
-2. Write your adapter in `harness/src/adapters/`
-3. Run against the public corpus: `npx aqb run --adapter your-adapter`
-4. Submit a PR with your adapter + `results/your-tool/scorecard.json`
-5. Maintainers run against the held-out set for official leaderboard placement
+| Metric | Meaning |
+|--------|---------|
+| Precision, recall, F1 | Against labelled issues, matched by file, line proximity and issue type. Partial matches count in proportion. |
+| Severity-weighted recall | Recall with critical issues weighted 3, high 2, medium 1, low 0.5 |
+| Fabrication rate | Clean samples that drew at least one finding, over clean samples evaluated |
+| Unsupported finding rate | Findings that match no ground truth, on any sample, over all findings |
+| Cost | Tokens and dollars as the adapter reports them; "unknown" when it does not |
 
-## Leaderboard
+Read fabrication rate next to recall: a tool that reports nothing scores 0 on both.
 
-See [leaderboard/](leaderboard/) or visit the [live leaderboard](#) (coming soon).
+`harness/tests/controls.test.ts` pins what the numbers mean by running four control adapters over
+the real corpus. One that returns the ground truth scores 1.0. One that returns nothing, one that
+points at the right lines with an unrelated label, and one that flags line 1 of every file all
+score zero or near-zero recall.
+
+### Agentic protocol
+
+| Phase | Question | State |
+|-------|----------|-------|
+| 1. Cold start | Baseline with no memory | Implemented |
+| 2. Learning transfer | Does recall improve after warm-up, on samples the tool has not seen? | Implemented. Needs `resetMemory()` or a second instance for a paired comparison; otherwise it compares disjoint sets and says so |
+| 3. Swarm | Does a multi-agent setup beat one agent? | Not implemented |
+| 4. Fabrication stress | Findings on clean code only | Implemented |
+
+Explanation quality by LLM judge, fix success rate, severity calibration and temporal decay are
+described in `docs/proposal.md` and are not implemented.
+
+## What is and is not here
+
+### Corpus v0.1: 498 samples
+
+| Domain | Samples | Of which clean | Origin |
+|--------|---------|----------------|--------|
+| Defects | 186 | 34 | 18 written for AQB, 94 from Juliet, 74 from BugsInPy |
+| Security | 182 | 23 | 20 written for AQB, 162 from Juliet |
+| Quality | 20 | 4 | written for AQB |
+| Test generation | 20 | 4 | written for AQB |
+| Fabrication stress test | 20 | 20 | written for AQB |
+| Coverage analysis | 15 | 3 | written for AQB |
+| Requirements | 15 | 3 | written for AQB |
+| Accessibility, chaos-resilience, code intelligence, contracts, enterprise integration, flaky tests, performance, visual regression | 5 each | 1 each | written for AQB |
+
+Languages: Java 288, Python 111, TypeScript 48, Go 31, other 20. No Rust.
+
+[corpus/v0.1/SOURCES.md](corpus/v0.1/SOURCES.md) says where each part comes from, under which
+licence, and how to rebuild the imported part.
+
+### Limits you should know
+
+- **Only security and defects have enough samples to say anything.** Eight domains have five
+  samples each; their per-domain scores are a smoke test.
+- **Most of the corpus is synthetic.** The 168 samples written for AQB and the 256 Juliet samples
+  are small, constructed cases. The 74 BugsInPy samples are the only real project code.
+- **Juliet and BugsInPy are public and old.** A model may have seen them, fixes included.
+- **Imported samples are not human-reviewed by AQB**, and are marked `human_verified: false`.
+- **No held-out set.** `corpus/held-out/` is empty, so results cannot be checked against unseen
+  data and there is no official leaderboard.
+- **No isolation.** Adapters run in the harness process; there is no Docker runner.
+- **Target size is 1,680 samples** across the fourteen domains. v0.1 is 30% of that.
+
+## Repository layout
+
+```
+corpus/v0.1/        samples, manifest.json, SOURCES.md
+harness/src/        runner, matcher, metrics, adapters, importers, agentic phases, CLI
+harness/tests/      unit tests, control adapters, CLI spawn tests
+docs/proposal.md    the full design
+docs/adr/           18 architecture decision records
+```
 
 ## Citation
 
@@ -139,13 +153,10 @@ See [leaderboard/](leaderboard/) or visit the [live leaderboard](#) (coming soon
 
 ## License
 
-- **Code** (harness, adapters, scripts): [MIT](LICENSE-CODE)
-- **Data** (corpus, labels): [CC BY 4.0](LICENSE-DATA)
+- **Code** (harness, adapters, importers): [MIT](LICENSE-CODE)
+- **Data** (samples written for AQB, and all labels): [CC BY 4.0](LICENSE-DATA). Imported samples
+  keep their source's licence, recorded per sample.
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for how to:
-- Add samples to the corpus
-- Write tool adapters
-- Submit evaluation results
-- Report issues with labels or matching
+See [CONTRIBUTING.md](CONTRIBUTING.md).
