@@ -84,7 +84,7 @@ export function normalizeCategory(category: string): string {
  * Maps domain-level concepts to sets of CWE IDs for same-domain detection.
  */
 const DOMAIN_CWE_GROUPS: Record<string, string[]> = {
-  injection:     ['CWE-77', 'CWE-78', 'CWE-79', 'CWE-89', 'CWE-90', 'CWE-91', 'CWE-94', 'CWE-917'],
+  injection:     ['CWE-77', 'CWE-78', 'CWE-79', 'CWE-89', 'CWE-90', 'CWE-91', 'CWE-94', 'CWE-113', 'CWE-134', 'CWE-643', 'CWE-917'],
   auth:          ['CWE-287', 'CWE-306', 'CWE-307', 'CWE-384', 'CWE-522', 'CWE-798'],
   access:        ['CWE-269', 'CWE-276', 'CWE-284', 'CWE-285', 'CWE-732', 'CWE-862', 'CWE-863'],
   crypto:        ['CWE-310', 'CWE-326', 'CWE-327', 'CWE-328', 'CWE-330', 'CWE-338'],

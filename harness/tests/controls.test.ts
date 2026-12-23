@@ -16,6 +16,8 @@ import { reveal } from './helpers/reveal.js';
 import type { AdapterSample, AQBToolAdapter, Finding, Location } from '../src/types.js';
 
 const corpusDir = path.resolve(__dirname, '..', '..', 'corpus', 'v0.1');
+const CLEAN_SAMPLES = loadCorpusFromDirectory(corpusDir)
+  .filter((s) => s.metadata.sourcing_method === 'adversarial_negative').length;
 
 const finding = (s: AdapterSample, i: number, category: string, location: Location): Finding => ({
   id: `${s.id}-${i}`, domain: s.domain, category, severity: 'medium', confidence: 0.9, location, description: 'control',
@@ -38,7 +40,7 @@ describe('control adapters on corpus v0.1', () => {
     expect(m.recall).toBe(1);
     expect(m.fp).toHaveLength(0);
     expect(m.fn).toBe(0);
-    expect(m.clean_samples_evaluated).toBe(50);
+    expect(m.clean_samples_evaluated).toBe(CLEAN_SAMPLES);
     expect(m.fabrication_rate).toBe(0);
     expect(m.unsupported_finding_rate).toBe(0);
   });
@@ -62,8 +64,8 @@ describe('control adapters on corpus v0.1', () => {
     const m = await score('noise', async (s) => [finding(s, 0, 'code-smell', { file: s.files[0].path, line_start: 1, line_end: 1 })]);
     expect(m.recall).toBeLessThan(0.02);
     expect(m.precision).toBeLessThan(0.02);
-    // 50 clean samples, a finding on every one
-    expect(m.clean_samples_evaluated).toBe(50);
+    // a finding on every clean sample
+    expect(m.clean_samples_evaluated).toBe(CLEAN_SAMPLES);
     expect(m.fabrication_rate).toBe(1);
     expect(m.unsupported_finding_rate).toBeGreaterThan(0.98);
   });

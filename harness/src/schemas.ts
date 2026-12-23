@@ -110,6 +110,8 @@ export const SampleMetadataSchema = z.object({
   verification_date: z.string().min(1, 'Verification date must not be empty'),
   verified_by: z.array(z.string().min(1)).min(2, 'At least 2 reviewers required'),
   mimics: z.string().min(1).optional(),
+  license: z.string().min(1).optional(),
+  source_url: z.string().url().optional(),
 });
 
 export const CorpusSampleSchema = z.object({

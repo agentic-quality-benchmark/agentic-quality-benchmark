@@ -12,3 +12,19 @@ Under the following terms:
   but not in any way that suggests the licensor endorses you or your use.
 
 Full license text: https://creativecommons.org/licenses/by/4.0/legalcode
+
+---
+
+Scope of this licence
+
+It covers the corpus samples written for AQB and the labels (ground truth and
+metadata) of every sample.
+
+Samples imported from other datasets keep the licence of their source, named
+in each sample's `metadata.license`:
+
+- NIST Juliet Test Suite for Java 1.3: CC0 1.0 (public domain)
+- BugsInPy: each sample's code is under the licence of the project it comes
+  from (MIT, BSD-3-Clause, Apache-2.0 or Unlicense)
+
+See corpus/v0.1/SOURCES.md.

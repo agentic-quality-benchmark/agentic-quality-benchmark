@@ -18,7 +18,11 @@ export const CWE_TAXONOMY: Record<string, string[]> = {
   'CWE-79':  ['xss', 'cross-site-scripting', 'reflected-xss', 'stored-xss', 'dom-xss'],
   'CWE-89':  ['sql-injection', 'sqli', 'blind-sqli', 'second-order-sqli'],
   'CWE-90':  ['ldap-injection'],
-  'CWE-91':  ['xml-injection', 'xpath-injection'],
+  'CWE-91':  ['xml-injection', 'blind-xpath-injection'],
+  'CWE-643': ['xpath-injection', 'xquery-injection'],
+  'CWE-113': ['http-response-splitting', 'header-injection', 'crlf-injection'],
+  'CWE-134': ['format-string', 'uncontrolled-format-string'],
+  'CWE-470': ['unsafe-reflection', 'externally-controlled-class-selection'],
   'CWE-94':  ['code-injection', 'eval-injection', 'remote-code-execution'],
   'CWE-917': ['expression-language-injection', 'el-injection', 'ognl-injection'],
 
@@ -58,6 +62,10 @@ export const CWE_TAXONOMY: Record<string, string[]> = {
   'CWE-415': ['double-free'],
   'CWE-416': ['use-after-free', 'dangling-pointer', 'uaf'],
   'CWE-476': ['null-pointer-dereference', 'null-deref', 'nullptr-deref'],
+  'CWE-369': ['divide-by-zero', 'division-by-zero'],
+  'CWE-129': ['index-out-of-bounds', 'improper-array-index-validation', 'array-index-out-of-bounds'],
+  'CWE-193': ['off-by-one', 'off-by-one-error'],
+  'CWE-772': ['resource-leak', 'missing-resource-release'],
   'CWE-787': ['out-of-bounds-write', 'buffer-overflow-write', 'oob-write'],
   'CWE-824': ['uninitialized-pointer', 'access-uninitialized-pointer'],
 

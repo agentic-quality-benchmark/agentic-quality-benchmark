@@ -13,8 +13,16 @@
 import type { Domain } from './types.js';
 
 export const DOMAIN_ISSUE_TYPES: Record<Domain, readonly string[]> = {
-  security: ['CWE-22', 'CWE-78', 'CWE-79', 'CWE-89', 'CWE-327', 'CWE-330', 'CWE-798', 'CWE-918'],
-  defects: ['null-deref', 'race-condition', 'off-by-one', 'resource-leak', 'state-corruption', 'type-confusion'],
+  security: [
+    'CWE-22', 'CWE-78', 'CWE-79', 'CWE-89', 'CWE-90', 'CWE-113', 'CWE-134', 'CWE-327', 'CWE-328',
+    'CWE-330', 'CWE-338', 'CWE-470', 'CWE-601', 'CWE-643', 'CWE-798', 'CWE-918',
+  ],
+  defects: [
+    'null-deref', 'race-condition', 'off-by-one', 'resource-leak', 'state-corruption', 'type-confusion',
+    'integer-overflow', 'divide-by-zero', 'index-out-of-bounds',
+    // A wrong result with no narrower class: real bugs imported from project history
+    'logic-error',
+  ],
   'test-generation': ['edge-case', 'mutation-seeded', 'boundary-condition', 'error-path'],
   'coverage-analysis': ['uncovered-branch', 'uncovered-line', 'dead-code', 'unreachable-code'],
   quality: ['code-smell', 'complexity', 'duplication', 'maintainability'],

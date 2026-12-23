@@ -103,6 +103,10 @@ export interface SampleMetadata {
   verified_by: string[];   // Minimum 2 reviewers required per ADR-002
   /** For a clean sample: the defect category it is built to resemble */
   mimics?: string;
+  /** SPDX id of the licence the sample's code is under, when it differs from the corpus default */
+  license?: string;
+  /** Where the sample's code came from */
+  source_url?: string;
 }
 
 // ─── Findings ───────────────────────────────────────────────────────────────
