@@ -21,7 +21,7 @@ import { BaseAdapter } from './base-adapter.js';
 import { issueTypesFor } from '../issue-types.js';
 import { normalizeGenericJson } from './normalizer.js';
 import type { RawToolOutput, FieldMappings } from './normalizer.js';
-import type { AdapterSample, Finding, Domain, AdapterUsage } from '../types.js';
+import type { AdapterSample, Finding, Domain, AdapterUsage, DeclaredResources } from '../types.js';
 
 // ─── Configuration ───────────────────────────────────────────────────────────
 
@@ -289,6 +289,15 @@ export function validateLLMConfig(config: unknown): ConfigValidationResult {
 export class LLMRawAdapter extends BaseAdapter {
   name = 'llm-raw';
   version = '1.0.0';
+
+  declareResources(): DeclaredResources {
+    return {
+      tools: [],
+      network: true,
+      token_budget_per_sample: this.config.maxTokens ?? DEFAULT_MAX_TOKENS,
+      model: this.config.model,
+    };
+  }
 
   /** Accumulated token usage across all calls. */
   private tokenUsage: TokenUsage = {

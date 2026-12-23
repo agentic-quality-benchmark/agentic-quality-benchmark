@@ -16,7 +16,7 @@
  */
 
 import { BaseAdapter } from './base-adapter.js';
-import type { AdapterSample, Finding, Domain, Severity } from '../types.js';
+import type { AdapterSample, Finding, Domain, Severity, DeclaredResources } from '../types.js';
 import type { RawToolOutput } from './normalizer.js';
 
 // ─── Constants ──────────────────────────────────────────────────────────────
@@ -60,6 +60,10 @@ interface AccessibilityViolation {
 export class AxeAdapter extends BaseAdapter {
   name = 'axe';
   version = '1.0.0';
+
+  declareResources(): DeclaredResources {
+    return { tools: [], network: false };
+  }
 
   /**
    * Run static accessibility analysis on HTML files from the corpus sample.

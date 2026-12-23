@@ -19,6 +19,8 @@ import type {
   CorpusSample,
   AgenticMetrics,
 } from './types.js';
+import { formatConditionsLine } from './conditions.js';
+import type { RunConditions } from './conditions.js';
 import { computeMetrics, computeDomainMetrics, computeLanguageMetrics, computeCostMetrics } from './metrics.js';
 import { bootstrapMetricsCI } from './statistics.js';
 import type { MetricsWithCI, PerSampleResult } from './statistics.js';
@@ -29,6 +31,8 @@ export interface EvaluationData {
   tool_name: string;
   tool_version: string;
   corpus_version: string;
+  /** What the tool was given in this run */
+  conditions?: RunConditions;
   true_positives: MatchedFinding[];
   false_positives: UnmatchedFinding[];
   false_negatives: MissedIssue[];
@@ -84,6 +88,7 @@ export function generateScorecard(data: EvaluationData): Scorecard {
     tool_name: data.tool_name,
     tool_version: data.tool_version,
     corpus_version: data.corpus_version,
+    conditions: data.conditions,
     run_date: new Date().toISOString(),
     aggregate,
     by_domain,
@@ -320,6 +325,7 @@ export function formatScorecardMarkdown(scorecard: Scorecard): string {
   lines.push(`# AQB Scorecard: ${scorecard.tool_name} v${scorecard.tool_version}`);
   lines.push('');
   lines.push(`- **Corpus**: ${scorecard.corpus_version}`);
+  if (scorecard.conditions) lines.push(`- ${formatConditionsLine(scorecard.conditions)}`);
   lines.push(`- **Run Date**: ${scorecard.run_date}`);
   lines.push(`- **Samples**: ${scorecard.sample_count}`);
   lines.push(`- **Duration**: ${scorecard.evaluation_duration_ms}ms`);

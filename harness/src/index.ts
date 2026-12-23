@@ -34,3 +34,5 @@ export type {
 export { runPhase1, scoreExplanation } from './agentic/phase1.js';
 export type { Phase1Config, Phase1Result } from './agentic/phase1.js';
 export * from './leaderboard/index.js';
+export { describeConditions, compareConditions, graderDigest, formatConditionsLine } from './conditions.js';
+export type { RunConditions, ConditionsInput, ConditionsComparison } from './conditions.js';

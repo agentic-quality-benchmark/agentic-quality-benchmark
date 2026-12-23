@@ -30,6 +30,8 @@ import { importBugsInPy } from './importers/bugsinpy.js';
 import type { ImportReport } from './importers/common.js';
 import { runEvaluation } from './runner.js';
 import { formatTable, formatJSON, formatMarkdown } from './cli/formatters.js';
+import { formatConditionsLine } from './conditions.js';
+import { compareResults, readResult } from './cli/compare.js';
 
 // ─── Version ────────────────────────────────────────────────────────────────
 
@@ -48,6 +50,7 @@ Commands:
   validate-corpus   Validate corpus samples
   import-juliet     Import samples from the NIST Juliet Java suite (--source, --corpus)
   import-bugsinpy   Import samples from BugsInPy (--source, --corpus, --cache)
+  compare           Compare two result files run under equal conditions
 
 Options:
   -h, --help        Show this help message
@@ -65,6 +68,11 @@ Run Options:
 Score Options:
   --input <path>           Path to results JSON file (required)
   -f, --format <format>    Output format: table, json, markdown (default: table)
+
+Compare Options:
+  --input <path>           First results JSON file (required)
+  --against <path>         Second results JSON file (required)
+  --allow-unequal          Print the numbers even if conditions differ
 
 Validate-Corpus Options:
   -c, --corpus <path>      Path to corpus directory (required)
@@ -89,6 +97,8 @@ export interface ParsedArgs {
   help: boolean;
   version: boolean;
   input?: string;
+  against?: string;
+  allowUnequal?: boolean;
   domain?: string;
   limit?: number;
 }
@@ -104,6 +114,8 @@ export function parseCliArgs(argv: string[]): ParsedArgs {
       help: { type: 'boolean', short: 'h', default: false },
       version: { type: 'boolean', short: 'v', default: false },
       input: { type: 'string' },
+      against: { type: 'string' },
+      'allow-unequal': { type: 'boolean', default: false },
       domain: { type: 'string' },
       limit: { type: 'string' },
       source: { type: 'string' },
@@ -125,6 +137,8 @@ export function parseCliArgs(argv: string[]): ParsedArgs {
     help: Boolean(values.help),
     version: Boolean(values.version),
     input: values.input as string | undefined,
+    against: values.against as string | undefined,
+    allowUnequal: Boolean(values['allow-unequal']),
     domain: values.domain as string | undefined,
     source: values.source as string | undefined,
     cache: values.cache as string | undefined,
@@ -201,11 +215,13 @@ export async function runCommand(args: ParsedArgs): Promise<string> {
     domain_metrics: domainMet,
     difficulty_metrics: runResult.scorecard.by_difficulty,
     language_metrics: runResult.scorecard.by_language,
+    conditions: runResult.scorecard.conditions,
   };
 
   // Format output
   let output = formatOutput(args.format, metrics, domainMet, result);
   if (args.format !== 'json') {
+    if (result.conditions) output += '\n' + formatConditionsLine(result.conditions);
     output += '\n' + formatUsageLine(runResult.usage);
     if (runResult.samples_failed > 0) {
       const total = runResult.samples_processed + runResult.samples_failed;
@@ -310,6 +326,26 @@ export async function scoreCommand(args: ParsedArgs): Promise<string> {
   );
 
   return formatOutput(args.format, metrics, domainMet, result);
+}
+
+/**
+ * Compare command.
+ *
+ * Exit codes: 0 = compared, 2 = config error, 5 = refused, unequal conditions
+ */
+export function compareCommand(args: ParsedArgs): string {
+  if (!args.input || !args.against) {
+    throw new CliError('Missing required flags: --input <path> --against <path>', 2);
+  }
+  let outcome;
+  try {
+    outcome = compareResults(
+      readResult(args.input), readResult(args.against), args.allowUnequal === true);
+  } catch (err) {
+    throw new CliError(err instanceof Error ? err.message : String(err), 2);
+  }
+  if (!outcome.compared) throw new CliError(outcome.text, 5);
+  return outcome.text;
 }
 
 /**
@@ -460,6 +496,9 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<void
         break;
       case 'score':
         output = await scoreCommand(args);
+        break;
+      case 'compare':
+        output = compareCommand(args);
         break;
       case 'validate-corpus':
         output = await validateCorpusCommand(args);

@@ -11,6 +11,7 @@
  */
 
 import { toAdapterSample } from '../redact.js';
+import { describeConditions } from '../conditions.js';
 import type {
   AQBToolAdapter,
   CorpusSample,
@@ -309,6 +310,9 @@ export async function runPhase4(config: Phase4Config): Promise<Phase4Result> {
     tool_name: config.adapter.name,
     tool_version: config.adapter.version,
     corpus_version: 'v0.1',
+    conditions: describeConditions({
+      adapter: config.adapter, selected: adversarialSamples, timeout_ms: timeout, concurrency: 1,
+    }),
     true_positives: allTP,
     false_positives: allFP,
     false_negatives: allFN,

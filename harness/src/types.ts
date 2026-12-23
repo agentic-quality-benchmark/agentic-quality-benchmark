@@ -153,6 +153,22 @@ export interface AQBToolAdapter {
    * set without the tool having seen it before.
    */
   resetMemory?(): Promise<void>;
+
+  /**
+   * Optional: what the tool is granted beyond the sample. It is recorded with
+   * the run and compared between runs; what is left out counts as unverified.
+   */
+  declareResources?(): DeclaredResources;
+}
+
+/** Resources a tool declares. Self-reported; the harness does not enforce it. */
+export interface DeclaredResources {
+  /** Tools the system under test can call, such as a shell or a test runner */
+  tools?: string[];
+  network?: boolean;
+  token_budget_per_sample?: number;
+  /** Recorded, not compared: the model is usually what is being compared */
+  model?: string;
 }
 
 /** What an adapter spent on a run. */
@@ -220,6 +236,8 @@ export interface AQBResult {
   domain_metrics: Record<Domain, DomainMetrics>;
   difficulty_metrics: Record<Difficulty, { recall: number }>;
   language_metrics: Record<Language, { precision: number; recall: number }>;
+  /** What the tool was given; required to compare two runs */
+  conditions?: import('./conditions.js').RunConditions;
 }
 
 export interface AQBMetrics {
@@ -343,4 +361,6 @@ export interface Scorecard {
   evaluation_duration_ms: number;
   /** Tokens and cost, when the adapter reports them */
   usage?: RunUsage;
+  /** What the tool was given in this run */
+  conditions?: import('./conditions.js').RunConditions;
 }

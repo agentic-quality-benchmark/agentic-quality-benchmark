@@ -67,6 +67,9 @@ export default class MyToolAdapter implements AQBToolAdapter {
   each domain. A finding in the right place with the wrong type is a false positive.
 - **Optional hooks:** `getUsage()` reports tokens and cost; `resetMemory()` lets the
   learning-transfer protocol test a tool that remembers.
+- **Declare what your tool gets:** `declareResources()` records tools, network access, token budget
+  and model with each result. `compare --input a.json --against b.json` refuses to compare runs made
+  under unequal conditions.
 
 ## How scoring works
 

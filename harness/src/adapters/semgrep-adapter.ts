@@ -16,7 +16,7 @@ import { join, dirname, relative } from 'node:path';
 import { randomUUID } from 'node:crypto';
 
 import { BaseAdapter } from './base-adapter.js';
-import type { AdapterSample, Finding, Domain, Severity } from '../types.js';
+import type { AdapterSample, Finding, Domain, Severity, DeclaredResources } from '../types.js';
 import type { RawToolOutput } from './normalizer.js';
 
 // ─── Constants ──────────────────────────────────────────────────────────────
@@ -61,6 +61,11 @@ interface SemgrepJsonOutput {
 export class SemgrepAdapter extends BaseAdapter {
   name = 'semgrep';
   version = '1.0.0';
+
+  declareResources(): DeclaredResources {
+    // `--config auto` fetches rules over the network
+    return { tools: [], network: true };
+  }
 
   /**
    * Verify semgrep is available in PATH.

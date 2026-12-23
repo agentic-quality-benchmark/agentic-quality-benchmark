@@ -4,6 +4,7 @@
  * Provides table, markdown, and JSON output for leaderboard data.
  */
 
+import { conditionWarnings, conditionsLabel } from './store.js';
 import type { Leaderboard, LeaderboardEntry } from './store.js';
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
@@ -49,6 +50,10 @@ export function formatLeaderboardTable(leaderboard: Leaderboard): string {
     { header: 'F1', extract: (e) => fmtNum(e.f1) },
     { header: 'Fabrication Rate', extract: (e) => fmtNum(e.fabrication_rate) },
   ];
+  // Ranks between runs under different conditions are not comparisons
+  if (entries.some((e) => e.conditions)) {
+    columns.push({ header: 'Conditions', extract: (e) => conditionsLabel(e, entries[0]) });
+  }
 
   // Compute column widths (max of header and all values)
   const widths = columns.map((col) => {
@@ -117,6 +122,7 @@ export function formatLeaderboardMarkdown(leaderboard: Leaderboard): string {
   }
 
   lines.push('');
+  lines.push(...conditionWarnings(leaderboard.entries).map((w) => `> ${w}`));
   return lines.join('\n');
 }
 
