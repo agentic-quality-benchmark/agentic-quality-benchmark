@@ -136,12 +136,36 @@ export interface AQBToolAdapter {
   teardown?(): Promise<void>;
 
   /**
+   * Optional: tokens and cost spent since setup(). The runner reads this
+   * after the last sample. Without it the run's cost is reported as
+   * unknown, not as zero.
+   */
+  getUsage?(): AdapterUsage;
+
+  /**
    * Optional: forget everything learned from earlier samples (memory,
    * patterns, caches). Tools that keep state between samples should
    * implement this so learning transfer can be measured on the same test
    * set without the tool having seen it before.
    */
   resetMemory?(): Promise<void>;
+}
+
+/** What an adapter spent on a run. */
+export interface AdapterUsage {
+  total_tokens: number;
+  prompt_tokens?: number;
+  completion_tokens?: number;
+  /** null when the adapter counted tokens but has no price to apply */
+  cost_usd: number | null;
+}
+
+/** Cost of a run as recorded in results. */
+export interface RunUsage {
+  /** False when the adapter does not report usage; cost figures are then unknown */
+  reported: boolean;
+  total_tokens: number | null;
+  cost_usd: number | null;
 }
 
 // ─── Matching ───────────────────────────────────────────────────────────────
@@ -187,6 +211,8 @@ export interface AQBResult {
   };
 
   metrics: AQBMetrics;
+  /** Tokens and cost, when the adapter reports them */
+  usage?: RunUsage;
   domain_metrics: Record<Domain, DomainMetrics>;
   difficulty_metrics: Record<Difficulty, { recall: number }>;
   language_metrics: Record<Language, { precision: number; recall: number }>;
@@ -311,4 +337,6 @@ export interface Scorecard {
   confidence_intervals?: import('./statistics.js').MetricsWithCI;
   sample_count: number;
   evaluation_duration_ms: number;
+  /** Tokens and cost, when the adapter reports them */
+  usage?: RunUsage;
 }

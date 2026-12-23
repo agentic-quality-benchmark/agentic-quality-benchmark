@@ -18,8 +18,7 @@ import type {
   AQBMetrics,
   CorpusSample,
   Domain,
-  DomainMetrics,
-} from './types.js';
+  DomainMetrics, RunUsage } from './types.js';
 import { computeMetrics, computeDomainMetrics } from './metrics.js';
 import { loadCorpusFromDirectory } from './corpus/loader.js';
 import { validateCorpus } from './corpus/validator.js';
@@ -187,13 +186,21 @@ export async function runCommand(args: ParsedArgs): Promise<string> {
       true_negatives: runResult.raw.true_negatives,
     },
     metrics,
+    usage: runResult.usage,
     domain_metrics: domainMet,
     difficulty_metrics: runResult.scorecard.by_difficulty,
     language_metrics: runResult.scorecard.by_language,
   };
 
   // Format output
-  const output = formatOutput(args.format, metrics, domainMet, result);
+  let output = formatOutput(args.format, metrics, domainMet, result);
+  if (args.format !== 'json') {
+    output += '\n' + formatUsageLine(runResult.usage);
+    if (runResult.samples_failed > 0) {
+      const total = runResult.samples_processed + runResult.samples_failed;
+      output += '\nSamples failed: ' + runResult.samples_failed + ' of ' + total;
+    }
+  }
 
   // Write to file or return for stdout
   if (args.output) {
@@ -202,6 +209,13 @@ export async function runCommand(args: ParsedArgs): Promise<string> {
   }
 
   return output;
+}
+
+/** One line saying what the run cost, or that the cost is unknown. */
+export function formatUsageLine(usage: RunUsage): string {
+  if (!usage.reported) return 'Cost: not reported by the adapter (unknown, not zero)';
+  if (usage.cost_usd === null) return 'Cost: ' + usage.total_tokens + ' tokens, no price configured';
+  return 'Cost: $' + usage.cost_usd.toFixed(4) + ' (' + usage.total_tokens + ' tokens)';
 }
 
 /**

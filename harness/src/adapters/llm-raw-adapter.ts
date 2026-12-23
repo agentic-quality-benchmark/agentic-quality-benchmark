@@ -21,7 +21,7 @@ import { BaseAdapter } from './base-adapter.js';
 import { issueTypesFor } from '../issue-types.js';
 import { normalizeGenericJson } from './normalizer.js';
 import type { RawToolOutput, FieldMappings } from './normalizer.js';
-import type { AdapterSample, Finding, Domain } from '../types.js';
+import type { AdapterSample, Finding, Domain, AdapterUsage } from '../types.js';
 
 // ─── Configuration ───────────────────────────────────────────────────────────
 
@@ -44,6 +44,8 @@ export interface LLMConfig {
   maxTokens?: number;
   /** Sampling temperature. Default: 0 (deterministic). */
   temperature?: number;
+  /** Prices in USD per million tokens. Without it, cost is reported as unknown. */
+  pricing?: { input_per_mtok_usd: number; output_per_mtok_usd: number };
 }
 
 /** Token usage statistics returned by the LLM API. */
@@ -371,6 +373,16 @@ export class LLMRawAdapter extends BaseAdapter {
   }
 
   /** Get accumulated token usage for cost-efficiency metrics. */
+  /** Usage for the runner: tokens, and cost when `config.pricing` is set. */
+  getUsage(): AdapterUsage {
+    const { prompt_tokens, completion_tokens, total_tokens } = this.tokenUsage;
+    const pricing = this.config.pricing;
+    const cost_usd = pricing
+      ? (prompt_tokens * pricing.input_per_mtok_usd + completion_tokens * pricing.output_per_mtok_usd) / 1_000_000
+      : null;
+    return { total_tokens, prompt_tokens, completion_tokens, cost_usd };
+  }
+
   getTokenUsage(): TokenUsage {
     return { ...this.tokenUsage };
   }

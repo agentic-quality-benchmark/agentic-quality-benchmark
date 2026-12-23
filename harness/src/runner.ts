@@ -19,6 +19,7 @@ import type {
   MissedIssue,
   Scorecard,
   Domain,
+  RunUsage,
 } from './types.js';
 import { matchFindings } from './matcher.js';
 import { generateScorecard } from './scorecard.js';
@@ -64,6 +65,8 @@ export interface RunResult {
     /** Clean samples on which the tool reported nothing */
     true_negatives: number;
   };
+  /** Tokens and cost. `reported: false` means unknown, not free. */
+  usage: RunUsage;
   samples_processed: number;
   samples_failed: number;
   errors: Array<{ sample_id: string; error: string }>;
@@ -349,6 +352,13 @@ export async function runEvaluation(config: RunnerConfig): Promise<RunResult> {
     }
   }
 
+  // Cost: only what the adapter itself reports. An adapter that reports
+  // nothing has an unknown cost, which is recorded as such.
+  const reportedUsage = adapter.getUsage?.();
+  const usage: RunUsage = reportedUsage
+    ? { reported: true, total_tokens: reportedUsage.total_tokens, cost_usd: reportedUsage.cost_usd }
+    : { reported: false, total_tokens: null, cost_usd: null };
+
   // 6. Generate scorecard
   const processedSamples = results.map((r) => r.sample);
   const evaluationData: EvaluationData = {
@@ -360,12 +370,13 @@ export async function runEvaluation(config: RunnerConfig): Promise<RunResult> {
     false_negatives: allFN,
     samples: processedSamples,
     total_latency_ms: totalLatency,
-    token_cost_usd: 0,
+    token_cost_usd: usage.cost_usd ?? 0,
     true_negatives: trueNegatives,
     wall_clock_duration_ms: Date.now() - startTime,
   };
 
   const scorecard = generateScorecard(evaluationData);
+  scorecard.usage = usage;
 
   // 7. Teardown adapter
   if (events) {
@@ -400,6 +411,7 @@ export async function runEvaluation(config: RunnerConfig): Promise<RunResult> {
       false_negatives: allFN,
       true_negatives: trueNegatives,
     },
+    usage,
     samples_processed: samplesProcessed,
     samples_failed: samplesFailed,
     errors,
