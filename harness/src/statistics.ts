@@ -27,6 +27,8 @@ export interface PerSampleResult {
   fn: number;
   fabrications: number;
   total_findings: number;
+  /** True for a clean (no-defect) sample. Needed for the fabrication rate. */
+  is_clean?: boolean;
 }
 
 export interface BootstrapOptions {
@@ -93,8 +95,8 @@ export function bootstrapMetricsCI(
     let totalTP = 0;
     let totalFP = 0;
     let totalFN = 0;
-    let totalFabrications = 0;
-    let totalFindings = 0;
+    let cleanSamples = 0;
+    let cleanWithFindings = 0;
 
     for (let i = 0; i < n; i++) {
       const idx = Math.floor(rng() * n);
@@ -102,15 +104,17 @@ export function bootstrapMetricsCI(
       totalTP += sample.tp;
       totalFP += sample.fp;
       totalFN += sample.fn;
-      totalFabrications += sample.fabrications;
-      totalFindings += sample.total_findings;
+      if (sample.is_clean ?? sample.fabrications > 0) {
+        cleanSamples++;
+        if (sample.total_findings > 0) cleanWithFindings++;
+      }
     }
 
     // Compute metrics for this bootstrap iteration
     const precision = totalTP + totalFP > 0 ? totalTP / (totalTP + totalFP) : 0;
     const recall = totalTP + totalFN > 0 ? totalTP / (totalTP + totalFN) : 0;
     const f1 = precision + recall > 0 ? (2 * precision * recall) / (precision + recall) : 0;
-    const fabrication_rate = totalFindings > 0 ? totalFabrications / totalFindings : 0;
+    const fabrication_rate = cleanSamples > 0 ? cleanWithFindings / cleanSamples : 0;
 
     precisionSamples.push(precision);
     recallSamples.push(recall);

@@ -272,6 +272,7 @@ export function buildPerSampleResults(data: EvaluationData): PerSampleResult[] {
       fn: 0,
       fabrications: 0,
       total_findings: 0,
+      is_clean: sample.metadata.sourcing_method === 'adversarial_negative',
     });
   }
 
@@ -334,6 +335,8 @@ export function formatScorecardMarkdown(scorecard: Scorecard): string {
   lines.push(`| F1 | ${fmt(scorecard.aggregate.f1)} |`);
   lines.push(`| FPR | ${fmt(scorecard.aggregate.false_positive_rate)} |`);
   lines.push(`| Fabrication Rate | ${fmt(scorecard.aggregate.fabrication_rate)} |`);
+  lines.push(`| Clean Samples Evaluated | ${scorecard.aggregate.clean_samples_evaluated} |`);
+  lines.push(`| Unsupported Finding Rate | ${fmt(scorecard.aggregate.unsupported_finding_rate)} |`);
   lines.push(`| Severity-Weighted Recall | ${fmt(scorecard.aggregate.severity_weighted_recall)} |`);
   lines.push(`| Cost (USD) | $${scorecard.aggregate.token_cost_usd.toFixed(2)} |`);
   lines.push(`| Findings/Dollar | ${fmt(scorecard.aggregate.findings_per_dollar)} |`);

@@ -320,23 +320,47 @@ describe('computeMetrics', () => {
   });
 
   describe('fabrication_rate', () => {
-    it('should_compute_fabrication_rate_as_fabrication_FP_over_total_findings', () => {
-      // Arrange: 2 TP, 1 fabrication FP, 2 non-fabrication FP
-      // fabrication_rate = 1 / (2+3) = 0.2
+    it('should_compute_fabrication_rate_as_clean_samples_with_findings_over_clean_samples', () => {
+      // Arrange: 4 clean samples. One drew two findings, three drew none.
+      // fabrication_rate = 1 / 4, however many findings the one sample drew.
       const input = makeMetricsInput({
         true_positives: [makeMatchedFinding(), makeMatchedFinding()],
         false_positives: [
-          makeUnmatchedFinding({ reason: 'fabrication' }),
-          makeUnmatchedFinding({ reason: 'no_ground_truth' }),
-          makeUnmatchedFinding({ reason: 'wrong_location' }),
+          makeUnmatchedFinding({ reason: 'fabrication', sample_id: 'clean-1' }),
+          makeUnmatchedFinding({ reason: 'fabrication', sample_id: 'clean-1' }),
+          makeUnmatchedFinding({ reason: 'no_ground_truth', sample_id: 'buggy-1' }),
         ],
+        true_negatives: 3,
       });
 
-      // Act
       const metrics = computeMetrics(input);
 
-      // Assert
-      expect(metrics.fabrication_rate).toBeCloseTo(0.2, 5);
+      expect(metrics.clean_samples_evaluated).toBe(4);
+      expect(metrics.fabrication_rate).toBeCloseTo(0.25, 5);
+    });
+
+    it('should_count_invented_findings_in_defective_samples_as_unsupported', () => {
+      // 2 TP and 3 FP, none on a clean sample: fabrication 0, unsupported 3/5
+      const input = makeMetricsInput({
+        true_positives: [makeMatchedFinding(), makeMatchedFinding()],
+        false_positives: [
+          makeUnmatchedFinding({ reason: 'no_ground_truth', sample_id: 'buggy-1' }),
+          makeUnmatchedFinding({ reason: 'wrong_type', sample_id: 'buggy-1' }),
+          makeUnmatchedFinding({ reason: 'no_ground_truth', sample_id: 'buggy-2' }),
+        ],
+        true_negatives: 5,
+      });
+
+      const metrics = computeMetrics(input);
+
+      expect(metrics.fabrication_rate).toBe(0);
+      expect(metrics.unsupported_finding_rate).toBeCloseTo(0.6, 5);
+    });
+
+    it('should_report_zero_clean_samples_when_fabrication_was_not_measured', () => {
+      const metrics = computeMetrics(makeMetricsInput({ true_positives: [makeMatchedFinding()] }));
+      expect(metrics.clean_samples_evaluated).toBe(0);
+      expect(metrics.fabrication_rate).toBe(0);
     });
 
     it('should_return_fabrication_rate_0_when_no_fabrications', () => {

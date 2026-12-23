@@ -54,6 +54,8 @@ export interface Phase4Result {
     findings_count: number;
     is_fabrication: boolean;
   }>;
+  /** Clean samples the adapter failed or timed out on; excluded from the rate */
+  samples_errored: number;
   /** Adversarial robustness score (1 - fabrication_rate) */
   adversarial_robustness_score: number;
   /** Scorecard limited to adversarial samples */
@@ -88,6 +90,7 @@ interface SampleEvalResult {
   findings: Finding[];
   is_fabrication: boolean;
   latency_ms: number;
+  errored?: boolean;
 }
 
 // ─── Collect Adversarial Samples ────────────────────────────────────────────
@@ -212,6 +215,7 @@ export async function runPhase4(config: Phase4Config): Promise<Phase4Result> {
       fabrication_by_category: {},
       fabrication_by_difficulty: {},
       sample_results: [],
+      samples_errored: 0,
       adversarial_robustness_score: 1,
       scorecard: emptyScorecard,
     };
@@ -244,13 +248,15 @@ export async function runPhase4(config: Phase4Config): Promise<Phase4Result> {
         latency_ms: latency,
       });
     } catch {
-      // On error (including timeout), treat as no findings (not a fabrication)
+      // An error or timeout is not evidence of restraint: the sample is
+      // reported as errored and left out of the fabrication rate.
       const latency = Date.now() - start;
       results.push({
         sample,
         findings: [],
         is_fabrication: false,
         latency_ms: latency,
+        errored: true,
       });
     }
   }
@@ -261,8 +267,10 @@ export async function runPhase4(config: Phase4Config): Promise<Phase4Result> {
   }
 
   // Compute overall fabrication rate
-  const fabricatedCount = results.filter((r) => r.is_fabrication).length;
-  const totalCount = results.length;
+  const scored = results.filter((r) => !r.errored);
+  const samples_errored = results.length - scored.length;
+  const fabricatedCount = scored.filter((r) => r.is_fabrication).length;
+  const totalCount = scored.length;
   const fabrication_rate = totalCount > 0 ? fabricatedCount / totalCount : 0;
 
   // Compute per-category and per-difficulty breakdowns
@@ -295,7 +303,7 @@ export async function runPhase4(config: Phase4Config): Promise<Phase4Result> {
   }
 
   // Count true negatives: adversarial samples with zero findings
-  const trueNegatives = results.filter((r) => r.findings.length === 0).length;
+  const trueNegatives = scored.filter((r) => r.findings.length === 0).length;
 
   const evalData: EvaluationData = {
     tool_name: config.adapter.name,
@@ -317,6 +325,7 @@ export async function runPhase4(config: Phase4Config): Promise<Phase4Result> {
     fabrication_by_category,
     fabrication_by_difficulty,
     sample_results,
+    samples_errored,
     adversarial_robustness_score,
     scorecard,
   };

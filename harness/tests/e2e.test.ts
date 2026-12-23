@@ -687,11 +687,11 @@ describe('E2E: Full AQB pipeline with real corpus samples', () => {
       expect(result.false_positives).toHaveLength(totalFP);
       expect(result.false_negatives).toHaveLength(0);
 
-      // Fabrication rate: fabrications / total findings
-      const fabrications = fpFromAdversarial;
-      const totalFindings = tpCount + totalFP;
-      const expectedFabRate = fabrications / totalFindings;
-      expect(result.metrics.fabrication_rate).toBeCloseTo(expectedFabRate, 5);
+      // Every clean sample drew findings, so the fabrication rate is 1.
+      expect(result.metrics.fabrication_rate).toBe(1);
+      expect(result.metrics.clean_samples_evaluated).toBe(securityAdversarial.length);
+      // Unsupported findings: every false positive, clean sample or not.
+      expect(result.metrics.unsupported_finding_rate).toBeCloseTo(totalFP / (tpCount + totalFP), 5);
     });
   });
 });

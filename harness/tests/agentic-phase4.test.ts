@@ -350,7 +350,7 @@ describe('Phase 4: Adversarial Robustness', () => {
       timeout: 50, // Very short timeout
     });
 
-    // adv-001: timed out -> treated as no findings (not fabrication)
+    // adv-001: timed out -> errored, left out of the rate (a crash is not restraint)
     // adv-002: returned findings -> fabrication
     expect(result.sample_results).toHaveLength(2);
 
@@ -362,7 +362,8 @@ describe('Phase 4: Adversarial Robustness', () => {
     expect(s2.is_fabrication).toBe(true);
     expect(s2.findings_count).toBe(1);
 
-    expect(result.fabrication_rate).toBe(0.5);
+    expect(result.samples_errored).toBe(1);
+    expect(result.fabrication_rate).toBe(1);
   }, 10_000);
 
   it('scorecard is populated with correct tool info', async () => {

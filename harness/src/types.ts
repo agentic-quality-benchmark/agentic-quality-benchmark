@@ -147,6 +147,8 @@ export interface MatchedFinding {
 
 export interface UnmatchedFinding {
   finding: Finding;
+  /** Corpus sample the finding was reported on */
+  sample_id?: string;
   reason: 'no_ground_truth' | 'wrong_location' | 'wrong_type' | 'fabrication';
 }
 
@@ -185,7 +187,15 @@ export interface AQBMetrics {
   recall: number;
   f1: number;
   false_positive_rate: number;
-  fabrication_rate: number;             // Findings on clean code / total findings
+  /**
+   * Clean samples that drew at least one finding / clean samples evaluated.
+   * A tool that reports nothing scores 0 here, so read it next to recall.
+   */
+  fabrication_rate: number;
+  /** Clean (no-defect) samples in the run; 0 means fabrication_rate was not measured */
+  clean_samples_evaluated: number;
+  /** Findings that match no ground truth, on any sample / all findings */
+  unsupported_finding_rate: number;
   severity_weighted_recall: number;     // Critical weighted 3x
   mean_time_to_detect_ms: number;
   total_latency_ms: number;

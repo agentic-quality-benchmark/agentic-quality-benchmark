@@ -61,6 +61,8 @@ export interface RunResult {
     true_positives: MatchedFinding[];
     false_positives: UnmatchedFinding[];
     false_negatives: MissedIssue[];
+    /** Clean samples on which the tool reported nothing */
+    true_negatives: number;
   };
   samples_processed: number;
   samples_failed: number;
@@ -396,6 +398,7 @@ export async function runEvaluation(config: RunnerConfig): Promise<RunResult> {
       true_positives: allTP,
       false_positives: allFP,
       false_negatives: allFN,
+      true_negatives: trueNegatives,
     },
     samples_processed: samplesProcessed,
     samples_failed: samplesFailed,

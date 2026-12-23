@@ -184,7 +184,7 @@ export async function runCommand(args: ParsedArgs): Promise<string> {
       true_positives: runResult.raw.true_positives,
       false_positives: runResult.raw.false_positives,
       false_negatives: runResult.raw.false_negatives,
-      true_negatives: 0,
+      true_negatives: runResult.raw.true_negatives,
     },
     metrics,
     domain_metrics: domainMet,

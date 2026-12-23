@@ -108,6 +108,7 @@ export function matchFindings(
       const isFabricatedOnClean = sample.metadata.sourcing_method === 'adversarial_negative';
       false_positives.push({
         finding,
+        sample_id: sample.id,
         reason: isFabricatedOnClean
           ? 'fabrication'
           : rightPlaceWrongType ? 'wrong_type' : 'no_ground_truth',

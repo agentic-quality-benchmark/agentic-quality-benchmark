@@ -64,11 +64,22 @@ export function computeMetrics(input: MetricsInput): AQBMetrics {
   const f1 = precision + recall > 0 ? (2 * precision * recall) / (precision + recall) : 0;
   const fpr = fp + tn > 0 ? fp / (fp + tn) : 0;
 
-  // Fabrication rate: findings on adversarial negatives
+  // Fabrication rate, one definition everywhere: of the clean samples in the
+  // run, the share that drew at least one finding. `true_negatives` is the
+  // number of clean samples with no findings.
   const tp = input.true_positives.length;
-  const fabrications = input.false_positives.filter(f => f.reason === 'fabrication').length;
   const totalFindings = tp + fp;
-  const fabrication_rate = totalFindings > 0 ? fabrications / totalFindings : 0;
+  const fabricatedSamples = new Set(
+    input.false_positives
+      .filter(f => f.reason === 'fabrication')
+      .map(f => f.sample_id ?? `finding:${f.finding.id}`),
+  ).size;
+  const clean_samples_evaluated = fabricatedSamples + tn;
+  const fabrication_rate = clean_samples_evaluated > 0 ? fabricatedSamples / clean_samples_evaluated : 0;
+
+  // Findings that match no ground truth, wherever they were reported. This is
+  // where an invented finding inside a defective sample shows up.
+  const unsupported_finding_rate = totalFindings > 0 ? fp / totalFindings : 0;
 
   // Severity-weighted recall: critical=3x, high=2x, medium=1x, low=0.5x
   const severityWeights: Record<string, number> = {
@@ -108,6 +119,8 @@ export function computeMetrics(input: MetricsInput): AQBMetrics {
     f1,
     false_positive_rate: fpr,
     fabrication_rate,
+    clean_samples_evaluated,
+    unsupported_finding_rate,
     severity_weighted_recall,
     mean_time_to_detect_ms,
     total_latency_ms: input.total_latency_ms,

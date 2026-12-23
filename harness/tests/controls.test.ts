@@ -38,6 +38,9 @@ describe('control adapters on corpus v0.1', () => {
     expect(m.recall).toBe(1);
     expect(m.fp).toHaveLength(0);
     expect(m.fn).toBe(0);
+    expect(m.clean_samples_evaluated).toBe(50);
+    expect(m.fabrication_rate).toBe(0);
+    expect(m.unsupported_finding_rate).toBe(0);
   });
 
   it('silent: returning nothing scores zero recall', async () => {
@@ -59,6 +62,10 @@ describe('control adapters on corpus v0.1', () => {
     const m = await score('noise', async (s) => [finding(s, 0, 'code-smell', { file: s.files[0].path, line_start: 1, line_end: 1 })]);
     expect(m.recall).toBeLessThan(0.02);
     expect(m.precision).toBeLessThan(0.02);
+    // 50 clean samples, a finding on every one
+    expect(m.clean_samples_evaluated).toBe(50);
+    expect(m.fabrication_rate).toBe(1);
+    expect(m.unsupported_finding_rate).toBeGreaterThan(0.98);
   });
 
   it('every ground-truth type in the corpus is in the published vocabulary', () => {
