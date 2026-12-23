@@ -42,7 +42,26 @@ export interface Phase2Config {
   seed?: number;
   /** Per-sample timeout in ms (default: 60000) */
   timeout?: number;
+  /**
+   * A second instance of the tool with no memory, used for the cold run.
+   * Takes precedence over `adapter.resetMemory`.
+   */
+  coldAdapter?: AQBToolAdapter;
 }
+
+/**
+ * How the cold and warm runs were kept apart.
+ *
+ *   paired-fresh-instance  cold run on a separate instance with no memory;
+ *                          both runs use the same test set
+ *   paired-reset           memory reset before the cold run and again before
+ *                          warm-up; both runs use the same test set
+ *   disjoint-sets          the tool cannot be reset, so the cold run uses a
+ *                          control set the warm run never sees. The two sets
+ *                          hold different samples, so part of any difference
+ *                          is the samples, not the learning.
+ */
+export type Phase2Design = 'paired-fresh-instance' | 'paired-reset' | 'disjoint-sets';
 
 // ─── Result Types ───────────────────────────────────────────────────────────
 
@@ -66,6 +85,16 @@ export interface Phase2Result {
   learning_transfer: LearningTransferResult;
   /** Learning curve tracking performance over time */
   learning_curve: LearningCurvePoint[];
+  /** How cold and warm runs were separated */
+  design: Phase2Design;
+  /** Set when the design limits what delta_recall can be taken to mean */
+  caveat?: string;
+  /** Samples used for the cold run */
+  cold_sample_ids: string[];
+  /** Samples used for the warm run */
+  test_sample_ids: string[];
+  /** Samples used for warm-up */
+  warmup_sample_ids: string[];
 }
 
 // ─── Seeded PRNG ────────────────────────────────────────────────────────────
@@ -273,15 +302,14 @@ function buildLearningCurve(
 /**
  * Run Phase 2 (Learning Transfer) agentic evaluation.
  *
- * 1. Split corpus into warmup and test sets (seeded shuffle)
- * 2. Cold start: Run Phase 1 on test set only (no warmup)
- * 3. Warmup: Feed warmup samples to the adapter sequentially
- * 4. Warm start: Evaluate the SAME test set after warmup
- * 5. Compute learning transfer metrics
- * 6. Build learning curve over warmup + test
+ * The question is whether memory from warm-up samples improves recall on
+ * samples the tool has not seen. The warm run must therefore never score
+ * samples that the same memory already met in the cold run.
  *
- * @param config - Phase 2 configuration
- * @returns Phase 2 results with cold/warm comparison and learning transfer
+ * 1. Split the corpus into warm-up and the rest (seeded shuffle)
+ * 2. Choose a design (see Phase2Design) and run the cold baseline
+ * 3. Warm up, then run the warm test
+ * 4. Compute learning transfer and the learning curve
  */
 export async function runPhase2(config: Phase2Config): Promise<Phase2Result> {
   const warmupCount = config.warmupCount ?? 10;
@@ -289,99 +317,93 @@ export async function runPhase2(config: Phase2Config): Promise<Phase2Result> {
   const seed = config.seed ?? 42;
   const timeout = config.timeout ?? 60_000;
 
-  // 1. Split corpus into warmup and test sets
+  // 1. Split corpus into warmup and the rest
   let ordered = [...config.samples];
   if (shouldShuffle) {
     ordered = seededShuffle(ordered, seed);
   }
 
-  // Clamp warmupCount to available samples
   const actualWarmup = Math.min(warmupCount, ordered.length);
   const warmupSamples = ordered.slice(0, actualWarmup);
-  const testSamples = ordered.slice(actualWarmup);
+  const rest = ordered.slice(actualWarmup);
 
-  // 2. Cold start baseline: Run Phase 1 on test set only (no warmup)
+  // 2. Choose the design
+  const adapter = config.adapter;
+  let design: Phase2Design;
+  let coldSamples: CorpusSample[];
+  let testSamples: CorpusSample[];
+  let caveat: string | undefined;
+
+  if (config.coldAdapter) {
+    design = 'paired-fresh-instance';
+    coldSamples = rest;
+    testSamples = rest;
+  } else if (adapter.resetMemory) {
+    design = 'paired-reset';
+    coldSamples = rest;
+    testSamples = rest;
+  } else {
+    design = 'disjoint-sets';
+    // Alternate so both halves get a similar mix when the input is ordered
+    coldSamples = rest.filter((_, i) => i % 2 === 0);
+    testSamples = rest.filter((_, i) => i % 2 === 1);
+    caveat =
+      'The adapter has no resetMemory() and no coldAdapter was given, so the cold run used a ' +
+      'separate control set. Cold and warm recall come from different samples; delta_recall ' +
+      'includes that difference.';
+  }
+
+  // Count cold findings as they are produced
+  let coldFindingCount = 0;
+  const coldBase = config.coldAdapter ?? adapter;
+  const countingCold: AQBToolAdapter = {
+    name: coldBase.name,
+    version: coldBase.version,
+    analyze: async (sample) => {
+      const findings = await coldBase.analyze(sample);
+      coldFindingCount += findings.length;
+      return findings;
+    },
+    ...(coldBase.setup && { setup: () => coldBase.setup!() }),
+    ...(coldBase.teardown && { teardown: () => coldBase.teardown!() }),
+  };
+
+  // Cold baseline: no warmup, and no memory of anything
+  if (design === 'paired-reset') await adapter.resetMemory!();
   const coldStart = await runPhase1({
-    adapter: config.adapter,
-    samples: testSamples,
+    adapter: countingCold,
+    samples: coldSamples,
     timeout,
   });
 
-  // 3. Warmup phase: Feed warmup samples to the adapter sequentially
-  //    The adapter processes them but we track results for learning curve
-  const warmupResults = await evaluateSamples(config.adapter, warmupSamples, timeout);
+  // Forget the test samples the cold run just showed the tool
+  if (design === 'paired-reset') await adapter.resetMemory!();
 
-  // 4. Warm start: Evaluate the SAME test set after warmup
-  const warmTestResults = await evaluateSamples(config.adapter, testSamples, timeout);
+  // 3. Warmup, then the warm test
+  const warmupResults = await evaluateSamples(adapter, warmupSamples, timeout);
+  const warmTestResults = await evaluateSamples(adapter, testSamples, timeout);
   const warmPerSample = warmTestResults.map((r) => computePerSampleScore(r));
-  const warmScorecard = buildScorecardFromResults(config.adapter, testSamples, warmTestResults);
+  const warmScorecard = buildScorecardFromResults(adapter, testSamples, warmTestResults);
 
   const warmStart: WarmStartResult = {
     scorecard: warmScorecard,
     per_sample_scores: warmPerSample,
   };
 
-  // 5. Compute learning transfer
+  // 4. Compute learning transfer
   const coldRecall = coldStart.scorecard.aggregate.recall;
   const warmRecall = warmScorecard.aggregate.recall;
   const deltaRecall = warmRecall - coldRecall;
-  const learningTransferScore = deltaRecall / Math.max(coldRecall, 0.01);
-
-  // Count findings
-  const coldFindings = coldStart.per_sample_scores.reduce((sum, s) => {
-    // Total findings = TP + FP, approximated from precision and tp
-    // precision = tp / (tp + fp), recall = tp / (tp + fn)
-    // With the scorecard we have aggregate findings count
-    return sum;
-  }, 0);
-
-  // Use scorecard data for finding counts
-  const coldTP = coldStart.scorecard.aggregate.recall > 0 ? 1 : 0;
-  const warmTP = warmScorecard.aggregate.recall > 0 ? 1 : 0;
-
-  // Count actual findings from eval results
-  let coldFindingCount = 0;
-  let warmFindingCount = 0;
-  for (const s of coldStart.per_sample_scores) {
-    // Approximate: precision = tp / (tp+fp), we know tp from recall
-    // Just count from the scores: if f1 > 0, there was at least 1 finding
-    coldFindingCount += s.precision > 0 ? Math.round(s.recall / s.precision * (s.precision > 0 ? 1 : 0)) : 0;
-  }
-  for (const r of warmTestResults) {
-    warmFindingCount += r.findings.length;
-  }
-
-  // More accurate: count directly from warm test results for warm,
-  // and reconstruct cold from phase1 results
-  // For cold findings, we need to sum across samples.
-  // Phase1Result has per_sample_scores but not raw finding counts.
-  // We'll estimate from the scorecard's precision and recall.
-  const aggCold = coldStart.scorecard.aggregate;
-  const aggWarm = warmScorecard.aggregate;
-
-  // TP = recall * (TP + FN); precision = TP / (TP + FP)
-  // So total findings = TP + FP = TP / precision (when precision > 0)
-  // And TP = recall * total_issues
-  const totalTestIssues = testSamples.reduce(
-    (sum, s) => sum + s.ground_truth.issues.length, 0,
-  );
-  const coldTPCount = Math.round(aggCold.recall * totalTestIssues);
-  const warmTPCount = Math.round(aggWarm.recall * totalTestIssues);
-
-  const coldTotalFindings = aggCold.precision > 0
-    ? Math.round(coldTPCount / aggCold.precision)
-    : 0;
-  const warmTotalFindings = warmFindingCount;
+  const warmFindingCount = warmTestResults.reduce((sum, r) => sum + r.findings.length, 0);
 
   const learningTransfer: LearningTransferResult = {
     cold_start_recall: coldRecall,
     warm_start_recall: warmRecall,
     delta_recall: deltaRecall,
-    cold_start_findings: coldTotalFindings,
-    warm_start_findings: warmTotalFindings,
+    cold_start_findings: coldFindingCount,
+    warm_start_findings: warmFindingCount,
   };
 
-  // 6. Build learning curve over warmup + test
   const learningCurve = buildLearningCurve(warmupResults, warmTestResults);
 
   return {
@@ -389,5 +411,10 @@ export async function runPhase2(config: Phase2Config): Promise<Phase2Result> {
     warm_start: warmStart,
     learning_transfer: learningTransfer,
     learning_curve: learningCurve,
+    design,
+    ...(caveat && { caveat }),
+    cold_sample_ids: coldSamples.map((x) => x.id),
+    test_sample_ids: testSamples.map((x) => x.id),
+    warmup_sample_ids: warmupSamples.map((x) => x.id),
   };
 }

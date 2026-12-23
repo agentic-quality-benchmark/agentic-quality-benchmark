@@ -67,7 +67,8 @@ function makeFinding(o: {
 }
 
 function makeMockAdapter(fn: (s: CorpusSample) => Promise<Finding[]>): AQBToolAdapter {
-  return { name: 'mock-adapter', version: '1.0.0', analyze: (redacted) => fn(reveal(redacted)) };
+  // resetMemory is a no-op: these mocks model learning with their own counters.
+  return { name: 'mock-adapter', version: '1.0.0', analyze: (redacted) => fn(reveal(redacted)), resetMemory: async () => {} };
 }
 
 /**
@@ -550,5 +551,91 @@ describe('Phase 2: Edge Cases', () => {
 
     expect(result.learning_curve).toBeDefined();
     expect(Array.isArray(result.learning_curve)).toBe(true);
+  });
+});
+
+// ─── Design: the warm run must not re-score samples memory has seen ─────────
+
+describe('Phase 2: cold and warm runs are kept apart', () => {
+  /**
+   * A tool that "learns" only by remembering every sample it has seen and
+   * reporting the right answer the second time. It has no real learning
+   * transfer, so an honest protocol must report delta_recall of 0 for it.
+   */
+  function memorizer(withReset: boolean) {
+    const seen = new Set<string>();
+    const events: string[] = [];
+    const adapter: AQBToolAdapter = {
+      name: 'memorizer', version: '1.0.0',
+      analyze: async (redacted) => {
+        const sample = reveal(redacted);
+        events.push(sample.id);
+        if (seen.has(sample.id)) {
+          return sample.ground_truth.issues.map((g) => makeFinding({ category: g.type }));
+        }
+        seen.add(sample.id);
+        return [];
+      },
+      ...(withReset && { resetMemory: async () => { events.push('RESET'); seen.clear(); } }),
+    };
+    return { adapter, events };
+  }
+
+  it('paired-reset: a pure memorizer shows no learning transfer', async () => {
+    const { adapter, events } = memorizer(true);
+    const result = await runPhase2({ adapter, samples: makeManySamples(20), warmupCount: 5, shuffle: false });
+
+    expect(result.design).toBe('paired-reset');
+    expect(result.caveat).toBeUndefined();
+    expect(result.cold_sample_ids).toEqual(result.test_sample_ids);
+    expect(result.learning_transfer.cold_start_recall).toBe(0);
+    expect(result.learning_transfer.warm_start_recall).toBe(0);
+    expect(result.learning_transfer.delta_recall).toBe(0);
+
+    // reset, 15 cold, reset, 5 warm-up, 15 warm
+    expect(events[0]).toBe('RESET');
+    expect(events[16]).toBe('RESET');
+    expect(events.filter((e) => e === 'RESET')).toHaveLength(2);
+    expect(events).toHaveLength(37);
+  });
+
+  it('disjoint-sets: without resetMemory the warm run uses samples the cold run never saw', async () => {
+    const { adapter } = memorizer(false);
+    const result = await runPhase2({ adapter, samples: makeManySamples(20), warmupCount: 4, shuffle: false });
+
+    expect(result.design).toBe('disjoint-sets');
+    expect(result.caveat).toMatch(/different samples/);
+    expect(result.cold_sample_ids).toHaveLength(8);
+    expect(result.test_sample_ids).toHaveLength(8);
+    const overlap = result.test_sample_ids.filter((id) =>
+      result.cold_sample_ids.includes(id) || result.warmup_sample_ids.includes(id));
+    expect(overlap).toEqual([]);
+    expect(result.learning_transfer.delta_recall).toBe(0);
+  });
+
+  it('paired-fresh-instance: the cold run goes to the separate instance', async () => {
+    const warm = memorizer(false);
+    const cold = memorizer(false);
+    const result = await runPhase2({
+      adapter: warm.adapter, coldAdapter: cold.adapter,
+      samples: makeManySamples(12), warmupCount: 2, shuffle: false,
+    });
+
+    expect(result.design).toBe('paired-fresh-instance');
+    expect(cold.events).toHaveLength(10);
+    expect(warm.events).toHaveLength(12);
+    expect(result.cold_sample_ids).toEqual(result.test_sample_ids);
+    expect(result.learning_transfer.delta_recall).toBe(0);
+  });
+
+  it('counts cold findings instead of estimating them', async () => {
+    const adapter: AQBToolAdapter = {
+      name: 'two-findings', version: '1.0.0',
+      analyze: async () => [makeFinding({ category: 'CWE-89' }), makeFinding({ category: 'nonsense', id: 'f-2' })],
+      resetMemory: async () => {},
+    };
+    const result = await runPhase2({ adapter, samples: makeManySamples(9), warmupCount: 3, shuffle: false });
+    expect(result.learning_transfer.cold_start_findings).toBe(12);
+    expect(result.learning_transfer.warm_start_findings).toBe(12);
   });
 });

@@ -132,6 +132,14 @@ export interface AQBToolAdapter {
 
   /** Optional teardown after evaluation run */
   teardown?(): Promise<void>;
+
+  /**
+   * Optional: forget everything learned from earlier samples (memory,
+   * patterns, caches). Tools that keep state between samples should
+   * implement this so learning transfer can be measured on the same test
+   * set without the tool having seen it before.
+   */
+  resetMemory?(): Promise<void>;
 }
 
 // ─── Matching ───────────────────────────────────────────────────────────────
