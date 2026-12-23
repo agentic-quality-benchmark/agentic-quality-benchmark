@@ -25,6 +25,7 @@ import { loadCorpusFromDirectory } from './corpus/loader.js';
 import { validateCorpus } from './corpus/validator.js';
 import { loadManifest } from './corpus/loader.js';
 import { registry } from './adapters/registry.js';
+import { resolveAdapter, BUILTIN_ADAPTERS } from './adapters/builtin.js';
 import { runEvaluation } from './runner.js';
 import { formatTable, formatJSON, formatMarkdown } from './cli/formatters.js';
 
@@ -49,7 +50,8 @@ Options:
   -v, --version     Show version number
 
 Run Options:
-  -a, --adapter <name>     Adapter name (required)
+  -a, --adapter <name>     Built-in adapter (eslint, semgrep, axe) or a path to an
+                           adapter module, e.g. ./my-adapter.ts (required)
   -c, --corpus <path>      Path to corpus directory (required)
   -o, --output <path>      Save results to file (default: stdout)
   -f, --format <format>    Output format: table, json, markdown (default: table)
@@ -138,20 +140,20 @@ export async function runCommand(args: ParsedArgs): Promise<string> {
     throw new CliError('Missing required flag: --corpus <path>', 2);
   }
 
-  // Validate adapter exists before calling runner
-  if (!registry.has(args.adapter)) {
-    const available = registry.list();
-    const msg = available.length > 0
-      ? `Adapter "${args.adapter}" not found. Available: ${available.join(', ')}`
-      : `Adapter "${args.adapter}" not found. No adapters registered.`;
-    throw new CliError(msg, 3);
+  // Resolve the adapter: a registered name, a built-in name, or a module path
+  let adapterName: string;
+  try {
+    adapterName = await resolveAdapter(args.adapter);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    throw new CliError(message, 3);
   }
 
   // Delegate to the canonical runner
   let runResult;
   try {
     runResult = await runEvaluation({
-      adapter: args.adapter,
+      adapter: adapterName,
       corpusDir: args.corpus,
       concurrency: 4,
       timeout: 30_000,
@@ -172,8 +174,8 @@ export async function runCommand(args: ParsedArgs): Promise<string> {
 
   // Build legacy AQBResult for JSON output compatibility
   const result: AQBResult = {
-    tool: args.adapter,
-    version: registry.get(args.adapter)?.version ?? '0.0.0',
+    tool: adapterName,
+    version: registry.get(adapterName)?.version ?? '0.0.0',
     run_id: `run_${crypto.randomUUID().slice(0, 8)}`,
     timestamp: new Date().toISOString(),
     corpus_version: runResult.scorecard.corpus_version,
