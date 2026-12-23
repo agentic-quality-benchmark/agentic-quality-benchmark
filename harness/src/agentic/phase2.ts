@@ -10,6 +10,7 @@
  * If delta_recall < 0, the agent degrades with memory.
  */
 
+import { toAdapterSample } from '../redact.js';
 import type {
   AQBToolAdapter,
   CorpusSample,
@@ -162,7 +163,7 @@ async function evaluateSamples(
   for (const sample of samples) {
     const start = Date.now();
     try {
-      const findings = await withTimeout(adapter.analyze(sample), timeout);
+      const findings = await withTimeout(adapter.analyze(toAdapterSample(sample)), timeout);
       const latency = Date.now() - start;
       const matchResult = matchFindings(findings, sample);
 

@@ -16,7 +16,7 @@ import { join, dirname, relative } from 'node:path';
 import { randomUUID } from 'node:crypto';
 
 import { BaseAdapter } from './base-adapter.js';
-import type { CorpusSample, Finding, Domain, Severity } from '../types.js';
+import type { AdapterSample, Finding, Domain, Severity } from '../types.js';
 import type { RawToolOutput } from './normalizer.js';
 
 // ─── Constants ──────────────────────────────────────────────────────────────
@@ -83,7 +83,7 @@ export class SemgrepAdapter extends BaseAdapter {
    * The BaseAdapter.analyze() pipeline calls runTool() then normalize().
    * We override analyze() instead to perform Semgrep-specific mapping.
    */
-  async runTool(sample: CorpusSample): Promise<RawToolOutput> {
+  async runTool(sample: AdapterSample): Promise<RawToolOutput> {
     const tmpDir = await this.writeSampleFiles(sample);
     try {
       const output = await this.executeSemgrep(tmpDir);
@@ -102,7 +102,7 @@ export class SemgrepAdapter extends BaseAdapter {
    * This avoids needing complex generic field mappings for Semgrep's
    * nested output structure.
    */
-  async analyze(sample: CorpusSample): Promise<Finding[]> {
+  async analyze(sample: AdapterSample): Promise<Finding[]> {
     const tmpDir = await this.writeSampleFiles(sample);
     try {
       const output = await this.executeSemgrep(tmpDir);
@@ -119,7 +119,7 @@ export class SemgrepAdapter extends BaseAdapter {
    * Creates intermediate directories as needed.
    * Returns the path to the temp directory root.
    */
-  async writeSampleFiles(sample: CorpusSample): Promise<string> {
+  async writeSampleFiles(sample: AdapterSample): Promise<string> {
     const tmpDir = join(tmpdir(), `aqb-semgrep-${randomUUID()}`);
 
     for (const file of sample.files) {

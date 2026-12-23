@@ -9,6 +9,7 @@
  * per-sample timeout, error isolation, and progress reporting.
  */
 
+import { toAdapterSample } from './redact.js';
 import type {
   AQBToolAdapter,
   CorpusSample,
@@ -248,7 +249,7 @@ export async function runEvaluation(config: RunnerConfig): Promise<RunResult> {
     try {
       // Run adapter with timeout
       const findings = await withTimeout(
-        adapter.analyze(sample),
+        adapter.analyze(toAdapterSample(sample)),
         config.timeout,
       );
 

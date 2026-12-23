@@ -1,6 +1,7 @@
 /**
  * Tests for Phase 1 (Cold Start) Agentic Evaluation
  */
+import { reveal } from './helpers/reveal.js';
 import { describe, it, expect } from 'vitest';
 import { runPhase1, scoreExplanation } from '../src/agentic/phase1.js';
 import type { Phase1Config, PerSampleScore } from '../src/agentic/phase1.js';
@@ -61,7 +62,7 @@ function makeFinding(o: {
 }
 
 function makeMockAdapter(fn: (s: CorpusSample) => Promise<Finding[]>): AQBToolAdapter {
-  return { name: 'mock-adapter', version: '1.0.0', analyze: fn };
+  return { name: 'mock-adapter', version: '1.0.0', analyze: (redacted) => fn(reveal(redacted)) };
 }
 
 // ─── Phase 1 Produces Per-sample Scores ─────────────────────────────────────

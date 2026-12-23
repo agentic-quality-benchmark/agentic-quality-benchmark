@@ -18,7 +18,7 @@
  */
 
 import { BaseAdapter } from './base-adapter.js';
-import type { CorpusSample, Finding, Domain, Severity } from '../types.js';
+import type { AdapterSample, Finding, Domain, Severity } from '../types.js';
 import type { RawToolOutput } from './normalizer.js';
 import { FindingSchema } from '../schemas.js';
 
@@ -158,7 +158,7 @@ export class AQEAdapter extends BaseAdapter {
    * AQE tool based on the sample's domain. In mock mode, returns empty
    * results.
    */
-  async runTool(sample: CorpusSample): Promise<RawToolOutput> {
+  async runTool(sample: AdapterSample): Promise<RawToolOutput> {
     if (!this.mcpAvailable) {
       return { tool: 'aqe', raw: { results: [] }, format: 'custom' };
     }
@@ -192,7 +192,7 @@ export class AQEAdapter extends BaseAdapter {
    * Placeholder for actual MCP tool invocation.
    * Will be replaced with real MCP client calls when the integration is ready.
    */
-  private async callMCPTool(_sample: CorpusSample): Promise<AQERawOutput> {
+  private async callMCPTool(_sample: AdapterSample): Promise<AQERawOutput> {
     // Stub — real implementation will use domain-routing logic
     return { results: [] };
   }

@@ -19,4 +19,4 @@ export type {
 } from './normalizer.js';
 
 // Re-export adapter interface types for convenience
-export type { AQBToolAdapter, CorpusSample, Finding } from '../types.js';
+export type { AQBToolAdapter, AdapterSample, CorpusSample, Finding } from '../types.js';

@@ -16,7 +16,7 @@
  */
 
 import { BaseAdapter } from './base-adapter.js';
-import type { CorpusSample, Finding, Domain, Severity } from '../types.js';
+import type { AdapterSample, Finding, Domain, Severity } from '../types.js';
 import type { RawToolOutput } from './normalizer.js';
 
 // ─── Constants ──────────────────────────────────────────────────────────────
@@ -65,7 +65,7 @@ export class AxeAdapter extends BaseAdapter {
    * Run static accessibility analysis on HTML files from the corpus sample.
    * Returns raw violations in a custom format for normalization.
    */
-  async runTool(sample: CorpusSample): Promise<RawToolOutput> {
+  async runTool(sample: AdapterSample): Promise<RawToolOutput> {
     const violations = this.analyzeAccessibility(sample);
     return {
       tool: 'axe',
@@ -77,7 +77,7 @@ export class AxeAdapter extends BaseAdapter {
   /**
    * Override analyze to map accessibility violations directly to Finding[].
    */
-  async analyze(sample: CorpusSample): Promise<Finding[]> {
+  async analyze(sample: AdapterSample): Promise<Finding[]> {
     const violations = this.analyzeAccessibility(sample);
     return this.mapViolationsToFindings(violations);
   }
@@ -88,7 +88,7 @@ export class AxeAdapter extends BaseAdapter {
    * Analyze all HTML files in a corpus sample for accessibility violations.
    * Non-HTML files are skipped.
    */
-  analyzeAccessibility(sample: CorpusSample): AccessibilityViolation[] {
+  analyzeAccessibility(sample: AdapterSample): AccessibilityViolation[] {
     const violations: AccessibilityViolation[] = [];
 
     for (const file of sample.files) {

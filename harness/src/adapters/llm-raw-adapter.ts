@@ -20,7 +20,7 @@
 import { BaseAdapter } from './base-adapter.js';
 import { normalizeGenericJson } from './normalizer.js';
 import type { RawToolOutput, FieldMappings } from './normalizer.js';
-import type { CorpusSample, Finding, Domain } from '../types.js';
+import type { AdapterSample, Finding, Domain } from '../types.js';
 
 // ─── Configuration ───────────────────────────────────────────────────────────
 
@@ -102,14 +102,13 @@ const LLM_FIELD_MAPPINGS: FieldMappings = {
  * Build the user prompt from a corpus sample.
  *
  * Includes:
- *   - Sample domain and category for context
+ *   - Sample domain for context (never the category: that is the answer)
  *   - All file contents with clear delimiters
  *   - Instruction to analyze for the specific domain
  */
-export function buildPrompt(sample: CorpusSample): string {
+export function buildPrompt(sample: AdapterSample): string {
   const parts: string[] = [
     `Analyze the following ${sample.language} code for ${sample.domain} issues.`,
-    `Category hint: ${sample.category}`,
     '',
   ];
 
@@ -322,7 +321,7 @@ export class LLMRawAdapter extends BaseAdapter {
    * Builds a prompt, calls the LLM, and parses the response into
    * a raw output object suitable for normalization.
    */
-  async runTool(sample: CorpusSample): Promise<RawToolOutput> {
+  async runTool(sample: AdapterSample): Promise<RawToolOutput> {
     const userPrompt = buildPrompt(sample);
     const systemPrompt = this.config.systemPrompt ?? DEFAULT_SYSTEM_PROMPT;
 

@@ -16,7 +16,7 @@ import { join, dirname, relative } from 'node:path';
 import { randomUUID } from 'node:crypto';
 
 import { BaseAdapter } from './base-adapter.js';
-import type { CorpusSample, Finding, Domain, Severity } from '../types.js';
+import type { AdapterSample, Finding, Domain, Severity } from '../types.js';
 import type { RawToolOutput } from './normalizer.js';
 
 // ─── Constants ──────────────────────────────────────────────────────────────
@@ -83,7 +83,7 @@ export class ESLintAdapter extends BaseAdapter {
    * The BaseAdapter.analyze() pipeline calls runTool() then normalize().
    * We override analyze() to perform ESLint-specific mapping.
    */
-  async runTool(sample: CorpusSample): Promise<RawToolOutput> {
+  async runTool(sample: AdapterSample): Promise<RawToolOutput> {
     const tmpDir = await this.writeSampleFiles(sample);
     try {
       const output = await this.executeESLint(tmpDir, sample);
@@ -101,7 +101,7 @@ export class ESLintAdapter extends BaseAdapter {
    * Override analyze to perform ESLint-specific JSON -> Finding[] mapping.
    * This provides more control over domain assignment and path relativization.
    */
-  async analyze(sample: CorpusSample): Promise<Finding[]> {
+  async analyze(sample: AdapterSample): Promise<Finding[]> {
     const tmpDir = await this.writeSampleFiles(sample);
     try {
       const output = await this.executeESLint(tmpDir, sample);
@@ -117,7 +117,7 @@ export class ESLintAdapter extends BaseAdapter {
    * Write all sample files to a unique temp directory.
    * Creates intermediate directories as needed.
    */
-  async writeSampleFiles(sample: CorpusSample): Promise<string> {
+  async writeSampleFiles(sample: AdapterSample): Promise<string> {
     const tmpDir = join(tmpdir(), `aqb-eslint-${randomUUID()}`);
 
     for (const file of sample.files) {
@@ -136,7 +136,7 @@ export class ESLintAdapter extends BaseAdapter {
    */
   async executeESLint(
     tmpDir: string,
-    sample: CorpusSample,
+    sample: AdapterSample,
   ): Promise<ESLintFileResult[]> {
     const filePaths = sample.files.map((f) => join(tmpDir, f.path));
     const args = [

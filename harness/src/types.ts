@@ -51,6 +51,18 @@ export interface CorpusSample {
   metadata: SampleMetadata;
 }
 
+/**
+ * The view of a sample an adapter receives. It carries no labels: no ground
+ * truth, category, difficulty or sourcing metadata, and an opaque id.
+ * Built by `toAdapterSample` in redact.ts.
+ */
+export interface AdapterSample {
+  id: string;
+  domain: Domain;
+  language: Language;
+  files: SampleFile[];
+}
+
 export interface SampleFile {
   path: string;
   content: string;
@@ -113,7 +125,7 @@ export interface AQBToolAdapter {
   version: string;
 
   /** Run the tool against a single corpus sample */
-  analyze(sample: CorpusSample): Promise<Finding[]>;
+  analyze(sample: AdapterSample): Promise<Finding[]>;
 
   /** Optional setup before evaluation run */
   setup?(): Promise<void>;

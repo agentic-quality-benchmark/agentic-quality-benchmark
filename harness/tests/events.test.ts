@@ -5,6 +5,7 @@
  * backward compatibility (no emitter), and concurrency behavior.
  */
 
+import { reveal } from './helpers/reveal.js';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import * as path from 'node:path';
 import * as fs from 'node:fs';
@@ -69,7 +70,8 @@ function createPerfectAdapter(): AQBToolAdapter {
     version: '1.0.0',
     setup: vi.fn().mockResolvedValue(undefined),
     teardown: vi.fn().mockResolvedValue(undefined),
-    analyze: vi.fn().mockImplementation(async (sample: CorpusSample): Promise<Finding[]> => {
+    analyze: vi.fn().mockImplementation(async (redacted: CorpusSample): Promise<Finding[]> => {
+      const sample = reveal(redacted);
       return sample.ground_truth.issues.map((issue, idx) => ({
         id: `finding-${sample.id}-${idx}`,
         domain: sample.domain as Domain,
@@ -99,7 +101,8 @@ function createSlowAdapter(delayMs: number): AQBToolAdapter {
     version: '1.0.0',
     setup: vi.fn().mockResolvedValue(undefined),
     teardown: vi.fn().mockResolvedValue(undefined),
-    analyze: vi.fn().mockImplementation(async (sample: CorpusSample): Promise<Finding[]> => {
+    analyze: vi.fn().mockImplementation(async (redacted: CorpusSample): Promise<Finding[]> => {
+      const sample = reveal(redacted);
       await new Promise((resolve) => setTimeout(resolve, delayMs));
       return sample.ground_truth.issues.map((issue, idx) => ({
         id: `finding-${sample.id}-${idx}`,
@@ -501,7 +504,8 @@ describe('Runner Event System', () => {
         version: '1.0.0',
         setup: vi.fn().mockResolvedValue(undefined),
         teardown: vi.fn().mockResolvedValue(undefined),
-        analyze: vi.fn().mockImplementation(async (sample: CorpusSample): Promise<Finding[]> => {
+        analyze: vi.fn().mockImplementation(async (redacted: CorpusSample): Promise<Finding[]> => {
+      const sample = reveal(redacted);
           if (sample.id === 'security-sqli-001') {
             throw new Error('Intentional failure');
           }

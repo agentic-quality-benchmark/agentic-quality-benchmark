@@ -9,6 +9,7 @@
  *   5. Verify results are correct and complete
  */
 
+import { reveal } from './helpers/reveal.js';
 import { describe, it, expect } from 'vitest';
 import * as path from 'node:path';
 import { BaseAdapter } from '../src/adapters/base-adapter.js';
@@ -56,8 +57,8 @@ class PerfectAdapter extends BaseAdapter {
    * apply Zod validation and field mappings that are unnecessary for
    * a mock adapter producing well-formed Finding objects directly.
    */
-  async analyze(sample: CorpusSample): Promise<Finding[]> {
-    return this.buildFindings(sample);
+  async analyze(redacted: CorpusSample): Promise<Finding[]> {
+    return this.buildFindings(reveal(redacted));
   }
 
   private buildFindings(sample: CorpusSample): Finding[] {
@@ -86,8 +87,8 @@ class NoisyAdapter extends BaseAdapter {
     return { tool: 'noisy-mock', raw: findings, format: 'custom' };
   }
 
-  async analyze(sample: CorpusSample): Promise<Finding[]> {
-    return this.buildFindings(sample);
+  async analyze(redacted: CorpusSample): Promise<Finding[]> {
+    return this.buildFindings(reveal(redacted));
   }
 
   private buildFindings(sample: CorpusSample): Finding[] {

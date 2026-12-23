@@ -5,6 +5,7 @@
  */
 
 export * from './types.js';
+export { toAdapterSample, opaqueSampleId, presentedDomain } from './redact.js';
 export { matchFindings } from './matcher.js';
 export type { MatcherConfig } from './matcher.js';
 export { CWE_TAXONOMY, CATEGORY_TO_CWE, resolveAliases, categoriesMatch } from './cwe-taxonomy.js';

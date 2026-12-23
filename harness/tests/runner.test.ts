@@ -7,6 +7,7 @@
  * adapter setup/teardown lifecycle.
  */
 
+import { reveal } from './helpers/reveal.js';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import * as path from 'node:path';
 import * as fs from 'node:fs';
@@ -84,7 +85,8 @@ function createPerfectAdapter(): AQBToolAdapter {
     version: '1.0.0',
     setup: vi.fn().mockResolvedValue(undefined),
     teardown: vi.fn().mockResolvedValue(undefined),
-    analyze: vi.fn().mockImplementation(async (sample: CorpusSample): Promise<Finding[]> => {
+    analyze: vi.fn().mockImplementation(async (redacted: CorpusSample): Promise<Finding[]> => {
+      const sample = reveal(redacted);
       return sample.ground_truth.issues.map((issue, idx) => ({
         id: `finding-${sample.id}-${idx}`,
         domain: sample.domain as Domain,
@@ -120,7 +122,8 @@ function createFailingAdapter(failOnIds: Set<string>): AQBToolAdapter {
     version: '1.0.0',
     setup: vi.fn().mockResolvedValue(undefined),
     teardown: vi.fn().mockResolvedValue(undefined),
-    analyze: vi.fn().mockImplementation(async (sample: CorpusSample): Promise<Finding[]> => {
+    analyze: vi.fn().mockImplementation(async (redacted: CorpusSample): Promise<Finding[]> => {
+      const sample = reveal(redacted);
       if (failOnIds.has(sample.id)) {
         throw new Error(`Adapter failure on sample ${sample.id}`);
       }
@@ -146,7 +149,8 @@ function createSlowAdapter(delayMs: number): AQBToolAdapter {
     version: '1.0.0',
     setup: vi.fn().mockResolvedValue(undefined),
     teardown: vi.fn().mockResolvedValue(undefined),
-    analyze: vi.fn().mockImplementation(async (sample: CorpusSample): Promise<Finding[]> => {
+    analyze: vi.fn().mockImplementation(async (redacted: CorpusSample): Promise<Finding[]> => {
+      const sample = reveal(redacted);
       await new Promise((resolve) => setTimeout(resolve, delayMs));
       return sample.ground_truth.issues.map((issue, idx) => ({
         id: `finding-${sample.id}-${idx}`,
@@ -368,7 +372,7 @@ describe('Evaluation Runner', () => {
       expect(adapter.analyze).toHaveBeenCalledTimes(1);
 
       // The processed sample should be the security one
-      const processedSampleId = (adapter.analyze as ReturnType<typeof vi.fn>).mock.calls[0][0].id;
+      const processedSampleId = reveal((adapter.analyze as ReturnType<typeof vi.fn>).mock.calls[0][0]).id;
       expect(processedSampleId).toBe('security-sqli-001');
     });
 
@@ -633,7 +637,8 @@ describe('Evaluation Runner', () => {
       const adapter: AQBToolAdapter = {
         name: 'concurrency-test',
         version: '1.0.0',
-        analyze: vi.fn().mockImplementation(async (sample: CorpusSample): Promise<Finding[]> => {
+        analyze: vi.fn().mockImplementation(async (redacted: CorpusSample): Promise<Finding[]> => {
+      const sample = reveal(redacted);
           currentConcurrent++;
           maxConcurrent = Math.max(maxConcurrent, currentConcurrent);
           await new Promise((resolve) => setTimeout(resolve, 50));
@@ -679,7 +684,8 @@ describe('Evaluation Runner', () => {
       const adapter: AQBToolAdapter = {
         name: 'seq-test',
         version: '1.0.0',
-        analyze: vi.fn().mockImplementation(async (sample: CorpusSample): Promise<Finding[]> => {
+        analyze: vi.fn().mockImplementation(async (redacted: CorpusSample): Promise<Finding[]> => {
+      const sample = reveal(redacted);
           currentConcurrent++;
           maxConcurrent = Math.max(maxConcurrent, currentConcurrent);
           await new Promise((resolve) => setTimeout(resolve, 20));

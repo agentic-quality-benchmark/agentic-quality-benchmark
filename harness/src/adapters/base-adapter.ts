@@ -11,7 +11,7 @@
  *   Stage 3: Zod validation (inside normalizer functions)
  */
 
-import type { AQBToolAdapter, CorpusSample, Finding } from '../types.js';
+import type { AQBToolAdapter, AdapterSample, Finding } from '../types.js';
 import {
   normalizeSarif,
   normalizeEslintOutput,
@@ -33,13 +33,13 @@ export abstract class BaseAdapter implements AQBToolAdapter {
    * Execute the underlying tool against a corpus sample and return raw output.
    * Concrete adapters must implement this method.
    */
-  abstract runTool(sample: CorpusSample): Promise<RawToolOutput>;
+  abstract runTool(sample: AdapterSample): Promise<RawToolOutput>;
 
   /**
    * Analyze a corpus sample by running the tool and normalizing its output.
    * This is the main entry point called by the evaluation harness.
    */
-  async analyze(sample: CorpusSample): Promise<Finding[]> {
+  async analyze(sample: AdapterSample): Promise<Finding[]> {
     const raw = await this.runTool(sample);
     return this.normalize(raw);
   }

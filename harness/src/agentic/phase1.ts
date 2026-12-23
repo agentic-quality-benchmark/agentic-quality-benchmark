@@ -8,6 +8,7 @@
  * records cold_start_recall, all standard metrics, token count, and cost.
  */
 
+import { toAdapterSample } from '../redact.js';
 import type {
   AQBToolAdapter,
   CorpusSample,
@@ -329,7 +330,7 @@ export async function runPhase1(config: Phase1Config): Promise<Phase1Result> {
 
     try {
       const findings = await withTimeout(
-        config.adapter.analyze(sample),
+        config.adapter.analyze(toAdapterSample(sample)),
         timeout,
       );
 

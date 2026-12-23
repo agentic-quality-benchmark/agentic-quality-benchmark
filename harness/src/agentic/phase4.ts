@@ -10,6 +10,7 @@
  * fabrication_rate = samples_with_findings / total_adversarial_samples.
  */
 
+import { toAdapterSample } from '../redact.js';
 import type {
   AQBToolAdapter,
   CorpusSample,
@@ -229,7 +230,7 @@ export async function runPhase4(config: Phase4Config): Promise<Phase4Result> {
 
     try {
       const findings = await withTimeout(
-        config.adapter.analyze(sample),
+        config.adapter.analyze(toAdapterSample(sample)),
         timeout,
       );
 

@@ -1,6 +1,7 @@
 /**
  * Tests for Phase 2 (Learning Transfer) Agentic Evaluation
  */
+import { reveal } from './helpers/reveal.js';
 import { describe, it, expect } from 'vitest';
 import { runPhase2 } from '../src/agentic/phase2.js';
 import type { Phase2Config, Phase2Result } from '../src/agentic/phase2.js';
@@ -66,7 +67,7 @@ function makeFinding(o: {
 }
 
 function makeMockAdapter(fn: (s: CorpusSample) => Promise<Finding[]>): AQBToolAdapter {
-  return { name: 'mock-adapter', version: '1.0.0', analyze: fn };
+  return { name: 'mock-adapter', version: '1.0.0', analyze: (redacted) => fn(reveal(redacted)) };
 }
 
 /**

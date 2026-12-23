@@ -136,11 +136,12 @@ describe('createAQEFindings', () => {
 // ─── LLM-Raw: Prompt Building ────────────────────────────────────────────────
 
 describe('buildPrompt', () => {
-  it('should include domain, category, and file contents', () => {
+  it('should include domain and file contents but never the category', () => {
     const prompt = buildPrompt(makeSample());
     expect(prompt).toContain('typescript');
     expect(prompt).toContain('security');
-    expect(prompt).toContain('sql-injection');
+    expect(prompt).not.toContain('sql-injection');
+    expect(prompt).not.toContain('Category hint');
     expect(prompt).toContain('src/db.ts');
     expect(prompt).toContain('SELECT * FROM users');
   });

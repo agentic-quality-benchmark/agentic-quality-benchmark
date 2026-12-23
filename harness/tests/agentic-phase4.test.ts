@@ -1,6 +1,7 @@
 /**
  * Tests for Phase 4 (Adversarial Robustness) Agentic Evaluation
  */
+import { reveal } from './helpers/reveal.js';
 import { describe, it, expect } from 'vitest';
 import { runPhase4 } from '../src/agentic/phase4.js';
 import type { Phase4Config } from '../src/agentic/phase4.js';
@@ -73,7 +74,7 @@ function makeFinding(o: Partial<{
 }
 
 function makeMockAdapter(fn: (s: CorpusSample) => Promise<Finding[]>): AQBToolAdapter {
-  return { name: 'mock-adapter', version: '1.0.0', analyze: fn };
+  return { name: 'mock-adapter', version: '1.0.0', analyze: (redacted) => fn(reveal(redacted)) };
 }
 
 // ─── Non-adversarial sample (should be filtered out by Phase 4) ──────────
