@@ -93,6 +93,24 @@ describe('control adapters on corpus v0.1', () => {
     expect(offenders).toEqual([]);
   });
 
+  it('no defect sample describes its own defect in a comment', () => {
+    // Unlabelled give-aways: "# N+1: fetches ...", "// Depends on testA having run first"
+    const tell = /(\/\/|#|\/\*|<!--|\"\"\").*(N\+1|race condition|data race|non-?deterministic|having run first|causes (CLS|layout shift)|no (width\/height|connect timeout|read timeout|signature|idempotency|content-type|error handling|retry|callers|longer called)|never removed|does not unsubscribe|dead code|deprecated|\(duplicated|easily bypassed|developer (assumed|used|attempts)|user-controlled)/i;
+    const offenders: string[] = [];
+    for (const sample of loadCorpusFromDirectory(corpusDir)) {
+      if (sample.ground_truth.issues.length === 0) continue;
+      // BugsInPy is real project code: its comments are the upstream authors'
+      // own, and rewriting them would break a deterministic re-import.
+      if (sample.metadata.source.startsWith('bugsinpy:')) continue;
+      for (const file of sample.files) {
+        file.content.split('\n').forEach((line, i) => {
+          if (tell.test(line)) offenders.push(`${sample.id}:${i + 1} ${line.trim()}`);
+        });
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
   it('clean samples cannot be told apart by what the adapter is shown', async () => {
     const seen: AdapterSample[] = [];
     await score('recorder', async (s) => { seen.push(s); return []; });

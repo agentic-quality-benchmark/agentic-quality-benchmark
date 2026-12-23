@@ -7,7 +7,7 @@
   "files": [
     {
       "path": "internal/webhook/handler.go",
-      "content": "package webhook\n\nimport (\n\t\"encoding/json\"\n\t\"fmt\"\n\t\"net/http\"\n)\n\ntype WebhookHandler struct {\n\tprocessor EventProcessor\n}\n\nfunc (h *WebhookHandler) HandleWebhook(w http.ResponseWriter, r *http.Request) {\n\t// Accept any HTTP method\n\tvar payload map[string]interface{}\n\tif err := json.NewDecoder(r.Body).Decode(&payload); err != nil {\n\t\t// Return 200 even on parse error\n\t\tw.WriteHeader(http.StatusOK)\n\t\tfmt.Fprint(w, \"ok\")\n\t\treturn\n\t}\n\n\t// No signature verification\n\t// No idempotency check\n\t// No content-type validation\n\n\tgo func() {\n\t\th.processor.Process(payload)\n\t}()\n\n\t// Always return 200, even if processing hasn't started\n\tw.WriteHeader(http.StatusOK)\n\tw.Header().Set(\"Content-Type\", \"text/plain\")\n\tfmt.Fprint(w, \"received\")\n}\n"
+      "content": "package webhook\n\nimport (\n\t\"encoding/json\"\n\t\"fmt\"\n\t\"net/http\"\n)\n\ntype WebhookHandler struct {\n\tprocessor EventProcessor\n}\n\nfunc (h *WebhookHandler) HandleWebhook(w http.ResponseWriter, r *http.Request) {\n\t// Accept any HTTP method\n\tvar payload map[string]interface{}\n\tif err := json.NewDecoder(r.Body).Decode(&payload); err != nil {\n\t\t// Return 200 even on parse error\n\t\tw.WriteHeader(http.StatusOK)\n\t\tfmt.Fprint(w, \"ok\")\n\t\treturn\n\t}\n\n\t// Decode the event\n\t// then dispatch it\n\t// by its type\n\n\tgo func() {\n\t\th.processor.Process(payload)\n\t}()\n\n\t// Acknowledge receipt\n\tw.WriteHeader(http.StatusOK)\n\tw.Header().Set(\"Content-Type\", \"text/plain\")\n\tfmt.Fprint(w, \"received\")\n}\n"
     }
   ],
   "ground_truth": {
