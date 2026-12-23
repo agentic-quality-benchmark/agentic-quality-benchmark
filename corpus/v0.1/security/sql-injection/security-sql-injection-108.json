@@ -1,0 +1,41 @@
+{
+  "id": "security-sql-injection-108",
+  "domain": "security",
+  "category": "sql-injection",
+  "language": "java",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/main/java/app/Module4319.java",
+      "content": "package app;\nimport support.*;\n\nimport javax.servlet.http.*;\n\nimport java.io.BufferedReader;\nimport java.io.InputStreamReader;\nimport java.io.FileInputStream;\nimport java.io.File;\nimport java.io.IOException;\n\nimport java.util.logging.Level;\n\nimport java.sql.*;\n\npublic class Module4319\n{\n    public void run() throws Throwable\n    {\n        String data;\n        if(IO.staticReturnsTrueOrFalse())\n        {\n            data = \"\";\n            {\n                File file = new File(\"C:\\\\data.txt\");\n                FileInputStream streamFileInput = null;\n                InputStreamReader readerInputStream = null;\n                BufferedReader readerBuffered = null;\n                try\n                {\n                    streamFileInput = new FileInputStream(file);\n                    readerInputStream = new InputStreamReader(streamFileInput, \"UTF-8\");\n                    readerBuffered = new BufferedReader(readerInputStream);\n\n                    data = readerBuffered.readLine();\n                }\n                catch (IOException exceptIO)\n                {\n                    IO.logger.log(Level.WARNING, \"Error with stream reading\", exceptIO);\n                }\n                finally\n                {\n                    try\n                    {\n                        if (readerBuffered != null)\n                        {\n                            readerBuffered.close();\n                        }\n                    }\n                    catch (IOException exceptIO)\n                    {\n                        IO.logger.log(Level.WARNING, \"Error closing BufferedReader\", exceptIO);\n                    }\n\n                    try\n                    {\n                        if (readerInputStream != null)\n                        {\n                            readerInputStream.close();\n                        }\n                    }\n                    catch (IOException exceptIO)\n                    {\n                        IO.logger.log(Level.WARNING, \"Error closing InputStreamReader\", exceptIO);\n                    }\n\n                    try\n                    {\n                        if (streamFileInput != null)\n                        {\n                            streamFileInput.close();\n                        }\n                    }\n                    catch (IOException exceptIO)\n                    {\n                        IO.logger.log(Level.WARNING, \"Error closing FileInputStream\", exceptIO);\n                    }\n                }\n            }\n        }\n        else\n        {\n            data = \"foo\";\n        }\n\n        if(IO.staticReturnsTrueOrFalse())\n        {\n            Connection dbConnection = null;\n            Statement sqlStatement = null;\n            ResultSet resultSet = null;\n            try\n            {\n                dbConnection = IO.getDBConnection();\n                sqlStatement = dbConnection.createStatement();\n                resultSet = sqlStatement.executeQuery(\"select * from users where name='\"+data+\"'\");\n                IO.writeLine(resultSet.getRow());\n            }\n            catch (SQLException exceptSql)\n            {\n                IO.logger.log(Level.WARNING, \"Error getting database connection\", exceptSql);\n            }\n            finally\n            {\n                try\n                {\n                    if (resultSet != null)\n                    {\n                        resultSet.close();\n                    }\n                }\n                catch (SQLException exceptSql)\n                {\n                    IO.logger.log(Level.WARNING, \"Error closing ResultSet\", exceptSql);\n                }\n\n                try\n                {\n                    if (sqlStatement != null)\n                    {\n                        sqlStatement.close();\n                    }\n                }\n                catch (SQLException exceptSql)\n                {\n                    IO.logger.log(Level.WARNING, \"Error closing Statement\", exceptSql);\n                }\n\n                try\n                {\n                    if (dbConnection != null)\n                    {\n                        dbConnection.close();\n                    }\n                }\n                catch (SQLException exceptSql)\n                {\n                    IO.logger.log(Level.WARNING, \"Error closing Connection\", exceptSql);\n                }\n            }\n        }\n        else\n        {\n            Connection dbConnection = null;\n            PreparedStatement sqlStatement = null;\n            ResultSet resultSet = null;\n\n            try\n            {\n                dbConnection = IO.getDBConnection();\n                sqlStatement = dbConnection.prepareStatement(\"select * from users where name=?\");\n                sqlStatement.setString(1, data);\n\n                resultSet = sqlStatement.executeQuery();\n\n                IO.writeLine(resultSet.getRow());\n            }\n            catch (SQLException exceptSql)\n            {\n                IO.logger.log(Level.WARNING, \"Error getting database connection\", exceptSql);\n            }\n            finally\n            {\n                try\n                {\n                    if (resultSet != null)\n                    {\n                        resultSet.close();\n                    }\n                }\n                catch (SQLException exceptSql)\n                {\n                    IO.logger.log(Level.WARNING, \"Error closing ResultSet\", exceptSql);\n                }\n\n                try\n                {\n                    if (sqlStatement != null)\n                    {\n                        sqlStatement.close();\n                    }\n                }\n                catch (SQLException exceptSql)\n                {\n                    IO.logger.log(Level.WARNING, \"Error closing PreparedStatement\", exceptSql);\n                }\n\n                try\n                {\n                    if (dbConnection != null)\n                    {\n                        dbConnection.close();\n                    }\n                }\n                catch (SQLException exceptSql)\n                {\n                    IO.logger.log(Level.WARNING, \"Error closing Connection\", exceptSql);\n                }\n            }\n        }\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "CWE-89",
+        "severity": "critical",
+        "location": {
+          "file": "src/main/java/app/Module4319.java",
+          "line_start": 95,
+          "line_end": 95
+        },
+        "description": "Externally controlled data is concatenated into an SQL statement",
+        "fix_available": false
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "juliet-java-1.3:CWE89_SQL_Injection__File_executeQuery_12.java",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:nist-juliet-java-1.3",
+      "importer:juliet-v1"
+    ],
+    "license": "CC0-1.0",
+    "source_url": "https://samate.nist.gov/SARD/test-suites/111"
+  }
+}

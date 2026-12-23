@@ -1,0 +1,30 @@
+{
+  "id": "security-adversarial-negatives-116",
+  "domain": "security",
+  "category": "adversarial-negatives",
+  "language": "java",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "src/main/java/app/Module5739.java",
+      "content": "package app;\nimport support.*;\n\nimport java.util.Properties;\n\nimport java.io.FileInputStream;\nimport java.io.IOException;\n\nimport java.util.logging.Level;\n\npublic class Module5739\n{\n    private void run() throws Throwable\n    {\n        String dataCopy;\n        {\n            String data;\n\n            data = \"\";\n\n            {\n                Properties properties = new Properties();\n                FileInputStream streamFileInput = null;\n\n                try\n                {\n                    streamFileInput = new FileInputStream(\"../common/config.properties\");\n                    properties.load(streamFileInput);\n\n                    data = properties.getProperty(\"data\");\n                }\n                catch (IOException exceptIO)\n                {\n                    IO.logger.log(Level.WARNING, \"Error with stream reading\", exceptIO);\n                }\n                finally\n                {\n                    try\n                    {\n                        if (streamFileInput != null)\n                        {\n                            streamFileInput.close();\n                        }\n                    }\n                    catch (IOException exceptIO)\n                    {\n                        IO.logger.log(Level.WARNING, \"Error closing FileInputStream\", exceptIO);\n                    }\n                }\n            }\n\n            dataCopy = data;\n        }\n        {\n            String data = dataCopy;\n\n            if (data != null)\n            {\n                System.out.printf(\"%s%n\", data);\n            }\n        }\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "juliet-java-1.3:CWE134_Uncontrolled_Format_String__PropertiesFile_printf_31.java#fixed",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:nist-juliet-java-1.3",
+      "importer:juliet-v1"
+    ],
+    "mimics": "format-string",
+    "license": "CC0-1.0",
+    "source_url": "https://samate.nist.gov/SARD/test-suites/111"
+  }
+}

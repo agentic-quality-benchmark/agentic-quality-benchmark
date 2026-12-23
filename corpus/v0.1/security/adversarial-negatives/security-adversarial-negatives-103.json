@@ -1,0 +1,30 @@
+{
+  "id": "security-adversarial-negatives-103",
+  "domain": "security",
+  "category": "adversarial-negatives",
+  "language": "java",
+  "difficulty": 5,
+  "files": [
+    {
+      "path": "src/main/java/app/Module4028.java",
+      "content": "package app;\nimport support.*;\n\nimport javax.servlet.http.*;\n\nimport java.sql.*;\n\nimport java.util.logging.Level;\n\npublic class Module4028\n{\n    private String runSource() throws Throwable\n    {\n        String data;\n\n        data = System.getenv(\"ADD\");\n\n        return data;\n    }\n\n    private void run() throws Throwable\n    {\n        String data = runSource();\n\n        Connection dbConnection = null;\n        PreparedStatement sqlStatement = null;\n\n        try\n        {\n            dbConnection = IO.getDBConnection();\n            sqlStatement = dbConnection.prepareStatement(\"insert into users (status) values ('updated') where name=?\");\n            sqlStatement.setString(1, data);\n\n            int rowCount = sqlStatement.executeUpdate();\n\n            IO.writeLine(\"Updated \" + rowCount + \" rows successfully.\");\n        }\n        catch (SQLException exceptSql)\n        {\n            IO.logger.log(Level.WARNING, \"Error getting database connection\", exceptSql);\n        }\n        finally\n        {\n            try\n            {\n                if (sqlStatement != null)\n                {\n                    sqlStatement.close();\n                }\n            }\n            catch (SQLException exceptSql)\n            {\n                IO.logger.log(Level.WARNING, \"Error closing PreparedStatement\", exceptSql);\n            }\n\n            try\n            {\n                if (dbConnection != null)\n                {\n                    dbConnection.close();\n                }\n            }\n            catch (SQLException exceptSql)\n            {\n                IO.logger.log(Level.WARNING, \"Error closing Connection\", exceptSql);\n            }\n        }\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "juliet-java-1.3:CWE89_SQL_Injection__Environment_executeUpdate_42.java#fixed",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:nist-juliet-java-1.3",
+      "importer:juliet-v1"
+    ],
+    "mimics": "sql-injection",
+    "license": "CC0-1.0",
+    "source_url": "https://samate.nist.gov/SARD/test-suites/111"
+  }
+}

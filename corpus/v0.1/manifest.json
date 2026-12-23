@@ -12,10 +12,16 @@
         "command-injection",
         "crypto-weakness",
         "ssrf",
-        "adversarial-negatives"
+        "adversarial-negatives",
+        "ldap-injection",
+        "xpath-injection",
+        "open-redirect",
+        "http-response-splitting",
+        "format-string",
+        "unsafe-reflection"
       ],
       "target_samples": 200,
-      "current_samples": 20,
+      "current_samples": 182,
       "status": "in-progress"
     },
     "defects": {
@@ -26,10 +32,14 @@
         "resource-leak",
         "state-corruption",
         "type-confusion",
-        "adversarial-negatives"
+        "adversarial-negatives",
+        "integer-overflow",
+        "divide-by-zero",
+        "index-out-of-bounds",
+        "logic-error"
       ],
       "target_samples": 150,
-      "current_samples": 18,
+      "current_samples": 186,
       "status": "in-progress"
     },
     "test-generation": {
@@ -190,6 +200,6 @@
     "other": "10%"
   },
   "total_target_samples": 1680,
-  "total_current_samples": 168,
+  "total_current_samples": 498,
   "held_out_percentage": 30
 }

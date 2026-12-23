@@ -1,0 +1,41 @@
+{
+  "id": "defects-logic-error-170",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "python",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "thefuck/rules/man.py",
+      "content": "from thefuck.utils import for_app\n\n\n@for_app('man', at_least=1)\ndef match(command):\n    return True\n\n\ndef get_new_command(command):\n    if '3' in command.script:\n        return command.script.replace(\"3\", \"2\")\n    if '2' in command.script:\n        return command.script.replace(\"2\", \"3\")\n\n    split_cmd2 = command.script_parts\n    split_cmd3 = split_cmd2[:]\n\n    split_cmd2.insert(1, ' 2 ')\n    split_cmd3.insert(1, ' 3 ')\n\n    last_arg = command.script_parts[-1]\n\n    return [\n        last_arg + ' --help',\n        \"\".join(split_cmd3),\n        \"\".join(split_cmd2),\n    ]\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "medium",
+        "location": {
+          "file": "thefuck/rules/man.py",
+          "line_start": 14,
+          "line_end": 27
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/nvbn/thefuck/commit/0c84eefa55fc1b4bc4940b41d74568884344e35c",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "bugsinpy:thefuck/10@8bd6c5da67e5",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:bugsinpy",
+      "importer:bugsinpy-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/nvbn/thefuck/commit/0c84eefa55fc1b4bc4940b41d74568884344e35c"
+  }
+}

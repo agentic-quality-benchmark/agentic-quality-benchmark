@@ -1,0 +1,30 @@
+{
+  "id": "defects-adversarial-negatives-115",
+  "domain": "defects",
+  "category": "adversarial-negatives",
+  "language": "java",
+  "difficulty": 5,
+  "files": [
+    {
+      "path": "src/main/java/app/Module8808.java",
+      "content": "package app;\nimport support.*;\n\nimport java.util.logging.Level;\n\npublic class Module8808\n{\n    private void runSink(float data ) throws Throwable\n    {\n        if (Math.abs(data) > 0.000001)\n        {\n            int result = (int)(100.0 % data);\n            IO.writeLine(result);\n        }\n        else\n        {\n            IO.writeLine(\"This would result in a modulo by zero\");\n        }\n    }\n\n    private void run() throws Throwable\n    {\n        float data;\n\n        data = -1.0f;\n\n        {\n            String stringNumber = System.getenv(\"ADD\");\n            if (stringNumber != null)\n            {\n                try\n                {\n                    data = Float.parseFloat(stringNumber.trim());\n                }\n                catch (NumberFormatException exceptNumberFormat)\n                {\n                    IO.logger.log(Level.WARNING, \"Number format exception parsing data from string\", exceptNumberFormat);\n                }\n            }\n        }\n\n        runSink(data  );\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "juliet-java-1.3:CWE369_Divide_by_Zero__float_Environment_modulo_41.java#fixed",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:nist-juliet-java-1.3",
+      "importer:juliet-v1"
+    ],
+    "mimics": "divide-by-zero",
+    "license": "CC0-1.0",
+    "source_url": "https://samate.nist.gov/SARD/test-suites/111"
+  }
+}

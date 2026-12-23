@@ -1,0 +1,30 @@
+{
+  "id": "defects-adversarial-negatives-128",
+  "domain": "defects",
+  "category": "adversarial-negatives",
+  "language": "java",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/main/java/app/Module1241.java",
+      "content": "package app;\n\nimport java.sql.Connection;\nimport java.sql.PreparedStatement;\nimport java.sql.ResultSet;\nimport java.sql.SQLException;\nimport java.security.SecureRandom;\n\nimport java.util.logging.Level;\nimport support.IO;\n\npublic class Module1241\n{\n    private void run()\n    {\n        ResultSet resultSet = null;\n        Connection dBConnection = null;\n        PreparedStatement preparedStatement = null;\n\n        try\n        {\n            int intId = (new SecureRandom()).nextInt(200);\n\n            dBConnection = IO.getDBConnection();\n            preparedStatement = dBConnection.prepareStatement(\"select * from users where id=?\");\n            preparedStatement.setInt(1, intId);\n\n            resultSet = preparedStatement.executeQuery();\n\n            if (resultSet.first())\n            {\n                IO.writeString(resultSet.toString());\n            }\n        }\n        catch (SQLException exceptSql)\n        {\n            IO.logger.log(Level.WARNING, \"Error!\", exceptSql);\n        }\n        finally\n\n        {\n            try\n            {\n                if (resultSet != null)\n                {\n                    resultSet.close();\n                }\n            }\n            catch (SQLException exceptSql)\n            {\n                IO.logger.log(Level.WARNING, \"Error closing ResultSet\", exceptSql);\n            }\n\n            try\n            {\n                if (preparedStatement != null)\n                {\n                    preparedStatement.close();\n                }\n            }\n            catch (SQLException exceptSql)\n            {\n                IO.logger.log(Level.WARNING, \"Error closing PreparedStatement\", exceptSql);\n            }\n\n            try\n            {\n                if (dBConnection != null)\n                {\n                    dBConnection.close();\n                }\n            }\n            catch (SQLException exceptSql)\n            {\n                IO.logger.log(Level.WARNING, \"Error closing Connection\", exceptSql);\n            }\n        }\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "juliet-java-1.3:CWE772_Missing_Release_of_Resource__db_Connection_01.java#fixed",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:nist-juliet-java-1.3",
+      "importer:juliet-v1"
+    ],
+    "mimics": "resource-leak",
+    "license": "CC0-1.0",
+    "source_url": "https://samate.nist.gov/SARD/test-suites/111"
+  }
+}

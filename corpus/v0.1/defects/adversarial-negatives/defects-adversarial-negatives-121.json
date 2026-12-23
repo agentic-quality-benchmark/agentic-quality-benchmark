@@ -1,0 +1,30 @@
+{
+  "id": "defects-adversarial-negatives-121",
+  "domain": "defects",
+  "category": "adversarial-negatives",
+  "language": "java",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "src/main/java/app/Module4280.java",
+      "content": "package app;\nimport support.*;\n\nimport javax.servlet.http.*;\n\nimport java.io.BufferedReader;\nimport java.io.InputStreamReader;\nimport java.io.FileInputStream;\nimport java.io.File;\nimport java.io.IOException;\n\nimport java.util.logging.Level;\n\npublic class Module4280\n{\n    private void run() throws Throwable\n    {\n        int dataCopy;\n        {\n            int data;\n\n            data = Integer.MIN_VALUE;\n\n            {\n                File file = new File(\"C:\\\\data.txt\");\n                FileInputStream streamFileInput = null;\n                InputStreamReader readerInputStream = null;\n                BufferedReader readerBuffered = null;\n\n                try\n                {\n                    streamFileInput = new FileInputStream(file);\n                    readerInputStream = new InputStreamReader(streamFileInput, \"UTF-8\");\n                    readerBuffered = new BufferedReader(readerInputStream);\n\n                    String stringNumber = readerBuffered.readLine();\n                    if (stringNumber != null)\n                    {\n                        try\n                        {\n                            data = Integer.parseInt(stringNumber.trim());\n                        }\n                        catch(NumberFormatException exceptNumberFormat)\n                        {\n                            IO.logger.log(Level.WARNING, \"Number format exception parsing data from string\", exceptNumberFormat);\n                        }\n                    }\n                }\n                catch (IOException exceptIO)\n                {\n                    IO.logger.log(Level.WARNING, \"Error with stream reading\", exceptIO);\n                }\n                finally\n                {\n                    try\n                    {\n                        if (readerBuffered != null)\n                        {\n                            readerBuffered.close();\n                        }\n                    }\n                    catch (IOException exceptIO)\n                    {\n                        IO.logger.log(Level.WARNING, \"Error closing BufferedReader\", exceptIO);\n                    }\n\n                    try\n                    {\n                        if (readerInputStream != null)\n                        {\n                            readerInputStream.close();\n                        }\n                    }\n                    catch (IOException exceptIO)\n                    {\n                        IO.logger.log(Level.WARNING, \"Error closing InputStreamReader\", exceptIO);\n                    }\n\n                    try\n                    {\n                        if (streamFileInput != null)\n                        {\n                            streamFileInput.close();\n                        }\n                    }\n                    catch (IOException exceptIO)\n                    {\n                        IO.logger.log(Level.WARNING, \"Error closing FileInputStream\", exceptIO);\n                    }\n                }\n            }\n\n            dataCopy = data;\n        }\n        {\n            int data = dataCopy;\n\n            int array[] = { 0, 1, 2, 3, 4 };\n\n            if (data >= 0 && data < array.length)\n            {\n                IO.writeLine(array[data]);\n            }\n            else\n            {\n                IO.writeLine(\"Array index out of bounds\");\n            }\n        }\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "juliet-java-1.3:CWE129_Improper_Validation_of_Array_Index__File_array_read_check_max_31.java#fixed",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:nist-juliet-java-1.3",
+      "importer:juliet-v1"
+    ],
+    "mimics": "index-out-of-bounds",
+    "license": "CC0-1.0",
+    "source_url": "https://samate.nist.gov/SARD/test-suites/111"
+  }
+}

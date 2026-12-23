@@ -1,0 +1,41 @@
+{
+  "id": "defects-logic-error-167",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "python",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "thefuck/rules/php_s.py",
+      "content": "from thefuck.utils import replace_argument, for_app\n\n\n@for_app('php')\ndef match(command):\n    return \"php -s\" in command.script\n\n\ndef get_new_command(command):\n    return replace_argument(command.script, \"-s\", \"-S\")\n\n\nrequires_output = False\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "medium",
+        "location": {
+          "file": "thefuck/rules/php_s.py",
+          "line_start": 6,
+          "line_end": 13
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/nvbn/thefuck/commit/75d2c43997ca703150cbdb4c46ed7b2e2e71fd11",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "bugsinpy:thefuck/7@64d6835e15a2",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:bugsinpy",
+      "importer:bugsinpy-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/nvbn/thefuck/commit/75d2c43997ca703150cbdb4c46ed7b2e2e71fd11"
+  }
+}

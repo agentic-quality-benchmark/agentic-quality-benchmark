@@ -1,0 +1,30 @@
+{
+  "id": "security-adversarial-negatives-113",
+  "domain": "security",
+  "category": "adversarial-negatives",
+  "language": "java",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/main/java/app/Module8880.java",
+      "content": "package app;\nimport support.*;\n\npublic class Module8880\n{\n    private void run() throws Throwable\n    {\n        String data;\n\n        data = System.getenv(\"ADD\");\n\n        if (data != null)\n        {\n            System.out.format(\"%s%n\", data);\n        }\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "juliet-java-1.3:CWE134_Uncontrolled_Format_String__Environment_format_01.java#fixed",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:nist-juliet-java-1.3",
+      "importer:juliet-v1"
+    ],
+    "mimics": "format-string",
+    "license": "CC0-1.0",
+    "source_url": "https://samate.nist.gov/SARD/test-suites/111"
+  }
+}

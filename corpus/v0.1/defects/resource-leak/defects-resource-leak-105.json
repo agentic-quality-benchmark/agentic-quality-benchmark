@@ -1,0 +1,41 @@
+{
+  "id": "defects-resource-leak-105",
+  "domain": "defects",
+  "category": "resource-leak",
+  "language": "java",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "src/main/java/app/Module4996.java",
+      "content": "package app;\n\nimport java.io.BufferedReader;\nimport java.io.InputStreamReader;\nimport java.io.IOException;\nimport java.io.UnsupportedEncodingException;\n\nimport java.util.logging.Level;\nimport support.IO;\n\npublic class Module4996\n{\n    public void run()\n    {\n        BufferedReader readerBuffered = null;\n        InputStreamReader readerInputStream = null;\n        try\n        {\n            readerInputStream = new InputStreamReader(System.in, \"UTF-8\");\n            readerBuffered = new BufferedReader(readerInputStream);\n            String readString = readerBuffered.readLine();\n\n            IO.writeLine(readString);\n        }\n        catch (UnsupportedEncodingException exceptUnsupportedEncoding)\n        {\n            IO.logger.log(Level.WARNING, \"Encoding is not supported!\", exceptUnsupportedEncoding);\n        }\n        catch (IOException exceptIO)\n        {\n            IO.logger.log(Level.WARNING, \"Error with stream reading\", exceptIO);\n        }\n\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "resource-leak",
+        "severity": "medium",
+        "location": {
+          "file": "src/main/java/app/Module4996.java",
+          "line_start": 34,
+          "line_end": 36
+        },
+        "description": "A resource is never released",
+        "fix_available": false
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "juliet-java-1.3:CWE772_Missing_Release_of_Resource__console_InputStreamReader_01.java",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:nist-juliet-java-1.3",
+      "importer:juliet-v1"
+    ],
+    "license": "CC0-1.0",
+    "source_url": "https://samate.nist.gov/SARD/test-suites/111"
+  }
+}

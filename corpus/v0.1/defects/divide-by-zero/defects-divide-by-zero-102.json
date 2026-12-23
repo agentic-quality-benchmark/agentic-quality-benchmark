@@ -1,0 +1,41 @@
+{
+  "id": "defects-divide-by-zero-102",
+  "domain": "defects",
+  "category": "divide-by-zero",
+  "language": "java",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "src/main/java/app/Module1927.java",
+      "content": "package app;\nimport support.*;\n\nimport java.util.logging.Level;\n\npublic class Module1927\n{\n    private void runSink(float data ) throws Throwable\n    {\n        int result = (int)(100.0 % data);\n        IO.writeLine(result);\n    }\n\n    public void run() throws Throwable\n    {\n        float data;\n\n        data = -1.0f;\n\n        {\n            String stringNumber = System.getenv(\"ADD\");\n            if (stringNumber != null)\n            {\n                try\n                {\n                    data = Float.parseFloat(stringNumber.trim());\n                }\n                catch (NumberFormatException exceptNumberFormat)\n                {\n                    IO.logger.log(Level.WARNING, \"Number format exception parsing data from string\", exceptNumberFormat);\n                }\n            }\n        }\n\n        runSink(data  );\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "divide-by-zero",
+        "severity": "medium",
+        "location": {
+          "file": "src/main/java/app/Module1927.java",
+          "line_start": 10,
+          "line_end": 10
+        },
+        "description": "A value that can be zero is used as a divisor",
+        "fix_available": false
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "juliet-java-1.3:CWE369_Divide_by_Zero__float_Environment_modulo_41.java",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:nist-juliet-java-1.3",
+      "importer:juliet-v1"
+    ],
+    "license": "CC0-1.0",
+    "source_url": "https://samate.nist.gov/SARD/test-suites/111"
+  }
+}

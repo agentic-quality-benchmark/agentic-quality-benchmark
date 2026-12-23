@@ -1,0 +1,30 @@
+{
+  "id": "defects-adversarial-negatives-117",
+  "domain": "defects",
+  "category": "adversarial-negatives",
+  "language": "java",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "src/main/java/app/Module3750.java",
+      "content": "package app;\nimport support.*;\n\nimport java.util.Properties;\n\nimport java.io.FileInputStream;\nimport java.io.IOException;\n\nimport java.util.logging.Level;\n\npublic class Module3750\n{\n    private void run() throws Throwable\n    {\n        float dataCopy;\n        {\n            float data;\n\n            data = -1.0f;\n\n            Properties properties = new Properties();\n            FileInputStream streamFileInput = null;\n            try\n            {\n                streamFileInput = new FileInputStream(\"../common/config.properties\");\n                properties.load(streamFileInput);\n\n                String stringNumber = properties.getProperty(\"data\");\n                if (stringNumber != null)\n                {\n                    try\n                    {\n                        data = Float.parseFloat(stringNumber.trim());\n                    }\n                    catch (NumberFormatException exceptNumberFormat)\n                    {\n                        IO.logger.log(Level.WARNING, \"Number format exception parsing data from string\", exceptNumberFormat);\n                    }\n                }\n            }\n            catch (IOException exceptIO)\n            {\n                IO.logger.log(Level.WARNING, \"Error with stream reading\", exceptIO);\n            }\n            finally\n            {\n                try\n                {\n                    if (streamFileInput != null)\n                    {\n                        streamFileInput.close();\n                    }\n                }\n                catch (IOException exceptIO)\n                {\n                    IO.logger.log(Level.WARNING, \"Error closing FileInputStream\", exceptIO);\n                }\n            }\n\n            dataCopy = data;\n        }\n        {\n            float data = dataCopy;\n\n            if (Math.abs(data) > 0.000001)\n            {\n                int result = (int)(100.0 % data);\n                IO.writeLine(result);\n            }\n            else\n            {\n                IO.writeLine(\"This would result in a modulo by zero\");\n            }\n        }\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "juliet-java-1.3:CWE369_Divide_by_Zero__float_PropertiesFile_modulo_31.java#fixed",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:nist-juliet-java-1.3",
+      "importer:juliet-v1"
+    ],
+    "mimics": "divide-by-zero",
+    "license": "CC0-1.0",
+    "source_url": "https://samate.nist.gov/SARD/test-suites/111"
+  }
+}

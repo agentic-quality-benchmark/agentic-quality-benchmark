@@ -1,0 +1,30 @@
+{
+  "id": "security-adversarial-negatives-102",
+  "domain": "security",
+  "category": "adversarial-negatives",
+  "language": "java",
+  "difficulty": 5,
+  "files": [
+    {
+      "path": "src/main/java/app/Module9969.java",
+      "content": "package app;\nimport support.*;\n\nimport javax.servlet.http.*;\n\nimport java.sql.*;\n\nimport java.util.logging.Level;\n\npublic class Module9969\n{\n    private void runSink(String data ) throws Throwable\n    {\n        if (data != null)\n        {\n            String names[] = data.split(\"-\");\n            int successCount = 0;\n            Connection dbConnection = null;\n            PreparedStatement sqlStatement = null;\n            try\n            {\n                dbConnection = IO.getDBConnection();\n                sqlStatement = dbConnection.prepareStatement(\"update users set hitcount=hitcount+1 where name=?\");\n                for (int i = 0; i < names.length; i++)\n                {\n                    sqlStatement.setString(1, names[i]);\n                    sqlStatement.addBatch();\n                }\n                int resultsArray[] = sqlStatement.executeBatch();\n                for (int i = 0; i < names.length; i++)\n                {\n                    if (resultsArray[i] > 0)\n                    {\n                        successCount++;\n                    }\n                }\n                IO.writeLine(\"Succeeded in \" + successCount + \" out of \" + names.length + \" queries.\");\n            }\n            catch (SQLException exceptSql)\n            {\n                IO.logger.log(Level.WARNING, \"Error getting database connection\", exceptSql);\n            }\n            finally\n            {\n                try\n                {\n                    if (sqlStatement != null)\n                    {\n                        sqlStatement.close();\n                    }\n                }\n                catch (SQLException exceptSql)\n                {\n                    IO.logger.log(Level.WARNING, \"Error closing PreparedStatement\", exceptSql);\n                }\n\n                try\n                {\n                    if (dbConnection != null)\n                    {\n                        dbConnection.close();\n                    }\n                }\n                catch (SQLException exceptSql)\n                {\n                    IO.logger.log(Level.WARNING, \"Error closing Connection\", exceptSql);\n                }\n            }\n        }\n    }\n\n    private void run() throws Throwable\n    {\n        String data;\n\n        data = System.getenv(\"ADD\");\n\n        runSink(data  );\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "juliet-java-1.3:CWE89_SQL_Injection__Environment_executeBatch_41.java#fixed",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:nist-juliet-java-1.3",
+      "importer:juliet-v1"
+    ],
+    "mimics": "sql-injection",
+    "license": "CC0-1.0",
+    "source_url": "https://samate.nist.gov/SARD/test-suites/111"
+  }
+}

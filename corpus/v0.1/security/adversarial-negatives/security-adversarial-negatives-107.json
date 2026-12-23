@@ -1,0 +1,30 @@
+{
+  "id": "security-adversarial-negatives-107",
+  "domain": "security",
+  "category": "adversarial-negatives",
+  "language": "java",
+  "difficulty": 5,
+  "files": [
+    {
+      "path": "src/main/java/app/Module4790.java",
+      "content": "package app;\n\nimport support.*;\n\nimport javax.servlet.http.*;\n\nimport javax.xml.xpath.*;\n\nimport org.xml.sax.InputSource;\n\nimport org.apache.commons.lang.StringEscapeUtils;\n\npublic class Module4790\n{\n    private String runSource() throws Throwable\n    {\n        String data;\n\n        data = System.getProperty(\"user.home\");\n\n        return data;\n    }\n\n    private void run() throws Throwable\n    {\n        String data = runSource();\n\n        String xmlFile = null;\n        if(System.getProperty(\"os.name\").toLowerCase().indexOf(\"win\") >= 0)\n        {\n            xmlFile = \"/var/app/data/records.xml\";\n        }\n        else\n        {\n            xmlFile = \"/var/app/data/records.xml\";\n        }\n\n        if (data != null)\n        {\n            String [] tokens = data.split(\"||\");\n            if( tokens.length < 2 )\n            {\n                return;\n            }\n\n            String username = StringEscapeUtils.escapeXml(tokens[0]);\n            String password = StringEscapeUtils.escapeXml(tokens[1]);\n\n            XPath xPath = XPathFactory.newInstance().newXPath();\n            InputSource inputXml = new InputSource(xmlFile);\n            String query = \"//users/user[name/text()='\" + username +\n                           \"' and pass/text()='\" + password + \"']\" +\n                           \"/secret/text()\";\n            String secret = (String)xPath.evaluate(query, inputXml, XPathConstants.STRING);\n        }\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "juliet-java-1.3:CWE643_Xpath_Injection__Property_42.java#fixed",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:nist-juliet-java-1.3",
+      "importer:juliet-v1"
+    ],
+    "mimics": "xpath-injection",
+    "license": "CC0-1.0",
+    "source_url": "https://samate.nist.gov/SARD/test-suites/111"
+  }
+}

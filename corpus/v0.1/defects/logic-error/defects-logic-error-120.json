@@ -1,0 +1,41 @@
+{
+  "id": "defects-logic-error-120",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "python",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "keras/metrics.py",
+      "content": "\"\"\"Built-in metrics.\n\"\"\"\nfrom __future__ import absolute_import\nfrom __future__ import division\nfrom __future__ import print_function\n\nimport six\nfrom . import backend as K\nfrom .losses import mean_squared_error\nfrom .losses import mean_absolute_error\nfrom .losses import mean_absolute_percentage_error\nfrom .losses import mean_squared_logarithmic_error\nfrom .losses import hinge\nfrom .losses import logcosh\nfrom .losses import squared_hinge\nfrom .losses import categorical_crossentropy\nfrom .losses import sparse_categorical_crossentropy\nfrom .losses import binary_crossentropy\nfrom .losses import kullback_leibler_divergence\nfrom .losses import poisson\nfrom .losses import cosine_proximity\nfrom .utils.generic_utils import deserialize_keras_object\nfrom .utils.generic_utils import serialize_keras_object\n\n\ndef binary_accuracy(y_true, y_pred):\n    return K.mean(K.equal(y_true, K.round(y_pred)), axis=-1)\n\n\ndef categorical_accuracy(y_true, y_pred):\n    return K.cast(K.equal(K.argmax(y_true, axis=-1),\n                          K.argmax(y_pred, axis=-1)),\n                  K.floatx())\n\n\ndef sparse_categorical_accuracy(y_true, y_pred):\n    # flatten y_true in case it's in shape (num_samples, 1) instead of (num_samples,)\n    return K.cast(K.equal(K.flatten(y_true),\n                          K.cast(K.argmax(y_pred, axis=-1), K.floatx())),\n                  K.floatx())\n\n\ndef top_k_categorical_accuracy(y_true, y_pred, k=5):\n    return K.mean(K.in_top_k(y_pred, K.argmax(y_true, axis=-1), k), axis=-1)\n\n\ndef sparse_top_k_categorical_accuracy(y_true, y_pred, k=5):\n    return K.mean(K.in_top_k(y_pred, K.cast(K.max(y_true, axis=-1), 'int32'), k),\n                  axis=-1)\n\n\n# Aliases\n\nmse = MSE = mean_squared_error\nmae = MAE = mean_absolute_error\nmape = MAPE = mean_absolute_percentage_error\nmsle = MSLE = mean_squared_logarithmic_error\ncosine = cosine_proximity\n\n\ndef serialize(metric):\n    return serialize_keras_object(metric)\n\n\ndef deserialize(config, custom_objects=None):\n    return deserialize_keras_object(config,\n                                    module_objects=globals(),\n                                    custom_objects=custom_objects,\n                                    printable_module_name='metric function')\n\n\ndef get(identifier):\n    if isinstance(identifier, dict):\n        config = {'class_name': str(identifier), 'config': {}}\n        return deserialize(config)\n    elif isinstance(identifier, six.string_types):\n        return deserialize(str(identifier))\n    elif callable(identifier):\n        return identifier\n    else:\n        raise ValueError('Could not interpret '\n                         'metric function identifier:', identifier)\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "medium",
+        "location": {
+          "file": "keras/metrics.py",
+          "line_start": 48,
+          "line_end": 48
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/keras-team/keras/commit/02bc5010a04bb11c8e91835cc9775c8149dec754",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "bugsinpy:keras/14@98465b85d020",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:bugsinpy",
+      "importer:bugsinpy-v1"
+    ],
+    "license": "Apache-2.0",
+    "source_url": "https://github.com/keras-team/keras/commit/02bc5010a04bb11c8e91835cc9775c8149dec754"
+  }
+}

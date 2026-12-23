@@ -1,0 +1,41 @@
+{
+  "id": "security-format-string-102",
+  "domain": "security",
+  "category": "format-string",
+  "language": "java",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "src/main/java/app/Module2163.java",
+      "content": "package app;\nimport support.*;\n\npublic class Module2163\n{\n    private void runSink(String data ) throws Throwable\n    {\n        if (data != null)\n        {\n            System.out.printf(data);\n        }\n    }\n\n    public void run() throws Throwable\n    {\n        String data;\n\n        data = System.getenv(\"ADD\");\n\n        runSink(data  );\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "CWE-134",
+        "severity": "medium",
+        "location": {
+          "file": "src/main/java/app/Module2163.java",
+          "line_start": 10,
+          "line_end": 10
+        },
+        "description": "Externally controlled data is used as a format string",
+        "fix_available": false
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "juliet-java-1.3:CWE134_Uncontrolled_Format_String__Environment_printf_41.java",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:nist-juliet-java-1.3",
+      "importer:juliet-v1"
+    ],
+    "license": "CC0-1.0",
+    "source_url": "https://samate.nist.gov/SARD/test-suites/111"
+  }
+}

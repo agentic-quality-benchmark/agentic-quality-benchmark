@@ -1,0 +1,30 @@
+{
+  "id": "defects-adversarial-negatives-105",
+  "domain": "defects",
+  "category": "adversarial-negatives",
+  "language": "java",
+  "difficulty": 5,
+  "files": [
+    {
+      "path": "src/main/java/app/Module4140.java",
+      "content": "package app;\n\nimport support.*;\n\npublic class Module4140\n{\n    private StringBuilder runSource() throws Throwable\n    {\n        StringBuilder data;\n\n        data = null;\n\n        return data;\n    }\n\n    private void run() throws Throwable\n    {\n        StringBuilder data = runSource();\n\n        if (data != null)\n        {\n            IO.writeLine(\"\" + data.length());\n        }\n        else\n        {\n            IO.writeLine(\"data is null\");\n        }\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "juliet-java-1.3:CWE476_NULL_Pointer_Dereference__StringBuilder_42.java#fixed",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:nist-juliet-java-1.3",
+      "importer:juliet-v1"
+    ],
+    "mimics": "null-deref",
+    "license": "CC0-1.0",
+    "source_url": "https://samate.nist.gov/SARD/test-suites/111"
+  }
+}
