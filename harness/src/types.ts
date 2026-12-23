@@ -178,6 +178,8 @@ export type MatchType = 'full' | 'partial' | 'none';
 
 export interface MatchedFinding {
   finding: Finding;
+  /** Corpus sample the finding was reported on; finding ids can repeat across samples */
+  sample_id?: string;
   ground_truth: GroundTruthIssue;
   match_type: MatchType;
   match_score: number;       // 0-1
@@ -215,6 +217,7 @@ export interface AQBResult {
   };
 
   metrics: AQBMetrics;
+  guess_neutral?: import('./guess-score.js').GuessNeutralScore;
   /** Tokens and cost, when the adapter reports them */
   usage?: RunUsage;
   domain_metrics: Record<Domain, DomainMetrics>;
@@ -334,6 +337,8 @@ export interface Scorecard {
   corpus_version: string;
   run_date: string;                // ISO 8601
   aggregate: AQBMetrics;
+  /** Score that is zero for blind guessing; reported beside `aggregate` */
+  guess_neutral?: import('./guess-score.js').GuessNeutralScore;
   by_domain: Record<Domain, DomainMetrics>;
   by_difficulty: Record<Difficulty, { recall: number }>;
   by_language: Record<Language, { precision: number; recall: number; f1: number }>;

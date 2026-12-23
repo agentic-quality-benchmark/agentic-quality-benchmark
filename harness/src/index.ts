@@ -7,6 +7,14 @@
 export * from './types.js';
 export { toAdapterSample, opaqueSampleId, presentedDomain } from './redact.js';
 export { matchFindings, computeCategoryScore } from './matcher.js';
+export {
+  blindGuess,
+  measureBlindHitRates,
+  computeGuessNeutral,
+  formatGuessNeutralLine,
+} from './guess-score.js';
+export type { GuessNeutralScore, BlindHitRate, GuessOptions, GuessStrategy } from './guess-score.js';
+export { BlindGuessAdapter } from './adapters/blind-adapter.js';
 export { DOMAIN_ISSUE_TYPES, issueTypesFor } from './issue-types.js';
 export type { MatcherConfig } from './matcher.js';
 export { CWE_TAXONOMY, CATEGORY_TO_CWE, resolveAliases, categoriesMatch } from './cwe-taxonomy.js';

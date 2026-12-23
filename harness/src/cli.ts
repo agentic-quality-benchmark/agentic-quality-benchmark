@@ -20,6 +20,7 @@ import type {
   Domain,
   DomainMetrics, RunUsage } from './types.js';
 import { computeMetrics, computeDomainMetrics } from './metrics.js';
+import { formatGuessNeutralLine } from './guess-score.js';
 import { loadCorpusFromDirectory } from './corpus/loader.js';
 import { validateCorpus } from './corpus/validator.js';
 import { loadManifest } from './corpus/loader.js';
@@ -54,8 +55,8 @@ Options:
   -v, --version     Show version number
 
 Run Options:
-  -a, --adapter <name>     Built-in adapter (eslint, semgrep, axe) or a path to an
-                           adapter module, e.g. ./my-adapter.ts (required)
+  -a, --adapter <name>     Built-in adapter (eslint, semgrep, axe, blind) or a path
+                           to an adapter module, e.g. ./my-adapter.ts (required)
   -c, --corpus <path>      Path to corpus directory (required)
   -o, --output <path>      Save results to file (default: stdout)
   -f, --format <format>    Output format: table, json, markdown (default: table)
@@ -197,6 +198,7 @@ export async function runCommand(args: ParsedArgs): Promise<string> {
       true_negatives: runResult.raw.true_negatives,
     },
     metrics,
+    guess_neutral: runResult.scorecard.guess_neutral,
     usage: runResult.usage,
     domain_metrics: domainMet,
     difficulty_metrics: runResult.scorecard.by_difficulty,
@@ -397,14 +399,15 @@ function formatOutput(
   domainMetrics: Partial<Record<Domain, DomainMetrics>>,
   result?: AQBResult,
 ): string {
+  const neutral = result?.guess_neutral ? '\n' + formatGuessNeutralLine(result.guess_neutral) : '';
   switch (format) {
     case 'json':
       return formatJSON(result ?? { metrics, domain_metrics: domainMetrics });
     case 'markdown':
-      return formatMarkdown(metrics, domainMetrics);
+      return formatMarkdown(metrics, domainMetrics) + neutral;
     case 'table':
     default:
-      return formatTable(metrics, domainMetrics);
+      return formatTable(metrics, domainMetrics) + neutral;
   }
 }
 

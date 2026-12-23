@@ -99,6 +99,7 @@ export function matchFindings(
       matched_gt_indices.add(bestMatch.idx);
       true_positives.push({
         finding,
+        sample_id: sample.id,
         ground_truth: bestMatch.gt,
         match_type: bestMatch.type,
         match_score: bestMatch.score,

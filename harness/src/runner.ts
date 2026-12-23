@@ -22,6 +22,7 @@ import type {
   RunUsage,
 } from './types.js';
 import { matchFindings } from './matcher.js';
+import { measureBlindHitRates, computeGuessNeutral } from './guess-score.js';
 import { generateScorecard } from './scorecard.js';
 import type { EvaluationData } from './scorecard.js';
 import { loadCorpusFromDirectory } from './corpus/loader.js';
@@ -196,6 +197,9 @@ export async function runEvaluation(config: RunnerConfig): Promise<RunResult> {
 
   // 2. Load corpus samples
   let samples = loadCorpusFromDirectory(config.corpusDir);
+
+  // Measured over the whole corpus, so a filtered run uses the same prices
+  const blindRates = measureBlindHitRates(samples);
 
   // Filter by domains
   if (config.domains && config.domains.length > 0) {
@@ -377,6 +381,7 @@ export async function runEvaluation(config: RunnerConfig): Promise<RunResult> {
 
   const scorecard = generateScorecard(evaluationData);
   scorecard.usage = usage;
+  scorecard.guess_neutral = computeGuessNeutral(samples, results, blindRates);
 
   // 7. Teardown adapter
   if (events) {

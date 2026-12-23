@@ -23,6 +23,7 @@ import type {
   Language,
 } from '../types.js';
 import { matchFindings } from '../matcher.js';
+import { creditOf } from '../metrics.js';
 import { generateScorecard } from '../scorecard.js';
 import type { EvaluationData } from '../scorecard.js';
 
@@ -192,8 +193,9 @@ function computePerSampleScore(
   const fp = result.false_positives.length;
   const fn = result.false_negatives.length;
 
-  const precision = tp + fp > 0 ? tp / (tp + fp) : 0;
-  const recall = tp + fn > 0 ? tp / (tp + fn) : 0;
+  const credit = creditOf(result.true_positives);
+  const precision = tp + fp > 0 ? credit / (tp + fp) : 0;
+  const recall = tp + fn > 0 ? credit / (tp + fn) : 0;
   const f1 = precision + recall > 0 ? (2 * precision * recall) / (precision + recall) : 0;
 
   const score: PerSampleScore = {

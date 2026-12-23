@@ -23,6 +23,8 @@ export interface MetricsWithCI {
 
 export interface PerSampleResult {
   tp: number;
+  /** Sum of match scores of those true positives; defaults to `tp` (all full) */
+  credit?: number;
   fp: number;
   fn: number;
   fabrications: number;
@@ -46,7 +48,7 @@ export interface BootstrapOptions {
  * Mulberry32: a simple 32-bit seeded PRNG.
  * Returns a function that produces values in [0, 1).
  */
-function mulberry32(seed: number): () => number {
+export function mulberry32(seed: number): () => number {
   let state = seed | 0;
   return () => {
     state = (state + 0x6d2b79f5) | 0;
@@ -93,6 +95,7 @@ export function bootstrapMetricsCI(
   for (let iter = 0; iter < iterations; iter++) {
     // Resample with replacement
     let totalTP = 0;
+    let totalCredit = 0;
     let totalFP = 0;
     let totalFN = 0;
     let cleanSamples = 0;
@@ -102,6 +105,7 @@ export function bootstrapMetricsCI(
       const idx = Math.floor(rng() * n);
       const sample = perSampleResults[idx];
       totalTP += sample.tp;
+      totalCredit += sample.credit ?? sample.tp;
       totalFP += sample.fp;
       totalFN += sample.fn;
       if (sample.is_clean ?? sample.fabrications > 0) {
@@ -111,8 +115,8 @@ export function bootstrapMetricsCI(
     }
 
     // Compute metrics for this bootstrap iteration
-    const precision = totalTP + totalFP > 0 ? totalTP / (totalTP + totalFP) : 0;
-    const recall = totalTP + totalFN > 0 ? totalTP / (totalTP + totalFN) : 0;
+    const precision = totalTP + totalFP > 0 ? totalCredit / (totalTP + totalFP) : 0;
+    const recall = totalTP + totalFN > 0 ? totalCredit / (totalTP + totalFN) : 0;
     const f1 = precision + recall > 0 ? (2 * precision * recall) / (precision + recall) : 0;
     const fabrication_rate = cleanSamples > 0 ? cleanWithFindings / cleanSamples : 0;
 

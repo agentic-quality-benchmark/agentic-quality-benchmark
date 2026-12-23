@@ -22,6 +22,7 @@ import type {
   MissedIssue,
 } from '../types.js';
 import { matchFindings } from '../matcher.js';
+import { creditOf } from '../metrics.js';
 import { generateScorecard } from '../scorecard.js';
 import type { EvaluationData } from '../scorecard.js';
 import { runPhase1 } from './phase1.js';
@@ -165,8 +166,9 @@ function computePerSampleScore(result: SampleEvalResult): PerSampleScore {
   const fp = result.false_positives.length;
   const fn = result.false_negatives.length;
 
-  const precision = tp + fp > 0 ? tp / (tp + fp) : 0;
-  const recall = tp + fn > 0 ? tp / (tp + fn) : 0;
+  const credit = creditOf(result.true_positives);
+  const precision = tp + fp > 0 ? credit / (tp + fp) : 0;
+  const recall = tp + fn > 0 ? credit / (tp + fn) : 0;
   const f1 = precision + recall > 0 ? (2 * precision * recall) / (precision + recall) : 0;
 
   return {
@@ -268,20 +270,22 @@ function buildLearningCurve(
   const points: LearningCurvePoint[] = [];
 
   let cumulativeTP = 0;
+  let cumulativeCredit = 0;
   let cumulativeFP = 0;
   let cumulativeFN = 0;
 
   for (let i = 0; i < allResults.length; i++) {
     const r = allResults[i];
     cumulativeTP += r.true_positives.length;
+    cumulativeCredit += creditOf(r.true_positives);
     cumulativeFP += r.false_positives.length;
     cumulativeFN += r.false_negatives.length;
 
     const precision = cumulativeTP + cumulativeFP > 0
-      ? cumulativeTP / (cumulativeTP + cumulativeFP)
+      ? cumulativeCredit / (cumulativeTP + cumulativeFP)
       : 0;
     const recall = cumulativeTP + cumulativeFN > 0
-      ? cumulativeTP / (cumulativeTP + cumulativeFN)
+      ? cumulativeCredit / (cumulativeTP + cumulativeFN)
       : 0;
     const f1 = precision + recall > 0
       ? (2 * precision * recall) / (precision + recall)

@@ -21,6 +21,7 @@ import type {
 } from './types.js';
 import { computeMetrics, computeDomainMetrics, computeLanguageMetrics, computeCostMetrics } from './metrics.js';
 import { bootstrapMetricsCI } from './statistics.js';
+import { formatGuessNeutralLine } from './guess-score.js';
 import type { MetricsWithCI, PerSampleResult } from './statistics.js';
 
 // ─── Types ─────────────────────────────────────────────────────────────────
@@ -143,47 +144,33 @@ function computeDifficultyBreakdown(
     sampleDifficultyMap.set(sample.id, sample.difficulty);
   }
 
-  const counts: Record<number, { tp: number; total: number }> = {
-    1: { tp: 0, total: 0 },
-    2: { tp: 0, total: 0 },
-    3: { tp: 0, total: 0 },
-    4: { tp: 0, total: 0 },
-    5: { tp: 0, total: 0 },
+  const counts: Record<number, { total: number }> = {
+    1: { total: 0 }, 2: { total: 0 }, 3: { total: 0 }, 4: { total: 0 }, 5: { total: 0 },
   };
-
-  // For TPs, we need to know which sample they came from.
-  // The ground_truth on a MatchedFinding doesn't directly carry sample_id,
-  // but we can match via the finding's domain/location against samples.
-  // A simpler approach: count ground truth issues per difficulty from samples,
-  // then count matched vs missed.
 
   // Count all ground truth issues per difficulty
   for (const sample of data.samples) {
-    const d = sample.difficulty;
-    counts[d].total += sample.ground_truth.issues.length;
+    counts[sample.difficulty].total += sample.ground_truth.issues.length;
   }
 
-  // Subtract false negatives to get TPs per difficulty
-  // (total issues - missed = detected)
+  // Unearned share per difficulty: a missed issue loses all of it, a partial
+  // match loses 1 - match_score.
+  const lost: Record<number, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
   for (const fn of data.false_negatives) {
-    const d = sampleDifficultyMap.get(fn.sample_id) ?? 3;
-    // FN is already counted in total, so we just track it
-    counts[d].tp -= 0; // no-op, we'll compute differently
+    lost[sampleDifficultyMap.get(fn.sample_id) ?? 3]++;
   }
-
-  // Reset and compute properly: count FN per difficulty, then tp = total - fn
-  const fnPerDifficulty: Record<number, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
-  for (const fn of data.false_negatives) {
-    const d = sampleDifficultyMap.get(fn.sample_id) ?? 3;
-    fnPerDifficulty[d]++;
+  const findingSampleMap = buildFindingSampleMap(data);
+  for (const match of data.true_positives) {
+    const sampleId = match.sample_id ?? findingSampleMap.get(match.finding.id);
+    lost[sampleDifficultyMap.get(sampleId ?? '') ?? 3] += 1 - match.match_score;
   }
 
   return {
-    1: { recall: counts[1].total > 0 ? (counts[1].total - fnPerDifficulty[1]) / counts[1].total : 0 },
-    2: { recall: counts[2].total > 0 ? (counts[2].total - fnPerDifficulty[2]) / counts[2].total : 0 },
-    3: { recall: counts[3].total > 0 ? (counts[3].total - fnPerDifficulty[3]) / counts[3].total : 0 },
-    4: { recall: counts[4].total > 0 ? (counts[4].total - fnPerDifficulty[4]) / counts[4].total : 0 },
-    5: { recall: counts[5].total > 0 ? (counts[5].total - fnPerDifficulty[5]) / counts[5].total : 0 },
+    1: { recall: counts[1].total > 0 ? (counts[1].total - lost[1]) / counts[1].total : 0 },
+    2: { recall: counts[2].total > 0 ? (counts[2].total - lost[2]) / counts[2].total : 0 },
+    3: { recall: counts[3].total > 0 ? (counts[3].total - lost[3]) / counts[3].total : 0 },
+    4: { recall: counts[4].total > 0 ? (counts[4].total - lost[4]) / counts[4].total : 0 },
+    5: { recall: counts[5].total > 0 ? (counts[5].total - lost[5]) / counts[5].total : 0 },
   } as Record<Difficulty, { recall: number }>;
 }
 
@@ -268,6 +255,7 @@ export function buildPerSampleResults(data: EvaluationData): PerSampleResult[] {
   for (const sample of data.samples) {
     sampleResults.set(sample.id, {
       tp: 0,
+      credit: 0,
       fp: 0,
       fn: 0,
       fabrications: 0,
@@ -278,10 +266,11 @@ export function buildPerSampleResults(data: EvaluationData): PerSampleResult[] {
 
   // Count TPs per sample
   for (const match of data.true_positives) {
-    const sampleId = findingSampleMap.get(match.finding.id);
+    const sampleId = match.sample_id ?? findingSampleMap.get(match.finding.id);
     if (sampleId && sampleResults.has(sampleId)) {
       const r = sampleResults.get(sampleId)!;
       r.tp++;
+      r.credit = (r.credit ?? 0) + match.match_score;
       r.total_findings++;
     }
   }
@@ -341,6 +330,10 @@ export function formatScorecardMarkdown(scorecard: Scorecard): string {
   lines.push(`| Cost (USD) | $${scorecard.aggregate.token_cost_usd.toFixed(2)} |`);
   lines.push(`| Findings/Dollar | ${fmt(scorecard.aggregate.findings_per_dollar)} |`);
   lines.push('');
+  if (scorecard.guess_neutral) {
+    lines.push(formatGuessNeutralLine(scorecard.guess_neutral));
+    lines.push('');
+  }
 
   // Per-domain table
   const domains = Object.keys(scorecard.by_domain) as Domain[];

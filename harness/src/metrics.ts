@@ -50,17 +50,26 @@ export interface MetricsInput {
 }
 
 /**
+ * The share of true positives earned by a set of matches: a partial match adds
+ * only its match_score (ADR-005). Denominators still count one whole finding
+ * and one whole issue per match, so the unearned part is not forgiven.
+ */
+export function creditOf(matches: MatchedFinding[]): number {
+  return matches.reduce((sum, m) => sum + m.match_score, 0);
+}
+
+/**
  * Compute aggregate AQB metrics from matching results.
  */
 export function computeMetrics(input: MetricsInput): AQBMetrics {
-  // Score-weighted TP: partial matches contribute proportionally to their match_score
-  const scoreWeightedTP = input.true_positives.reduce((sum, m) => sum + m.match_score, 0);
+  const scoreWeightedTP = creditOf(input.true_positives);
+  const matched = input.true_positives.length;
   const fp = input.false_positives.length;
   const fn = input.false_negatives.length;
   const tn = input.true_negatives;
 
-  const precision = scoreWeightedTP + fp > 0 ? scoreWeightedTP / (scoreWeightedTP + fp) : 0;
-  const recall = scoreWeightedTP + fn > 0 ? scoreWeightedTP / (scoreWeightedTP + fn) : 0;
+  const precision = matched + fp > 0 ? scoreWeightedTP / (matched + fp) : 0;
+  const recall = matched + fn > 0 ? scoreWeightedTP / (matched + fn) : 0;
   const f1 = precision + recall > 0 ? (2 * precision * recall) / (precision + recall) : 0;
   const fpr = fp + tn > 0 ? fp / (fp + tn) : 0;
 
@@ -152,11 +161,12 @@ export function computeDomainMetrics(
     const domainFN = false_negatives.filter(fn => fn.domain === domain);
 
     const tp = domainTP.length;
+    const credit = creditOf(domainTP);
     const fp = domainFP.length;
     const fn = domainFN.length;
 
-    const precision = tp + fp > 0 ? tp / (tp + fp) : 0;
-    const recall = tp + fn > 0 ? tp / (tp + fn) : 0;
+    const precision = tp + fp > 0 ? credit / (tp + fp) : 0;
+    const recall = tp + fn > 0 ? credit / (tp + fn) : 0;
     const f1 = precision + recall > 0 ? (2 * precision * recall) / (precision + recall) : 0;
 
     const latencies = domainLatencies[domain] || [];
@@ -195,7 +205,7 @@ export function computeDifficultyMetrics(
   // Count by difficulty (approximate - using sample difficulty for TPs)
   for (const tp of true_positives) {
     const difficulty = sampleDifficulties.get(tp.finding.id) || 3;
-    result[difficulty].tp++;
+    result[difficulty].tp += tp.match_score;
     result[difficulty].total++;
   }
 
@@ -232,11 +242,13 @@ export function computeLanguageMetrics(
   false_negatives: MissedIssue[],
   sampleLanguages: Map<string, string>,
 ): Record<string, LanguageMetrics> {
-  const langStats: Record<string, { tp: number; fp: number; fn: number; samples: Set<string> }> = {};
+  const langStats: Record<string, {
+    tp: number; credit: number; fp: number; fn: number; samples: Set<string>;
+  }> = {};
 
   const ensureLang = (lang: string) => {
     if (!langStats[lang]) {
-      langStats[lang] = { tp: 0, fp: 0, fn: 0, samples: new Set() };
+      langStats[lang] = { tp: 0, credit: 0, fp: 0, fn: 0, samples: new Set() };
     }
   };
 
@@ -264,10 +276,12 @@ export function computeLanguageMetrics(
   };
 
   for (const match of true_positives) {
-    const lang = findingLanguage(match.finding);
+    const known = match.sample_id && sampleLanguages.has(match.sample_id) ? match.sample_id : undefined;
+    const lang = known ? sampleLanguages.get(known)! : findingLanguage(match.finding);
     ensureLang(lang);
     langStats[lang].tp++;
-    const sid = findingSampleId(match.finding);
+    langStats[lang].credit += match.match_score;
+    const sid = known ?? findingSampleId(match.finding);
     if (sid) langStats[lang].samples.add(sid);
   }
 
@@ -288,8 +302,8 @@ export function computeLanguageMetrics(
 
   const result: Record<string, LanguageMetrics> = {};
   for (const [lang, stats] of Object.entries(langStats)) {
-    const precision = stats.tp + stats.fp > 0 ? stats.tp / (stats.tp + stats.fp) : 0;
-    const recall = stats.tp + stats.fn > 0 ? stats.tp / (stats.tp + stats.fn) : 0;
+    const precision = stats.tp + stats.fp > 0 ? stats.credit / (stats.tp + stats.fp) : 0;
+    const recall = stats.tp + stats.fn > 0 ? stats.credit / (stats.tp + stats.fn) : 0;
     const f1 = precision + recall > 0 ? (2 * precision * recall) / (precision + recall) : 0;
 
     result[lang] = {

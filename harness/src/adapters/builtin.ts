@@ -20,6 +20,7 @@ import type { AdapterRegistry } from './registry.js';
 import { ESLintAdapter } from './eslint-adapter.js';
 import { SemgrepAdapter } from './semgrep-adapter.js';
 import { AxeAdapter } from './axe-adapter.js';
+import { BlindGuessAdapter } from './blind-adapter.js';
 
 export interface BuiltinAdapterInfo {
   description: string;
@@ -27,6 +28,10 @@ export interface BuiltinAdapterInfo {
 }
 
 export const BUILTIN_ADAPTERS: Record<string, BuiltinAdapterInfo> = {
+  blind: {
+    description: 'Control: seeded random guesses that never read the code',
+    create: () => new BlindGuessAdapter(),
+  },
   eslint: {
     description: 'ESLint via npx (needs eslint installed)',
     create: () => new ESLintAdapter(),
