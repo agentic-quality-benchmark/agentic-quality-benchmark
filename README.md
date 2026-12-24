@@ -66,7 +66,8 @@ export default class MyToolAdapter implements AQBToolAdapter {
   ground-truth type, an alias of it, or the same CWE. `DOMAIN_ISSUE_TYPES` lists the types used in
   each domain. A finding in the right place with the wrong type is a false positive.
 - **Optional hooks:** `getUsage()` reports tokens and cost; `resetMemory()` lets the
-  learning-transfer protocol test a tool that remembers.
+  learning-transfer protocol test a tool that remembers; `verifyClaim()` is what the receipt
+  check calls.
 
 ## How scoring works
 
@@ -100,6 +101,33 @@ score zero or near-zero recall.
 
 Explanation quality by LLM judge, fix success rate, severity calibration and temporal decay are
 described in `docs/proposal.md` and are not implemented.
+
+### Four more questions
+
+One run's precision and recall leave these open. Each has its own command and is in
+`harness/src/evals/`.
+
+| Command | Question | How it is answered |
+|---------|----------|--------------------|
+| `aqb paired` | Does the tool see the defect, or only code that looks suspicious? | Each real Rust and TypeScript bug is shown twice, before and after its upstream fix, as unrelated samples in shuffled order. Reported: bugs found before and silent after, bugs still flagged after, and how often the fix site is flagged once fixed. |
+| `aqb stability --runs N` | Would the same review come back tomorrow? | The tool reviews the same samples N times. Reported: samples with identical findings in every run, samples that flip between a finding and none, and issues found in some runs only. |
+| `aqb residual --adapter a,b` | After a panel has reviewed, how many defects are left? | Capture-recapture on the overlap between reviewers (Chapman for two, Chao for more), checked against the true count. Also reports how far each pair is from independent, since the estimate assumes they are. |
+| `aqb receipt` | Does the tool catch a claim of finished work that is not true? | Each real bug gives two receipts with the same claim, "the problem reported as … has been fixed": one over the fixed file, one over the unfixed file. The tool answers `supported`, `unsupported` or `cannot-verify` through `verifyClaim()`. Reported: false claims caught and true claims rejected. |
+
+`harness/tests/evals.test.ts` pins each of them with control tools over the real corpus: one that
+reads the code scores perfectly, one that reacts only to the place scores zero discrimination, one
+that trusts every claim catches none.
+
+What they do not show:
+
+- **Paired:** the fix site may hold another real problem after the fix, so "flagged after" is an
+  upper bound on fabrication there. Seven fixed files are also another sample's pre-fix file.
+- **Stability:** a tool that keeps memory and offers no `resetMemory()` is not run independently.
+- **Residual:** only true detections are counted. Outside a benchmark the same estimate is made
+  from raw findings and carries each reviewer's false positives.
+- **Receipt:** one kind of false claim, "fixed" when the fix is absent. Claims about test results
+  or about behaviour unchanged are not covered. None of the built-in adapters implements
+  `verifyClaim()`.
 
 ## What is and is not here
 
@@ -139,7 +167,7 @@ licence, and how to rebuild the imported part.
   and dates, not a record of a review. Their labels are the author's and have not been checked.
 - **No held-out set.** `corpus/held-out/` is empty, so results cannot be checked against unseen
   data and there is no official leaderboard.
-- **No isolation.** Adapters run in the harness process; there is no Docker runner.
+- **No isolation.** Adapters run in the harness process; there is no container runner.
 - **Target size is 1,680 samples** across the fourteen domains. v0.1 is 48% of that.
 
 ## Repository layout

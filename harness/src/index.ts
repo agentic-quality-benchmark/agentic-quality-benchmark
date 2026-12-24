@@ -34,3 +34,4 @@ export type {
 export { runPhase1, scoreExplanation } from './agentic/phase1.js';
 export type { Phase1Config, Phase1Result } from './agentic/phase1.js';
 export * from './leaderboard/index.js';
+export * from './evals/index.js';

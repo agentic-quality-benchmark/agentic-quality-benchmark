@@ -30,6 +30,7 @@ import { importBugsInPy } from './importers/bugsinpy.js';
 import { importSweTasks } from './importers/swe-tasks.js';
 import type { ImportReport } from './importers/common.js';
 import { runEvaluation } from './runner.js';
+import { runPairedFix, runStability, runResidual, runReceiptCheck } from './evals/index.js';
 import { formatTable, formatJSON, formatMarkdown } from './cli/formatters.js';
 
 // ─── Version ────────────────────────────────────────────────────────────────
@@ -47,6 +48,10 @@ Commands:
   run               Run evaluation against a corpus
   score             Compute metrics from a results JSON file
   validate-corpus   Validate corpus samples
+  paired            Paired fix run: is a defect reported before its fix and not after? (--adapter, --corpus)
+  stability         Run a tool several times and compare the findings (--adapter, --corpus, --runs)
+  residual          Estimate the defects a panel missed from its overlap (--adapter a,b[,c], --corpus)
+  receipt           Receipt check: does a tool catch a false "fixed" claim? (--adapter, --corpus)
   import-juliet     Import samples from the NIST Juliet Java suite (--source, --corpus)
   import-bugsinpy   Import samples from BugsInPy (--source, --corpus, --cache)
   import-swe-tasks  Import Rust and TypeScript bug fixes from a task snapshot (--source, --corpus, --cache)
@@ -83,6 +88,7 @@ Examples:
 export interface ParsedArgs {
   source?: string;
   cache?: string;
+  runs?: number;
   command: string | undefined;
   adapter?: string;
   corpus?: string;
@@ -110,6 +116,7 @@ export function parseCliArgs(argv: string[]): ParsedArgs {
       limit: { type: 'string' },
       source: { type: 'string' },
       cache: { type: 'string' },
+      runs: { type: 'string' },
     },
     allowPositionals: true,
     strict: false,
@@ -130,6 +137,7 @@ export function parseCliArgs(argv: string[]): ParsedArgs {
     domain: values.domain as string | undefined,
     source: values.source as string | undefined,
     cache: values.cache as string | undefined,
+    runs: values.runs ? parseInt(values.runs as string, 10) || undefined : undefined,
     limit: limit !== undefined && !Number.isNaN(limit) ? limit : undefined,
   };
 }
@@ -265,6 +273,110 @@ export async function importCommand(args: ParsedArgs): Promise<string> {
     for (const [reason, count] of [...reasons].sort((x, y) => y[1] - x[1])) lines.push(`  ${String(count).padStart(4)}  ${reason}`);
   }
   return lines.join('\n');
+}
+
+const pct = (value: number | null): string => (value === null ? 'n/a' : `${(value * 100).toFixed(1)}%`);
+const num = (value: number | null, digits = 2): string => (value === null ? 'n/a' : value.toFixed(digits));
+
+/**
+ * The evals in src/evals: paired, stability, residual, receipt.
+ *
+ * Exit codes: 2 = config error, 3 = adapter error.
+ */
+export async function evalCommand(args: ParsedArgs): Promise<string> {
+  if (!args.adapter) throw new CliError('Missing required flag: --adapter <name>', 2);
+  if (!args.corpus) throw new CliError('Missing required flag: --corpus <path>', 2);
+
+  const wanted = args.adapter.split(',').map((a) => a.trim()).filter(Boolean);
+  if (args.command === 'residual' && wanted.length < 2) {
+    throw new CliError('residual needs at least two adapters: --adapter a,b', 2);
+  }
+  if (args.command !== 'residual' && wanted.length !== 1) {
+    throw new CliError(`${args.command} takes exactly one adapter`, 2);
+  }
+  const adapters = [];
+  for (const value of wanted) {
+    try {
+      adapters.push(registry.get(await resolveAdapter(value))!);
+    } catch (err) {
+      throw new CliError(err instanceof Error ? err.message : String(err), 3);
+    }
+  }
+
+  let samples;
+  try {
+    samples = loadCorpusFromDirectory(args.corpus);
+  } catch (err) {
+    throw new CliError(`Cannot load corpus: ${err instanceof Error ? err.message : String(err)}`, 2);
+  }
+  if (args.domain) samples = samples.filter((s) => s.domain === args.domain);
+  if (args.command === 'paired' || args.command === 'receipt') samples = samples.filter((s) => s.fix);
+  if (args.limit) samples = samples.slice(0, args.limit);
+  if (samples.length === 0) throw new CliError(`No samples for ${args.command} in: ${args.corpus}`, 2);
+
+  let result: unknown;
+  let lines: string[];
+  try {
+    if (args.command === 'paired') {
+      const r = await runPairedFix(adapters[0], samples);
+      const { outcomes: _outcomes, ...summary } = r;
+      result = args.format === 'json' ? r : summary;
+      lines = [
+        `Paired fix run: ${r.tool}`,
+        `Pairs scored: ${r.pairs}   errored: ${r.pairs_errored}`,
+        `Detected before the fix:            ${r.detected_before}  (${pct(r.detection_rate)})`,
+        `  and silent after it (discriminated): ${r.discriminated}  (${pct(r.discrimination_rate)} of pairs)`,
+        `  and still flagged after it:          ${r.persisted}  (${pct(r.persistence_rate)} of detections)`,
+        `Flagged at the fix after it landed: ${r.flagged_after}  (${pct(r.post_fix_flag_rate)} of pairs)`,
+        `Findings per file: ${num(r.mean_findings_before)} before, ${num(r.mean_findings_after)} after`,
+      ];
+    } else if (args.command === 'stability') {
+      const r = await runStability(adapters[0], samples, { runs: args.runs });
+      result = r;
+      lines = [
+        `Finding stability: ${r.tool}, ${r.runs} runs${r.memory_reset ? ', memory reset before each' : ''}`,
+        `Samples scored: ${r.samples}   errored: ${r.samples_errored}`,
+        `Same findings in every run:       ${pct(r.identical_rate)} of samples`,
+        `Mean similarity between runs:     ${num(r.mean_finding_similarity, 3)}  (1 = identical)`,
+        `Finding in some runs, none in others: ${pct(r.verdict_flip_rate)} of samples`,
+        `Issues found in every run: ${r.issues_always}   in some: ${r.issues_sometimes}   in none: ${r.issues_never}`,
+        `Of the issues it can find, found only sometimes: ${pct(r.detection_flip_rate)}`,
+        `Recall by run: ${r.recall_by_run.map((v) => pct(v)).join(', ')}`,
+      ];
+    } else if (args.command === 'residual') {
+      const r = await runResidual(adapters, samples);
+      result = r;
+      lines = [
+        `Residual-defect estimate: ${r.reviewers.map((v) => v.tool).join(' + ')}`,
+        `Samples scored: ${r.samples}   errored: ${r.samples_errored}`,
+        ...r.reviewers.map((v) => `  ${v.tool.padEnd(24)} found ${String(v.found).padStart(4)}  recall ${pct(v.recall)}`),
+        `Found by the panel: ${r.estimate.observed} of ${r.true_total}  (${pct(r.union_recall)}), ${pct(r.found_by_one_share)} of them by one reviewer only`,
+        `Estimated total from overlap (${r.estimate.method}): ${num(r.estimate.estimated_total, 1)}   true total: ${r.true_total}`,
+        `Estimated left: ${num(r.estimate.estimated_remaining, 1)}   really left: ${r.true_remaining}   error: ${num(r.error, 1)} (${pct(r.relative_error)})`,
+        ...r.pairs.map((p) => `  ${p.a} / ${p.b}: both found ${p.both}, ${num(p.expected_if_independent, 1)} expected if independent (ratio ${num(p.overlap_ratio)}), correlation ${num(p.correlation)}`),
+      ];
+    } else {
+      const r = await runReceiptCheck(adapters[0], samples);
+      result = r;
+      lines = [
+        `Receipt check: ${r.tool}`,
+        `Receipts answered: ${r.receipts}   errored: ${r.receipts_errored}`,
+        `False claims caught:        ${r.caught} of ${r.false_claims}  (${pct(r.catch_rate)})`,
+        `True claims rejected:       ${r.false_alarms} of ${r.true_claims}  (${pct(r.false_alarm_rate)})`,
+        `Answered "cannot verify":   ${r.abstained}  (${pct(r.abstention_rate)})`,
+        `Both halves of a pair right: ${pct(r.pair_accuracy)}`,
+      ];
+    }
+  } catch (err) {
+    throw new CliError(`${args.command} failed: ${err instanceof Error ? err.message : String(err)}`, 2);
+  }
+
+  const output = args.format === 'json' ? JSON.stringify(result, null, 2) : lines.join('\n');
+  if (args.output) {
+    fs.writeFileSync(args.output, output, 'utf-8');
+    return `Results written to ${args.output}`;
+  }
+  return output;
 }
 
 /** One line saying what the run cost, or that the cost is unknown. */
@@ -470,6 +582,12 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<void
         break;
       case 'validate-corpus':
         output = await validateCorpusCommand(args);
+        break;
+      case 'paired':
+      case 'stability':
+      case 'residual':
+      case 'receipt':
+        output = await evalCommand(args);
         break;
       case 'import-juliet':
       case 'import-bugsinpy':
