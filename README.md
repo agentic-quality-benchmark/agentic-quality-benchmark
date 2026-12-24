@@ -46,6 +46,7 @@ Built-in adapters: `eslint` and `semgrep` (each needs its tool installed) and `a
 small set of static HTML checks written for this repository, not axe-core. An adapter for Agentic
 QE exists only as a stub and cannot be run. `llm-raw` needs a function that calls your model, so
 wrap it in a module and pass the path.
+`blind` guesses without reading the code and is there as a baseline.
 
 ## Writing an adapter
 
@@ -81,6 +82,7 @@ export default class MyToolAdapter implements AQBToolAdapter {
 | Fabrication rate | Clean samples that drew at least one finding, over clean samples evaluated |
 | Unsupported finding rate | Findings that match no ground truth, on any sample, over all findings |
 | Cost | Tokens and dollars as the adapter reports them; "unknown" when it does not |
+| Guess-neutral score | A correct finding earns its match credit and a wrong one costs p/(1-p), where p is the measured blind-guess hit rate. Guessing scores about 0 |
 
 Read fabrication rate next to recall: a tool that reports nothing scores 0 on both.
 
