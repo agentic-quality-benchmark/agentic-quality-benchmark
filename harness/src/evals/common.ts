@@ -72,4 +72,18 @@ export function findingJaccard(a: Finding[], b: Finding[], proximity = 5): numbe
   return common / (a.length + b.length - common);
 }
 
+/** Run `work` over the items, at most `limit` at a time, keeping the order of results. */
+export async function mapLimit<T, R>(items: readonly T[], limit: number, work: (item: T) => Promise<R>): Promise<R[]> {
+  const results = new Array<R>(items.length);
+  let next = 0;
+  const workers = Array.from({ length: Math.max(1, Math.min(limit, items.length)) }, async () => {
+    while (next < items.length) {
+      const index = next++;
+      results[index] = await work(items[index]);
+    }
+  });
+  await Promise.all(workers);
+  return results;
+}
+
 export const ratio = (n: number, d: number): number | null => (d === 0 ? null : n / d);

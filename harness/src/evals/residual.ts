@@ -24,7 +24,7 @@
 import { matchFindings } from '../matcher.js';
 import { toAdapterSample } from '../redact.js';
 import type { AQBToolAdapter, CorpusSample } from '../types.js';
-import { analyzeSafely, ratio } from './common.js';
+import { analyzeSafely, mapLimit, ratio } from './common.js';
 
 export interface ResidualEstimate {
   /** 'chapman' for two reviewers, 'chao' for three or more */
@@ -107,6 +107,8 @@ export interface ResidualResult {
 export interface ResidualConfig {
   /** Per-sample time limit in ms (default 30000) */
   timeout?: number;
+  /** Samples in flight at once per reviewer (default 1) */
+  concurrency?: number;
 }
 
 /** Score a detection matrix against the known total. Exposed for tests and for results computed elsewhere. */
@@ -169,11 +171,11 @@ export async function runResidual(
     const mine = new Map<string, Set<number> | null>();
     if (adapter.setup) await adapter.setup();
     try {
-      for (const sample of withIssues) {
+      await mapLimit(withIssues, config.concurrency ?? 1, async (sample) => {
         const findings = await analyzeSafely(adapter, toAdapterSample(sample), timeout);
         if (!findings) {
           mine.set(sample.id, null);
-          continue;
+          return;
         }
         const hits = new Set<number>();
         for (const tp of matchFindings(findings, sample).true_positives) {
@@ -181,7 +183,7 @@ export async function runResidual(
           if (index >= 0) hits.add(index);
         }
         mine.set(sample.id, hits);
-      }
+      });
     } finally {
       if (adapter.teardown) await adapter.teardown();
     }

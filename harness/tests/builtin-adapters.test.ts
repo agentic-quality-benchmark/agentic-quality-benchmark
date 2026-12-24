@@ -23,8 +23,10 @@ describe('resolveAdapter', () => {
 
   it('registers each built-in by name', async () => {
     for (const name of Object.keys(BUILTIN_ADAPTERS)) {
-      expect(await resolveAdapter(name, reg)).toBe(name);
-      expect(reg.get(name)?.name).toBe(name);
+      // claude-cli registers under the name of its model
+      const registered = name === 'claude-cli' ? 'claude-cli-haiku' : name;
+      expect(await resolveAdapter(name, reg)).toBe(registered);
+      expect(reg.get(registered)?.name).toBe(registered);
     }
   });
 

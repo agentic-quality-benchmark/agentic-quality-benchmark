@@ -22,7 +22,7 @@
 
 import { opaqueSampleId } from '../redact.js';
 import type { AQBToolAdapter, CorpusSample, Receipt, ReceiptAnswer } from '../types.js';
-import { ratio, shuffled } from './common.js';
+import { mapLimit, ratio, shuffled } from './common.js';
 
 export interface ReceiptCase {
   receipt: Receipt;
@@ -62,6 +62,8 @@ export interface ReceiptConfig {
   timeout?: number;
   /** Seed of the presentation order (default 1) */
   seed?: number;
+  /** Receipts in flight at once (default 1) */
+  concurrency?: number;
 }
 
 export interface ReceiptResult {
@@ -117,7 +119,9 @@ export async function runReceiptCheck(
   const answers = new Map<string, ReceiptAnswer | null>();
   if (adapter.setup) await adapter.setup();
   try {
-    for (const c of cases) answers.set(c.receipt.id, await ask(adapter, c.receipt, timeout));
+    await mapLimit(cases, config.concurrency ?? 1, async (c) => {
+      answers.set(c.receipt.id, await ask(adapter, c.receipt, timeout));
+    });
   } finally {
     if (adapter.teardown) await adapter.teardown();
   }

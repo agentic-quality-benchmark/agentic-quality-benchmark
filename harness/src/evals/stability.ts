@@ -15,13 +15,15 @@
 import { matchFindings } from '../matcher.js';
 import { toAdapterSample } from '../redact.js';
 import type { AQBToolAdapter, CorpusSample, Finding } from '../types.js';
-import { analyzeSafely, findingJaccard, ratio } from './common.js';
+import { analyzeSafely, findingJaccard, mapLimit, ratio } from './common.js';
 
 export interface StabilityConfig {
   /** Number of runs (default 3, minimum 2) */
   runs?: number;
   /** Per-sample time limit in ms (default 30000) */
   timeout?: number;
+  /** Samples in flight at once within a run (default 1) */
+  concurrency?: number;
 }
 
 export interface StabilityResult {
@@ -61,7 +63,9 @@ export async function runStability(
     for (let r = 0; r < runs; r++) {
       if (adapter.resetMemory) await adapter.resetMemory();
       const run = new Map<string, Finding[] | null>();
-      for (const sample of samples) run.set(sample.id, await analyzeSafely(adapter, toAdapterSample(sample), timeout));
+      await mapLimit(samples, config.concurrency ?? 1, async (sample) => {
+        run.set(sample.id, await analyzeSafely(adapter, toAdapterSample(sample), timeout));
+      });
       results.push(run);
     }
   } finally {

@@ -31,6 +31,7 @@ import { importSweTasks } from './importers/swe-tasks.js';
 import type { ImportReport } from './importers/common.js';
 import { runEvaluation } from './runner.js';
 import { runPairedFix, runStability, runResidual, runReceiptCheck } from './evals/index.js';
+import { shuffled } from './evals/common.js';
 import { formatTable, formatJSON, formatMarkdown } from './cli/formatters.js';
 
 // ─── Version ────────────────────────────────────────────────────────────────
@@ -49,6 +50,7 @@ Commands:
   score             Compute metrics from a results JSON file
   validate-corpus   Validate corpus samples
   paired            Paired fix run: is a defect reported before its fix and not after? (--adapter, --corpus)
+                    The four eval commands also take --sample N, --concurrency N, --timeout ms
   stability         Run a tool several times and compare the findings (--adapter, --corpus, --runs)
   residual          Estimate the defects a panel missed from its overlap (--adapter a,b[,c], --corpus)
   receipt           Receipt check: does a tool catch a false "fixed" claim? (--adapter, --corpus)
@@ -89,6 +91,9 @@ export interface ParsedArgs {
   source?: string;
   cache?: string;
   runs?: number;
+  sample?: number;
+  concurrency?: number;
+  timeout?: number;
   command: string | undefined;
   adapter?: string;
   corpus?: string;
@@ -117,6 +122,9 @@ export function parseCliArgs(argv: string[]): ParsedArgs {
       source: { type: 'string' },
       cache: { type: 'string' },
       runs: { type: 'string' },
+      sample: { type: 'string' },
+      concurrency: { type: 'string' },
+      timeout: { type: 'string' },
     },
     allowPositionals: true,
     strict: false,
@@ -138,6 +146,9 @@ export function parseCliArgs(argv: string[]): ParsedArgs {
     source: values.source as string | undefined,
     cache: values.cache as string | undefined,
     runs: values.runs ? parseInt(values.runs as string, 10) || undefined : undefined,
+    sample: values.sample ? parseInt(values.sample as string, 10) || undefined : undefined,
+    concurrency: values.concurrency ? parseInt(values.concurrency as string, 10) || undefined : undefined,
+    timeout: values.timeout ? parseInt(values.timeout as string, 10) || undefined : undefined,
     limit: limit !== undefined && !Number.isNaN(limit) ? limit : undefined,
   };
 }
@@ -311,14 +322,17 @@ export async function evalCommand(args: ParsedArgs): Promise<string> {
   }
   if (args.domain) samples = samples.filter((s) => s.domain === args.domain);
   if (args.command === 'paired' || args.command === 'receipt') samples = samples.filter((s) => s.fix);
+  // --sample draws a fixed pseudo-random subset; --limit takes the first N in corpus order
+  if (args.sample) samples = shuffled(samples, 1).slice(0, args.sample);
   if (args.limit) samples = samples.slice(0, args.limit);
   if (samples.length === 0) throw new CliError(`No samples for ${args.command} in: ${args.corpus}`, 2);
+  const run = { concurrency: args.concurrency, timeout: args.timeout };
 
   let result: unknown;
   let lines: string[];
   try {
     if (args.command === 'paired') {
-      const r = await runPairedFix(adapters[0], samples);
+      const r = await runPairedFix(adapters[0], samples, run);
       const { outcomes: _outcomes, ...summary } = r;
       result = args.format === 'json' ? r : summary;
       lines = [
@@ -331,7 +345,7 @@ export async function evalCommand(args: ParsedArgs): Promise<string> {
         `Findings per file: ${num(r.mean_findings_before)} before, ${num(r.mean_findings_after)} after`,
       ];
     } else if (args.command === 'stability') {
-      const r = await runStability(adapters[0], samples, { runs: args.runs });
+      const r = await runStability(adapters[0], samples, { runs: args.runs, ...run });
       result = r;
       lines = [
         `Finding stability: ${r.tool}, ${r.runs} runs${r.memory_reset ? ', memory reset before each' : ''}`,
@@ -344,7 +358,7 @@ export async function evalCommand(args: ParsedArgs): Promise<string> {
         `Recall by run: ${r.recall_by_run.map((v) => pct(v)).join(', ')}`,
       ];
     } else if (args.command === 'residual') {
-      const r = await runResidual(adapters, samples);
+      const r = await runResidual(adapters, samples, run);
       result = r;
       lines = [
         `Residual-defect estimate: ${r.reviewers.map((v) => v.tool).join(' + ')}`,
@@ -356,7 +370,7 @@ export async function evalCommand(args: ParsedArgs): Promise<string> {
         ...r.pairs.map((p) => `  ${p.a} / ${p.b}: both found ${p.both}, ${num(p.expected_if_independent, 1)} expected if independent (ratio ${num(p.overlap_ratio)}), correlation ${num(p.correlation)}`),
       ];
     } else {
-      const r = await runReceiptCheck(adapters[0], samples);
+      const r = await runReceiptCheck(adapters[0], samples, run);
       result = r;
       lines = [
         `Receipt check: ${r.tool}`,
@@ -371,7 +385,18 @@ export async function evalCommand(args: ParsedArgs): Promise<string> {
     throw new CliError(`${args.command} failed: ${err instanceof Error ? err.message : String(err)}`, 2);
   }
 
-  const output = args.format === 'json' ? JSON.stringify(result, null, 2) : lines.join('\n');
+  // What the run cost, per adapter, as each reports it
+  for (const a of adapters) {
+    const u = a.getUsage ? a.getUsage() : null;
+    lines.push(
+      !u ? `Cost (${a.name}): not reported by the adapter (unknown, not zero)`
+        : u.cost_usd !== null ? `Cost (${a.name}): $${u.cost_usd.toFixed(4)} (${u.total_tokens} tokens)`
+          : `Cost (${a.name}): ${u.total_tokens} tokens, no price known`,
+    );
+  }
+  const usage = adapters.map((a) => ({ tool: a.name, reported: Boolean(a.getUsage), ...(a.getUsage ? a.getUsage() : {}) }));
+
+  const output = args.format === 'json' ? JSON.stringify({ ...(result as object), usage }, null, 2) : lines.join('\n');
   if (args.output) {
     fs.writeFileSync(args.output, output, 'utf-8');
     return `Results written to ${args.output}`;

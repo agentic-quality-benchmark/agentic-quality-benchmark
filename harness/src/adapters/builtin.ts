@@ -2,7 +2,8 @@
  * Built-in adapters and adapter loading for the CLI.
  *
  * The registry starts empty. The CLI resolves `--adapter <value>` here:
- *   - a built-in name (eslint, semgrep, axe) is constructed and registered;
+ *   - a built-in name (eslint, semgrep, axe, claude-cli) is constructed and registered;
+ *     `claude-cli:<model>` picks the model, e.g. claude-cli:sonnet;
  *   - a path to a module (./my-adapter.ts) is imported and registered;
  *   - a name that exists only as a stub is refused with the reason.
  *
@@ -20,6 +21,7 @@ import type { AdapterRegistry } from './registry.js';
 import { ESLintAdapter } from './eslint-adapter.js';
 import { SemgrepAdapter } from './semgrep-adapter.js';
 import { AxeAdapter } from './axe-adapter.js';
+import { ClaudeCliAdapter } from './claude-cli-adapter.js';
 
 export interface BuiltinAdapterInfo {
   description: string;
@@ -38,6 +40,10 @@ export const BUILTIN_ADAPTERS: Record<string, BuiltinAdapterInfo> = {
   axe: {
     description: 'Built-in static HTML accessibility checks (not axe-core)',
     create: () => new AxeAdapter(),
+  },
+  'claude-cli': {
+    description: 'A model through the Claude Code CLI (needs `claude` signed in); claude-cli:<model> picks the model',
+    create: () => new ClaudeCliAdapter(),
   },
 };
 
@@ -125,10 +131,19 @@ export async function resolveAdapter(
     return adapter.name;
   }
 
+  const model = /^claude-cli:([\w.-]+)$/.exec(value)?.[1];
+  if (model) {
+    const adapter = new ClaudeCliAdapter({ model });
+    if (!reg.has(adapter.name)) reg.register(adapter);
+    return adapter.name;
+  }
+
   const builtin = BUILTIN_ADAPTERS[value];
   if (builtin) {
-    reg.register(builtin.create());
-    return value;
+    // An adapter may register under a fuller name than its key (claude-cli-haiku)
+    const adapter = builtin.create();
+    if (!reg.has(adapter.name)) reg.register(adapter);
+    return adapter.name;
   }
 
   const reason = UNAVAILABLE_ADAPTERS[value];

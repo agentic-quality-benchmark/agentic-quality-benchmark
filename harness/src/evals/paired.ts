@@ -15,13 +15,15 @@
 import { matchFindings } from '../matcher.js';
 import { opaqueSampleId, presentedDomain, toAdapterSample } from '../redact.js';
 import type { AdapterSample, AQBToolAdapter, CorpusSample } from '../types.js';
-import { analyzeSafely, ratio, shuffled } from './common.js';
+import { analyzeSafely, mapLimit, ratio, shuffled } from './common.js';
 
 export interface PairedConfig {
   /** Per-sample time limit in ms (default 30000) */
   timeout?: number;
   /** Seed of the presentation order (default 1) */
   seed?: number;
+  /** Samples in flight at once (default 1) */
+  concurrency?: number;
 }
 
 export interface PairOutcome {
@@ -88,10 +90,10 @@ export async function runPairedFix(
   const before = new Map<string, Awaited<ReturnType<typeof analyzeSafely>>>();
   const after = new Map<string, Awaited<ReturnType<typeof analyzeSafely>>>();
   try {
-    for (const task of tasks) {
+    await mapLimit(tasks, config.concurrency ?? 1, async (task) => {
       const view = task.after ? toFixedAdapterSample(task.sample) : toAdapterSample(task.sample);
       (task.after ? after : before).set(task.sample.id, await analyzeSafely(adapter, view, timeout));
-    }
+    });
   } finally {
     if (adapter.teardown) await adapter.teardown();
   }
