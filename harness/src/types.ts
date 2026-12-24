@@ -217,6 +217,8 @@ export interface AdapterUsage {
   completion_tokens?: number;
   /** null when the adapter counted tokens but has no price to apply */
   cost_usd: number | null;
+  /** Model ids the provider said it served, when the adapter can see them */
+  served_models?: string[];
 }
 
 /** Cost of a run as recorded in results. */
@@ -225,6 +227,8 @@ export interface RunUsage {
   reported: boolean;
   total_tokens: number | null;
   cost_usd: number | null;
+  /** Model ids the provider said it served, when the adapter reports them */
+  served_models?: string[];
 }
 
 // ─── Matching ───────────────────────────────────────────────────────────────

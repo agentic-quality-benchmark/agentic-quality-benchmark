@@ -362,7 +362,10 @@ export async function runEvaluation(config: RunnerConfig): Promise<RunResult> {
   // nothing has an unknown cost, which is recorded as such.
   const reportedUsage = adapter.getUsage?.();
   const usage: RunUsage = reportedUsage
-    ? { reported: true, total_tokens: reportedUsage.total_tokens, cost_usd: reportedUsage.cost_usd }
+    ? {
+      reported: true, total_tokens: reportedUsage.total_tokens, cost_usd: reportedUsage.cost_usd,
+      ...(reportedUsage.served_models ? { served_models: reportedUsage.served_models } : {}),
+    }
     : { reported: false, total_tokens: null, cost_usd: null };
 
   // 6. Generate scorecard

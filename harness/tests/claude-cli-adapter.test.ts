@@ -96,6 +96,22 @@ describe('ClaudeCliAdapter', () => {
     expect(unpriced.getUsage()).toEqual({ total_tokens: 100, cost_usd: null });
   });
 
+  it('records the model ids that were served, once each, and nothing when none is reported', async () => {
+    let n = 0;
+    const served = new ClaudeCliAdapter({
+      model: 'haiku',
+      call: async () => ({ text: '{"findings": []}', tokens: 1, cost_usd: 0, models: [n++ === 0 ? 'model-b' : 'model-a', 'model-b'] }),
+    });
+    await served.analyze(sample);
+    await served.analyze(sample);
+    expect(served.getUsage().served_models).toEqual(['model-a', 'model-b']);
+    expect(served.declareResources().model).toBe('haiku');
+
+    const silent = new ClaudeCliAdapter({ call: scripted('{"findings": []}').call });
+    await silent.analyze(sample);
+    expect(silent.getUsage()).not.toHaveProperty('served_models');
+  });
+
   it('declares no tools, network access and the model it was asked for', () => {
     expect(new ClaudeCliAdapter().declareResources()).toEqual({ tools: [], network: true, model: 'haiku' });
     expect(new ClaudeCliAdapter({ model: 'sonnet' }).declareResources().model).toBe('sonnet');
@@ -122,12 +138,14 @@ describe('claudeCliCall', () => {
           is_error: false,
           result: JSON.stringify({ args: process.argv.slice(2), input, cwd: process.cwd() }),
           total_cost_usd: 0.0031,
+          modelUsage: { 'claude-haiku-9-9-20990101': { inputTokens: 10 } },
           usage: { input_tokens: 10, cache_creation_input_tokens: 900, cache_read_input_tokens: 5, output_tokens: 20 },
         }));
       });`);
     const reply = await claudeCliCall('haiku', cli, 20_000, tmp)('SYSTEM', 'PROMPT');
     expect(reply.tokens).toBe(935);
     expect(reply.cost_usd).toBe(0.0031);
+    expect(reply.models).toEqual(['claude-haiku-9-9-20990101']);
     const seen = JSON.parse(reply.text);
     expect(seen.input).toBe('PROMPT');
     expect(seen.args).toEqual([

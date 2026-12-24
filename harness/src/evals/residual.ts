@@ -91,6 +91,10 @@ export interface ResidualResult {
   /** Samples every reviewer returned on */
   samples: number;
   samples_errored: number;
+  /** Ids of the samples the eval ran on */
+  selected_ids: string[];
+  /** Ids of the samples left out of the score because a call failed or timed out */
+  errored_ids: string[];
   true_total: number;
   true_remaining: number;
   union_recall: number | null;
@@ -112,7 +116,10 @@ export interface ResidualConfig {
 }
 
 /** Score a detection matrix against the known total. Exposed for tests and for results computed elsewhere. */
-export function scorePanel(names: string[], found: boolean[][], samples = 0, samplesErrored = 0): ResidualResult {
+export function scorePanel(
+  names: string[], found: boolean[][], samples = 0, samplesErrored = 0,
+  ids: { selected: string[]; errored: string[] } = { selected: [], errored: [] },
+): ResidualResult {
   const trueTotal = found[0]?.length ?? 0;
   const estimate = estimateTotal(found);
   const counts = Array.from({ length: trueTotal }, (_, i) => found.reduce((n, row) => n + (row[i] ? 1 : 0), 0));
@@ -144,6 +151,8 @@ export function scorePanel(names: string[], found: boolean[][], samples = 0, sam
     }),
     samples,
     samples_errored: samplesErrored,
+    selected_ids: ids.selected,
+    errored_ids: ids.errored,
     true_total: trueTotal,
     true_remaining: trueTotal - estimate.observed,
     union_recall: ratio(estimate.observed, trueTotal),
@@ -192,16 +201,18 @@ export async function runResidual(
 
   const found: boolean[][] = adapters.map(() => []);
   let scored = 0;
-  let errored = 0;
+  const erroredIds: string[] = [];
   for (const sample of withIssues) {
     const rows = detected.map((d) => d.get(sample.id) ?? null);
     if (rows.some((r) => r === null)) {
-      errored++;
+      erroredIds.push(sample.id);
       continue;
     }
     scored++;
     sample.ground_truth.issues.forEach((_, index) => rows.forEach((hits, r) => found[r].push(hits!.has(index))));
   }
 
-  return scorePanel(adapters.map((a) => a.name), found, scored, errored);
+  return scorePanel(adapters.map((a) => a.name), found, scored, erroredIds.length, {
+    selected: withIssues.map((s) => s.id), errored: erroredIds,
+  });
 }
