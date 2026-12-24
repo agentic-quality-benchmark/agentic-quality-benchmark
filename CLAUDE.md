@@ -4,12 +4,13 @@
 
 AQB is a multi-domain benchmark for evaluating AI-powered quality engineering agents.
 It measures how well QE agents find bugs, generate tests, and assess quality across
-**14 QE domains** with **1,680+ labeled samples**, a standardized evaluation harness,
-and metrics designed specifically for agentic systems.
+**14 QE domains**, a standardized evaluation harness, and metrics designed specifically for
+agentic systems. The target is 1,680+ labeled samples; corpus v0.1 has 807. The README section
+"What is and is not here" is the record of what exists.
 
 - **Repository**: `agentic-quality-benchmark/agentic-quality-benchmark`
 - **License**: Code = MIT, Data = CC BY 4.0
-- **Corpus**: `corpus/v0.1/` (public) + `corpus/held-out/` (30% held-out for leaderboard)
+- **Corpus**: `corpus/v0.1/` (public). `corpus/held-out/` is planned (30% held out for a leaderboard) and is empty
 - **Harness**: `harness/` — TypeScript package `@aqb/harness`
 - **Proposal**: `docs/proposal.md` — full design spec
 
@@ -17,8 +18,8 @@ and metrics designed specifically for agentic systems.
 
 ```
 Layer 3: Agentic Behavior — learning transfer, swarm coordination, fabrication detection
-Layer 2: Evaluation Harness — Dockerized runner, matcher, metrics, adapters
-Layer 1: Seeded Defect Corpus — 1,680+ labeled samples, 14 domains, 5 languages
+Layer 2: Evaluation Harness — runner, matcher, metrics, adapters, evals (no container isolation yet)
+Layer 1: Defect Corpus — 807 samples at v0.1 (target 1,680+), 14 domains, 6 languages
 ```
 
 ## 14 QE Domains
@@ -65,7 +66,7 @@ Plus: **fabrication-stress-test** (~100 clean code samples) and **composite-scen
 - `scripts/` — utility and data-sourcing scripts
 - `results/` — evaluation results by tool
 - `leaderboard/` — leaderboard data
-- `docker/` — Dockerfiles for tool adapters
+- `docker/` — Dockerfiles for tool adapters (planned, see ADR-010 and ADR-019)
 
 ## Project Architecture
 
@@ -74,7 +75,7 @@ Plus: **fabrication-stress-test** (~100 clean code samples) and **composite-scen
 - Use typed interfaces for all public APIs (see `harness/src/types.ts`)
 - Prefer TDD London School (mock-first) for new code
 - Ensure input validation at system boundaries
-- ADRs live in `docs/adr/` — follow WH(Y) enhanced format (see ADR-001)
+- ADRs live in `docs/adr/` — follow WH(Y) enhanced format (see ADR-001). ADR-019 records where v0.1 differs from ADR-002 to ADR-010; read it with them
 
 ### Key Types (harness/src/types.ts)
 

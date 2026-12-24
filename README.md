@@ -32,6 +32,9 @@ npm ci
 # Run a built-in adapter
 npm run aqb -- run --adapter axe --corpus ../corpus/v0.1 --domain accessibility
 
+# Run a model through the Claude Code CLI (needs `claude` signed in; claude-cli:sonnet picks a model)
+npm run aqb -- run --adapter claude-cli --corpus ../corpus/v0.1 --domain defects --limit 20
+
 # Run your own adapter module
 npm run aqb -- run --adapter ./my-adapter.ts --corpus ../corpus/v0.1 --format json --output results.json
 
@@ -126,8 +129,11 @@ What they do not show:
 - **Residual:** only true detections are counted. Outside a benchmark the same estimate is made
   from raw findings and carries each reviewer's false positives.
 - **Receipt:** one kind of false claim, "fixed" when the fix is absent. Claims about test results
-  or about behaviour unchanged are not covered. None of the built-in adapters implements
-  `verifyClaim()`.
+  or about behaviour unchanged are not covered. Of the built-in adapters only `claude-cli`
+  implements `verifyClaim()`.
+
+All four take `--sample N` (a fixed pseudo-random subset), `--concurrency N` and `--timeout ms`.
+First results from a model are in [results/](results/).
 
 ## What is and is not here
 
@@ -178,7 +184,8 @@ corpus/tools/       scripts that fetch import sources
 harness/src/        runner, matcher, metrics, adapters, importers, agentic phases, CLI
 harness/tests/      unit tests, control adapters, CLI spawn tests
 docs/proposal.md    the full design
-docs/adr/           18 architecture decision records
+docs/adr/           20 architecture decision records; ADR-019 says where v0.1 differs from the earlier ones
+results/            results of runs, by tool
 ```
 
 ## Citation

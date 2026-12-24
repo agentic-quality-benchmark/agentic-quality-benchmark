@@ -8,6 +8,8 @@
 | **Date** | 2026-03-09 |
 | **Status** | Proposed |
 
+> **Amended by [ADR-019](ADR-019-v0.1-corrections-to-scoring-corpus-and-isolation.md) (2026-12-24):** phase 2 was redesigned and names its design in the result; phase 3 is not implemented. See also ADR-020.
+
 ---
 
 ## ADR (WH(Y) Statement format)

@@ -8,6 +8,8 @@
 | **Date** | 2026-03-09 |
 | **Status** | Proposed |
 
+> **Amended by [ADR-019](ADR-019-v0.1-corrections-to-scoring-corpus-and-isolation.md) (2026-12-24):** the "same family 0.7" and "same domain 0.3" tiers are gone. Same type scores 1.0, a related CWE 0.3, anything else 0.
+
 ---
 
 ## ADR (WH(Y) Statement format)

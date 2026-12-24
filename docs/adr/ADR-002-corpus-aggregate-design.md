@@ -8,6 +8,8 @@
 | **Date** | 2026-03-09 |
 | **Status** | Proposed |
 
+> **Amended by [ADR-019](ADR-019-v0.1-corrections-to-scoring-corpus-and-isolation.md) (2026-12-24):** no sample has been reviewed by a person; samples gained `license`, `source_url`, `source_date`, `mimics` and `fix`.
+
 ---
 
 ## ADR (WH(Y) Statement format)

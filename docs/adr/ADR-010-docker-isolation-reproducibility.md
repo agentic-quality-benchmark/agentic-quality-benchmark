@@ -8,6 +8,8 @@
 | **Date** | 2026-03-09 |
 | **Status** | Proposed |
 
+> **Amended by [ADR-019](ADR-019-v0.1-corrections-to-scoring-corpus-and-isolation.md) (2026-12-24):** no Docker runner was built and the unused `dockerode` dependency was removed. This ADR is a design, not a description.
+
 ---
 
 ## ADR (WH(Y) Statement format)

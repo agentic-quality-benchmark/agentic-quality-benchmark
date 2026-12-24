@@ -8,6 +8,8 @@
 | **Date** | 2026-03-09 |
 | **Status** | Proposed |
 
+> **Amended by [ADR-019](ADR-019-v0.1-corrections-to-scoring-corpus-and-isolation.md) (2026-12-24):** the real sources at v0.1 are Juliet, BugsInPy, SWE-rebench V2 and SWE-bench-Live; human verification has not happened.
+
 ---
 
 ## ADR (WH(Y) Statement format)
