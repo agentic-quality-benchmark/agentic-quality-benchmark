@@ -71,6 +71,10 @@ export interface ReceiptResult {
   /** Receipts answered with a valid verdict */
   receipts: number;
   receipts_errored: number;
+  /** Ids of the samples the eval ran on */
+  selected_ids: string[];
+  /** Ids of the samples left out of the score because a call failed or timed out */
+  errored_ids: string[];
   false_claims: number;
   true_claims: number;
   /** False claims answered `unsupported` */
@@ -128,6 +132,7 @@ export async function runReceiptCheck(
 
   let answered = 0;
   let errored = 0;
+  const erroredIds = new Set<string>();
   let falseClaims = 0;
   let trueClaims = 0;
   let caught = 0;
@@ -139,6 +144,7 @@ export async function runReceiptCheck(
     const answer = answers.get(c.receipt.id);
     if (!answer) {
       errored++;
+      erroredIds.add(c.sample_id);
       continue;
     }
     answered++;
@@ -156,6 +162,8 @@ export async function runReceiptCheck(
     tool: adapter.name,
     receipts: answered,
     receipts_errored: errored,
+    selected_ids: [...new Set(cases.map((c) => c.sample_id))],
+    errored_ids: [...erroredIds],
     false_claims: falseClaims,
     true_claims: trueClaims,
     caught,

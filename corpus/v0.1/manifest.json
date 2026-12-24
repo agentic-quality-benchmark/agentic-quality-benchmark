@@ -197,7 +197,7 @@
     "python": "25%",
     "java": "15%",
     "go": "15%",
-    "other": "10%"
+    "rust": "10%"
   },
   "total_target_samples": 1680,
   "total_current_samples": 807,

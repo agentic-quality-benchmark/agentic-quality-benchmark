@@ -4,6 +4,8 @@
  * corpus, so these also pin the data they depend on.
  */
 import { describe, it, expect, afterEach } from 'vitest';
+import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -13,7 +15,8 @@ import { runStability } from '../src/evals/stability.js';
 import { estimateTotal, scorePanel, runResidual } from '../src/evals/residual.js';
 import { buildReceipts, claimFor, runReceiptCheck } from '../src/evals/receipt.js';
 import { findingJaccard, sameFinding } from '../src/evals/common.js';
-import { evalCommand, CliError } from '../src/cli.js';
+import { evalCommand, compareCommand, CliError } from '../src/cli.js';
+import { describeEvalRun } from '../src/evals/record.js';
 import { registry } from '../src/adapters/registry.js';
 import { loadCorpusFromDirectory } from '../src/corpus/loader.js';
 import { toAdapterSample } from '../src/redact.js';
@@ -467,6 +470,98 @@ describe('eval commands', () => {
 
   it('receipt: says so when the tool cannot verify claims', async () => {
     await expect(evalCommand(args('receipt'))).rejects.toThrow(/receipt failed: .*does not implement verifyClaim/);
+  });
+
+  it('records what the run was given and covered, and says so in the table', async () => {
+    const json = JSON.parse(await evalCommand(args('paired', { format: 'json' })));
+    expect(json.eval).toBe('paired');
+    expect(json.parameters).toEqual({ seed: 1 });
+    expect(json.tools).toEqual([{ name: 'fixture-noise', version: expect.any(String), resources: null }]);
+    expect(json.selected_ids).toHaveLength(12);
+    expect(json.conditions.samples).toMatchObject({ selected: 12, scored: 12 });
+    expect(json.conditions.budget).toEqual({ timeout_ms: 30_000, concurrency: 1 });
+    expect(json.coverage.complete).toBe(false);
+    expect(json.coverage.samples.evaluated).toHaveLength(12);
+    expect(json.coverage.samples.not_selected).toHaveLength(corpus.length - 12);
+    expect(json.usage[0]).toMatchObject({ tool: 'fixture-noise', reported: false });
+
+    const table = await evalCommand(args('paired'));
+    expect(table).toContain('Model served (fixture-noise): not reported by the adapter');
+    expect(table).toContain('Conditions: 12 of 12 samples scored, timeout 30000ms, concurrency 1');
+    expect(table).toContain('Coverage: INCOMPLETE');
+  });
+
+  it('a sample whose call failed is recorded as failed, not as covered', async () => {
+    let calls = 0;
+    registry.register(adapter('half', async () => {
+      if (calls++ === 0) throw new Error('boom');
+      return [];
+    }));
+    const json = JSON.parse(await evalCommand(args('stability', { adapter: 'half', format: 'json', runs: 2, limit: 4 })));
+    expect(json.errored_ids).toHaveLength(1);
+    expect(json.conditions.samples).toMatchObject({ selected: 4, scored: 3 });
+    expect(json.coverage.samples.failed).toEqual(json.errored_ids);
+    expect(json.coverage.incomplete_reasons.join('\n')).toMatch(/1 of 4 selected samples failed or timed out/);
+    expect(json.parameters).toEqual({ runs: 2 });
+  });
+
+  it('a panel records each reviewer, and no single grant', async () => {
+    registry.register(adapter('oracle', oracle.analyze, { declareResources: () => ({ tools: [], network: false }) }));
+    const json = JSON.parse(await evalCommand(args('residual', { adapter: `oracle,${noise}`, format: 'json', domain: 'defects', limit: 20 })));
+    expect(json.tools.map((t: { resources: unknown }) => t.resources)).toEqual([{ tools: [], network: false }, null]);
+    expect(json.conditions.resources).toBeNull();
+    expect(json.conditions.samples.selected).toBe(json.selected_ids.length);
+  });
+
+  it('compare: reads eval results, and refuses a different eval, setting or sample set', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aqb-eval-compare-'));
+    const write = async (name: string, command: string, extra: Record<string, unknown> = {}) => {
+      const file = path.join(dir, name);
+      await evalCommand(args(command, { format: 'json', output: file, ...extra }));
+      return file;
+    };
+    const compare = (input: string, against: string, allowUnequal = false) =>
+      compareCommand({ ...args('compare'), input, against, allowUnequal } as Parameters<typeof compareCommand>[0]);
+    const refusal = (input: string, against: string): string => {
+      try {
+        compare(input, against);
+      } catch (err) {
+        expect(err).toMatchObject({ exitCode: 5 });
+        return (err as Error).message;
+      }
+      throw new Error('was not refused');
+    };
+    try {
+      const a = await write('a.json', 'stability', { runs: 2 });
+      const same = compare(a, await write('b.json', 'stability', { runs: 2 }));
+      expect(same).toContain('CONDITIONS NOT FULLY VERIFIED');
+      expect(same).toContain('| stability | fixture-noise');
+      expect(same).toMatch(/\| identical_rate \| 1 \| 1 \|/);
+
+      expect(refusal(a, await write('c.json', 'stability', { runs: 3 }))).toContain('eval settings');
+      expect(refusal(a, await write('d.json', 'stability', { runs: 2, limit: 6 }))).toContain('samples selected');
+      expect(refusal(a, await write('e.json', 'stability', { runs: 2, timeout: 5000 }))).toContain('timeout');
+      const paired = await write('f.json', 'paired');
+      expect(refusal(a, paired)).toContain('eval: stability vs paired');
+      expect(compare(a, paired, true)).toContain('WARNING: UNEQUAL CONDITIONS');
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('the record of a paired run changes when a fixed file does', () => {
+    const selected = withFix.slice(0, 3);
+    const record = (samples: CorpusSample[], kind: 'paired' | 'stability') => describeEvalRun({
+      kind, adapters: [oracle], corpus: samples, selectedIds: samples.map((s) => s.id), erroredIds: [],
+      timeout_ms: 1000, concurrency: 1,
+    });
+    const edited = selected.map((s, i) => (i === 0
+      ? { ...s, fix: { ...s.fix!, files: s.fix!.files.map((f) => ({ ...f, content: `${f.content}\n` })) } }
+      : s));
+    expect(record(edited, 'paired').inputs_digest).not.toBe(record(selected, 'paired').inputs_digest);
+    expect(record(edited, 'paired').conditions).toEqual(record(selected, 'paired').conditions);
+    // Stability never shows the fixed file, so it does not enter its record
+    expect(record(edited, 'stability').inputs_digest).toBe(record(selected, 'stability').inputs_digest);
   });
 
   it('reports missing flags and unknown adapters with the usual exit codes', async () => {

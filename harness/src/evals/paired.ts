@@ -56,6 +56,10 @@ export interface PairedResult {
   post_fix_flag_rate: number | null;
   mean_findings_before: number | null;
   mean_findings_after: number | null;
+  /** Ids of the samples the eval ran on */
+  selected_ids: string[];
+  /** Ids of the samples left out of the score because a call failed or timed out */
+  errored_ids: string[];
   outcomes: PairOutcome[];
 }
 
@@ -99,12 +103,12 @@ export async function runPairedFix(
   }
 
   const outcomes: PairOutcome[] = [];
-  let errored = 0;
+  const erroredIds: string[] = [];
   for (const sample of pairs) {
     const b = before.get(sample.id);
     const a = after.get(sample.id);
     if (!b || !a) {
-      errored++;
+      erroredIds.push(sample.id);
       continue;
     }
     const fix = sample.fix!;
@@ -136,7 +140,7 @@ export async function runPairedFix(
   return {
     tool: adapter.name,
     pairs: n,
-    pairs_errored: errored,
+    pairs_errored: erroredIds.length,
     detected_before: detected,
     flagged_after: flagged,
     discriminated,
@@ -148,6 +152,8 @@ export async function runPairedFix(
     post_fix_flag_rate: ratio(flagged, n),
     mean_findings_before: ratio(sum((o) => o.findings_before), n),
     mean_findings_after: ratio(sum((o) => o.findings_after), n),
+    selected_ids: pairs.map((s) => s.id),
+    errored_ids: erroredIds,
     outcomes,
   };
 }

@@ -47,6 +47,10 @@ export interface StabilityResult {
   detection_flip_rate: number | null;
   /** Recall of each run */
   recall_by_run: Array<number | null>;
+  /** Ids of the samples the eval ran on */
+  selected_ids: string[];
+  /** Ids of the samples left out of the score because a call failed or timed out */
+  errored_ids: string[];
 }
 
 export async function runStability(
@@ -73,7 +77,7 @@ export async function runStability(
   }
 
   let scored = 0;
-  let errored = 0;
+  const erroredIds: string[] = [];
   let similarity = 0;
   let identical = 0;
   let flips = 0;
@@ -86,7 +90,7 @@ export async function runStability(
   for (const sample of samples) {
     const perRun = results.map((run) => run.get(sample.id) ?? null);
     if (perRun.some((f) => f === null)) {
-      errored++;
+      erroredIds.push(sample.id);
       continue;
     }
     const findings = perRun as Finding[][];
@@ -132,7 +136,7 @@ export async function runStability(
     runs,
     memory_reset: typeof adapter.resetMemory === 'function',
     samples: scored,
-    samples_errored: errored,
+    samples_errored: erroredIds.length,
     mean_finding_similarity: ratio(similarity, scored),
     identical_rate: ratio(identical, scored),
     verdict_flip_rate: ratio(flips, scored),
@@ -141,5 +145,7 @@ export async function runStability(
     issues_never: never,
     detection_flip_rate: ratio(sometimes, always + sometimes),
     recall_by_run: detectedByRun.map((d) => ratio(d, issues)),
+    selected_ids: samples.map((s) => s.id),
+    errored_ids: erroredIds,
   };
 }

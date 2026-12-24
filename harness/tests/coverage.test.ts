@@ -71,6 +71,15 @@ describe('scorecard coverage', () => {
     expect(formatCoverage(coverage)).toContain(coverage.samples.failed[0]);
   });
 
+  it('the v0.1 manifest names every language that holds a twentieth of the corpus', () => {
+    const named = Object.keys(loadCorpusManifest(corpusDir)!.languages ?? {});
+    const counts = new Map<string, number>();
+    for (const s of corpus) counts.set(s.language, (counts.get(s.language) ?? 0) + 1);
+    const large = [...counts].filter(([, n]) => n / corpus.length >= 0.05).map(([language]) => language);
+    expect(large).toContain('rust');
+    expect(large.filter((language) => !named.includes(language))).toEqual([]);
+  });
+
   it('counts languages the manifest does not name as other', () => {
     const sample = { ...corpus[0], language: 'rust' as const };
     const coverage = computeCoverage([sample], {

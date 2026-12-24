@@ -5,6 +5,7 @@
 
 import * as fs from 'node:fs';
 import { compareConditions } from '../conditions.js';
+import type { RunConditions } from '../conditions.js';
 import type { AQBResult } from '../types.js';
 import { CliError } from './shared.js';
 import type { ParsedArgs } from './shared.js';
@@ -23,12 +24,68 @@ const ROWS = [
   ['Fabrication rate', 'fabrication_rate'],
 ] as const;
 
-export function readResult(file: string): AQBResult {
-  const result = JSON.parse(fs.readFileSync(file, 'utf-8')) as AQBResult;
+/** A result of `aqb paired`, `stability`, `residual` or `receipt`, as written with --format json. */
+export interface EvalResultFile {
+  eval: string;
+  parameters?: Record<string, number>;
+  tools?: Array<{ name: string; version: string }>;
+  inputs_digest?: string;
+  conditions?: RunConditions;
+  [key: string]: unknown;
+}
+
+export function isEvalResult(value: unknown): value is EvalResultFile {
+  return typeof (value as EvalResultFile | null)?.eval === 'string';
+}
+
+export function readResult(file: string): AQBResult | EvalResultFile {
+  const result = JSON.parse(fs.readFileSync(file, 'utf-8')) as AQBResult | EvalResultFile;
+  if (isEvalResult(result)) return result;
   if (!result?.metrics || !result.tool) {
     throw new Error(`Not an AQB results file: ${file}`);
   }
   return result;
+}
+
+/**
+ * Two eval results, side by side. On top of the run conditions, the evals must
+ * be the same eval with the same settings and the same extra inputs.
+ */
+export function compareEvalResults(a: EvalResultFile, b: EvalResultFile, allowUnequal: boolean): CompareOutcome {
+  const { differences, unverified } = compareConditions(a.conditions, b.conditions);
+  if (a.eval !== b.eval) differences.unshift(`eval: ${a.eval} vs ${b.eval}`);
+  const same = (label: string, x: unknown, y: unknown) => {
+    if (JSON.stringify(x ?? null) !== JSON.stringify(y ?? null)) {
+      differences.push(`${label}: ${JSON.stringify(x ?? null)} vs ${JSON.stringify(y ?? null)}`);
+    }
+  };
+  const sorted = (p?: Record<string, number>) => Object.entries(p ?? {}).sort(([k], [l]) => k.localeCompare(l));
+  same('eval settings', sorted(a.parameters), sorted(b.parameters));
+  same('fixed files and claims shown', a.inputs_digest, b.inputs_digest);
+
+  const lines: string[] = [];
+  if (differences.length > 0) {
+    lines.push(allowUnequal ? 'WARNING: UNEQUAL CONDITIONS' : 'Refused: unequal conditions');
+    for (const d of differences) lines.push(`  - ${d}`);
+  } else if (unverified.length > 0) {
+    lines.push('WARNING: CONDITIONS NOT FULLY VERIFIED');
+  } else {
+    lines.push('Conditions: equal');
+  }
+  for (const u of unverified) lines.push(`  ? ${u}`);
+  if (differences.length > 0 && !allowUnequal) {
+    lines.push('Use --allow-unequal to print the numbers anyway.');
+    return { compared: false, text: lines.join('\n') };
+  }
+
+  const name = (r: EvalResultFile) => r.tools?.map((t) => `${t.name} ${t.version}`).join(' + ') || 'unnamed';
+  const number = (v: unknown) => (typeof v === 'number' ? String(Math.round(v * 1000) / 1000) : 'n/a');
+  // Every number the eval reports at the top level; a null is a ratio with nothing under it
+  const keys = Object.keys(a).filter((k) =>
+    [a[k], b[k]].some((v) => typeof v === 'number') && [a[k], b[k]].every((v) => typeof v === 'number' || v === null));
+  lines.push('', `| ${a.eval} | ${name(a)} | ${name(b)} |`, '|---|---|---|');
+  for (const key of keys) lines.push(`| ${key} | ${number(a[key])} | ${number(b[key])} |`);
+  return { compared: true, text: lines.join('\n') };
 }
 
 /**
@@ -74,8 +131,15 @@ export function compareCommand(args: ParsedArgs): string {
   }
   let outcome;
   try {
-    outcome = compareResults(
-      readResult(args.input), readResult(args.against), args.allowUnequal === true);
+    const a = readResult(args.input);
+    const b = readResult(args.against);
+    const allow = args.allowUnequal === true;
+    if (isEvalResult(a) !== isEvalResult(b)) {
+      throw new Error('One file is an eval result and the other a detection run; they measure different things');
+    }
+    outcome = isEvalResult(a) && isEvalResult(b)
+      ? compareEvalResults(a, b, allow)
+      : compareResults(a as AQBResult, b as AQBResult, allow);
   } catch (err) {
     throw new CliError(err instanceof Error ? err.message : String(err), 2);
   }

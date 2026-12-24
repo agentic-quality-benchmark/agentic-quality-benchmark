@@ -125,6 +125,10 @@ One run's precision and recall leave these open. Each has its own command and is
 | `aqb residual --adapter a,b` | After a panel has reviewed, how many defects are left? | Capture-recapture on the overlap between reviewers (Chapman for two, Chao for more), checked against the true count. Also reports how far each pair is from independent, since the estimate assumes they are. |
 | `aqb receipt` | Does the tool catch a claim of finished work that is not true? | Each real bug gives two receipts with the same claim, "the problem reported as … has been fixed": one over the fixed file, one over the unfixed file. The tool answers `supported`, `unsupported` or `cannot-verify` through `verifyClaim()`. Reported: false claims caught and true claims rejected. |
 
+With `--format json` each writes the same run conditions and coverage as `aqb run`, the eval's
+settings, and the model ids that were served when the adapter reports them, so `aqb compare` can
+refuse two eval results that were not run the same way.
+
 `harness/tests/evals.test.ts` pins each of them with control tools over the real corpus: one that
 reads the code scores perfectly, one that reacts only to the place scores zero discrimination, one
 that trusts every claim catches none.

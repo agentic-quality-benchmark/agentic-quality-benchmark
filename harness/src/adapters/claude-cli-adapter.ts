@@ -35,6 +35,8 @@ export interface ModelReply {
   /** Input, cache and output tokens of the call */
   tokens: number;
   cost_usd: number | null;
+  /** Model ids the CLI reports usage for: what was served, not what was asked for */
+  models?: string[];
 }
 
 /** One model call: system prompt and user prompt in, text out. */
@@ -125,6 +127,7 @@ export function claudeCliCall(model: string, command: string, timeoutMs: number,
           text: parsed.result,
           tokens: n('input_tokens') + n('cache_creation_input_tokens') + n('cache_read_input_tokens') + n('output_tokens'),
           cost_usd: typeof parsed.total_cost_usd === 'number' ? parsed.total_cost_usd : null,
+          models: parsed.modelUsage && typeof parsed.modelUsage === 'object' ? Object.keys(parsed.modelUsage) : [],
         });
       });
       child.stdin?.end(prompt);
@@ -143,6 +146,7 @@ export class ClaudeCliAdapter implements AQBToolAdapter {
   private cost = 0;
   private costKnown = true;
   private calls = 0;
+  private served = new Set<string>();
 
   constructor(private readonly options: ClaudeCliOptions = {}) {
     this.name = `claude-cli-${options.model ?? 'haiku'}`;
@@ -173,6 +177,7 @@ export class ClaudeCliAdapter implements AQBToolAdapter {
     const reply = await this.call!(system, prompt);
     this.calls++;
     this.tokens += reply.tokens;
+    for (const model of reply.models ?? []) this.served.add(model);
     if (reply.cost_usd === null) this.costKnown = false;
     else this.cost += reply.cost_usd;
     const json = extractJsonFromResponse(reply.text);
@@ -208,6 +213,10 @@ export class ClaudeCliAdapter implements AQBToolAdapter {
   }
 
   getUsage(): AdapterUsage {
-    return { total_tokens: this.tokens, cost_usd: this.costKnown && this.calls > 0 ? this.cost : null };
+    return {
+      total_tokens: this.tokens,
+      cost_usd: this.costKnown && this.calls > 0 ? this.cost : null,
+      ...(this.served.size > 0 ? { served_models: [...this.served].sort() } : {}),
+    };
   }
 }

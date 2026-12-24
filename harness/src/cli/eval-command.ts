@@ -6,7 +6,11 @@ import * as fs from 'node:fs';
 
 import { registry } from '../adapters/registry.js';
 import { resolveAdapter } from '../adapters/builtin.js';
-import { loadCorpusFromDirectory } from '../corpus/loader.js';
+import { formatConditionsLine } from '../conditions.js';
+import { formatCoverage } from '../coverage.js';
+import { loadCorpusFromDirectory, loadCorpusManifest } from '../corpus/loader.js';
+import { describeEvalRun } from '../evals/record.js';
+import type { EvalKind } from '../evals/record.js';
 import { runPairedFix, runStability, runResidual, runReceiptCheck } from '../evals/index.js';
 import { shuffled } from '../evals/common.js';
 import { CliError } from './shared.js';
@@ -41,8 +45,11 @@ export async function evalCommand(args: ParsedArgs): Promise<string> {
   }
 
   let samples;
+  let corpus;
+  let manifest;
   try {
-    samples = loadCorpusFromDirectory(args.corpus);
+    corpus = samples = loadCorpusFromDirectory(args.corpus);
+    manifest = loadCorpusManifest(args.corpus);
   } catch (err) {
     throw new CliError(`Cannot load corpus: ${err instanceof Error ? err.message : String(err)}`, 2);
   }
@@ -52,15 +59,17 @@ export async function evalCommand(args: ParsedArgs): Promise<string> {
   if (args.sample) samples = shuffled(samples, 1).slice(0, args.sample);
   if (args.limit) samples = samples.slice(0, args.limit);
   if (samples.length === 0) throw new CliError(`No samples for ${args.command} in: ${args.corpus}`, 2);
-  const run = { concurrency: args.concurrency, timeout: args.timeout };
+  // The evals' own defaults, stated here so the record shows what was used
+  const run = { concurrency: args.concurrency ?? 1, timeout: args.timeout ?? 30_000 };
 
-  let result: unknown;
+  let result: { selected_ids: string[]; errored_ids: string[] };
+  let parameters: Record<string, number> = {};
   let lines: string[];
   try {
     if (args.command === 'paired') {
       const r = await runPairedFix(adapters[0], samples, run);
-      const { outcomes: _outcomes, ...summary } = r;
-      result = args.format === 'json' ? r : summary;
+      result = r;
+      parameters = { seed: 1 };
       lines = [
         `Paired fix run: ${r.tool}`,
         `Pairs scored: ${r.pairs}   errored: ${r.pairs_errored}`,
@@ -73,6 +82,7 @@ export async function evalCommand(args: ParsedArgs): Promise<string> {
     } else if (args.command === 'stability') {
       const r = await runStability(adapters[0], samples, { runs: args.runs, ...run });
       result = r;
+      parameters = { runs: r.runs };
       lines = [
         `Finding stability: ${r.tool}, ${r.runs} runs${r.memory_reset ? ', memory reset before each' : ''}`,
         `Samples scored: ${r.samples}   errored: ${r.samples_errored}`,
@@ -98,6 +108,7 @@ export async function evalCommand(args: ParsedArgs): Promise<string> {
     } else {
       const r = await runReceiptCheck(adapters[0], samples, run);
       result = r;
+      parameters = { seed: 1 };
       lines = [
         `Receipt check: ${r.tool}`,
         `Receipts answered: ${r.receipts}   errored: ${r.receipts_errored}`,
@@ -122,7 +133,27 @@ export async function evalCommand(args: ParsedArgs): Promise<string> {
   }
   const usage = adapters.map((a) => ({ tool: a.name, reported: Boolean(a.getUsage), ...(a.getUsage ? a.getUsage() : {}) }));
 
-  const output = args.format === 'json' ? JSON.stringify({ ...(result as object), usage }, null, 2) : lines.join('\n');
+  // What the run was given and what it covered, in the shape `aqb run` records
+  const record = describeEvalRun({
+    kind: args.command as EvalKind,
+    adapters,
+    corpus,
+    manifest,
+    selectedIds: result.selected_ids,
+    erroredIds: result.errored_ids,
+    timeout_ms: run.timeout,
+    concurrency: run.concurrency,
+    parameters,
+  });
+  for (const u of usage) {
+    const served = (u as { served_models?: string[] }).served_models;
+    lines.push(`Model served (${u.tool}): ${served?.length ? served.join(', ') : 'not reported by the adapter'}`);
+  }
+  lines.push(formatConditionsLine(record.conditions), formatCoverage(record.coverage));
+
+  const output = args.format === 'json'
+    ? JSON.stringify({ ...result, ...record, harness_version: record.conditions.grader.harness_version, timestamp: new Date().toISOString(), usage }, null, 2)
+    : lines.join('\n');
   if (args.output) {
     fs.writeFileSync(args.output, output, 'utf-8');
     return `Results written to ${args.output}`;
