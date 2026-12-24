@@ -316,6 +316,7 @@ export async function runPhase4(config: Phase4Config): Promise<Phase4Result> {
     total_latency_ms: totalLatency,
     token_cost_usd: 0,
     true_negatives: trueNegatives,
+    coverage: { failed: results.filter((r) => r.errored).map((r) => r.sample) },
   };
 
   const scorecard = generateScorecard(evalData);

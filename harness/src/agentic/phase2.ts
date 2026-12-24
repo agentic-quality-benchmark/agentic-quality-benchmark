@@ -158,6 +158,7 @@ interface SampleEvalResult {
   false_positives: UnmatchedFinding[];
   false_negatives: MissedIssue[];
   latency_ms: number;
+  errored?: boolean;
 }
 
 function computePerSampleScore(result: SampleEvalResult): PerSampleScore {
@@ -217,6 +218,7 @@ async function evaluateSamples(
           domain: sample.domain,
         })),
         latency_ms: latency,
+        errored: true,
       });
     }
   }
@@ -253,6 +255,7 @@ function buildScorecardFromResults(
     samples,
     total_latency_ms: totalLatency,
     token_cost_usd: 0,
+    coverage: { failed: results.filter((r) => r.errored).map((r) => r.sample) },
   };
 
   return generateScorecard(evalData);

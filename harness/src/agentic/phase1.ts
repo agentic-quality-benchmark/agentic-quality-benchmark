@@ -324,6 +324,7 @@ export async function runPhase1(config: Phase1Config): Promise<Phase1Result> {
 
   // Evaluate each sample sequentially (Phase 1 = cold start, no parallelism bias)
   const results: SampleEvalResult[] = [];
+  const failed: CorpusSample[] = [];
 
   for (const sample of samples) {
     const start = Date.now();
@@ -346,6 +347,7 @@ export async function runPhase1(config: Phase1Config): Promise<Phase1Result> {
         latency_ms: latency,
       });
     } catch {
+      failed.push(sample);
       // On error (including timeout), record as all-miss
       const latency = Date.now() - start;
       results.push({
@@ -396,6 +398,7 @@ export async function runPhase1(config: Phase1Config): Promise<Phase1Result> {
     samples,
     total_latency_ms: totalLatency,
     token_cost_usd: 0,
+    coverage: { failed },
   };
   const scorecard = generateScorecard(evalData);
 

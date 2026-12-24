@@ -84,3 +84,19 @@ export function loadManifest(dir: string): Manifest | undefined {
 
   return parsed.domains;
 }
+
+/** The whole manifest, including its language and total targets. */
+export interface CorpusManifest {
+  domains: Record<string, ManifestDomain>;
+  languages?: Record<string, string>;
+  total_target_samples?: number;
+}
+
+/** Load manifest.json with all its targets, or undefined if not found. */
+export function loadCorpusManifest(dir: string): CorpusManifest | undefined {
+  const manifestPath = path.join(dir, 'manifest.json');
+  if (!fs.existsSync(manifestPath)) return undefined;
+
+  const parsed = JSON.parse(fs.readFileSync(manifestPath, 'utf-8')) as Partial<CorpusManifest>;
+  return parsed.domains ? { ...parsed, domains: parsed.domains } : undefined;
+}
