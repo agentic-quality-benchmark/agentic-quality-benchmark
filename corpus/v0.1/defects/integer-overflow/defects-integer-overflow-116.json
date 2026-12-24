@@ -1,0 +1,41 @@
+{
+  "id": "defects-integer-overflow-116",
+  "domain": "defects",
+  "category": "integer-overflow",
+  "language": "java",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/main/java/app/Module9499.java",
+      "content": "package app;\nimport support.*;\n\npublic class Module9499\n{\n    public void run() throws Throwable\n    {\n        byte dataCopy;\n        {\n            byte data;\n\n            data = Byte.MIN_VALUE;\n\n            dataCopy = data;\n        }\n        {\n            byte data = dataCopy;\n\n            data--;\n            byte result = (byte)(data);\n\n            IO.writeLine(\"result: \" + result);\n        }\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "integer-overflow",
+        "severity": "medium",
+        "location": {
+          "file": "src/main/java/app/Module9499.java",
+          "line_start": 19,
+          "line_end": 19
+        },
+        "description": "An arithmetic operation can go below the minimum value of its type",
+        "fix_available": false
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "juliet-java-1.3:CWE191_Integer_Underflow__byte_min_postdec_31.java",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:nist-juliet-java-1.3",
+      "importer:juliet-v1"
+    ],
+    "license": "CC0-1.0",
+    "source_url": "https://samate.nist.gov/SARD/test-suites/111"
+  }
+}

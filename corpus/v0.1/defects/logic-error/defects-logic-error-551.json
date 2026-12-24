@@ -1,0 +1,56 @@
+{
+  "id": "defects-logic-error-551",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/helpers/git.ts",
+      "content": "import { runExternalProgram } from './util'\n\nexport function parseSlug(slug: string): string {\n  // origin    https://github.com/torvalds/linux.git (fetch)\n  // git@github.com: codecov / uploader.git\n  if (typeof slug !== 'string') {\n    return ''\n  }\n\n  if (slug.match('http')) {\n    // Type is http(s)\n    const phaseOne = slug.split('//')[1]?.replace('.git', '') || ''\n    const phaseTwo = phaseOne?.split('/') || ''\n    const cleanSlug = `${phaseTwo[1]}/${phaseTwo[2]}`\n    return cleanSlug\n  } else if (slug.match('@')) {\n    // Type is git\n    const cleanSlug = slug.split(':')[1]?.replace('.git', '')\n    return cleanSlug || ''\n  }\n  throw new Error(`Unable to parse slug URL: ${slug}`)\n}\n\nexport function parseSlugFromRemoteAddr(remoteAddr?: string): string {\n  let slug = ''\n  if (!remoteAddr) {\n    remoteAddr = (\n      runExternalProgram('git', ['config', '--get', 'remote.origin.url']) || ''\n    )\n  }\n  if (remoteAddr) {\n    slug = parseSlug(remoteAddr)\n  }\n  if (slug === '/') {\n    slug = ''\n  }\n  return slug\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "low",
+        "location": {
+          "file": "src/helpers/git.ts",
+          "line_start": 10,
+          "line_end": 14
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/codecov/uploader/pull/793",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:codecov__uploader-793@9e51b9c0873c",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "Apache-2.0",
+    "source_url": "https://github.com/codecov/uploader/pull/793",
+    "source_date": "2022-06-03"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "src/helpers/git.ts",
+        "content": "import { runExternalProgram } from './util'\n\nexport function parseSlug(slug: string): string {\n  // origin    https://github.com/torvalds/linux.git (fetch)\n  // git@github.com: codecov / uploader.git\n  if (typeof slug !== 'string') {\n    return ''\n  }\n\n  if (slug.match('http:') || slug.match('https:') || slug.match('ssh:')) {\n    // Type is http(s) or ssh\n    const phaseOne = slug.split('//')[1]?.replace('.git', '') || ''\n    const phaseTwo = phaseOne?.split('/') || ''\n    const cleanSlug = phaseTwo.length > 2 ? `${phaseTwo[1]}/${phaseTwo[2]}` : ''\n    return cleanSlug\n  } else if (slug.match('@')) {\n    // Type is git\n    const cleanSlug = slug.split(':')[1]?.replace('.git', '')\n    return cleanSlug || ''\n  }\n  throw new Error(`Unable to parse slug URL: ${slug}`)\n}\n\nexport function parseSlugFromRemoteAddr(remoteAddr?: string): string {\n  let slug = ''\n  if (!remoteAddr) {\n    remoteAddr = (\n      runExternalProgram('git', ['config', '--get', 'remote.origin.url']) || ''\n    )\n  }\n  if (remoteAddr) {\n    slug = parseSlug(remoteAddr)\n  }\n  if (slug === '/') {\n    slug = ''\n  }\n  return slug\n}\n"
+      }
+    ],
+    "location": {
+      "file": "src/helpers/git.ts",
+      "line_start": 10,
+      "line_end": 14
+    },
+    "summary": "Slug Parser doesn't parse ssh:// urls"
+  }
+}

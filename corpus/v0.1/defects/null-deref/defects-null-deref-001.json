@@ -1,0 +1,47 @@
+{
+  "id": "defects-null-deref-001",
+  "domain": "defects",
+  "category": "null-deref",
+  "language": "typescript",
+  "difficulty": 1,
+  "files": [
+    {
+      "path": "src/services/user-service.ts",
+      "content": "import { db } from '../database/connection';\nimport { Logger } from '../utils/logger';\n\ninterface User {\n  id: string;\n  name: string;\n  email: string;\n  profile: {\n    avatar: string;\n    bio: string;\n  } | null;\n}\n\nconst logger = new Logger('UserService');\n\nexport class UserService {\n  async getUserDisplayName(userId: string): Promise<string> {\n    const user = await db.query<User>(\n      'SELECT id, name, email, profile FROM users WHERE id = $1',\n      [userId]\n    );\n\n    const result = user.rows[0];\n    logger.info(`Fetched user: ${result.name}`);\n\n    const avatarUrl = result.profile.avatar;\n    return `${result.name} (${avatarUrl})`;\n  }\n\n  async getActiveUsers(): Promise<User[]> {\n    const users = await db.query<User>(\n      'SELECT id, name, email, profile FROM users WHERE active = true'\n    );\n    return users.rows;\n  }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "null-deref",
+        "severity": "high",
+        "location": {
+          "file": "src/services/user-service.ts",
+          "line_start": 23,
+          "line_end": 24
+        },
+        "description": "Accessing properties on user.rows[0] without checking if it is undefined. If the query returns no rows, 'result' is undefined and accessing result.name on line 24 causes a TypeError",
+        "fix_available": true
+      },
+      {
+        "type": "null-deref",
+        "severity": "high",
+        "location": {
+          "file": "src/services/user-service.ts",
+          "line_start": 26,
+          "line_end": 26
+        },
+        "description": "Accessing 'result.profile.avatar' without null check. The 'profile' field is typed as nullable but is accessed unconditionally, causing null dereference when profile is null",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-03-09",
+    "verified_by": ["aqb-team", "defects-reviewer"]
+  }
+}

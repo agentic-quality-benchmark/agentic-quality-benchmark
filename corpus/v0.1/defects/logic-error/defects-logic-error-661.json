@@ -1,0 +1,56 @@
+{
+  "id": "defects-logic-error-661",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "packages/core/src/runner/lintNode.ts",
+      "content": "import { decodeSegmentFragment, getClosestJsonPath, printPath, PrintStyle } from '@stoplight/spectral-runtime';\nimport { get, isError } from 'lodash';\nimport { ErrorWithCause } from 'pony-cause';\n\nimport { Document } from '../document';\nimport type { IFunctionResult, IGivenNode, RulesetFunctionContext } from '../types';\nimport type { IRunnerInternalContext } from './types';\nimport { getLintTargets, MessageVars, message } from './utils';\nimport type { Rule } from '../ruleset/rule';\n\nexport const lintNode = (context: IRunnerInternalContext, node: IGivenNode, rule: Rule): void => {\n  const givenPath = node.path.length > 0 && node.path[0] === '$' ? node.path.slice(1) : node.path.slice();\n\n  const fnContext: RulesetFunctionContext & { rule: Rule } = {\n    document: context.documentInventory.document,\n    documentInventory: context.documentInventory,\n    rule,\n    path: givenPath,\n  };\n\n  for (const then of rule.then) {\n    const targets = getLintTargets(node.value, then.field);\n\n    for (const target of targets) {\n      if (target.path.length > 0) {\n        fnContext.path = [...givenPath, ...target.path];\n      }\n\n      let targetResults;\n      try {\n        targetResults = then.function(target.value, then.functionOptions ?? null, fnContext);\n      } catch (e) {\n        throw new ErrorWithCause(\n          `Function \"${then.function.name}\" threw an exception${isError(e) ? `: ${e.message}` : ''}`,\n          {\n            cause: e,\n          },\n        );\n      }\n\n      if (targetResults === void 0) continue;\n\n      if ('then' in targetResults) {\n        const _fnContext = { ...fnContext };\n        context.promises.push(\n          targetResults.then(results =>\n            results === void 0 ? void 0 : processTargetResults(context, _fnContext, results),\n          ),\n        );\n      } else {\n        processTargetResults(context, fnContext, targetResults);\n      }\n    }\n  }\n};\n\nfunction processTargetResults(\n  context: IRunnerInternalContext,\n  fnContext: RulesetFunctionContext & { rule: Rule },\n  results: IFunctionResult[],\n): void {\n  const { rule, path: targetPath } = fnContext;\n  for (const result of results) {\n    const escapedJsonPath = (result.path ?? targetPath).map(decodeSegmentFragment);\n    const associatedItem = context.documentInventory.findAssociatedItemForPath(escapedJsonPath, rule.resolved);\n    const path = associatedItem?.path ?? getClosestJsonPath(context.documentInventory.resolved, escapedJsonPath);\n    const source = associatedItem?.document.source;\n\n    const document = associatedItem?.document ?? context.documentInventory.document;\n    const range = document.getRangeForJsonPath(path, true) ?? Document.DEFAULT_RANGE;\n    const value: unknown = path.length === 0 ? document.data : get(document.data, path);\n\n    const vars: MessageVars = {\n      property:\n        associatedItem?.missingPropertyPath !== void 0 && associatedItem.missingPropertyPath.length > path.length\n          ? printPath(associatedItem.missingPropertyPath.slice(path.length - 1), PrintStyle.Dot)\n          : path.length > 0\n          ? path[path.length - 1]\n          : '',\n      error: result.message,\n      path: printPath(path, PrintStyle.EscapedPointer),\n      description: rule.description,\n      value,\n    };\n\n    const resultMessage = message(result.message, vars);\n    vars.error = resultMessage;\n\n    const severity = source !== null && source !== void 0 ? rule.getSeverityForSource(source, path) : rule.severity;\n\n    if (severity === -1) continue;\n\n    context.results.push({\n      code: rule.name,\n      message: (rule.message === null ? rule.description ?? resultMessage : message(rule.message, vars)).trim(),\n      path,\n      severity,\n      ...(source !== null ? { source } : null),\n      range,\n    });\n  }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "low",
+        "location": {
+          "file": "packages/core/src/runner/lintNode.ts",
+          "line_start": 26,
+          "line_end": 27
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/stoplightio/spectral/pull/2389",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:stoplightio__spectral-2389@6bbb6cb90a22",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "Apache-2.0",
+    "source_url": "https://github.com/stoplightio/spectral/pull/2389",
+    "source_date": "2023-01-31"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "packages/core/src/runner/lintNode.ts",
+        "content": "import { decodeSegmentFragment, getClosestJsonPath, printPath, PrintStyle } from '@stoplight/spectral-runtime';\nimport { get, isError } from 'lodash';\nimport { ErrorWithCause } from 'pony-cause';\n\nimport { Document } from '../document';\nimport type { IFunctionResult, IGivenNode, RulesetFunctionContext } from '../types';\nimport type { IRunnerInternalContext } from './types';\nimport { getLintTargets, MessageVars, message } from './utils';\nimport type { Rule } from '../ruleset/rule';\n\nexport const lintNode = (context: IRunnerInternalContext, node: IGivenNode, rule: Rule): void => {\n  const givenPath = node.path.length > 0 && node.path[0] === '$' ? node.path.slice(1) : node.path.slice();\n\n  const fnContext: RulesetFunctionContext & { rule: Rule } = {\n    document: context.documentInventory.document,\n    documentInventory: context.documentInventory,\n    rule,\n    path: givenPath,\n  };\n\n  for (const then of rule.then) {\n    const targets = getLintTargets(node.value, then.field);\n\n    for (const target of targets) {\n      if (target.path.length > 0) {\n        fnContext.path = [...givenPath, ...target.path];\n      } else {\n        fnContext.path = givenPath;\n      }\n\n      let targetResults;\n      try {\n        targetResults = then.function(target.value, then.functionOptions ?? null, fnContext);\n      } catch (e) {\n        throw new ErrorWithCause(\n          `Function \"${then.function.name}\" threw an exception${isError(e) ? `: ${e.message}` : ''}`,\n          {\n            cause: e,\n          },\n        );\n      }\n\n      if (targetResults === void 0) continue;\n\n      if ('then' in targetResults) {\n        const _fnContext = { ...fnContext };\n        context.promises.push(\n          targetResults.then(results =>\n            results === void 0 ? void 0 : processTargetResults(context, _fnContext, results),\n          ),\n        );\n      } else {\n        processTargetResults(context, fnContext, targetResults);\n      }\n    }\n  }\n};\n\nfunction processTargetResults(\n  context: IRunnerInternalContext,\n  fnContext: RulesetFunctionContext & { rule: Rule },\n  results: IFunctionResult[],\n): void {\n  const { rule, path: targetPath } = fnContext;\n  for (const result of results) {\n    const escapedJsonPath = (result.path ?? targetPath).map(decodeSegmentFragment);\n    const associatedItem = context.documentInventory.findAssociatedItemForPath(escapedJsonPath, rule.resolved);\n    const path = associatedItem?.path ?? getClosestJsonPath(context.documentInventory.resolved, escapedJsonPath);\n    const source = associatedItem?.document.source;\n\n    const document = associatedItem?.document ?? context.documentInventory.document;\n    const range = document.getRangeForJsonPath(path, true) ?? Document.DEFAULT_RANGE;\n    const value: unknown = path.length === 0 ? document.data : get(document.data, path);\n\n    const vars: MessageVars = {\n      property:\n        associatedItem?.missingPropertyPath !== void 0 && associatedItem.missingPropertyPath.length > path.length\n          ? printPath(associatedItem.missingPropertyPath.slice(path.length - 1), PrintStyle.Dot)\n          : path.length > 0\n          ? path[path.length - 1]\n          : '',\n      error: result.message,\n      path: printPath(path, PrintStyle.EscapedPointer),\n      description: rule.description,\n      value,\n    };\n\n    const resultMessage = message(result.message, vars);\n    vars.error = resultMessage;\n\n    const severity = source !== null && source !== void 0 ? rule.getSeverityForSource(source, path) : rule.severity;\n\n    if (severity === -1) continue;\n\n    context.results.push({\n      code: rule.name,\n      message: (rule.message === null ? rule.description ?? resultMessage : message(rule.message, vars)).trim(),\n      path,\n      severity,\n      ...(source !== null ? { source } : null),\n      range,\n    });\n  }\n}\n"
+      }
+    ],
+    "location": {
+      "file": "packages/core/src/runner/lintNode.ts",
+      "line_start": 27,
+      "line_end": 28
+    },
+    "summary": "spectral custom rule attribute \"field\" not reset when invoking multiple functions on single rule."
+  }
+}

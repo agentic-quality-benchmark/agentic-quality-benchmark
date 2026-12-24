@@ -1,0 +1,36 @@
+{
+  "id": "quality-complexity-002",
+  "domain": "quality",
+  "category": "complexity",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/pricing/price-calculator.ts",
+      "content": "export interface Product {\n  id: string;\n  basePrice: number;\n  category: string;\n  weight: number;\n  isDigital: boolean;\n  isSubscription: boolean;\n  vendor: string;\n}\n\nexport interface Customer {\n  tier: 'free' | 'basic' | 'premium' | 'enterprise';\n  yearsActive: number;\n  totalSpent: number;\n  region: string;\n  isEmployee: boolean;\n  referralCode?: string;\n}\n\nexport interface PricingContext {\n  product: Product;\n  customer: Customer;\n  quantity: number;\n  couponCode?: string;\n  isGift: boolean;\n  isPreOrder: boolean;\n}\n\nexport function calculateFinalPrice(ctx: PricingContext): number {\n  let price = ctx.product.basePrice * ctx.quantity;\n  let discount = 0;\n\n  // Category discounts\n  if (ctx.product.category === 'electronics') {\n    if (ctx.quantity >= 5) discount += 0.10;\n    else if (ctx.quantity >= 3) discount += 0.05;\n  } else if (ctx.product.category === 'clothing') {\n    if (ctx.quantity >= 10) discount += 0.15;\n    else if (ctx.quantity >= 5) discount += 0.10;\n    else if (ctx.quantity >= 2) discount += 0.05;\n  } else if (ctx.product.category === 'books') {\n    if (ctx.quantity >= 3) discount += 0.20;\n  } else if (ctx.product.category === 'food') {\n    if (ctx.isPreOrder) discount += 0.05;\n  } else if (ctx.product.category === 'software') {\n    if (ctx.product.isSubscription) {\n      if (ctx.customer.tier === 'enterprise') discount += 0.25;\n      else if (ctx.customer.tier === 'premium') discount += 0.15;\n      else if (ctx.customer.tier === 'basic') discount += 0.05;\n    } else {\n      if (ctx.quantity >= 10) discount += 0.20;\n      else if (ctx.quantity >= 5) discount += 0.10;\n    }\n  }\n\n  // Loyalty discounts\n  if (ctx.customer.tier === 'enterprise') {\n    discount += 0.10;\n    if (ctx.customer.yearsActive >= 5) discount += 0.05;\n    if (ctx.customer.totalSpent > 100000) discount += 0.05;\n  } else if (ctx.customer.tier === 'premium') {\n    discount += 0.05;\n    if (ctx.customer.yearsActive >= 3) discount += 0.03;\n    if (ctx.customer.totalSpent > 50000) discount += 0.03;\n  } else if (ctx.customer.tier === 'basic') {\n    if (ctx.customer.yearsActive >= 2) discount += 0.02;\n    if (ctx.customer.totalSpent > 10000) discount += 0.02;\n  }\n\n  // Employee discount\n  if (ctx.customer.isEmployee) {\n    discount = Math.max(discount, 0.30);\n  }\n\n  // Referral discount\n  if (ctx.customer.referralCode) {\n    if (ctx.customer.referralCode.startsWith('VIP')) discount += 0.10;\n    else if (ctx.customer.referralCode.startsWith('PARTNER')) discount += 0.07;\n    else discount += 0.03;\n  }\n\n  // Coupon handling\n  if (ctx.couponCode) {\n    if (ctx.couponCode === 'SAVE10') discount += 0.10;\n    else if (ctx.couponCode === 'SAVE20') discount += 0.20;\n    else if (ctx.couponCode === 'FREESHIP') discount += 0;\n    else if (ctx.couponCode.startsWith('CUSTOM')) {\n      const pct = parseInt(ctx.couponCode.replace('CUSTOM', ''), 10);\n      if (!isNaN(pct) && pct > 0 && pct <= 50) discount += pct / 100;\n    }\n  }\n\n  // Cap discount\n  discount = Math.min(discount, 0.50);\n\n  price = price * (1 - discount);\n\n  // Shipping\n  if (!ctx.product.isDigital) {\n    let shipping = 0;\n    if (ctx.customer.region === 'domestic') {\n      if (ctx.product.weight > 20) shipping = 15.99;\n      else if (ctx.product.weight > 10) shipping = 9.99;\n      else if (ctx.product.weight > 5) shipping = 6.99;\n      else shipping = 4.99;\n    } else if (ctx.customer.region === 'international') {\n      if (ctx.product.weight > 20) shipping = 49.99;\n      else if (ctx.product.weight > 10) shipping = 29.99;\n      else if (ctx.product.weight > 5) shipping = 19.99;\n      else shipping = 12.99;\n    }\n\n    if (ctx.couponCode === 'FREESHIP') shipping = 0;\n    if (ctx.isGift) shipping += 5.99;\n\n    price += shipping * ctx.quantity;\n  }\n\n  // Tax\n  let taxRate = 0;\n  if (ctx.customer.region === 'domestic') {\n    if (ctx.product.category === 'food') taxRate = 0;\n    else if (ctx.product.category === 'clothing' && price < 110) taxRate = 0;\n    else taxRate = 0.0825;\n  }\n  price += price * taxRate;\n\n  return Math.round(price * 100) / 100;\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "complexity",
+        "severity": "medium",
+        "location": {
+          "file": "src/pricing/price-calculator.ts",
+          "line_start": 30,
+          "line_end": 114
+        },
+        "description": "High cyclomatic complexity: calculateFinalPrice has a cyclomatic complexity of approximately 38 due to numerous branching conditions for categories, tiers, coupons, shipping regions, and weight thresholds. Should be decomposed into separate pricing strategy functions.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "quality-reviewer"]
+  }
+}

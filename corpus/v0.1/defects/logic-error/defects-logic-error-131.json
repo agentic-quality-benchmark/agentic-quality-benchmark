@@ -1,0 +1,41 @@
+{
+  "id": "defects-logic-error-131",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "python",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "luigi/file.py",
+      "content": "# -*- coding: utf-8 -*-\n#\n# Copyright 2012-2015 Spotify AB\n#\n# Licensed under the Apache License, Version 2.0 (the \"License\");\n# you may not use this file except in compliance with the License.\n# You may obtain a copy of the License at\n#\n# http://www.apache.org/licenses/LICENSE-2.0\n#\n# Unless required by applicable law or agreed to in writing, software\n# distributed under the License is distributed on an \"AS IS\" BASIS,\n# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n# See the License for the specific language governing permissions and\n# limitations under the License.\n#\n\n\"\"\"\n:class:`LocalTarget` provides a concrete implementation of a :py:class:`~luigi.target.Target` class that uses files on the local file system\n\"\"\"\n\nimport os\nimport random\nimport shutil\nimport tempfile\nimport io\nimport warnings\n\nfrom luigi.format import FileWrapper, get_default_format\nfrom luigi.target import FileAlreadyExists, MissingParentDirectory, NotADirectory, FileSystem, FileSystemTarget, AtomicLocalFile\n\n\nclass atomic_file(AtomicLocalFile):\n    \"\"\"Simple class that writes to a temp file and moves it on close()\n    Also cleans up the temp file if close is not invoked\n    \"\"\"\n\n    def move_to_final_destination(self):\n        os.rename(self.tmp_path, self.path)\n\n    def generate_tmp_path(self, path):\n        return path + '-luigi-tmp-%09d' % random.randrange(0, 1e10)\n\n\nclass LocalFileSystem(FileSystem):\n    \"\"\"\n    Wrapper for access to file system operations.\n\n    Work in progress - add things as needed.\n    \"\"\"\n\n    def exists(self, path):\n        return os.path.exists(path)\n\n    def mkdir(self, path, parents=True, raise_if_exists=False):\n        if self.exists(path):\n            if raise_if_exists:\n                raise FileAlreadyExists()\n            elif not self.isdir(path):\n                raise NotADirectory()\n            else:\n                return\n\n        if parents:\n            os.makedirs(path)\n        else:\n            if not os.path.exists(os.path.dirname(path)):\n                raise MissingParentDirectory()\n            os.mkdir(path)\n\n    def isdir(self, path):\n        return os.path.isdir(path)\n\n    def listdir(self, path):\n        for dir_, _, files in os.walk(path):\n            assert dir_.startswith(path)\n            for name in files:\n                yield os.path.join(dir_, name)\n\n    def remove(self, path, recursive=True):\n        if recursive and self.isdir(path):\n            shutil.rmtree(path)\n        else:\n            os.remove(path)\n\n    def move(self, old_path, new_path, raise_if_exists=False):\n        if raise_if_exists and os.path.exists(new_path):\n            raise RuntimeError('Destination exists: %s' % new_path)\n        d = os.path.dirname(new_path)\n        if d and not os.path.exists(d):\n            self.fs.mkdir(d)\n        os.rename(old_path, new_path)\n\n\nclass LocalTarget(FileSystemTarget):\n    fs = LocalFileSystem()\n\n    def __init__(self, path=None, format=None, is_tmp=False):\n        if format is None:\n            format = get_default_format()\n\n        if not path:\n            if not is_tmp:\n                raise Exception('path or is_tmp must be set')\n            path = os.path.join(tempfile.gettempdir(), 'luigi-tmp-%09d' % random.randint(0, 999999999))\n        super(LocalTarget, self).__init__(path)\n        self.format = format\n        self.is_tmp = is_tmp\n\n    def makedirs(self):\n        \"\"\"\n        Create all parent folders if they do not exist.\n        \"\"\"\n        normpath = os.path.normpath(self.path)\n        parentfolder = os.path.dirname(normpath)\n        if parentfolder:\n            try:\n                os.makedirs(parentfolder)\n            except OSError:\n                pass\n\n    def open(self, mode='r'):\n        rwmode = mode.replace('b', '').replace('t', '')\n        if rwmode == 'w':\n            self.makedirs()\n            return self.format.pipe_writer(atomic_file(self.path))\n\n        elif rwmode == 'r':\n            fileobj = FileWrapper(io.BufferedReader(io.FileIO(self.path, mode)))\n            return self.format.pipe_reader(fileobj)\n\n        else:\n            raise Exception('mode must be r/w (got:%s)' % mode)\n\n    def move(self, new_path, raise_if_exists=False):\n        self.fs.move(self.path, new_path, raise_if_exists=raise_if_exists)\n\n    def move_dir(self, new_path):\n        self.move(new_path)\n\n    def remove(self):\n        self.fs.remove(self.path)\n\n    def copy(self, new_path, raise_if_exists=False):\n        if raise_if_exists and os.path.exists(new_path):\n            raise RuntimeError('Destination exists: %s' % new_path)\n        tmp = LocalTarget(new_path + '-luigi-tmp-%09d' % random.randrange(0, 1e10), is_tmp=True)\n        tmp.makedirs()\n        shutil.copy(self.path, tmp.fn)\n        tmp.move(new_path)\n\n    @property\n    def fn(self):\n        return self.path\n\n    def __del__(self):\n        if self.is_tmp and self.exists():\n            self.remove()\n\n\nclass File(LocalTarget):\n    def __init__(self, *args, **kwargs):\n        warnings.warn(\"File has been renamed LocalTarget\", DeprecationWarning, stacklevel=2)\n        super(File, self).__init__(*args, **kwargs)\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "medium",
+        "location": {
+          "file": "luigi/file.py",
+          "line_start": 91,
+          "line_end": 91
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/spotify/luigi/commit/a8e64fe7f83d69702166a44c7e8cb9470ff31040",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "bugsinpy:luigi/13@3c90bcdac63d",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:bugsinpy",
+      "importer:bugsinpy-v1"
+    ],
+    "license": "Apache-2.0",
+    "source_url": "https://github.com/spotify/luigi/commit/a8e64fe7f83d69702166a44c7e8cb9470ff31040"
+  }
+}

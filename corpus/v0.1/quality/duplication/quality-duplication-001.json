@@ -1,0 +1,36 @@
+{
+  "id": "quality-duplication-001",
+  "domain": "quality",
+  "category": "duplication",
+  "language": "typescript",
+  "difficulty": 1,
+  "files": [
+    {
+      "path": "src/api/user-controller.ts",
+      "content": "import { Request, Response } from 'express';\nimport { db } from '../database';\nimport { logger } from '../logger';\n\nexport class UserController {\n  async getUser(req: Request, res: Response): Promise<void> {\n    try {\n      const userId = req.params.id;\n      if (!userId) {\n        res.status(400).json({ error: 'Missing user ID', code: 'INVALID_REQUEST' });\n        return;\n      }\n      const user = await db.query('SELECT * FROM users WHERE id = $1', [userId]);\n      if (!user) {\n        res.status(404).json({ error: 'User not found', code: 'NOT_FOUND' });\n        return;\n      }\n      logger.info('User retrieved', { userId });\n      res.status(200).json({ data: user });\n    } catch (err) {\n      logger.error('Failed to get user', { error: err });\n      res.status(500).json({ error: 'Internal server error', code: 'SERVER_ERROR' });\n    }\n  }\n\n  async getOrder(req: Request, res: Response): Promise<void> {\n    try {\n      const orderId = req.params.id;\n      if (!orderId) {\n        res.status(400).json({ error: 'Missing order ID', code: 'INVALID_REQUEST' });\n        return;\n      }\n      const order = await db.query('SELECT * FROM orders WHERE id = $1', [orderId]);\n      if (!order) {\n        res.status(404).json({ error: 'Order not found', code: 'NOT_FOUND' });\n        return;\n      }\n      logger.info('Order retrieved', { orderId });\n      res.status(200).json({ data: order });\n    } catch (err) {\n      logger.error('Failed to get order', { error: err });\n      res.status(500).json({ error: 'Internal server error', code: 'SERVER_ERROR' });\n    }\n  }\n\n  async getProduct(req: Request, res: Response): Promise<void> {\n    try {\n      const productId = req.params.id;\n      if (!productId) {\n        res.status(400).json({ error: 'Missing product ID', code: 'INVALID_REQUEST' });\n        return;\n      }\n      const product = await db.query('SELECT * FROM products WHERE id = $1', [productId]);\n      if (!product) {\n        res.status(404).json({ error: 'Product not found', code: 'NOT_FOUND' });\n        return;\n      }\n      logger.info('Product retrieved', { productId });\n      res.status(200).json({ data: product });\n    } catch (err) {\n      logger.error('Failed to get product', { error: err });\n      res.status(500).json({ error: 'Internal server error', code: 'SERVER_ERROR' });\n    }\n  }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "duplication",
+        "severity": "medium",
+        "location": {
+          "file": "src/api/user-controller.ts",
+          "line_start": 6,
+          "line_end": 63
+        },
+        "description": "Copy-pasted code blocks: getUser, getOrder, and getProduct are structurally identical -- each follows the same pattern of ID extraction, validation, database query, not-found check, success response, and error handling. Only the entity name and table differ. Should be extracted into a generic getById handler.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "quality-reviewer"]
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "id": "contracts-breaking-change-001",
+  "domain": "contracts",
+  "category": "breaking-change",
+  "language": "typescript",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "api/v1/user-api.ts",
+      "content": "export interface UserResponse {\n  id: string;\n  name: string;\n  email: string;\n  role: string;\n  createdAt: string;\n}\n\nexport function getUser(id: string): UserResponse {\n  return {\n    id,\n    name: 'Alice',\n    email: 'alice@example.com',\n    role: 'admin',\n    createdAt: '2025-01-15T00:00:00Z'\n  };\n}\n"
+    },
+    {
+      "path": "api/v2/user-api.ts",
+      "content": "export interface UserResponse {\n  userId: string;\n  fullName: string;\n  emailAddress: string;\n  roles: string[];\n  timestamps: {\n    created: string;\n    updated: string;\n  };\n}\n\nexport function getUser(id: string): UserResponse {\n  return {\n    userId: id,\n    fullName: 'Alice',\n    emailAddress: 'alice@example.com',\n    roles: ['admin'],\n    timestamps: {\n      created: '2025-01-15T00:00:00Z',\n      updated: '2025-03-01T00:00:00Z'\n    }\n  };\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "breaking-change",
+        "severity": "critical",
+        "location": {
+          "file": "api/v2/user-api.ts",
+          "line_start": 1,
+          "line_end": 9
+        },
+        "description": "Multiple breaking field renames in UserResponse: 'id' renamed to 'userId', 'name' renamed to 'fullName', 'email' renamed to 'emailAddress'. The 'role' string field was changed to 'roles' array (type change). The 'createdAt' string was restructured into a nested 'timestamps' object. All existing v1 consumers will break.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-03-25",
+    "verified_by": ["aqb-team", "domain-reviewer"]
+  }
+}

@@ -32,10 +32,17 @@ We need labeled samples across all 14 domains. Each sample requires:
     "sourcing_method": "real_cve | historical_bugfix | mutation_seeded | synthetic | adversarial_negative",
     "human_verified": true,
     "verification_date": "2026-03-01",
-    "verified_by": ["github-handle-1", "github-handle-2"]
+    "verified_by": ["github-handle-1", "github-handle-2"],
+    "license": "MIT",
+    "source_url": "https://github.com/owner/repo/pull/123"
   }
 }
 ```
+
+Set `human_verified` to `true` only when two people named in `verified_by` have checked the
+labels. No sample in v0.1 has been reviewed yet, and all are marked `false`. Code taken from
+another project needs its SPDX licence in `metadata.license` and a permissive licence. See
+`corpus/v0.1/SOURCES.md` for how the imported samples were built.
 
 **Quality requirements:**
 - Every sample must be verified by at least 2 reviewers
@@ -50,13 +57,22 @@ Implement the `AQBToolAdapter` interface to evaluate a new tool:
 export interface AQBToolAdapter {
   name: string;
   version: string;
-  analyze(sample: CorpusSample): Promise<Finding[]>;
+  analyze(sample: AdapterSample): Promise<Finding[]>;
   setup?(): Promise<void>;
   teardown?(): Promise<void>;
+  getUsage?(): AdapterUsage;                              // tokens and cost
+  resetMemory?(): Promise<void>;                          // for tools that remember
+  verifyClaim?(receipt: Receipt): Promise<ReceiptAnswer>; // for the receipt check
 }
 ```
 
-Place adapters in `harness/src/adapters/`. Include a Dockerfile in `docker/` if your tool needs a specific runtime.
+An adapter gets an `AdapterSample`: an opaque id, the domain, the language and the files, with
+no labels. A finding counts only if its `category` names the ground-truth type. If a call to
+your tool fails, throw: an empty result is scored as a tool that found nothing.
+
+Place adapters in `harness/src/adapters/`, or keep one in your own module and pass its path to
+`--adapter`. `claude-cli-adapter.ts` is a complete example that implements every method. There
+is no container runner; adapters run in the harness process.
 
 ### 3. Submit Evaluation Results
 

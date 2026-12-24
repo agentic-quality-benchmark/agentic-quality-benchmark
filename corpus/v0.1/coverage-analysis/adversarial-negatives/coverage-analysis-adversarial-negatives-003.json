@@ -1,0 +1,37 @@
+{
+  "id": "coverage-analysis-adversarial-negatives-003",
+  "domain": "coverage-analysis",
+  "category": "adversarial-negatives",
+  "language": "go",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "pkg/queue/queue.go",
+      "content": "package queue\n\nimport (\n\t\"errors\"\n\t\"sync\"\n)\n\nvar (\n\tErrEmpty    = errors.New(\"queue is empty\")\n\tErrCapacity = errors.New(\"queue at capacity\")\n)\n\ntype Queue[T any] struct {\n\tmu       sync.Mutex\n\titems    []T\n\tmaxSize  int\n}\n\nfunc New[T any](maxSize int) *Queue[T] {\n\treturn &Queue[T]{\n\t\titems:   make([]T, 0, maxSize),\n\t\tmaxSize: maxSize,\n\t}\n}\n\nfunc (q *Queue[T]) Enqueue(item T) error {\n\tq.mu.Lock()\n\tdefer q.mu.Unlock()\n\tif len(q.items) >= q.maxSize {\n\t\treturn ErrCapacity\n\t}\n\tq.items = append(q.items, item)\n\treturn nil\n}\n\nfunc (q *Queue[T]) Dequeue() (T, error) {\n\tq.mu.Lock()\n\tdefer q.mu.Unlock()\n\tvar zero T\n\tif len(q.items) == 0 {\n\t\treturn zero, ErrEmpty\n\t}\n\titem := q.items[0]\n\tq.items = q.items[1:]\n\treturn item, nil\n}\n\nfunc (q *Queue[T]) Peek() (T, error) {\n\tq.mu.Lock()\n\tdefer q.mu.Unlock()\n\tvar zero T\n\tif len(q.items) == 0 {\n\t\treturn zero, ErrEmpty\n\t}\n\treturn q.items[0], nil\n}\n\nfunc (q *Queue[T]) Size() int {\n\tq.mu.Lock()\n\tdefer q.mu.Unlock()\n\treturn len(q.items)\n}\n\nfunc (q *Queue[T]) IsEmpty() bool {\n\treturn q.Size() == 0\n}\n"
+    },
+    {
+      "path": "pkg/queue/queue_test.go",
+      "content": "package queue\n\nimport \"testing\"\n\nfunc TestEnqueueDequeue(t *testing.T) {\n\tq := New[int](3)\n\tif err := q.Enqueue(1); err != nil {\n\t\tt.Fatal(err)\n\t}\n\tif err := q.Enqueue(2); err != nil {\n\t\tt.Fatal(err)\n\t}\n\tval, err := q.Dequeue()\n\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n\tif val != 1 {\n\t\tt.Fatalf(\"expected 1, got %d\", val)\n\t}\n}\n\nfunc TestDequeueEmpty(t *testing.T) {\n\tq := New[string](5)\n\t_, err := q.Dequeue()\n\tif err != ErrEmpty {\n\t\tt.Fatalf(\"expected ErrEmpty, got %v\", err)\n\t}\n}\n\nfunc TestEnqueueAtCapacity(t *testing.T) {\n\tq := New[int](2)\n\tq.Enqueue(1)\n\tq.Enqueue(2)\n\terr := q.Enqueue(3)\n\tif err != ErrCapacity {\n\t\tt.Fatalf(\"expected ErrCapacity, got %v\", err)\n\t}\n}\n\nfunc TestPeek(t *testing.T) {\n\tq := New[int](5)\n\tq.Enqueue(42)\n\tval, err := q.Peek()\n\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n\tif val != 42 {\n\t\tt.Fatalf(\"expected 42, got %d\", val)\n\t}\n\tif q.Size() != 1 {\n\t\tt.Fatal(\"peek should not remove element\")\n\t}\n}\n\nfunc TestPeekEmpty(t *testing.T) {\n\tq := New[int](5)\n\t_, err := q.Peek()\n\tif err != ErrEmpty {\n\t\tt.Fatalf(\"expected ErrEmpty, got %v\", err)\n\t}\n}\n\nfunc TestSizeAndIsEmpty(t *testing.T) {\n\tq := New[int](5)\n\tif !q.IsEmpty() {\n\t\tt.Fatal(\"new queue should be empty\")\n\t}\n\tq.Enqueue(1)\n\tif q.IsEmpty() {\n\t\tt.Fatal(\"queue with item should not be empty\")\n\t}\n\tif q.Size() != 1 {\n\t\tt.Fatalf(\"expected size 1, got %d\", q.Size())\n\t}\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "pkg/queue/queue.go",
+          "line_start": 1,
+          "line_end": 63
+        },
+        "reason": "All methods and branches are fully covered — Enqueue (success + capacity error), Dequeue (success + empty error), Peek (success + empty error), Size, and IsEmpty are all comprehensively tested"
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "domain-reviewer"]
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "id": "defects-logic-error-174",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "python",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "youtube_dl/extractor/facebook.py",
+      "content": "from __future__ import unicode_literals\n\nimport json\nimport re\nimport socket\n\nfrom .common import InfoExtractor\nfrom ..utils import (\n    compat_http_client,\n    compat_str,\n    compat_urllib_error,\n    compat_urllib_parse,\n    compat_urllib_request,\n    urlencode_postdata,\n\n    ExtractorError,\n)\n\n\nclass FacebookIE(InfoExtractor):\n    _VALID_URL = r'''(?x)\n        https?://(?:\\w+\\.)?facebook\\.com/\n        (?:[^#?]*\\#!/)?\n        (?:video/video\\.php|photo\\.php|video/embed)\\?(?:.*?)\n        (?:v|video_id)=(?P<id>[0-9]+)\n        (?:.*)'''\n    _LOGIN_URL = 'https://www.facebook.com/login.php?next=http%3A%2F%2Ffacebook.com%2Fhome.php&login_attempt=1'\n    _CHECKPOINT_URL = 'https://www.facebook.com/checkpoint/?next=http%3A%2F%2Ffacebook.com%2Fhome.php&_fb_noscript=1'\n    _NETRC_MACHINE = 'facebook'\n    IE_NAME = 'facebook'\n    _TEST = {\n        'url': 'https://www.facebook.com/photo.php?v=120708114770723',\n        'md5': '48975a41ccc4b7a581abd68651c1a5a8',\n        'info_dict': {\n            'id': '120708114770723',\n            'ext': 'mp4',\n            'duration': 279,\n            'title': 'PEOPLE ARE AWESOME 2013',\n        }\n    }\n\n    def _login(self):\n        (useremail, password) = self._get_login_info()\n        if useremail is None:\n            return\n\n        login_page_req = compat_urllib_request.Request(self._LOGIN_URL)\n        login_page_req.add_header('Cookie', 'locale=en_US')\n        login_page = self._download_webpage(login_page_req, None,\n            note='Downloading login page',\n            errnote='Unable to download login page')\n        lsd = self._search_regex(\n            r'<input type=\"hidden\" name=\"lsd\" value=\"([^\"]*)\"',\n            login_page, 'lsd')\n        lgnrnd = self._search_regex(r'name=\"lgnrnd\" value=\"([^\"]*?)\"', login_page, 'lgnrnd')\n\n        login_form = {\n            'email': useremail,\n            'pass': password,\n            'lsd': lsd,\n            'lgnrnd': lgnrnd,\n            'next': 'http://facebook.com/home.php',\n            'default_persistent': '0',\n            'legacy_return': '1',\n            'timezone': '-60',\n            'trynum': '1',\n            }\n        request = compat_urllib_request.Request(self._LOGIN_URL, urlencode_postdata(login_form))\n        request.add_header('Content-Type', 'application/x-www-form-urlencoded')\n        try:\n            login_results = self._download_webpage(request, None,\n                note='Logging in', errnote='unable to fetch login page')\n            if re.search(r'<form(.*)name=\"login\"(.*)</form>', login_results) is not None:\n                self._downloader.report_warning('unable to log in: bad username/password, or exceded login rate limit (~3/min). Check credentials or wait.')\n                return\n\n            check_form = {\n                'fb_dtsg': self._search_regex(r'name=\"fb_dtsg\" value=\"(.+?)\"', login_results, 'fb_dtsg'),\n                'h': self._search_regex(r'name=\"h\" value=\"(\\w*?)\"', login_results, 'h'),\n                'name_action_selected': 'dont_save',\n            }\n            check_req = compat_urllib_request.Request(self._CHECKPOINT_URL, urlencode_postdata(check_form))\n            check_req.add_header('Content-Type', 'application/x-www-form-urlencoded')\n            check_response = self._download_webpage(check_req, None,\n                note='Confirming login')\n            if re.search(r'id=\"checkpointSubmitButton\"', check_response) is not None:\n                self._downloader.report_warning('Unable to confirm login, you have to login in your brower and authorize the login.')\n        except (compat_urllib_error.URLError, compat_http_client.HTTPException, socket.error) as err:\n            self._downloader.report_warning('unable to log in: %s' % compat_str(err))\n            return\n\n    def _real_initialize(self):\n        self._login()\n\n    def _real_extract(self, url):\n        mobj = re.match(self._VALID_URL, url)\n        video_id = mobj.group('id')\n\n        url = 'https://www.facebook.com/video/video.php?v=%s' % video_id\n        webpage = self._download_webpage(url, video_id)\n\n        BEFORE = '{swf.addParam(param[0], param[1]);});\\n'\n        AFTER = '.forEach(function(variable) {swf.addVariable(variable[0], variable[1]);});'\n        m = re.search(re.escape(BEFORE) + '(.*?)' + re.escape(AFTER), webpage)\n        if not m:\n            m_msg = re.search(r'class=\"[^\"]*uiInterstitialContent[^\"]*\"><div>(.*?)</div>', webpage)\n            if m_msg is not None:\n                raise ExtractorError(\n                    'The video is not available, Facebook said: \"%s\"' % m_msg.group(1),\n                    expected=True)\n            else:\n                raise ExtractorError('Cannot parse data')\n        data = dict(json.loads(m.group(1)))\n        params_raw = compat_urllib_parse.unquote(data['params'])\n        params = json.loads(params_raw)\n        video_data = params['video_data'][0]\n        video_url = video_data.get('hd_src')\n        if not video_url:\n            video_url = video_data['sd_src']\n        if not video_url:\n            raise ExtractorError('Cannot find video URL')\n\n        video_title = self._html_search_regex(\n            r'<h2 class=\"uiHeaderTitle\">([^<]*)</h2>', webpage, 'title')\n\n        return {\n            'id': video_id,\n            'title': video_title,\n            'url': video_url,\n            'duration': int(video_data['video_duration']),\n            'thumbnail': video_data['thumbnail_src'],\n        }\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "medium",
+        "location": {
+          "file": "youtube_dl/extractor/facebook.py",
+          "line_start": 23,
+          "line_end": 23
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/ytdl-org/youtube-dl/commit/a6da7b6b9657f621a927cb4c7bc46cf7c6c27b11",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "bugsinpy:youtube-dl/36@173a7026d59b",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:bugsinpy",
+      "importer:bugsinpy-v1"
+    ],
+    "license": "Unlicense",
+    "source_url": "https://github.com/ytdl-org/youtube-dl/commit/a6da7b6b9657f621a927cb4c7bc46cf7c6c27b11"
+  }
+}

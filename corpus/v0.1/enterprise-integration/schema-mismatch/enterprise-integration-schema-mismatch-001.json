@@ -1,0 +1,40 @@
+{
+  "id": "enterprise-integration-schema-mismatch-001",
+  "domain": "enterprise-integration",
+  "category": "schema-mismatch",
+  "language": "typescript",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "src/kafka/order-producer.ts",
+      "content": "import { Kafka, Producer } from 'kafkajs';\n\ninterface OrderEvent {\n  orderId: string;\n  customerId: string;\n  items: Array<{ sku: string; quantity: number; unitPrice: number }>;\n  total: number;\n  currency: string;\n  createdAt: Date;\n}\n\nexport class OrderProducer {\n  private producer: Producer;\n\n  constructor(kafka: Kafka) {\n    this.producer = kafka.producer();\n  }\n\n  async publishOrderCreated(order: OrderEvent): Promise<void> {\n    await this.producer.send({\n      topic: 'orders.created',\n      messages: [{\n        key: order.orderId,\n        value: JSON.stringify({\n          order_id: order.orderId,\n          customer: order.customerId,\n          line_items: order.items.map(i => ({\n            sku: i.sku,\n            qty: i.quantity,\n            price: i.unitPrice\n          })),\n          total_amount: order.total,\n          currency_code: order.currency,\n          timestamp: order.createdAt.toISOString()\n        })\n      }]\n    });\n  }\n}\n"
+    },
+    {
+      "path": "src/kafka/order-consumer.ts",
+      "content": "import { Kafka, Consumer, EachMessagePayload } from 'kafkajs';\n\ninterface ExpectedOrderEvent {\n  orderId: string;\n  customerId: string;\n  items: Array<{ productSku: string; quantity: number; price: number }>;\n  totalAmount: number;\n  currency: string;\n  createdAt: string;\n}\n\nexport class OrderConsumer {\n  private consumer: Consumer;\n\n  constructor(kafka: Kafka, groupId: string) {\n    this.consumer = kafka.consumer({ groupId });\n  }\n\n  async start(): Promise<void> {\n    await this.consumer.subscribe({ topic: 'orders.created' });\n    await this.consumer.run({\n      eachMessage: async ({ message }: EachMessagePayload) => {\n        const event: ExpectedOrderEvent = JSON.parse(message.value!.toString());\n        // These fields will all be undefined due to name mismatches\n        console.log(`Order: ${event.orderId}`);\n        console.log(`Customer: ${event.customerId}`);\n        console.log(`Items: ${event.items?.length}`);\n        console.log(`Total: ${event.totalAmount}`);\n      }\n    });\n  }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "schema-mismatch",
+        "severity": "critical",
+        "location": {
+          "file": "src/kafka/order-consumer.ts",
+          "line_start": 3,
+          "line_end": 10
+        },
+        "description": "The consumer's ExpectedOrderEvent interface does not match the producer's serialized field names. Producer sends 'order_id' but consumer expects 'orderId'; producer sends 'customer' but consumer expects 'customerId'; producer sends 'line_items' with 'qty' but consumer expects 'items' with 'quantity'; producer sends 'total_amount' but consumer expects 'totalAmount'. All deserialized fields will be undefined, silently breaking the entire consumer pipeline.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-03-25",
+    "verified_by": ["aqb-team", "domain-reviewer"]
+  }
+}

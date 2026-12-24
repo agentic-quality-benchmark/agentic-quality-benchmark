@@ -1,0 +1,80 @@
+{
+  "id": "test-generation-edge-case-005",
+  "domain": "test-generation",
+  "category": "edge-case",
+  "language": "typescript",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "src/scheduling/cron-parser.ts",
+      "content": "/**\n * Minimal cron expression parser supporting standard 5-field format.\n * Fields: minute hour day-of-month month day-of-week\n */\n\nexport interface CronSchedule {\n  minutes: number[];\n  hours: number[];\n  daysOfMonth: number[];\n  months: number[];\n  daysOfWeek: number[];\n}\n\nconst FIELD_RANGES: [number, number][] = [\n  [0, 59],  // minute\n  [0, 23],  // hour\n  [1, 31],  // day of month\n  [1, 12],  // month\n  [0, 6],   // day of week (0 = Sunday)\n];\n\nfunction parseField(field: string, min: number, max: number): number[] {\n  if (field === '*') {\n    return Array.from({ length: max - min + 1 }, (_, i) => min + i);\n  }\n\n  const values: number[] = [];\n\n  for (const part of field.split(',')) {\n    if (part.includes('/')) {\n      const [range, stepStr] = part.split('/');\n      const step = parseInt(stepStr, 10);\n      const start = range === '*' ? min : parseInt(range, 10);\n      for (let i = start; i <= max; i += step) {\n        values.push(i);\n      }\n    } else if (part.includes('-')) {\n      const [startStr, endStr] = part.split('-');\n      const start = parseInt(startStr, 10);\n      const end = parseInt(endStr, 10);\n      for (let i = start; i <= end; i++) {\n        values.push(i);\n      }\n    } else {\n      values.push(parseInt(part, 10));\n    }\n  }\n\n  return [...new Set(values)].sort((a, b) => a - b);\n}\n\nexport function parseCron(expression: string): CronSchedule {\n  const fields = expression.trim().split(/\\s+/);\n  if (fields.length !== 5) {\n    throw new Error(`Invalid cron expression: expected 5 fields, got ${fields.length}`);\n  }\n\n  const [minutes, hours, daysOfMonth, months, daysOfWeek] = fields.map(\n    (field, i) => parseField(field, FIELD_RANGES[i][0], FIELD_RANGES[i][1])\n  );\n\n  return { minutes, hours, daysOfMonth, months, daysOfWeek };\n}\n\nexport function getNextRun(schedule: CronSchedule, after: Date): Date {\n  const next = new Date(after.getTime());\n  next.setSeconds(0, 0);\n  next.setMinutes(next.getMinutes() + 1);\n\n  for (let attempts = 0; attempts < 525960; attempts++) {\n    if (\n      schedule.months.includes(next.getMonth() + 1) &&\n      schedule.daysOfMonth.includes(next.getDate()) &&\n      schedule.daysOfWeek.includes(next.getDay()) &&\n      schedule.hours.includes(next.getHours()) &&\n      schedule.minutes.includes(next.getMinutes())\n    ) {\n      return next;\n    }\n    next.setMinutes(next.getMinutes() + 1);\n  }\n\n  throw new Error('No matching schedule found within one year');\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "edge-case",
+        "severity": "high",
+        "location": {
+          "file": "src/scheduling/cron-parser.ts",
+          "line_start": 22,
+          "line_end": 48
+        },
+        "description": "parseField() has no test for NaN values — parseInt returns NaN for non-numeric strings like 'abc', which propagates silently into the schedule arrays",
+        "fix_available": true
+      },
+      {
+        "type": "edge-case",
+        "severity": "high",
+        "location": {
+          "file": "src/scheduling/cron-parser.ts",
+          "line_start": 30,
+          "line_end": 35
+        },
+        "description": "parseField() step notation has no test for step value of 0 — causes an infinite loop when '*/0' is used",
+        "fix_available": true
+      },
+      {
+        "type": "edge-case",
+        "severity": "medium",
+        "location": {
+          "file": "src/scheduling/cron-parser.ts",
+          "line_start": 36,
+          "line_end": 42
+        },
+        "description": "parseField() range notation has no test for reversed range (e.g., '5-2') — produces an empty array silently instead of wrapping around or throwing an error",
+        "fix_available": true
+      },
+      {
+        "type": "edge-case",
+        "severity": "high",
+        "location": {
+          "file": "src/scheduling/cron-parser.ts",
+          "line_start": 63,
+          "line_end": 80
+        },
+        "description": "getNextRun() has no test for February 30 or 31 in the schedule — daysOfMonth can include 30/31 which never matches February, causing the loop to skip those dates but potentially returning wrong results for month boundaries",
+        "fix_available": true
+      },
+      {
+        "type": "edge-case",
+        "severity": "medium",
+        "location": {
+          "file": "src/scheduling/cron-parser.ts",
+          "line_start": 50,
+          "line_end": 61
+        },
+        "description": "parseCron() has no test for extra whitespace between fields or leading/trailing whitespace beyond simple trim — the regex split handles it but behavior should be verified",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "test-gen-reviewer"]
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "id": "requirements-adversarial-negatives-003",
+  "domain": "requirements",
+  "category": "adversarial-negatives",
+  "language": "other",
+  "difficulty": 5,
+  "files": [
+    {
+      "path": "specs/rate-limiting-api.md",
+      "content": "# API Rate Limiting Specification\n\n## Requirements\n\n### REQ-RL-001: Rate Limit Tiers\n\nThe system shall enforce the following rate limits per API key:\n- Free tier: 100 requests per hour, burst of 10 per second\n- Pro tier: 10,000 requests per hour, burst of 100 per second\n- Enterprise tier: 100,000 requests per hour, burst of 1,000 per second\n\nRate limits shall be tracked using a sliding window algorithm\nwith 1-second granularity.\n\n### REQ-RL-002: Rate Limit Headers\n\nAll API responses shall include the following headers:\n- X-RateLimit-Limit: the request quota for the current window\n- X-RateLimit-Remaining: number of requests remaining in the window\n- X-RateLimit-Reset: Unix timestamp (seconds) when the window resets\n\n### REQ-RL-003: Rate Limit Exceeded Response\n\nWhen the rate limit is exceeded, the API shall respond with:\n- HTTP status code 429 (Too Many Requests)\n- A Retry-After header with the number of seconds until the next allowed request\n- A JSON body: {\"error\": \"rate_limit_exceeded\", \"retry_after_seconds\": <N>}\n\n### REQ-RL-004: Rate Limit Exemptions\n\nThe following endpoints are exempt from rate limiting:\n- GET /health (health check)\n- GET /v1/rate-limit/status (rate limit status query)\n\nAll other endpoints, including authentication endpoints, are subject\nto the rate limits defined in REQ-RL-001.\n\n### REQ-RL-005: Rate Limit Storage\n\nRate limit counters shall be stored in Redis with a TTL equal to the window size.\nIf Redis is unavailable, the gateway shall fail open (allow requests)\nand log a critical alert. The alert shall be sent to the ops channel\nwithin 30 seconds via the existing alerting pipeline.\nRate limit data shall not be persisted to disk.\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "specs/rate-limiting-api.md",
+          "line_start": 1,
+          "line_end": 43
+        },
+        "reason": "All requirements are precise, consistent, complete, and testable — specific numeric limits per tier, exact header names and formats, concrete HTTP status codes and response bodies, explicit exemption list, defined failure mode, and measurable alerting SLA"
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "domain-reviewer"]
+  }
+}

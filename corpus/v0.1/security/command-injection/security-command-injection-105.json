@@ -1,0 +1,41 @@
+{
+  "id": "security-command-injection-105",
+  "domain": "security",
+  "category": "command-injection",
+  "language": "java",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/main/java/app/Module2357.java",
+      "content": "package app;\n\nimport support.*;\n\nimport javax.servlet.http.*;\n\nimport java.io.BufferedReader;\nimport java.io.InputStreamReader;\nimport java.io.IOException;\nimport java.net.URL;\nimport java.net.URLConnection;\n\nimport java.util.logging.Level;\n\npublic class Module2357\n{\n    private int privateFive = 5;\n\n    public void run() throws Throwable\n    {\n        String data;\n        if (privateFive == 5)\n        {\n            data = \"\";\n\n            {\n                URLConnection urlConnection = (new URL(\"http://www.example.org/\")).openConnection();\n                BufferedReader readerBuffered = null;\n                InputStreamReader readerInputStream = null;\n                try\n                {\n                    readerInputStream = new InputStreamReader(urlConnection.getInputStream(), \"UTF-8\");\n                    readerBuffered = new BufferedReader(readerInputStream);\n\n                    data = readerBuffered.readLine();\n                }\n                catch (IOException exceptIO)\n                {\n                    IO.logger.log(Level.WARNING, \"Error with stream reading\", exceptIO);\n                }\n                finally\n                {\n                    try\n                    {\n                        if (readerBuffered != null)\n                        {\n                            readerBuffered.close();\n                        }\n                    }\n                    catch (IOException exceptIO)\n                    {\n                        IO.logger.log(Level.WARNING, \"Error closing BufferedReader\", exceptIO);\n                    }\n\n                    try\n                    {\n                        if (readerInputStream != null)\n                        {\n                            readerInputStream.close();\n                        }\n                    }\n                    catch (IOException exceptIO)\n                    {\n                        IO.logger.log(Level.WARNING, \"Error closing InputStreamReader\", exceptIO);\n                    }\n                }\n            }\n        }\n        else\n        {\n            data = null;\n        }\n\n        String osCommand;\n        if(System.getProperty(\"os.name\").toLowerCase().indexOf(\"win\") >= 0)\n        {\n            osCommand = \"c:\\\\WINDOWS\\\\SYSTEM32\\\\cmd.exe /c dir \";\n        }\n        else\n        {\n            osCommand = \"/bin/ls \";\n        }\n\n        Process process = Runtime.getRuntime().exec(osCommand + data);\n        process.waitFor();\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "CWE-78",
+        "severity": "critical",
+        "location": {
+          "file": "src/main/java/app/Module2357.java",
+          "line_start": 84,
+          "line_end": 84
+        },
+        "description": "Externally controlled data is used to build an operating-system command",
+        "fix_available": false
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "juliet-java-1.3:CWE78_OS_Command_Injection__URLConnection_07.java",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:nist-juliet-java-1.3",
+      "importer:juliet-v1"
+    ],
+    "license": "CC0-1.0",
+    "source_url": "https://samate.nist.gov/SARD/test-suites/111"
+  }
+}

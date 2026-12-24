@@ -1,0 +1,56 @@
+{
+  "id": "defects-logic-error-576",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "typescript",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "packages/starlight-links-validator/libs/remark.ts",
+      "content": "import 'mdast-util-mdx-jsx'\n\nimport nodePath from 'node:path'\n\nimport { slug } from 'github-slugger'\nimport type { Nodes } from 'hast'\nimport { fromHtml } from 'hast-util-from-html'\nimport { hasProperty } from 'hast-util-has-property'\nimport type { Root } from 'mdast'\nimport type { MdxJsxAttribute, MdxJsxExpressionAttribute } from 'mdast-util-mdx-jsx'\nimport { toString } from 'mdast-util-to-string'\nimport type { Plugin } from 'unified'\nimport { visit } from 'unist-util-visit'\n\n// All the headings keyed by file path.\nconst headings: Headings = new Map()\n// All the internal links keyed by file path.\nconst links: Links = new Map()\n\nexport const remarkStarlightLinksValidator: Plugin<[], Root> = function () {\n  return (tree, file) => {\n    const filePath = normalizeFilePath(file.history[0])\n\n    const fileHeadings: string[] = []\n    const fileLinks: string[] = []\n\n    visit(tree, ['heading', 'html', 'link', 'mdxJsxFlowElement', 'mdxJsxTextElement'], (node) => {\n      // https://github.com/syntax-tree/mdast#nodes\n      // https://github.com/syntax-tree/mdast-util-mdx-jsx#nodes\n      switch (node.type) {\n        case 'heading': {\n          const content = toString(node)\n\n          if (content.length === 0) {\n            break\n          }\n\n          fileHeadings.push(slug(content))\n\n          break\n        }\n        case 'link': {\n          if (isInternalLink(node.url)) {\n            fileLinks.push(node.url)\n          }\n\n          break\n        }\n        case 'mdxJsxFlowElement': {\n          for (const attribute of node.attributes) {\n            if (isMdxIdAttribute(attribute)) {\n              fileHeadings.push(attribute.value)\n            }\n          }\n\n          if (node.name !== 'a') {\n            break\n          }\n\n          for (const attribute of node.attributes) {\n            if (\n              attribute.type !== 'mdxJsxAttribute' ||\n              attribute.name !== 'href' ||\n              typeof attribute.value !== 'string'\n            ) {\n              continue\n            }\n\n            if (isInternalLink(attribute.value)) {\n              fileLinks.push(attribute.value)\n            }\n          }\n\n          break\n        }\n        case 'mdxJsxTextElement': {\n          for (const attribute of node.attributes) {\n            if (isMdxIdAttribute(attribute)) {\n              fileHeadings.push(attribute.value)\n            }\n          }\n\n          break\n        }\n        case 'html': {\n          const htmlTree = fromHtml(node.value, { fragment: true })\n\n          // @ts-expect-error - https://github.com/microsoft/TypeScript/issues/51188\n          visit(htmlTree, (htmlNode: Nodes) => {\n            if (hasProperty(htmlNode, 'id') && typeof htmlNode.properties.id === 'string') {\n              fileHeadings.push(htmlNode.properties.id)\n            }\n\n            if (\n              htmlNode.type === 'element' &&\n              htmlNode.tagName === 'a' &&\n              hasProperty(htmlNode, 'href') &&\n              typeof htmlNode.properties.href === 'string' &&\n              isInternalLink(htmlNode.properties.href)\n            ) {\n              fileLinks.push(htmlNode.properties.href)\n            }\n          })\n\n          break\n        }\n      }\n    })\n\n    headings.set(filePath, fileHeadings)\n    links.set(filePath, fileLinks)\n  }\n}\n\nexport function getValidationData() {\n  return { headings, links }\n}\n\nfunction isInternalLink(link: string) {\n  return nodePath.isAbsolute(link) || link.startsWith('#')\n}\n\nfunction normalizeFilePath(filePath?: string) {\n  if (!filePath) {\n    throw new Error('Missing file path to validate links.')\n  }\n\n  return nodePath\n    .relative(nodePath.join(process.cwd(), 'src/content/docs'), filePath)\n    .replace(/\\.\\w+$/, '')\n    .replace(/index$/, '')\n    .replace(/\\/?$/, '/')\n}\n\nfunction isMdxIdAttribute(attribute: MdxJsxAttribute | MdxJsxExpressionAttribute): attribute is MdxIdAttribute {\n  return attribute.type === 'mdxJsxAttribute' && attribute.name === 'id' && typeof attribute.value === 'string'\n}\n\nexport type Headings = Map<string, string[]>\nexport type Links = Map<string, string[]>\n\ninterface MdxIdAttribute {\n  name: 'id'\n  type: 'mdxJsxAttribute'\n  value: string\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "medium",
+        "location": {
+          "file": "packages/starlight-links-validator/libs/remark.ts",
+          "line_start": 132,
+          "line_end": 133
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/HiDeoo/starlight-links-validator/pull/6",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:hideoo__starlight-links-validator-6@334233149088",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/HiDeoo/starlight-links-validator/pull/6",
+    "source_date": "2023-08-16"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "packages/starlight-links-validator/libs/remark.ts",
+        "content": "import 'mdast-util-mdx-jsx'\n\nimport nodePath from 'node:path'\n\nimport { slug } from 'github-slugger'\nimport type { Nodes } from 'hast'\nimport { fromHtml } from 'hast-util-from-html'\nimport { hasProperty } from 'hast-util-has-property'\nimport type { Root } from 'mdast'\nimport type { MdxJsxAttribute, MdxJsxExpressionAttribute } from 'mdast-util-mdx-jsx'\nimport { toString } from 'mdast-util-to-string'\nimport type { Plugin } from 'unified'\nimport { visit } from 'unist-util-visit'\n\n// All the headings keyed by file path.\nconst headings: Headings = new Map()\n// All the internal links keyed by file path.\nconst links: Links = new Map()\n\nexport const remarkStarlightLinksValidator: Plugin<[], Root> = function () {\n  return (tree, file) => {\n    const filePath = normalizeFilePath(file.history[0])\n\n    const fileHeadings: string[] = []\n    const fileLinks: string[] = []\n\n    visit(tree, ['heading', 'html', 'link', 'mdxJsxFlowElement', 'mdxJsxTextElement'], (node) => {\n      // https://github.com/syntax-tree/mdast#nodes\n      // https://github.com/syntax-tree/mdast-util-mdx-jsx#nodes\n      switch (node.type) {\n        case 'heading': {\n          const content = toString(node)\n\n          if (content.length === 0) {\n            break\n          }\n\n          fileHeadings.push(slug(content))\n\n          break\n        }\n        case 'link': {\n          if (isInternalLink(node.url)) {\n            fileLinks.push(node.url)\n          }\n\n          break\n        }\n        case 'mdxJsxFlowElement': {\n          for (const attribute of node.attributes) {\n            if (isMdxIdAttribute(attribute)) {\n              fileHeadings.push(attribute.value)\n            }\n          }\n\n          if (node.name !== 'a') {\n            break\n          }\n\n          for (const attribute of node.attributes) {\n            if (\n              attribute.type !== 'mdxJsxAttribute' ||\n              attribute.name !== 'href' ||\n              typeof attribute.value !== 'string'\n            ) {\n              continue\n            }\n\n            if (isInternalLink(attribute.value)) {\n              fileLinks.push(attribute.value)\n            }\n          }\n\n          break\n        }\n        case 'mdxJsxTextElement': {\n          for (const attribute of node.attributes) {\n            if (isMdxIdAttribute(attribute)) {\n              fileHeadings.push(attribute.value)\n            }\n          }\n\n          break\n        }\n        case 'html': {\n          const htmlTree = fromHtml(node.value, { fragment: true })\n\n          // @ts-expect-error - https://github.com/microsoft/TypeScript/issues/51188\n          visit(htmlTree, (htmlNode: Nodes) => {\n            if (hasProperty(htmlNode, 'id') && typeof htmlNode.properties.id === 'string') {\n              fileHeadings.push(htmlNode.properties.id)\n            }\n\n            if (\n              htmlNode.type === 'element' &&\n              htmlNode.tagName === 'a' &&\n              hasProperty(htmlNode, 'href') &&\n              typeof htmlNode.properties.href === 'string' &&\n              isInternalLink(htmlNode.properties.href)\n            ) {\n              fileLinks.push(htmlNode.properties.href)\n            }\n          })\n\n          break\n        }\n      }\n    })\n\n    headings.set(filePath, fileHeadings)\n    links.set(filePath, fileLinks)\n  }\n}\n\nexport function getValidationData() {\n  return { headings, links }\n}\n\nfunction isInternalLink(link: string) {\n  return nodePath.isAbsolute(link) || link.startsWith('#')\n}\n\nfunction normalizeFilePath(filePath?: string) {\n  if (!filePath) {\n    throw new Error('Missing file path to validate links.')\n  }\n\n  return nodePath\n    .relative(nodePath.join(process.cwd(), 'src/content/docs'), filePath)\n    .replace(/\\.\\w+$/, '')\n    .replace(/index$/, '')\n    .replace(/\\/?$/, '/')\n    .split('/')\n    .map((segment) => slug(segment))\n    .join('/')\n}\n\nfunction isMdxIdAttribute(attribute: MdxJsxAttribute | MdxJsxExpressionAttribute): attribute is MdxIdAttribute {\n  return attribute.type === 'mdxJsxAttribute' && attribute.name === 'id' && typeof attribute.value === 'string'\n}\n\nexport type Headings = Map<string, string[]>\nexport type Links = Map<string, string[]>\n\ninterface MdxIdAttribute {\n  name: 'id'\n  type: 'mdxJsxAttribute'\n  value: string\n}\n"
+      }
+    ],
+    "location": {
+      "file": "packages/starlight-links-validator/libs/remark.ts",
+      "line_start": 133,
+      "line_end": 135
+    },
+    "summary": "Validate fails for anchor tags on same page"
+  }
+}

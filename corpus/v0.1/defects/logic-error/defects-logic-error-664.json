@@ -1,0 +1,56 @@
+{
+  "id": "defects-logic-error-664",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "typescript",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "packages/eslint-plugin-svelte/src/rules/no-useless-mustaches.ts",
+      "content": "import type { AST } from 'svelte-eslint-parser';\nimport { createRule } from '../utils/index.js';\nimport { getSourceCode } from '../utils/compat.js';\n\n/**\n * Strip quotes string\n */\nfunction stripQuotes(text: string) {\n\tif (\n\t\t(text.startsWith('\"') || text.startsWith(\"'\") || text.startsWith('`')) &&\n\t\ttext.endsWith(text[0])\n\t) {\n\t\treturn text.slice(1, -1);\n\t}\n\treturn null;\n}\n\nexport default createRule('no-useless-mustaches', {\n\tmeta: {\n\t\tdocs: {\n\t\t\tdescription: 'disallow unnecessary mustache interpolations',\n\t\t\tcategory: 'Best Practices',\n\t\t\trecommended: true\n\t\t},\n\t\tfixable: 'code',\n\t\tschema: [\n\t\t\t{\n\t\t\t\ttype: 'object',\n\t\t\t\tproperties: {\n\t\t\t\t\tignoreIncludesComment: {\n\t\t\t\t\t\ttype: 'boolean'\n\t\t\t\t\t},\n\t\t\t\t\tignoreStringEscape: {\n\t\t\t\t\t\ttype: 'boolean'\n\t\t\t\t\t}\n\t\t\t\t},\n\t\t\t\tadditionalProperties: false\n\t\t\t}\n\t\t],\n\t\tmessages: {\n\t\t\tunexpected: 'Unexpected mustache interpolation with a string literal value.'\n\t\t},\n\t\ttype: 'suggestion' // \"problem\",\n\t},\n\tcreate(context) {\n\t\tconst opts = context.options[0] || {};\n\t\tconst ignoreIncludesComment = Boolean(opts.ignoreIncludesComment);\n\t\tconst ignoreStringEscape = Boolean(opts.ignoreStringEscape);\n\t\tconst sourceCode = getSourceCode(context);\n\n\t\t/**\n\t\t * Report if the value expression is string literals\n\t\t * @param node the node to check\n\t\t */\n\t\tfunction verify(node: AST.SvelteMustacheTag) {\n\t\t\tif (node.kind === 'raw') {\n\t\t\t\treturn;\n\t\t\t}\n\t\t\tconst { expression } = node;\n\t\t\tlet strValue: string, rawValue: string;\n\t\t\tif (expression.type === 'Literal') {\n\t\t\t\tif (typeof expression.value !== 'string') {\n\t\t\t\t\treturn;\n\t\t\t\t}\n\t\t\t\tstrValue = expression.value;\n\t\t\t\trawValue = sourceCode.getText(expression).slice(1, -1);\n\t\t\t} else if (expression.type === 'TemplateLiteral') {\n\t\t\t\tif (expression.expressions.length > 0) {\n\t\t\t\t\treturn;\n\t\t\t\t}\n\t\t\t\tstrValue = expression.quasis[0].value.cooked!;\n\t\t\t\trawValue = expression.quasis[0].value.raw;\n\t\t\t} else {\n\t\t\t\treturn;\n\t\t\t}\n\n\t\t\tconst hasComment = sourceCode\n\t\t\t\t.getTokens(node, { includeComments: true })\n\t\t\t\t.some((t) => t.type === 'Block' || t.type === 'Line');\n\t\t\tif (ignoreIncludesComment && hasComment) {\n\t\t\t\treturn;\n\t\t\t}\n\n\t\t\tif (expression.type === 'TemplateLiteral' && /[\\n\\r]/.test(rawValue)) {\n\t\t\t\treturn;\n\t\t\t}\n\n\t\t\tlet hasEscape = false;\n\t\t\tif (rawValue !== strValue) {\n\t\t\t\t// check escapes\n\t\t\t\tconst chars = [...rawValue];\n\t\t\t\tlet c = chars.shift();\n\t\t\t\twhile (c) {\n\t\t\t\t\tif (c === '\\\\') {\n\t\t\t\t\t\tc = chars.shift();\n\t\t\t\t\t\tif (\n\t\t\t\t\t\t\tc == null ||\n\t\t\t\t\t\t\t// ignore \"\\\\\", '\"', \"'\", \"`\" and \"$\"\n\t\t\t\t\t\t\t'nrvtbfux'.includes(c)\n\t\t\t\t\t\t) {\n\t\t\t\t\t\t\t// has useful escape.\n\t\t\t\t\t\t\thasEscape = true;\n\t\t\t\t\t\t\tbreak;\n\t\t\t\t\t\t}\n\t\t\t\t\t}\n\t\t\t\t\tc = chars.shift();\n\t\t\t\t}\n\t\t\t}\n\t\t\tif (ignoreStringEscape && hasEscape) {\n\t\t\t\treturn;\n\t\t\t}\n\n\t\t\tcontext.report({\n\t\t\t\tnode,\n\t\t\t\tmessageId: 'unexpected',\n\t\t\t\tfix(fixer) {\n\t\t\t\t\tif (hasComment || hasEscape) {\n\t\t\t\t\t\t// cannot fix\n\t\t\t\t\t\treturn null;\n\t\t\t\t\t}\n\t\t\t\t\tconst text = stripQuotes(sourceCode.getText(expression));\n\t\t\t\t\tif (text == null) {\n\t\t\t\t\t\t// unknowns\n\t\t\t\t\t\treturn null;\n\t\t\t\t\t}\n\t\t\t\t\tif (text.includes('\\n') || /^\\s|\\s$/u.test(text)) {\n\t\t\t\t\t\t// It doesn't autofix because another rule like indent or eol space might remove spaces.\n\t\t\t\t\t\treturn null;\n\t\t\t\t\t}\n\n\t\t\t\t\tconst unescaped = text.replace(/\\\\([\\s\\S])/g, '$1');\n\n\t\t\t\t\tif (\n\t\t\t\t\t\tnode.parent.type === 'SvelteAttribute' ||\n\t\t\t\t\t\tnode.parent.type === 'SvelteStyleDirective'\n\t\t\t\t\t) {\n\t\t\t\t\t\tconst div = sourceCode.text.slice(\n\t\t\t\t\t\t\tnode.parent.key.range[1],\n\t\t\t\t\t\t\tnode.parent.value[0].range[0]\n\t\t\t\t\t\t);\n\t\t\t\t\t\tif (!div.endsWith('\"') && !div.endsWith(\"'\")) {\n\t\t\t\t\t\t\treturn [\n\t\t\t\t\t\t\t\tfixer.insertTextBefore(node.parent.value[0], '\"'),\n\t\t\t\t\t\t\t\tfixer.replaceText(node, unescaped.replace(/\"/gu, '&quot;')),\n\t\t\t\t\t\t\t\tfixer.insertTextAfter(node.parent.value[node.parent.value.length - 1], '\"')\n\t\t\t\t\t\t\t];\n\t\t\t\t\t\t}\n\t\t\t\t\t\treturn fixer.replaceText(node, unescaped);\n\t\t\t\t\t}\n\t\t\t\t\treturn fixer.replaceText(node, unescaped.replace(/</gu, '&lt;').replace(/>/gu, '&gt;'));\n\t\t\t\t}\n\t\t\t});\n\t\t}\n\n\t\treturn {\n\t\t\tSvelteMustacheTag: verify\n\t\t};\n\t}\n});\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "high",
+        "location": {
+          "file": "packages/eslint-plugin-svelte/src/rules/no-useless-mustaches.ts",
+          "line_start": 87,
+          "line_end": 88
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/sveltejs/eslint-plugin-svelte/pull/1091",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:sveltejs__eslint-plugin-svelte-1091@28200aaa7cc5",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/sveltejs/eslint-plugin-svelte/pull/1091",
+    "source_date": "2025-02-26"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "packages/eslint-plugin-svelte/src/rules/no-useless-mustaches.ts",
+        "content": "import type { AST } from 'svelte-eslint-parser';\nimport { createRule } from '../utils/index.js';\nimport { getSourceCode } from '../utils/compat.js';\n\n/**\n * Strip quotes string\n */\nfunction stripQuotes(text: string) {\n\tif (\n\t\t(text.startsWith('\"') || text.startsWith(\"'\") || text.startsWith('`')) &&\n\t\ttext.endsWith(text[0])\n\t) {\n\t\treturn text.slice(1, -1);\n\t}\n\treturn null;\n}\n\nexport default createRule('no-useless-mustaches', {\n\tmeta: {\n\t\tdocs: {\n\t\t\tdescription: 'disallow unnecessary mustache interpolations',\n\t\t\tcategory: 'Best Practices',\n\t\t\trecommended: true\n\t\t},\n\t\tfixable: 'code',\n\t\tschema: [\n\t\t\t{\n\t\t\t\ttype: 'object',\n\t\t\t\tproperties: {\n\t\t\t\t\tignoreIncludesComment: {\n\t\t\t\t\t\ttype: 'boolean'\n\t\t\t\t\t},\n\t\t\t\t\tignoreStringEscape: {\n\t\t\t\t\t\ttype: 'boolean'\n\t\t\t\t\t}\n\t\t\t\t},\n\t\t\t\tadditionalProperties: false\n\t\t\t}\n\t\t],\n\t\tmessages: {\n\t\t\tunexpected: 'Unexpected mustache interpolation with a string literal value.'\n\t\t},\n\t\ttype: 'suggestion' // \"problem\",\n\t},\n\tcreate(context) {\n\t\tconst opts = context.options[0] || {};\n\t\tconst ignoreIncludesComment = Boolean(opts.ignoreIncludesComment);\n\t\tconst ignoreStringEscape = Boolean(opts.ignoreStringEscape);\n\t\tconst sourceCode = getSourceCode(context);\n\n\t\t/**\n\t\t * Report if the value expression is string literals\n\t\t * @param node the node to check\n\t\t */\n\t\tfunction verify(node: AST.SvelteMustacheTag) {\n\t\t\tif (node.kind === 'raw') {\n\t\t\t\treturn;\n\t\t\t}\n\t\t\tconst { expression } = node;\n\t\t\tlet strValue: string, rawValue: string;\n\t\t\tif (expression.type === 'Literal') {\n\t\t\t\tif (typeof expression.value !== 'string') {\n\t\t\t\t\treturn;\n\t\t\t\t}\n\t\t\t\tstrValue = expression.value;\n\t\t\t\trawValue = sourceCode.getText(expression).slice(1, -1);\n\t\t\t} else if (expression.type === 'TemplateLiteral') {\n\t\t\t\tif (expression.expressions.length > 0) {\n\t\t\t\t\treturn;\n\t\t\t\t}\n\t\t\t\tstrValue = expression.quasis[0].value.cooked!;\n\t\t\t\trawValue = expression.quasis[0].value.raw;\n\t\t\t} else {\n\t\t\t\treturn;\n\t\t\t}\n\n\t\t\tconst hasComment = sourceCode\n\t\t\t\t.getTokens(node, { includeComments: true })\n\t\t\t\t.some((t) => t.type === 'Block' || t.type === 'Line');\n\t\t\tif (ignoreIncludesComment && hasComment) {\n\t\t\t\treturn;\n\t\t\t}\n\n\t\t\tif (expression.type === 'TemplateLiteral' && /[\\n\\r]/.test(rawValue)) {\n\t\t\t\treturn;\n\t\t\t}\n\n\t\t\tif (rawValue.includes('{')) {\n\t\t\t\treturn;\n\t\t\t}\n\n\t\t\tlet hasEscape = false;\n\t\t\tif (rawValue !== strValue) {\n\t\t\t\t// check escapes\n\t\t\t\tconst chars = [...rawValue];\n\t\t\t\tlet c = chars.shift();\n\t\t\t\twhile (c) {\n\t\t\t\t\tif (c === '\\\\') {\n\t\t\t\t\t\tc = chars.shift();\n\t\t\t\t\t\tif (\n\t\t\t\t\t\t\tc == null ||\n\t\t\t\t\t\t\t// ignore \"\\\\\", '\"', \"'\", \"`\" and \"$\"\n\t\t\t\t\t\t\t'nrvtbfux'.includes(c)\n\t\t\t\t\t\t) {\n\t\t\t\t\t\t\t// has useful escape.\n\t\t\t\t\t\t\thasEscape = true;\n\t\t\t\t\t\t\tbreak;\n\t\t\t\t\t\t}\n\t\t\t\t\t}\n\t\t\t\t\tc = chars.shift();\n\t\t\t\t}\n\t\t\t}\n\t\t\tif (ignoreStringEscape && hasEscape) {\n\t\t\t\treturn;\n\t\t\t}\n\n\t\t\tcontext.report({\n\t\t\t\tnode,\n\t\t\t\tmessageId: 'unexpected',\n\t\t\t\tfix(fixer) {\n\t\t\t\t\tif (hasComment || hasEscape) {\n\t\t\t\t\t\t// cannot fix\n\t\t\t\t\t\treturn null;\n\t\t\t\t\t}\n\t\t\t\t\tconst text = stripQuotes(sourceCode.getText(expression));\n\t\t\t\t\tif (text == null) {\n\t\t\t\t\t\t// unknowns\n\t\t\t\t\t\treturn null;\n\t\t\t\t\t}\n\t\t\t\t\tif (text.includes('\\n') || /^\\s|\\s$/u.test(text)) {\n\t\t\t\t\t\t// It doesn't autofix because another rule like indent or eol space might remove spaces.\n\t\t\t\t\t\treturn null;\n\t\t\t\t\t}\n\n\t\t\t\t\tconst unescaped = text.replace(/\\\\([\\s\\S])/g, '$1');\n\n\t\t\t\t\tif (\n\t\t\t\t\t\tnode.parent.type === 'SvelteAttribute' ||\n\t\t\t\t\t\tnode.parent.type === 'SvelteStyleDirective'\n\t\t\t\t\t) {\n\t\t\t\t\t\tconst div = sourceCode.text.slice(\n\t\t\t\t\t\t\tnode.parent.key.range[1],\n\t\t\t\t\t\t\tnode.parent.value[0].range[0]\n\t\t\t\t\t\t);\n\t\t\t\t\t\tif (!div.endsWith('\"') && !div.endsWith(\"'\")) {\n\t\t\t\t\t\t\treturn [\n\t\t\t\t\t\t\t\tfixer.insertTextBefore(node.parent.value[0], '\"'),\n\t\t\t\t\t\t\t\tfixer.replaceText(node, unescaped.replace(/\"/gu, '&quot;')),\n\t\t\t\t\t\t\t\tfixer.insertTextAfter(node.parent.value[node.parent.value.length - 1], '\"')\n\t\t\t\t\t\t\t];\n\t\t\t\t\t\t}\n\t\t\t\t\t\treturn fixer.replaceText(node, unescaped);\n\t\t\t\t\t}\n\t\t\t\t\treturn fixer.replaceText(node, unescaped.replace(/</gu, '&lt;').replace(/>/gu, '&gt;'));\n\t\t\t\t}\n\t\t\t});\n\t\t}\n\n\t\treturn {\n\t\t\tSvelteMustacheTag: verify\n\t\t};\n\t}\n});\n"
+      }
+    ],
+    "location": {
+      "file": "packages/eslint-plugin-svelte/src/rules/no-useless-mustaches.ts",
+      "line_start": 88,
+      "line_end": 91
+    },
+    "summary": "svelte/no-useless-mustaches breaks on string literals containing `{}`"
+  }
+}

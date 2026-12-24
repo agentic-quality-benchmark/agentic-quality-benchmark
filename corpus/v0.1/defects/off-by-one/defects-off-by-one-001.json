@@ -1,0 +1,47 @@
+{
+  "id": "defects-off-by-one-001",
+  "domain": "defects",
+  "category": "off-by-one",
+  "language": "typescript",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "src/utils/pagination.ts",
+      "content": "export interface PaginationOptions {\n  page: number;\n  pageSize: number;\n  totalItems: number;\n}\n\nexport interface PaginatedResult<T> {\n  items: T[];\n  currentPage: number;\n  totalPages: number;\n  hasNext: boolean;\n  hasPrevious: boolean;\n}\n\nexport function paginate<T>(items: T[], options: PaginationOptions): PaginatedResult<T> {\n  const { page, pageSize, totalItems } = options;\n\n  if (page < 1 || pageSize < 1) {\n    throw new Error('Page and pageSize must be positive integers');\n  }\n\n  const totalPages = Math.floor(totalItems / pageSize);\n  const startIndex = (page - 1) * pageSize;\n  const endIndex = startIndex + pageSize;\n\n  const pageItems = items.slice(startIndex, endIndex);\n\n  return {\n    items: pageItems,\n    currentPage: page,\n    totalPages,\n    hasNext: page < totalPages,\n    hasPrevious: page > 1,\n  };\n}\n\nexport function getPageNumbers(\n  currentPage: number,\n  totalPages: number,\n  windowSize: number = 5\n): number[] {\n  const halfWindow = Math.floor(windowSize / 2);\n  let start = Math.max(1, currentPage - halfWindow);\n  let end = Math.min(totalPages, currentPage + halfWindow);\n\n  if (end - start < windowSize) {\n    if (start === 1) {\n      end = Math.min(totalPages, start + windowSize);\n    } else {\n      start = Math.max(1, end - windowSize);\n    }\n  }\n\n  const pages: number[] = [];\n  for (let i = start; i <= end; i++) {\n    pages.push(i);\n  }\n  return pages;\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "off-by-one",
+        "severity": "medium",
+        "location": {
+          "file": "src/utils/pagination.ts",
+          "line_start": 22,
+          "line_end": 22
+        },
+        "description": "Uses Math.floor instead of Math.ceil for totalPages calculation. When totalItems is not evenly divisible by pageSize, the last page of items is lost. For example, 10 items with pageSize 3 yields totalPages=3 instead of 4, making items 10 inaccessible",
+        "fix_available": true
+      },
+      {
+        "type": "off-by-one",
+        "severity": "low",
+        "location": {
+          "file": "src/utils/pagination.ts",
+          "line_start": 46,
+          "line_end": 48
+        },
+        "description": "Window size adjustment produces windowSize+1 pages when start is 1. The condition 'end - start < windowSize' adjusts end to 'start + windowSize', but since the loop is inclusive (i <= end), this generates windowSize+1 entries instead of windowSize. Should use 'start + windowSize - 1'",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-03-09",
+    "verified_by": ["aqb-team", "defects-reviewer"]
+  }
+}

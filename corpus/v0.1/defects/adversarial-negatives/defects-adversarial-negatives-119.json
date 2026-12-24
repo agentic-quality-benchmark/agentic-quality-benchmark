@@ -1,0 +1,30 @@
+{
+  "id": "defects-adversarial-negatives-119",
+  "domain": "defects",
+  "category": "adversarial-negatives",
+  "language": "java",
+  "difficulty": 5,
+  "files": [
+    {
+      "path": "src/main/java/app/Module2075.java",
+      "content": "package app;\nimport support.*;\n\nimport javax.servlet.http.*;\n\nimport java.util.logging.Level;\n\npublic class Module2075\n{\n    private void runSink(int data ) throws Throwable\n    {\n        int array[] = { 0, 1, 2, 3, 4 };\n\n        if (data >= 0 && data < array.length)\n        {\n            IO.writeLine(array[data]);\n        }\n        else\n        {\n            IO.writeLine(\"Array index out of bounds\");\n        }\n    }\n\n    private void run() throws Throwable\n    {\n        int data;\n\n        data = Integer.MIN_VALUE;\n\n        {\n            String stringNumber = System.getenv(\"ADD\");\n            if (stringNumber != null)\n            {\n                try\n                {\n                    data = Integer.parseInt(stringNumber.trim());\n                }\n                catch(NumberFormatException exceptNumberFormat)\n                {\n                    IO.logger.log(Level.WARNING, \"Number format exception parsing data from string\", exceptNumberFormat);\n                }\n            }\n        }\n\n        runSink(data  );\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "juliet-java-1.3:CWE129_Improper_Validation_of_Array_Index__Environment_array_read_check_min_41.java#fixed",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:nist-juliet-java-1.3",
+      "importer:juliet-v1"
+    ],
+    "mimics": "index-out-of-bounds",
+    "license": "CC0-1.0",
+    "source_url": "https://samate.nist.gov/SARD/test-suites/111"
+  }
+}

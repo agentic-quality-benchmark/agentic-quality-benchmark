@@ -1,0 +1,56 @@
+{
+  "id": "defects-logic-error-617",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "packages/client/src/open-feature.ts",
+      "content": "import { EvaluationContext, ManageContext, OpenFeatureCommonAPI } from '@openfeature/shared';\nimport { Client, OpenFeatureClient } from './client';\nimport { NOOP_PROVIDER, Provider } from './provider';\n\n// use a symbol as a key for the global singleton\nconst GLOBAL_OPENFEATURE_API_KEY = Symbol.for('@openfeature/web-sdk/api');\n\ntype OpenFeatureGlobal = {\n  [GLOBAL_OPENFEATURE_API_KEY]?: OpenFeatureAPI;\n};\nconst _globalThis = globalThis as OpenFeatureGlobal;\n\nexport class OpenFeatureAPI extends OpenFeatureCommonAPI<Provider> implements ManageContext<Promise<void>> {\n  protected _defaultProvider: Provider = NOOP_PROVIDER;\n\n  // eslint-disable-next-line @typescript-eslint/no-empty-function\n  private constructor() {\n    super();\n  }\n\n  /**\n   * Gets a singleton instance of the OpenFeature API.\n   * @ignore\n   * @returns {OpenFeatureAPI} OpenFeature API\n   */\n  static getInstance(): OpenFeatureAPI {\n    const globalApi = _globalThis[GLOBAL_OPENFEATURE_API_KEY];\n    if (globalApi) {\n      return globalApi;\n    }\n\n    const instance = new OpenFeatureAPI();\n    _globalThis[GLOBAL_OPENFEATURE_API_KEY] = instance;\n    return instance;\n  }\n\n  async setContext(context: EvaluationContext): Promise<void> {\n    const oldContext = this._context;\n    this._context = context;\n    await this._defaultProvider?.onContextChange?.(oldContext, context);\n  }\n\n  getContext(): EvaluationContext {\n    return this._context;\n  }\n\n  /**\n   * A factory function for creating new named OpenFeature clients. Clients can contain\n   * their own state (e.g. logger, hook, context). Multiple clients can be used\n   * to segment feature flag configuration.\n   *\n   * If there is already a provider bound to this name via {@link this.setProvider setProvider}, this provider will be used.\n   * Otherwise, the default provider is used until a provider is assigned to that name.\n   * @param {string} name The name of the client\n   * @param {string} version The version of the client (only used for metadata)\n   * @returns {Client} OpenFeature Client\n   */\n  getClient(name?: string, version?: string): Client {\n    return new OpenFeatureClient(\n      // functions are passed here to make sure that these values are always up to date,\n      // and so we don't have to make these public properties on the API class.\n      () => this.getProviderForClient(name),\n      () => this.buildAndCacheEventEmitterForClient(name),\n      () => this._logger,\n      { name, version }\n    );\n  }\n}\n\n/**\n * A singleton instance of the OpenFeature API.\n * @returns {OpenFeatureAPI} OpenFeature API\n */\nexport const OpenFeature = OpenFeatureAPI.getInstance();\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "low",
+        "location": {
+          "file": "packages/client/src/open-feature.ts",
+          "line_start": 40,
+          "line_end": 40
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/open-feature/js-sdk/pull/491",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:open-feature__js-sdk-491@25f69cf3842c",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "Apache-2.0",
+    "source_url": "https://github.com/open-feature/js-sdk/pull/491",
+    "source_date": "2023-07-21"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "packages/client/src/open-feature.ts",
+        "content": "import { EvaluationContext, ManageContext, OpenFeatureCommonAPI } from '@openfeature/shared';\nimport { Client, OpenFeatureClient } from './client';\nimport { NOOP_PROVIDER, Provider } from './provider';\n\n// use a symbol as a key for the global singleton\nconst GLOBAL_OPENFEATURE_API_KEY = Symbol.for('@openfeature/web-sdk/api');\n\ntype OpenFeatureGlobal = {\n  [GLOBAL_OPENFEATURE_API_KEY]?: OpenFeatureAPI;\n};\nconst _globalThis = globalThis as OpenFeatureGlobal;\n\nexport class OpenFeatureAPI extends OpenFeatureCommonAPI<Provider> implements ManageContext<Promise<void>> {\n  protected _defaultProvider: Provider = NOOP_PROVIDER;\n\n  // eslint-disable-next-line @typescript-eslint/no-empty-function\n  private constructor() {\n    super();\n  }\n\n  /**\n   * Gets a singleton instance of the OpenFeature API.\n   * @ignore\n   * @returns {OpenFeatureAPI} OpenFeature API\n   */\n  static getInstance(): OpenFeatureAPI {\n    const globalApi = _globalThis[GLOBAL_OPENFEATURE_API_KEY];\n    if (globalApi) {\n      return globalApi;\n    }\n\n    const instance = new OpenFeatureAPI();\n    _globalThis[GLOBAL_OPENFEATURE_API_KEY] = instance;\n    return instance;\n  }\n\n  async setContext(context: EvaluationContext): Promise<void> {\n    const oldContext = this._context;\n    this._context = context;\n\n    const allProviders = [this._defaultProvider, ...this._clientProviders.values()];\n    await Promise.all(\n      allProviders.map(async (provider) => {\n        try {\n          return await provider.onContextChange?.(oldContext, context);\n        } catch (err) {\n          this._logger?.error(`Error running context change handler of provider ${provider.metadata.name}:`, err);\n        }\n      })\n    );\n  }\n\n  getContext(): EvaluationContext {\n    return this._context;\n  }\n\n  /**\n   * A factory function for creating new named OpenFeature clients. Clients can contain\n   * their own state (e.g. logger, hook, context). Multiple clients can be used\n   * to segment feature flag configuration.\n   *\n   * If there is already a provider bound to this name via {@link this.setProvider setProvider}, this provider will be used.\n   * Otherwise, the default provider is used until a provider is assigned to that name.\n   * @param {string} name The name of the client\n   * @param {string} version The version of the client (only used for metadata)\n   * @returns {Client} OpenFeature Client\n   */\n  getClient(name?: string, version?: string): Client {\n    return new OpenFeatureClient(\n      // functions are passed here to make sure that these values are always up to date,\n      // and so we don't have to make these public properties on the API class.\n      () => this.getProviderForClient(name),\n      () => this.buildAndCacheEventEmitterForClient(name),\n      () => this._logger,\n      { name, version }\n    );\n  }\n}\n\n/**\n * A singleton instance of the OpenFeature API.\n * @returns {OpenFeatureAPI} OpenFeature API\n */\nexport const OpenFeature = OpenFeatureAPI.getInstance();\n"
+      }
+    ],
+    "location": {
+      "file": "packages/client/src/open-feature.ts",
+      "line_start": 40,
+      "line_end": 50
+    },
+    "summary": "web-sdk: onContextChange not called for named provider"
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "id": "defects-logic-error-507",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "packages/react/src/field/useField.ts",
+      "content": "import * as ReactDOM from 'react-dom';\nimport { useModernLayoutEffect } from '../utils/useModernLayoutEffect';\nimport { getCombinedFieldValidityData } from './utils/getCombinedFieldValidityData';\nimport { useFormContext } from '../form/FormContext';\nimport { useFieldRootContext } from './root/FieldRootContext';\nimport { useLatestRef } from '../utils/useLatestRef';\n\nexport function useField(params: useField.Parameters) {\n  const { formRef } = useFormContext();\n  const { invalid, markedDirtyRef, validityData, setValidityData } = useFieldRootContext();\n  const { enabled = true, value, id, name, controlRef, commitValidation } = params;\n\n  const getValueRef = useLatestRef(params.getValue);\n\n  useModernLayoutEffect(() => {\n    if (!enabled) {\n      return;\n    }\n\n    let initialValue = value;\n    if (initialValue === undefined) {\n      initialValue = getValueRef.current?.();\n    }\n\n    if (validityData.initialValue === null && initialValue !== validityData.initialValue) {\n      setValidityData((prev) => ({ ...prev, initialValue }));\n    }\n  }, [enabled, setValidityData, value, validityData.initialValue, getValueRef]);\n\n  useModernLayoutEffect(() => {\n    if (!enabled) {\n      return;\n    }\n\n    if (id) {\n      formRef.current.fields.set(id, {\n        controlRef,\n        validityData: getCombinedFieldValidityData(validityData, invalid),\n        validate() {\n          let nextValue = value;\n          if (nextValue === undefined) {\n            nextValue = getValueRef.current?.();\n          }\n\n          markedDirtyRef.current = true;\n          // Synchronously update the validity state so the submit event can be prevented.\n          ReactDOM.flushSync(() => commitValidation(nextValue));\n        },\n        getValueRef,\n        name,\n      });\n    }\n  }, [\n    commitValidation,\n    controlRef,\n    enabled,\n    formRef,\n    getValueRef,\n    id,\n    invalid,\n    markedDirtyRef,\n    name,\n    validityData,\n    value,\n  ]);\n}\n\nexport namespace useField {\n  export interface Parameters {\n    enabled?: boolean;\n    value: unknown;\n    getValue?: (() => unknown) | undefined;\n    id: string | undefined;\n    name?: string | undefined;\n    commitValidation: (value: unknown) => void;\n    /**\n     * A ref to a focusable element that receives focus when the field fails\n     * validation during form submission.\n     */\n    controlRef: React.RefObject<any>;\n  }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "medium",
+        "location": {
+          "file": "packages/react/src/field/useField.ts",
+          "line_start": 65,
+          "line_end": 66
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/mui/base-ui/pull/2231",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-bench-live:mui__base-ui-2231@cb54f895333d",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-bench-live-multilang",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/mui/base-ui/pull/2231",
+    "source_date": "2025-07-02"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "packages/react/src/field/useField.ts",
+        "content": "import * as ReactDOM from 'react-dom';\nimport { useModernLayoutEffect } from '../utils/useModernLayoutEffect';\nimport { getCombinedFieldValidityData } from './utils/getCombinedFieldValidityData';\nimport { useFormContext } from '../form/FormContext';\nimport { useFieldRootContext } from './root/FieldRootContext';\nimport { useLatestRef } from '../utils/useLatestRef';\n\nexport function useField(params: useField.Parameters) {\n  const { formRef } = useFormContext();\n  const { invalid, markedDirtyRef, validityData, setValidityData } = useFieldRootContext();\n  const { enabled = true, value, id, name, controlRef, commitValidation } = params;\n\n  const getValueRef = useLatestRef(params.getValue);\n\n  useModernLayoutEffect(() => {\n    if (!enabled) {\n      return;\n    }\n\n    let initialValue = value;\n    if (initialValue === undefined) {\n      initialValue = getValueRef.current?.();\n    }\n\n    if (validityData.initialValue === null && initialValue !== validityData.initialValue) {\n      setValidityData((prev) => ({ ...prev, initialValue }));\n    }\n  }, [enabled, setValidityData, value, validityData.initialValue, getValueRef]);\n\n  useModernLayoutEffect(() => {\n    if (!enabled) {\n      return;\n    }\n\n    if (id) {\n      formRef.current.fields.set(id, {\n        controlRef,\n        validityData: getCombinedFieldValidityData(validityData, invalid),\n        validate() {\n          let nextValue = value;\n          if (nextValue === undefined) {\n            nextValue = getValueRef.current?.();\n          }\n\n          markedDirtyRef.current = true;\n          // Synchronously update the validity state so the submit event can be prevented.\n          ReactDOM.flushSync(() => commitValidation(nextValue));\n        },\n        getValueRef,\n        name,\n      });\n    }\n  }, [\n    commitValidation,\n    controlRef,\n    enabled,\n    formRef,\n    getValueRef,\n    id,\n    invalid,\n    markedDirtyRef,\n    name,\n    validityData,\n    value,\n  ]);\n\n  useModernLayoutEffect(() => {\n    const fields = formRef.current.fields;\n    return () => {\n      if (id) {\n        fields.delete(id);\n      }\n    };\n  }, [formRef, id]);\n}\n\nexport namespace useField {\n  export interface Parameters {\n    enabled?: boolean;\n    value: unknown;\n    getValue?: (() => unknown) | undefined;\n    id: string | undefined;\n    name?: string | undefined;\n    commitValidation: (value: unknown) => void;\n    /**\n     * A ref to a focusable element that receives focus when the field fails\n     * validation during form submission.\n     */\n    controlRef: React.RefObject<any>;\n  }\n}\n"
+      }
+    ],
+    "location": {
+      "file": "packages/react/src/field/useField.ts",
+      "line_start": 66,
+      "line_end": 74
+    },
+    "summary": "[field][form] Error during form submission after dynamically adding or removing `Field.Root`s"
+  }
+}

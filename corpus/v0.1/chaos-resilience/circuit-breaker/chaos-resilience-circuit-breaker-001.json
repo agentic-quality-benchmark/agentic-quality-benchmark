@@ -1,0 +1,47 @@
+{
+  "id": "chaos-resilience-circuit-breaker-001",
+  "domain": "chaos-resilience",
+  "category": "circuit-breaker",
+  "language": "python",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "services/recommendation_service.py",
+      "content": "import requests\nimport time\nfrom typing import List, Dict, Any\n\nclass RecommendationService:\n    def __init__(self, base_url: str = 'http://ml-engine:5000'):\n        self.base_url = base_url\n        self.max_retries = 5\n\n    def get_recommendations(self, user_id: str) -> List[Dict[str, Any]]:\n        \"\"\"Fetch personalized recommendations from ML engine.\"\"\"\n        for attempt in range(self.max_retries):\n            try:\n                resp = requests.post(\n                    f'{self.base_url}/predict',\n                    json={'user_id': user_id},\n                    timeout=10\n                )\n                resp.raise_for_status()\n                return resp.json()['recommendations']\n            except requests.RequestException:\n                wait = 2 ** attempt\n                time.sleep(wait)\n\n        # Final attempt\n        resp = requests.post(\n            f'{self.base_url}/predict',\n            json={'user_id': user_id},\n            timeout=10\n        )\n        return resp.json()['recommendations']\n\n    def get_trending(self) -> List[Dict[str, Any]]:\n        \"\"\"Fetch trending items.\"\"\"\n        resp = requests.get(f'{self.base_url}/trending', timeout=30)\n        resp.raise_for_status()\n        return resp.json()['items']\n\n    def submit_feedback(self, user_id: str, item_id: str, rating: int) -> None:\n        \"\"\"Submit user feedback.\"\"\"\n        for attempt in range(self.max_retries):\n            try:\n                requests.post(\n                    f'{self.base_url}/feedback',\n                    json={'user_id': user_id, 'item_id': item_id, 'rating': rating},\n                    timeout=5\n                )\n                return\n            except requests.RequestException:\n                time.sleep(2 ** attempt)\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "circuit-breaker-missing",
+        "severity": "high",
+        "location": {
+          "file": "services/recommendation_service.py",
+          "line_start": 5,
+          "line_end": 50
+        },
+        "description": "No circuit breaker pattern is implemented. When the ML engine is down, every request still attempts up to 5 retries with exponential backoff (up to 16 seconds of sleeping per call). Under load, this causes thread pool exhaustion and cascading latency as all threads are blocked waiting on a known-dead service.",
+        "fix_available": false
+      },
+      {
+        "type": "retry-storm",
+        "severity": "high",
+        "location": {
+          "file": "services/recommendation_service.py",
+          "line_start": 12,
+          "line_end": 30
+        },
+        "description": "Aggressive retry logic without jitter: the exponential backoff (2^attempt) is deterministic, so all concurrent callers retry at the same wall-clock time, creating thundering herd spikes that can overwhelm the ML engine as it recovers. Combined with the 5 retries + 1 final attempt, a single user request generates up to 6 outbound requests during failures.",
+        "fix_available": false
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-03-25",
+    "verified_by": ["aqb-team", "domain-reviewer"]
+  }
+}

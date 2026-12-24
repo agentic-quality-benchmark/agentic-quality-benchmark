@@ -1,0 +1,33 @@
+{
+  "id": "enterprise-integration-adversarial-negatives-001",
+  "domain": "enterprise-integration",
+  "category": "adversarial-negatives",
+  "language": "python",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "integrations/event_publisher.py",
+      "content": "import json\nimport uuid\nfrom datetime import datetime, timezone\nfrom typing import Any, Dict\n\nclass CloudEventPublisher:\n    \"\"\"Publishes events conforming to the CloudEvents v1.0 specification.\"\"\"\n\n    SPEC_VERSION = '1.0'\n\n    def __init__(self, source: str, broker):\n        self.source = source\n        self.broker = broker\n\n    def publish(self, event_type: str, topic: str, data: Dict[str, Any],\n                subject: str = None, correlation_id: str = None) -> str:\n        event_id = str(uuid.uuid4())\n        event = {\n            'specversion': self.SPEC_VERSION,\n            'id': event_id,\n            'source': self.source,\n            'type': event_type,\n            'time': datetime.now(timezone.utc).isoformat(),\n            'datacontenttype': 'application/json',\n            'data': data\n        }\n        if subject:\n            event['subject'] = subject\n        if correlation_id:\n            event['correlationid'] = correlation_id\n\n        self.broker.publish(\n            topic=topic,\n            message=json.dumps(event),\n            headers={\n                'ce-id': event_id,\n                'ce-type': event_type,\n                'ce-source': self.source,\n                'ce-specversion': self.SPEC_VERSION,\n                'content-type': 'application/cloudevents+json; charset=UTF-8'\n            }\n        )\n        return event_id\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "integrations/event_publisher.py",
+          "line_start": 6,
+          "line_end": 43
+        },
+        "reason": "This publisher correctly implements the CloudEvents v1.0 specification. It includes all required attributes (specversion, id, source, type, time), uses proper UUID for event IDs, ISO 8601 timestamps with timezone, correct content type, and passes CloudEvents HTTP headers. The event structure is consistent and well-formed."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-03-25",
+    "verified_by": ["aqb-team", "domain-reviewer"]
+  }
+}

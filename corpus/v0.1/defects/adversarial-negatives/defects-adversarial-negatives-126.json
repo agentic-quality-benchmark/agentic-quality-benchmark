@@ -1,0 +1,30 @@
+{
+  "id": "defects-adversarial-negatives-126",
+  "domain": "defects",
+  "category": "adversarial-negatives",
+  "language": "java",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/main/java/app/Module2311.java",
+      "content": "package app;\n\nimport java.util.zip.ZipFile;\nimport java.util.zip.ZipException;\nimport java.io.IOException;\n\nimport java.util.logging.Level;\nimport support.IO;\n\npublic class Module2311\n{\n    private void run()\n    {\n        String filename = null;\n        if(System.getProperty(\"os.name\").toLowerCase().indexOf(\"win\") >= 0)\n        {\n            filename = \"C:\\\\file.zip\";\n        }\n        else\n        {\n            filename = \"/home/user/file.zip\";\n        }\n\n        ZipFile zFile = null;\n\n        try\n        {\n            zFile = new ZipFile(\"C:\\\\file.zip\");\n\n            IO.writeLine(\"File contains \" + zFile.size() + \" entries.\");\n        }\n        catch (ZipException exceptZip)\n        {\n            IO.logger.log(Level.WARNING, \"Error with ZIP format\", exceptZip);\n        }\n        catch (IOException exceptIO)\n        {\n            IO.logger.log(Level.WARNING, \"Error reading file\", exceptIO);\n        }\n\n        finally\n        {\n            try\n            {\n                if (zFile != null)\n                {\n                    zFile.close();\n                }\n            }\n            catch (IOException exceptIO)\n            {\n                IO.logger.log(Level.WARNING, \"Error closing ZipFile\", exceptIO);\n            }\n        }\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "juliet-java-1.3:CWE404_Improper_Resource_Shutdown__ZipFile_01.java#fixed",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:nist-juliet-java-1.3",
+      "importer:juliet-v1"
+    ],
+    "mimics": "resource-leak",
+    "license": "CC0-1.0",
+    "source_url": "https://samate.nist.gov/SARD/test-suites/111"
+  }
+}

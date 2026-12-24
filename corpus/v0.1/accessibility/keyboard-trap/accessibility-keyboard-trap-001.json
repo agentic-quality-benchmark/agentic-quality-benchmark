@@ -1,0 +1,47 @@
+{
+  "id": "accessibility-keyboard-trap-001",
+  "domain": "accessibility",
+  "category": "keyboard-trap",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/components/Modal.tsx",
+      "content": "import React, { useEffect, useRef } from 'react';\n\ninterface ModalProps {\n  isOpen: boolean;\n  children: React.ReactNode;\n}\n\nexport function Modal({ isOpen, children }: ModalProps) {\n  const modalRef = useRef<HTMLDivElement>(null);\n\n  useEffect(() => {\n    if (isOpen && modalRef.current) {\n      modalRef.current.focus();\n    }\n  }, [isOpen]);\n\n  if (!isOpen) return null;\n\n  return (\n    <div className=\"modal-overlay\" onClick={(e) => e.stopPropagation()}>\n      <div\n        ref={modalRef}\n        className=\"modal-content\"\n        tabIndex={-1}\n        onKeyDown={(e) => {\n          // Keyboard handling\n          e.stopPropagation();\n          if (e.key === 'Tab') {\n            e.preventDefault();\n          }\n        }}\n      >\n        {children}\n        <div className=\"modal-footer\">\n          <button className=\"btn-primary\">Confirm</button>\n          <button className=\"btn-secondary\">Cancel</button>\n        </div>\n      </div>\n    </div>\n  );\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "WCAG-2.1.2",
+        "severity": "critical",
+        "location": {
+          "file": "src/components/Modal.tsx",
+          "line_start": 28,
+          "line_end": 30
+        },
+        "description": "The modal prevents Tab key default behavior (e.preventDefault on Tab), creating a keyboard trap. Once focus enters the modal, keyboard-only users cannot tab to the Confirm or Cancel buttons, nor can they escape the modal. WCAG 2.1.2 (No Keyboard Trap) requires users to be able to navigate away from any component using standard keys.",
+        "fix_available": true
+      },
+      {
+        "type": "WCAG-2.1.1",
+        "severity": "high",
+        "location": {
+          "file": "src/components/Modal.tsx",
+          "line_start": 20,
+          "line_end": 39
+        },
+        "description": "No Escape key handler to close the modal. Users relying on keyboard cannot dismiss the modal without a mouse click. Combined with the Tab prevention, this completely traps keyboard users inside an unusable modal.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-03-25",
+    "verified_by": ["aqb-team", "domain-reviewer"]
+  }
+}

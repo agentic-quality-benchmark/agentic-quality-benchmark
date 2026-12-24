@@ -1,0 +1,52 @@
+{
+  "id": "defects-logic-error-168",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "python",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "thefuck/rules/dnf_no_such_command.py",
+      "content": "import subprocess\nimport re\nfrom thefuck.specific.sudo import sudo_support\nfrom thefuck.utils import for_app, replace_command\nfrom thefuck.specific.dnf import dnf_available\n\n\nregex = re.compile(r'No such command: (.*)\\.')\n\n\n@for_app('dnf')\n@sudo_support\ndef match(command):\n    return 'no such command' in command.output.lower()\n\n\ndef _parse_operations(help_text_lines):\n    # The regex has to be a bytes-style regex since reading from a file\n    # like stdin returns a bytes-style object and a string-style regex\n    # wouldn't work.\n    operation_regex = re.compile(b'^([a-z-]+) +', re.MULTILINE)\n    return operation_regex.findall(help_text_lines)\n\n\ndef _get_operations():\n    proc = subprocess.Popen([\"dnf\", '--help'],\n                            stdout=subprocess.PIPE,\n                            stderr=subprocess.PIPE)\n    lines = proc.stdout.read()\n\n    return _parse_operations(lines)\n\n\n@sudo_support\ndef get_new_command(command):\n    misspelled_command = regex.findall(command.output)[0]\n    return replace_command(command, misspelled_command, _get_operations())\n\n\nenabled_by_default = dnf_available\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "medium",
+        "location": {
+          "file": "thefuck/rules/dnf_no_such_command.py",
+          "line_start": 18,
+          "line_end": 21
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/nvbn/thefuck/commit/be48f027847161f907def8987706041c65a1fd58",
+        "fix_available": true
+      },
+      {
+        "type": "logic-error",
+        "severity": "medium",
+        "location": {
+          "file": "thefuck/rules/dnf_no_such_command.py",
+          "line_start": 29,
+          "line_end": 29
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/nvbn/thefuck/commit/be48f027847161f907def8987706041c65a1fd58",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "bugsinpy:thefuck/8@449cb9a00693",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:bugsinpy",
+      "importer:bugsinpy-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/nvbn/thefuck/commit/be48f027847161f907def8987706041c65a1fd58"
+  }
+}

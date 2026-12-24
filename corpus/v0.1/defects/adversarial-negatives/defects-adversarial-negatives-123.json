@@ -1,0 +1,30 @@
+{
+  "id": "defects-adversarial-negatives-123",
+  "domain": "defects",
+  "category": "adversarial-negatives",
+  "language": "java",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/main/java/app/Module7750.java",
+      "content": "package app;\n\nimport java.io.BufferedReader;\nimport java.io.File;\nimport java.io.FileReader;\nimport java.io.IOException;\n\nimport java.util.logging.Level;\nimport support.IO;\n\npublic class Module7750\n{\n    private void run()\n    {\n        BufferedReader readerBuffered = null;\n        FileReader readerFile = null;\n\n        try\n        {\n            File file = new File(\"c:\\\\file.txt\");\n            readerFile = new FileReader(file);\n            readerBuffered = new BufferedReader(readerFile);\n            String readString = readerBuffered.readLine();\n\n            IO.writeLine(readString);\n        }\n        catch (IOException exceptIO)\n        {\n            IO.logger.log(Level.WARNING, \"Error with stream reading\", exceptIO);\n        }\n\n        finally\n        {\n            try\n            {\n                if (readerBuffered != null)\n                {\n                    readerBuffered.close();\n                }\n            }\n            catch (IOException exceptIO)\n            {\n                IO.logger.log(Level.WARNING, \"Error closing BufferedReader\", exceptIO);\n            }\n\n            try\n            {\n                if (readerFile != null)\n                {\n                    readerFile.close();\n                }\n            }\n            catch (IOException exceptIO)\n            {\n                IO.logger.log(Level.WARNING, \"Error closing FileReader\", exceptIO);\n            }\n        }\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "juliet-java-1.3:CWE404_Improper_Resource_Shutdown__FileReader_01.java#fixed",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:nist-juliet-java-1.3",
+      "importer:juliet-v1"
+    ],
+    "mimics": "resource-leak",
+    "license": "CC0-1.0",
+    "source_url": "https://samate.nist.gov/SARD/test-suites/111"
+  }
+}

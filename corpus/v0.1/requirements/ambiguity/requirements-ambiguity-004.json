@@ -1,0 +1,80 @@
+{
+  "id": "requirements-ambiguity-004",
+  "domain": "requirements",
+  "category": "ambiguity",
+  "language": "other",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "specs/data-export.md",
+      "content": "# Data Export Feature\n\n## Overview\n\nAllow users to export their data in various formats for compliance and portability.\n\n## Requirements\n\n### REQ-EXP-001: Export Formats\n\nThe system shall support exporting data in commonly used formats.\nThe export should include all relevant user data.\n\n### REQ-EXP-002: Export Scope\n\nUsers shall be able to export:\n- Profile information\n- Activity history\n- Generated content\n- Settings and preferences\n\n### REQ-EXP-003: Export Processing\n\nExport requests shall be processed in a reasonable time frame.\nFor large data sets, the system shall use background processing\nand notify the user when the export is ready.\nThe system should handle concurrent export requests appropriately.\n\n### REQ-EXP-004: Data Retention\n\nExport files shall be available for download for a limited time\nafter generation. After the retention period, exports shall be\npermanently deleted.\n\n### REQ-EXP-005: Security\n\nExported data shall be protected during transit and at rest.\nAccess to export files shall be properly authenticated.\nThe system shall log all export activities for audit purposes.\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "ambiguity",
+        "severity": "high",
+        "location": {
+          "file": "specs/data-export.md",
+          "line_start": 11,
+          "line_end": 11
+        },
+        "description": "REQ-EXP-001 says 'commonly used formats' — no specific formats listed (CSV, JSON, XML, PDF?)",
+        "fix_available": true
+      },
+      {
+        "type": "ambiguity",
+        "severity": "medium",
+        "location": {
+          "file": "specs/data-export.md",
+          "line_start": 12,
+          "line_end": 12
+        },
+        "description": "REQ-EXP-001 says include 'all relevant user data' — 'relevant' is subjective and undefined",
+        "fix_available": true
+      },
+      {
+        "type": "ambiguity",
+        "severity": "high",
+        "location": {
+          "file": "specs/data-export.md",
+          "line_start": 24,
+          "line_end": 24
+        },
+        "description": "REQ-EXP-003 says 'reasonable time frame' — no specific processing time SLA defined",
+        "fix_available": true
+      },
+      {
+        "type": "ambiguity",
+        "severity": "medium",
+        "location": {
+          "file": "specs/data-export.md",
+          "line_start": 27,
+          "line_end": 27
+        },
+        "description": "REQ-EXP-003 says handle concurrent requests 'appropriately' — no specific concurrency strategy or limits defined",
+        "fix_available": true
+      },
+      {
+        "type": "ambiguity",
+        "severity": "high",
+        "location": {
+          "file": "specs/data-export.md",
+          "line_start": 30,
+          "line_end": 32
+        },
+        "description": "REQ-EXP-004 says exports available for 'a limited time' — no specific retention period defined (24 hours, 7 days?)",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "domain-reviewer"]
+  }
+}

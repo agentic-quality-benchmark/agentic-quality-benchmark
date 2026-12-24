@@ -1,0 +1,58 @@
+{
+  "id": "defects-race-condition-001",
+  "domain": "defects",
+  "category": "race-condition",
+  "language": "java",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/main/java/com/acme/service/AccountService.java",
+      "content": "package com.acme.service;\n\nimport java.math.BigDecimal;\nimport java.util.Map;\nimport java.util.concurrent.ConcurrentHashMap;\nimport java.util.logging.Logger;\n\npublic class AccountService {\n    private static final Logger LOG = Logger.getLogger(AccountService.class.getName());\n    private final Map<String, BigDecimal> balances = new ConcurrentHashMap<>();\n\n    public AccountService() {\n        // Initialize with some test accounts\n    }\n\n    public void deposit(String accountId, BigDecimal amount) {\n        if (amount.compareTo(BigDecimal.ZERO) <= 0) {\n            throw new IllegalArgumentException(\"Deposit amount must be positive\");\n        }\n        BigDecimal current = balances.getOrDefault(accountId, BigDecimal.ZERO);\n        balances.put(accountId, current.add(amount));\n        LOG.info(String.format(\"Deposited %s to account %s\", amount, accountId));\n    }\n\n    public void withdraw(String accountId, BigDecimal amount) {\n        if (amount.compareTo(BigDecimal.ZERO) <= 0) {\n            throw new IllegalArgumentException(\"Withdrawal amount must be positive\");\n        }\n        BigDecimal current = balances.getOrDefault(accountId, BigDecimal.ZERO);\n        if (current.compareTo(amount) < 0) {\n            throw new IllegalStateException(\n                String.format(\"Insufficient funds in account %s: balance=%s, requested=%s\",\n                    accountId, current, amount)\n            );\n        }\n        balances.put(accountId, current.subtract(amount));\n        LOG.info(String.format(\"Withdrew %s from account %s\", amount, accountId));\n    }\n\n    public boolean transfer(String fromAccount, String toAccount, BigDecimal amount) {\n        try {\n            withdraw(fromAccount, amount);\n            deposit(toAccount, amount);\n            LOG.info(String.format(\"Transferred %s from %s to %s\", amount, fromAccount, toAccount));\n            return true;\n        } catch (IllegalStateException e) {\n            LOG.warning(String.format(\"Transfer failed: %s\", e.getMessage()));\n            return false;\n        }\n    }\n\n    public BigDecimal getBalance(String accountId) {\n        return balances.getOrDefault(accountId, BigDecimal.ZERO);\n    }\n\n    public void createAccount(String accountId, BigDecimal initialBalance) {\n        balances.put(accountId, initialBalance);\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "race-condition",
+        "severity": "critical",
+        "location": {
+          "file": "src/main/java/com/acme/service/AccountService.java",
+          "line_start": 20,
+          "line_end": 21
+        },
+        "description": "Check-then-act race condition in deposit(). The getOrDefault and put operations are individually atomic on ConcurrentHashMap, but the compound read-modify-write is not atomic. Concurrent deposits to the same account can lose updates because both threads read the same balance then overwrite each other's result",
+        "fix_available": true
+      },
+      {
+        "type": "race-condition",
+        "severity": "critical",
+        "location": {
+          "file": "src/main/java/com/acme/service/AccountService.java",
+          "line_start": 29,
+          "line_end": 36
+        },
+        "description": "Check-then-act race condition in withdraw(). The balance check and update are not atomic. Two concurrent withdrawals can both pass the balance check and both succeed, resulting in a negative balance (double-spend)",
+        "fix_available": true
+      },
+      {
+        "type": "race-condition",
+        "severity": "high",
+        "location": {
+          "file": "src/main/java/com/acme/service/AccountService.java",
+          "line_start": 41,
+          "line_end": 43
+        },
+        "description": "Non-atomic transfer operation. The withdraw and deposit are separate operations without a transaction boundary. If the deposit fails (or the thread is interrupted after withdraw), money is deducted from the source account but never credited to the destination",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-03-09",
+    "verified_by": ["aqb-team", "defects-reviewer"]
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "id": "defects-type-confusion-001",
+  "domain": "defects",
+  "category": "type-confusion",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/api/response-handler.ts",
+      "content": "export type ApiResponse<T> =\n  | { status: 'success'; data: T; timestamp: number }\n  | { status: 'error'; message: string; code: number; timestamp: number }\n  | { status: 'partial'; data: T; warnings: string[]; timestamp: number };\n\nexport interface UserProfile {\n  id: string;\n  name: string;\n  email: string;\n  roles: string[];\n}\n\nexport interface ApiMetrics {\n  totalRequests: number;\n  successRate: number;\n  averageLatency: number;\n}\n\nconst metrics: ApiMetrics = {\n  totalRequests: 0,\n  successRate: 1.0,\n  averageLatency: 0,\n};\n\nexport function handleUserResponse(response: ApiResponse<UserProfile>): UserProfile | null {\n  metrics.totalRequests++;\n\n  if (response.status === 'error') {\n    console.error(`API error ${response.code}: ${response.message}`);\n    updateErrorMetrics();\n    return null;\n  }\n\n  const user = response.data;\n  console.log(`Received user: ${user.name} with ${user.roles.length} roles`);\n\n  if (response.status === 'partial') {\n    console.warn(`Warnings: ${response.warnings.join(', ')}`);\n  }\n\n  return user;\n}\n\nexport function processResponses(responses: ApiResponse<UserProfile>[]): UserProfile[] {\n  const users: UserProfile[] = [];\n\n  for (const response of responses) {\n    const result = handleUserResponse(response);\n    if (result) {\n      users.push(result);\n    }\n  }\n\n  return users;\n}\n\nexport function extractResponseData<T>(response: ApiResponse<T>): T {\n  if (response.status === 'error') {\n    throw new Error(`Cannot extract data from error response: ${response.message}`);\n  }\n\n  return (response as any).data;\n}\n\nexport function mergeResponses<T>(\n  responses: ApiResponse<T>[]\n): ApiResponse<T[]> {\n  const allData: T[] = [];\n  const allWarnings: string[] = [];\n  let hasPartial = false;\n\n  for (const resp of responses) {\n    if (resp.status === 'error') {\n      return {\n        status: 'error',\n        message: resp.message,\n        code: resp.code,\n        timestamp: Date.now(),\n      };\n    }\n\n    allData.push((resp as any).data);\n\n    if (resp.status === 'partial') {\n      hasPartial = true;\n      allWarnings.push(...(resp as any).warnings);\n    }\n  }\n\n  if (hasPartial) {\n    return {\n      status: 'partial',\n      data: allData,\n      warnings: allWarnings,\n      timestamp: Date.now(),\n    };\n  }\n\n  return {\n    status: 'success',\n    data: allData,\n    timestamp: Date.now(),\n  };\n}\n\nfunction updateErrorMetrics(): void {\n  const total = metrics.totalRequests;\n  metrics.successRate = (metrics.successRate * (total - 1)) / total;\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "type-confusion",
+        "severity": "high",
+        "location": {
+          "file": "src/api/response-handler.ts",
+          "line_start": 62,
+          "line_end": 62
+        },
+        "description": "extractResponseData() casts to 'any' on line 62 to access .data but does not properly narrow the union. While the error case is handled, the unsafe cast bypasses TypeScript's discriminated union narrowing. If someone adds a new response status variant without a 'data' field, the cast silently returns undefined as T with no compile-time error",
+        "fix_available": true
+      },
+      {
+        "type": "type-confusion",
+        "severity": "medium",
+        "location": {
+          "file": "src/api/response-handler.ts",
+          "line_start": 82,
+          "line_end": 82
+        },
+        "description": "In mergeResponses(), '(resp as any).data' on line 82 is used after only checking that status is not 'error'. This unsafe cast bypasses the discriminated union narrowing. If the response type is extended with a new status that lacks a 'data' field, this would silently push undefined into the allData array, corrupting the merged result",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-03-09",
+    "verified_by": ["aqb-team", "defects-reviewer"]
+  }
+}

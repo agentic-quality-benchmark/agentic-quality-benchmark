@@ -1,0 +1,58 @@
+{
+  "id": "test-generation-boundary-condition-001",
+  "domain": "test-generation",
+  "category": "boundary-condition",
+  "language": "java",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "src/main/java/com/util/ArrayUtils.java",
+      "content": "package com.util;\n\nimport java.util.Arrays;\n\n/**\n * Array utility methods with boundary-sensitive logic.\n */\npublic class ArrayUtils {\n\n    /**\n     * Returns a sub-array from the given start index (inclusive) to end index (exclusive).\n     * Clamps indices to valid bounds rather than throwing.\n     */\n    public static int[] safeSlice(int[] arr, int start, int end) {\n        if (arr == null || arr.length == 0) {\n            return new int[0];\n        }\n        int clampedStart = Math.max(0, Math.min(start, arr.length));\n        int clampedEnd = Math.max(clampedStart, Math.min(end, arr.length));\n        return Arrays.copyOfRange(arr, clampedStart, clampedEnd);\n    }\n\n    /**\n     * Rotates the array to the right by the given number of positions.\n     * Handles negative rotations (left rotation) and rotations larger than array length.\n     */\n    public static int[] rotate(int[] arr, int positions) {\n        if (arr == null || arr.length <= 1) {\n            return arr == null ? null : arr.clone();\n        }\n        int len = arr.length;\n        int normalizedPos = ((positions % len) + len) % len;\n        int[] result = new int[len];\n        System.arraycopy(arr, len - normalizedPos, result, 0, normalizedPos);\n        System.arraycopy(arr, 0, result, normalizedPos, len - normalizedPos);\n        return result;\n    }\n\n    /**\n     * Finds the index of the target using binary search.\n     * Returns -1 if not found. Array must be sorted.\n     */\n    public static int binarySearch(int[] sorted, int target) {\n        int lo = 0;\n        int hi = sorted.length - 1;\n\n        while (lo <= hi) {\n            int mid = lo + (hi - lo) / 2;\n            if (sorted[mid] == target) {\n                return mid;\n            } else if (sorted[mid] < target) {\n                lo = mid + 1;\n            } else {\n                hi = mid - 1;\n            }\n        }\n        return -1;\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "boundary-condition",
+        "severity": "high",
+        "location": {
+          "file": "src/main/java/com/util/ArrayUtils.java",
+          "line_start": 14,
+          "line_end": 21
+        },
+        "description": "safeSlice() lacks tests for start == end (should return empty array), start == arr.length (should return empty), and negative start/end values (should clamp to 0)",
+        "fix_available": true
+      },
+      {
+        "type": "boundary-condition",
+        "severity": "high",
+        "location": {
+          "file": "src/main/java/com/util/ArrayUtils.java",
+          "line_start": 27,
+          "line_end": 36
+        },
+        "description": "rotate() lacks tests for positions == 0 (identity), positions == arr.length (full rotation = identity), positions == Integer.MIN_VALUE (modulo of extreme negative value)",
+        "fix_available": true
+      },
+      {
+        "type": "boundary-condition",
+        "severity": "medium",
+        "location": {
+          "file": "src/main/java/com/util/ArrayUtils.java",
+          "line_start": 42,
+          "line_end": 55
+        },
+        "description": "binarySearch() lacks tests for single-element array, target at index 0, target at last index, and empty array (sorted.length - 1 would be -1 making while condition false immediately)",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "test-gen-reviewer"]
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "id": "defects-logic-error-135",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "python",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "luigi/contrib/hadoop_jar.py",
+      "content": "# -*- coding: utf-8 -*-\n#\n# Copyright 2012-2015 Spotify AB\n#\n# Licensed under the Apache License, Version 2.0 (the \"License\");\n# you may not use this file except in compliance with the License.\n# You may obtain a copy of the License at\n#\n# http://www.apache.org/licenses/LICENSE-2.0\n#\n# Unless required by applicable law or agreed to in writing, software\n# distributed under the License is distributed on an \"AS IS\" BASIS,\n# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n# See the License for the specific language governing permissions and\n# limitations under the License.\n#\n\"\"\"\nProvides functionality to run a Hadoop job using a Jar\n\"\"\"\n\nimport logging\nimport os\nimport random\n\nimport luigi.contrib.hadoop\nimport luigi.contrib.hdfs\n\nlogger = logging.getLogger('luigi-interface')\n\n\ndef fix_paths(job):\n    \"\"\"\n    Coerce input arguments to use temporary files when used for output.\n\n    Return a list of temporary file pairs (tmpfile, destination path) and\n    a list of arguments.\n\n    Converts each HdfsTarget to a string for the path.\n    \"\"\"\n    tmp_files = []\n    args = []\n    for x in job.args():\n        if isinstance(x, luigi.contrib.hdfs.HdfsTarget):  # input/output\n            if x.exists() or not job.atomic_output():  # input\n                args.append(x.path)\n            else:  # output\n                x_path_no_slash = x.path[:-1] if x.path[-1] == '/' else x.path\n                y = luigi.contrib.hdfs.HdfsTarget(x_path_no_slash + '-luigi-tmp-%09d' % random.randrange(0, 1e10))\n                tmp_files.append((y, x_path_no_slash))\n                logger.info('Using temp path: %s for path %s', y.path, x.path)\n                args.append(y.path)\n        else:\n            args.append(str(x))\n\n    return (tmp_files, args)\n\n\nclass HadoopJarJobError(Exception):\n    pass\n\n\nclass HadoopJarJobRunner(luigi.contrib.hadoop.JobRunner):\n    \"\"\"\n    JobRunner for `hadoop jar` commands. Used to run a HadoopJarJobTask.\n    \"\"\"\n\n    def __init__(self):\n        pass\n\n    def run_job(self, job):\n        ssh_config = job.ssh()\n        if ssh_config:\n            host = ssh_config.get(\"host\", None)\n            key_file = ssh_config.get(\"key_file\", None)\n            username = ssh_config.get(\"username\", None)\n            if not host or not key_file or not username or not job.jar():\n                raise HadoopJarJobError(\"missing some config for HadoopRemoteJarJobRunner\")\n            arglist = ['ssh', '-i', key_file,\n                       '-o', 'BatchMode=yes']  # no password prompts etc\n            if ssh_config.get(\"no_host_key_check\", False):\n                arglist += ['-o', 'UserKnownHostsFile=/dev/null',\n                            '-o', 'StrictHostKeyChecking=no']\n            arglist.append('{}@{}'.format(username, host))\n        else:\n            arglist = []\n            if not job.jar() or not os.path.exists(job.jar()):\n                logger.error(\"Can't find jar: %s, full path %s\", job.jar(), os.path.abspath(job.jar()))\n                raise HadoopJarJobError(\"job jar does not exist\")\n\n        # TODO(jcrobak): libjars, files, etc. Can refactor out of\n        # hadoop.HadoopJobRunner\n        hadoop_arglist = luigi.contrib.hdfs.load_hadoop_cmd() + ['jar', job.jar()]\n        if job.main():\n            hadoop_arglist.append(job.main())\n\n        jobconfs = job.jobconfs()\n\n        for jc in jobconfs:\n            hadoop_arglist += ['-D' + jc]\n\n        (tmp_files, job_args) = fix_paths(job)\n\n        hadoop_arglist += job_args\n        arglist.extend(hadoop_arglist)\n\n        luigi.contrib.hadoop.run_and_track_hadoop_job(arglist)\n\n        for a, b in tmp_files:\n            a.move(b)\n\n\nclass HadoopJarJobTask(luigi.contrib.hadoop.BaseHadoopJobTask):\n    \"\"\"\n    A job task for `hadoop jar` commands that define a jar and (optional) main method.\n    \"\"\"\n\n    def jar(self):\n        \"\"\"\n        Path to the jar for this Hadoop Job.\n        \"\"\"\n        return None\n\n    def main(self):\n        \"\"\"\n        optional main method for this Hadoop Job.\n        \"\"\"\n        return None\n\n    def job_runner(self):\n        # We recommend that you define a subclass, override this method and set up your own config\n        return HadoopJarJobRunner()\n\n    def atomic_output(self):\n        \"\"\"\n        If True, then rewrite output arguments to be temp locations and\n        atomically move them into place after the job finishes.\n        \"\"\"\n        return True\n\n    def ssh(self):\n        \"\"\"\n        Set this to run hadoop command remotely via ssh. It needs to be a dict that looks like\n        {\"host\": \"myhost\", \"key_file\": None, \"username\": None, [\"no_host_key_check\": False]}\n        \"\"\"\n        return None\n\n    def args(self):\n        \"\"\"\n        Returns an array of args to pass to the job (after hadoop jar <jar> <main>).\n        \"\"\"\n        return []\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "medium",
+        "location": {
+          "file": "luigi/contrib/hadoop_jar.py",
+          "line_start": 86,
+          "line_end": 86
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/spotify/luigi/commit/13673fd488c25325db633b1d49e664fb937fabc2",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "bugsinpy:luigi/26@ed351ca3c3ba",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:bugsinpy",
+      "importer:bugsinpy-v1"
+    ],
+    "license": "Apache-2.0",
+    "source_url": "https://github.com/spotify/luigi/commit/13673fd488c25325db633b1d49e664fb937fabc2"
+  }
+}

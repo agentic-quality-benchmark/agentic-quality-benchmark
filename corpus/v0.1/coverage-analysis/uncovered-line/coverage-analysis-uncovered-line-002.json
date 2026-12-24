@@ -1,0 +1,51 @@
+{
+  "id": "coverage-analysis-uncovered-line-002",
+  "domain": "coverage-analysis",
+  "category": "uncovered-line",
+  "language": "java",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "src/main/java/com/app/CsvParser.java",
+      "content": "package com.app;\n\nimport java.io.BufferedReader;\nimport java.io.IOException;\nimport java.io.StringReader;\nimport java.util.ArrayList;\nimport java.util.List;\n\npublic class CsvParser {\n\n    public List<String[]> parse(String csv) throws IOException {\n        List<String[]> rows = new ArrayList<>();\n        try (BufferedReader reader = new BufferedReader(new StringReader(csv))) {\n            String line;\n            while ((line = reader.readLine()) != null) {\n                rows.add(parseLine(line));\n            }\n        }\n        return rows;\n    }\n\n    private String[] parseLine(String line) {\n        List<String> fields = new ArrayList<>();\n        StringBuilder current = new StringBuilder();\n        boolean inQuotes = false;\n\n        for (int i = 0; i < line.length(); i++) {\n            char c = line.charAt(i);\n            if (c == '\"') {\n                if (inQuotes && i + 1 < line.length() && line.charAt(i + 1) == '\"') {\n                    current.append('\"');\n                    i++;\n                } else {\n                    inQuotes = !inQuotes;\n                }\n            } else if (c == ',' && !inQuotes) {\n                fields.add(current.toString().trim());\n                current = new StringBuilder();\n            } else {\n                current.append(c);\n            }\n        }\n        fields.add(current.toString().trim());\n        return fields.toArray(new String[0]);\n    }\n\n    public String toCsv(List<String[]> rows) {\n        StringBuilder sb = new StringBuilder();\n        for (String[] row : rows) {\n            for (int i = 0; i < row.length; i++) {\n                if (i > 0) sb.append(',');\n                if (row[i].contains(\",\") || row[i].contains(\"\\\"\")) {\n                    sb.append('\"').append(row[i].replace(\"\\\"\", \"\\\"\\\"\")).append('\"');\n                } else {\n                    sb.append(row[i]);\n                }\n            }\n            sb.append('\\n');\n        }\n        return sb.toString();\n    }\n}\n"
+    },
+    {
+      "path": "src/test/java/com/app/CsvParserTest.java",
+      "content": "package com.app;\n\nimport org.junit.jupiter.api.Test;\nimport java.io.IOException;\nimport java.util.List;\nimport static org.junit.jupiter.api.Assertions.*;\n\nclass CsvParserTest {\n    CsvParser parser = new CsvParser();\n\n    @Test\n    void shouldParseSimpleCsv() throws IOException {\n        List<String[]> result = parser.parse(\"a,b,c\\n1,2,3\");\n        assertEquals(2, result.size());\n        assertArrayEquals(new String[]{\"a\", \"b\", \"c\"}, result.get(0));\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "uncovered-line",
+        "severity": "medium",
+        "location": {
+          "file": "src/main/java/com/app/CsvParser.java",
+          "line_start": 30,
+          "line_end": 32
+        },
+        "description": "Escaped quote handling in parseLine() never exercised — no test provides CSV input with escaped double-quotes",
+        "fix_available": true
+      },
+      {
+        "type": "uncovered-line",
+        "severity": "high",
+        "location": {
+          "file": "src/main/java/com/app/CsvParser.java",
+          "line_start": 47,
+          "line_end": 59
+        },
+        "description": "Method toCsv() is never called in tests — the entire CSV serialization path is untested",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "domain-reviewer"]
+  }
+}

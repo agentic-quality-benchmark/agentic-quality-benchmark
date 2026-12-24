@@ -1,0 +1,41 @@
+{
+  "id": "defects-logic-error-171",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "python",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "thefuck/rules/git_push.py",
+      "content": "from thefuck.utils import replace_argument\nfrom thefuck.specific.git import git_support\n\n\n@git_support\ndef match(command):\n    return ('push' in command.script\n            and 'set-upstream' in command.stderr)\n\n\n@git_support\ndef get_new_command(command):\n    push_upstream = command.stderr.split('\\n')[-3].strip().partition('git ')[2]\n    return replace_argument(command.script, 'push', push_upstream)\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "medium",
+        "location": {
+          "file": "thefuck/rules/git_push.py",
+          "line_start": 12,
+          "line_end": 14
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/nvbn/thefuck/commit/db7dffdb44ae5c7be8de088765463fbda96197d1",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "bugsinpy:thefuck/11@92f3c8fb52b3",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:bugsinpy",
+      "importer:bugsinpy-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/nvbn/thefuck/commit/db7dffdb44ae5c7be8de088765463fbda96197d1"
+  }
+}

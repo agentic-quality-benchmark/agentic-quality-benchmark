@@ -1,0 +1,69 @@
+{
+  "id": "requirements-incompleteness-001",
+  "domain": "requirements",
+  "category": "incompleteness",
+  "language": "other",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "specs/shopping-cart.md",
+      "content": "# Shopping Cart\n\n## Requirements\n\n### REQ-CART-001: Add to Cart\n\nUsers shall be able to add products to their shopping cart.\nThe cart shall display the product name, quantity, and price.\n\n### REQ-CART-002: Update Quantity\n\nUsers shall be able to update the quantity of items in the cart.\nThe minimum quantity is 1.\n\n### REQ-CART-003: Remove from Cart\n\nUsers shall be able to remove items from their cart.\nRemoving the last item shall result in an empty cart display.\n\n### REQ-CART-004: Price Calculation\n\nThe cart shall display:\n- Individual item subtotals (price x quantity)\n- Cart subtotal (sum of all items)\n- Tax amount\n- Total amount including tax\n\n### REQ-CART-005: Checkout\n\nUsers shall be able to proceed to checkout from the cart.\nThe checkout button shall be disabled when the cart is empty.\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "incompleteness",
+        "severity": "high",
+        "location": {
+          "file": "specs/shopping-cart.md",
+          "line_start": 11,
+          "line_end": 12
+        },
+        "description": "REQ-CART-002 specifies minimum quantity of 1 but no maximum quantity — missing upper bound for item quantity (what if user enters 999999?)",
+        "fix_available": true
+      },
+      {
+        "type": "incompleteness",
+        "severity": "high",
+        "location": {
+          "file": "specs/shopping-cart.md",
+          "line_start": 22,
+          "line_end": 22
+        },
+        "description": "REQ-CART-004 mentions tax amount but no specification of how tax is calculated — missing tax rate, regional tax rules, and tax-exempt product handling",
+        "fix_available": true
+      },
+      {
+        "type": "incompleteness",
+        "severity": "medium",
+        "location": {
+          "file": "specs/shopping-cart.md",
+          "line_start": 5,
+          "line_end": 28
+        },
+        "description": "No requirement for cart persistence — missing specification of whether cart survives session expiry, browser close, or device switching",
+        "fix_available": true
+      },
+      {
+        "type": "incompleteness",
+        "severity": "medium",
+        "location": {
+          "file": "specs/shopping-cart.md",
+          "line_start": 5,
+          "line_end": 28
+        },
+        "description": "No requirement for out-of-stock handling — missing specification of what happens when a carted item becomes unavailable",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "domain-reviewer"]
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "id": "security-adversarial-negatives-110",
+  "domain": "security",
+  "category": "adversarial-negatives",
+  "language": "java",
+  "difficulty": 5,
+  "files": [
+    {
+      "path": "src/main/java/app/Module5425.java",
+      "content": "package app;\nimport support.*;\n\nimport javax.servlet.http.*;\n\nimport java.net.URLEncoder;\n\npublic class Module5425\n{\n    private void runSink(String data , HttpServletRequest request, HttpServletResponse response) throws Throwable\n    {\n        if (data != null)\n        {\n            data = URLEncoder.encode(data, \"UTF-8\");\n            response.addHeader(\"Location\", \"/author.jsp?lang=\" + data);\n        }\n    }\n\n    private void run(HttpServletRequest request, HttpServletResponse response) throws Throwable\n    {\n        String data;\n\n        data = System.getenv(\"ADD\");\n\n        runSink(data , request, response );\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "juliet-java-1.3:CWE113_HTTP_Response_Splitting__Environment_addHeaderServlet_41.java#fixed",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:nist-juliet-java-1.3",
+      "importer:juliet-v1"
+    ],
+    "mimics": "http-response-splitting",
+    "license": "CC0-1.0",
+    "source_url": "https://samate.nist.gov/SARD/test-suites/111"
+  }
+}

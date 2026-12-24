@@ -1,0 +1,56 @@
+{
+  "id": "defects-logic-error-642",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/types.ts",
+      "content": "import type { DomHandlerOptions } from 'domhandler';\nimport type { DOMNode } from 'html-dom-parser';\nimport type { ParserOptions } from 'htmlparser2';\nimport type { ReactNode } from 'react';\n\nexport interface HTMLReactParserOptions {\n  htmlparser2?: ParserOptions & DomHandlerOptions;\n\n  library?: {\n    cloneElement: (\n      element: JSX.Element,\n      props?: object,\n      ...children: any\n    ) => JSX.Element;\n    createElement: (type: any, props?: object, ...children: any) => JSX.Element;\n    isValidElement: (element: any) => boolean;\n    [key: string]: any;\n  };\n\n  replace?: (domNode: DOMNode) => JSX.Element | string | null | boolean | void;\n\n  transform?: (\n    reactNode: ReactNode,\n    domNode: DOMNode,\n    index: number,\n  ) => JSX.Element | string | null | void;\n\n  trim?: boolean;\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "high",
+        "location": {
+          "file": "src/types.ts",
+          "line_start": 20,
+          "line_end": 20
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/remarkablemark/html-react-parser/pull/1129",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:remarkablemark__html-react-parser-1129@6f9ae44a0034",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/remarkablemark/html-react-parser/pull/1129",
+    "source_date": "2023-10-29"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "src/types.ts",
+        "content": "import type { DomHandlerOptions } from 'domhandler';\nimport type { DOMNode } from 'html-dom-parser';\nimport type { ParserOptions } from 'htmlparser2';\nimport type { ReactNode } from 'react';\n\nexport interface HTMLReactParserOptions {\n  htmlparser2?: ParserOptions & DomHandlerOptions;\n\n  library?: {\n    cloneElement: (\n      element: JSX.Element,\n      props?: object,\n      ...children: any\n    ) => JSX.Element;\n    createElement: (type: any, props?: object, ...children: any) => JSX.Element;\n    isValidElement: (element: any) => boolean;\n    [key: string]: any;\n  };\n\n  replace?: (\n    domNode: DOMNode,\n  ) => JSX.Element | string | null | boolean | object | void;\n\n  transform?: (\n    reactNode: ReactNode,\n    domNode: DOMNode,\n    index: number,\n  ) => JSX.Element | string | null | void;\n\n  trim?: boolean;\n}\n"
+      }
+    ],
+    "location": {
+      "file": "src/types.ts",
+      "line_start": 20,
+      "line_end": 22
+    },
+    "summary": "Type errors with v5.0.0"
+  }
+}

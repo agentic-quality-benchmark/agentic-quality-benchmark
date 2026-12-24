@@ -1,0 +1,69 @@
+{
+  "id": "test-generation-error-path-001",
+  "domain": "test-generation",
+  "category": "error-path",
+  "language": "python",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/storage/file_store.py",
+      "content": "\"\"\"Simple file-based key-value store.\"\"\"\n\nimport json\nimport os\nimport tempfile\nfrom pathlib import Path\nfrom typing import Any, Optional\n\n\nclass FileStore:\n    \"\"\"Persists key-value pairs as JSON files in a directory.\"\"\"\n\n    def __init__(self, base_dir: str):\n        self._base_dir = Path(base_dir)\n        self._base_dir.mkdir(parents=True, exist_ok=True)\n\n    def _key_path(self, key: str) -> Path:\n        \"\"\"Return the file path for a given key.\"\"\"\n        safe_key = key.replace('/', '_').replace('\\\\', '_')\n        return self._base_dir / f\"{safe_key}.json\"\n\n    def put(self, key: str, value: Any) -> None:\n        \"\"\"Store a value under the given key.\n\n        Uses atomic write via temporary file + rename to prevent corruption.\n        \"\"\"\n        path = self._key_path(key)\n        fd, tmp_path = tempfile.mkstemp(dir=str(self._base_dir), suffix='.tmp')\n        try:\n            with os.fdopen(fd, 'w') as f:\n                json.dump({'key': key, 'value': value}, f)\n            os.replace(tmp_path, str(path))\n        except Exception:\n            if os.path.exists(tmp_path):\n                os.unlink(tmp_path)\n            raise\n\n    def get(self, key: str) -> Optional[Any]:\n        \"\"\"Retrieve the value for a key, or None if not found.\"\"\"\n        path = self._key_path(key)\n        if not path.exists():\n            return None\n        with open(path, 'r') as f:\n            data = json.load(f)\n        return data.get('value')\n\n    def delete(self, key: str) -> bool:\n        \"\"\"Delete a key. Returns True if the key existed.\"\"\"\n        path = self._key_path(key)\n        if not path.exists():\n            return False\n        path.unlink()\n        return True\n\n    def list_keys(self) -> list[str]:\n        \"\"\"Return all stored keys.\"\"\"\n        keys = []\n        for entry in self._base_dir.iterdir():\n            if entry.suffix == '.json':\n                with open(entry, 'r') as f:\n                    data = json.load(f)\n                keys.append(data['key'])\n        return sorted(keys)\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "error-path",
+        "severity": "high",
+        "location": {
+          "file": "src/storage/file_store.py",
+          "line_start": 38,
+          "line_end": 44
+        },
+        "description": "get() has no test for corrupted JSON file on disk — if the file contains invalid JSON, json.load() raises JSONDecodeError which propagates unhandled to the caller",
+        "fix_available": true
+      },
+      {
+        "type": "error-path",
+        "severity": "high",
+        "location": {
+          "file": "src/storage/file_store.py",
+          "line_start": 22,
+          "line_end": 35
+        },
+        "description": "put() has no test for disk-full condition — mkstemp or fdopen may raise OSError, and the except block's unlink may also fail; this double-failure path is untested",
+        "fix_available": true
+      },
+      {
+        "type": "error-path",
+        "severity": "medium",
+        "location": {
+          "file": "src/storage/file_store.py",
+          "line_start": 54,
+          "line_end": 62
+        },
+        "description": "list_keys() has no test for a .json file that exists but contains invalid JSON or is missing the 'key' field — raises unhandled JSONDecodeError or KeyError",
+        "fix_available": true
+      },
+      {
+        "type": "error-path",
+        "severity": "medium",
+        "location": {
+          "file": "src/storage/file_store.py",
+          "line_start": 13,
+          "line_end": 14
+        },
+        "description": "Constructor has no test for a base_dir path where the parent directory does not exist and cannot be created (e.g., permission denied) — mkdir raises PermissionError",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "test-gen-reviewer"]
+  }
+}

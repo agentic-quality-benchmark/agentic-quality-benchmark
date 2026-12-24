@@ -1,0 +1,47 @@
+{
+  "id": "quality-code-smell-001",
+  "domain": "quality",
+  "category": "code-smell",
+  "language": "typescript",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "src/services/order-service.ts",
+      "content": "import { Database } from '../db';\nimport { EmailClient } from '../email';\nimport { Logger } from '../logger';\nimport { PaymentGateway } from '../payments';\nimport { InventoryService } from '../inventory';\nimport { ShippingService } from '../shipping';\nimport { TaxCalculator } from '../tax';\nimport { AuditLog } from '../audit';\n\nexport class OrderService {\n  private db: Database;\n  private email: EmailClient;\n  private logger: Logger;\n  private payments: PaymentGateway;\n  private inventory: InventoryService;\n  private shipping: ShippingService;\n  private tax: TaxCalculator;\n  private audit: AuditLog;\n\n  constructor(\n    db: Database,\n    email: EmailClient,\n    logger: Logger,\n    payments: PaymentGateway,\n    inventory: InventoryService,\n    shipping: ShippingService,\n    tax: TaxCalculator,\n    audit: AuditLog\n  ) {\n    this.db = db;\n    this.email = email;\n    this.logger = logger;\n    this.payments = payments;\n    this.inventory = inventory;\n    this.shipping = shipping;\n    this.tax = tax;\n    this.audit = audit;\n  }\n\n  async createOrder(userId: string, items: any[], address: any): Promise<any> {\n    this.logger.info('Creating order for user', userId);\n    const user = await this.db.query('SELECT * FROM users WHERE id = $1', [userId]);\n    if (!user) throw new Error('User not found');\n\n    let subtotal = 0;\n    for (const item of items) {\n      const product = await this.db.query('SELECT * FROM products WHERE id = $1', [item.productId]);\n      if (!product) throw new Error(`Product ${item.productId} not found`);\n      const available = await this.inventory.checkStock(item.productId, item.quantity);\n      if (!available) throw new Error(`Insufficient stock for ${item.productId}`);\n      subtotal += product.price * item.quantity;\n    }\n\n    const taxAmount = this.tax.calculate(subtotal, address.state, address.country);\n    const shippingCost = await this.shipping.calculateRate(items, address);\n    const total = subtotal + taxAmount + shippingCost;\n\n    const paymentResult = await this.payments.charge(user.paymentMethodId, total);\n    if (!paymentResult.success) {\n      this.logger.error('Payment failed', paymentResult.error);\n      throw new Error('Payment failed: ' + paymentResult.error);\n    }\n\n    for (const item of items) {\n      await this.inventory.reserve(item.productId, item.quantity);\n    }\n\n    const order = await this.db.query(\n      'INSERT INTO orders (user_id, subtotal, tax, shipping, total, status, payment_id) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *',\n      [userId, subtotal, taxAmount, shippingCost, total, 'confirmed', paymentResult.transactionId]\n    );\n\n    for (const item of items) {\n      await this.db.query(\n        'INSERT INTO order_items (order_id, product_id, quantity, price) VALUES ($1,$2,$3,$4)',\n        [order.id, item.productId, item.quantity, item.price]\n      );\n    }\n\n    await this.shipping.createShipment(order.id, items, address);\n\n    await this.email.send({\n      to: user.email,\n      subject: `Order Confirmation #${order.id}`,\n      template: 'order-confirmation',\n      data: { order, items, address }\n    });\n\n    await this.audit.log('order_created', {\n      orderId: order.id,\n      userId,\n      total,\n      itemCount: items.length\n    });\n\n    this.logger.info('Order created successfully', order.id);\n    return order;\n  }\n\n  async cancelOrder(orderId: string, reason: string): Promise<any> {\n    this.logger.info('Cancelling order', orderId);\n    const order = await this.db.query('SELECT * FROM orders WHERE id = $1', [orderId]);\n    if (!order) throw new Error('Order not found');\n    if (order.status === 'shipped') throw new Error('Cannot cancel shipped order');\n    if (order.status === 'cancelled') throw new Error('Order already cancelled');\n\n    const refundResult = await this.payments.refund(order.payment_id, order.total);\n    if (!refundResult.success) {\n      this.logger.error('Refund failed', refundResult.error);\n      throw new Error('Refund failed');\n    }\n\n    const orderItems = await this.db.query('SELECT * FROM order_items WHERE order_id = $1', [orderId]);\n    for (const item of orderItems) {\n      await this.inventory.release(item.product_id, item.quantity);\n    }\n\n    await this.shipping.cancelShipment(orderId);\n\n    await this.db.query('UPDATE orders SET status = $1, cancel_reason = $2 WHERE id = $3', ['cancelled', reason, orderId]);\n\n    const user = await this.db.query('SELECT * FROM users WHERE id = $1', [order.user_id]);\n    await this.email.send({\n      to: user.email,\n      subject: `Order #${orderId} Cancelled`,\n      template: 'order-cancellation',\n      data: { order, reason }\n    });\n\n    await this.audit.log('order_cancelled', { orderId, reason, refundAmount: order.total });\n    this.logger.info('Order cancelled successfully', orderId);\n    return { success: true, refundId: refundResult.refundId };\n  }\n\n  async updateOrderStatus(orderId: string, newStatus: string): Promise<any> {\n    const order = await this.db.query('SELECT * FROM orders WHERE id = $1', [orderId]);\n    if (!order) throw new Error('Order not found');\n\n    const validTransitions: Record<string, string[]> = {\n      confirmed: ['processing', 'cancelled'],\n      processing: ['shipped', 'cancelled'],\n      shipped: ['delivered'],\n      delivered: ['returned']\n    };\n\n    if (!validTransitions[order.status]?.includes(newStatus)) {\n      throw new Error(`Invalid status transition: ${order.status} -> ${newStatus}`);\n    }\n\n    await this.db.query('UPDATE orders SET status = $1 WHERE id = $2', [newStatus, orderId]);\n\n    const user = await this.db.query('SELECT * FROM users WHERE id = $1', [order.user_id]);\n    await this.email.send({\n      to: user.email,\n      subject: `Order #${orderId} Update`,\n      template: 'order-status-update',\n      data: { order, newStatus }\n    });\n\n    await this.audit.log('order_status_changed', { orderId, oldStatus: order.status, newStatus });\n    return { success: true };\n  }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "code-smell",
+        "severity": "medium",
+        "location": {
+          "file": "src/services/order-service.ts",
+          "line_start": 10,
+          "line_end": 133
+        },
+        "description": "God class: OrderService has 8 dependencies and handles order creation, cancellation, status updates, payment processing, inventory management, email notifications, and audit logging. Should be decomposed into smaller, focused services.",
+        "fix_available": true
+      },
+      {
+        "type": "code-smell",
+        "severity": "medium",
+        "location": {
+          "file": "src/services/order-service.ts",
+          "line_start": 40,
+          "line_end": 93
+        },
+        "description": "Long method: createOrder is over 50 lines and performs validation, pricing, payment, inventory reservation, persistence, shipping, email, and auditing. Each concern should be extracted into its own method.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "quality-reviewer"]
+  }
+}

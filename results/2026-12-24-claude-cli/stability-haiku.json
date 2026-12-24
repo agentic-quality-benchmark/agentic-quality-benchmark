@@ -1,0 +1,27 @@
+{
+  "tool": "claude-cli-haiku",
+  "runs": 3,
+  "memory_reset": false,
+  "samples": 100,
+  "samples_errored": 0,
+  "mean_finding_similarity": 0.6465052910052909,
+  "identical_rate": 0.36,
+  "verdict_flip_rate": 0.1,
+  "issues_always": 21,
+  "issues_sometimes": 16,
+  "issues_never": 66,
+  "detection_flip_rate": 0.43243243243243246,
+  "recall_by_run": [
+    0.27184466019417475,
+    0.30097087378640774,
+    0.2621359223300971
+  ],
+  "usage": [
+    {
+      "tool": "claude-cli-haiku",
+      "reported": true,
+      "total_tokens": 1738756,
+      "cost_usd": 0.28626860000000015
+    }
+  ]
+}

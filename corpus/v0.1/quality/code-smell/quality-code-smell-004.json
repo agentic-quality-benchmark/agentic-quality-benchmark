@@ -1,0 +1,36 @@
+{
+  "id": "quality-code-smell-004",
+  "domain": "quality",
+  "category": "code-smell",
+  "language": "go",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "internal/notifications/dispatcher.go",
+      "content": "package notifications\n\nimport (\n\t\"fmt\"\n\t\"time\"\n)\n\ntype User struct {\n\tID        string\n\tName      string\n\tEmail     string\n\tPhone     string\n\tPrefs     NotificationPrefs\n\tTimezone  string\n\tLanguage  string\n\tIsActive  bool\n}\n\ntype NotificationPrefs struct {\n\tEmailEnabled   bool\n\tSMSEnabled     bool\n\tPushEnabled    bool\n\tQuietHoursFrom int\n\tQuietHoursTo   int\n}\n\ntype TemplateEngine struct{}\n\nfunc (t *TemplateEngine) Render(tmpl, lang string, data map[string]interface{}) string {\n\treturn fmt.Sprintf(\"[%s] %s: %v\", lang, tmpl, data)\n}\n\ntype Dispatcher struct {\n\ttemplates *TemplateEngine\n}\n\nfunc NewDispatcher(t *TemplateEngine) *Dispatcher {\n\treturn &Dispatcher{templates: t}\n}\n\n// SendOrderConfirmation composes and sends an order confirmation notification.\n// It accesses deeply into the User struct for preference and timezone logic.\nfunc (d *Dispatcher) SendOrderConfirmation(user User, orderID string, total float64) error {\n\tif !user.IsActive {\n\t\treturn fmt.Errorf(\"user %s is not active\", user.ID)\n\t}\n\n\tnow := time.Now()\n\tloc, err := time.LoadLocation(user.Timezone)\n\tif err != nil {\n\t\tloc = time.UTC\n\t}\n\tuserTime := now.In(loc)\n\thour := userTime.Hour()\n\n\tinQuietHours := false\n\tif user.Prefs.QuietHoursFrom < user.Prefs.QuietHoursTo {\n\t\tinQuietHours = hour >= user.Prefs.QuietHoursFrom && hour < user.Prefs.QuietHoursTo\n\t} else if user.Prefs.QuietHoursFrom > user.Prefs.QuietHoursTo {\n\t\tinQuietHours = hour >= user.Prefs.QuietHoursFrom || hour < user.Prefs.QuietHoursTo\n\t}\n\n\tdata := map[string]interface{}{\n\t\t\"userName\": user.Name,\n\t\t\"orderID\":  orderID,\n\t\t\"total\":    fmt.Sprintf(\"%.2f\", total),\n\t}\n\n\tif user.Prefs.EmailEnabled {\n\t\tbody := d.templates.Render(\"order_confirmation_email\", user.Language, data)\n\t\tif err := sendEmail(user.Email, \"Order Confirmed\", body); err != nil {\n\t\t\treturn fmt.Errorf(\"email send failed: %w\", err)\n\t\t}\n\t}\n\n\tif user.Prefs.SMSEnabled && !inQuietHours {\n\t\tbody := d.templates.Render(\"order_confirmation_sms\", user.Language, data)\n\t\tif err := sendSMS(user.Phone, body); err != nil {\n\t\t\treturn fmt.Errorf(\"sms send failed: %w\", err)\n\t\t}\n\t}\n\n\tif user.Prefs.PushEnabled && !inQuietHours {\n\t\tbody := d.templates.Render(\"order_confirmation_push\", user.Language, data)\n\t\tif err := sendPush(user.ID, body); err != nil {\n\t\t\treturn fmt.Errorf(\"push send failed: %w\", err)\n\t\t}\n\t}\n\n\treturn nil\n}\n\nfunc sendEmail(to, subject, body string) error { return nil }\nfunc sendSMS(to, body string) error              { return nil }\nfunc sendPush(userID, body string) error          { return nil }\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "code-smell",
+        "severity": "medium",
+        "location": {
+          "file": "internal/notifications/dispatcher.go",
+          "line_start": 43,
+          "line_end": 85
+        },
+        "description": "Feature envy: SendOrderConfirmation accesses 10 fields from User and its nested NotificationPrefs (IsActive, Timezone, Prefs.QuietHoursFrom, Prefs.QuietHoursTo, Prefs.EmailEnabled, Prefs.SMSEnabled, Prefs.PushEnabled, Name, Email, Phone, Language). The quiet-hours check and channel preference logic belong on the User or NotificationPrefs type.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "quality-reviewer"]
+  }
+}

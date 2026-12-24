@@ -1,0 +1,56 @@
+{
+  "id": "defects-logic-error-598",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/isArray.ts",
+      "content": "/**\n * Returns true if `a` is an Array.\n *\n * @example\n * ```ts\n * isArray([1, 2, 3]); // true\n * isArray(2); // false\n * ```\n */\nconst isArray = <T>(input: T): input is T & (unknown[] | Readonly<unknown[]>) =>\n  Array.isArray(input);\n\nexport default isArray;\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "low",
+        "location": {
+          "file": "src/isArray.ts",
+          "line_start": 10,
+          "line_end": 11
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/marpple/FxTS/pull/324",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:marpple__fxts-324@751f8bf8572b",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "Apache-2.0",
+    "source_url": "https://github.com/marpple/FxTS/pull/324",
+    "source_date": "2025-06-13"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "src/isArray.ts",
+        "content": "/**\n * Returns true if `a` is an Array.\n *\n * @example\n * ```ts\n * isArray([1, 2, 3]); // true\n * isArray(2); // false\n * ```\n */\nconst isArray = <T>(\n  input: T,\n): input is Extract<T, unknown[] | Readonly<unknown[]>> => Array.isArray(input);\n\nexport default isArray;\n"
+      }
+    ],
+    "location": {
+      "file": "src/isArray.ts",
+      "line_start": 10,
+      "line_end": 12
+    },
+    "summary": "Type Inference issue `isArray`?"
+  }
+}

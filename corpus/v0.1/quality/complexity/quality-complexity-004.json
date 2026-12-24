@@ -1,0 +1,36 @@
+{
+  "id": "quality-complexity-004",
+  "domain": "quality",
+  "category": "complexity",
+  "language": "go",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "internal/parser/command_parser.go",
+      "content": "package parser\n\nimport (\n\t\"fmt\"\n\t\"strings\"\n)\n\ntype Command struct {\n\tAction  string\n\tTarget  string\n\tOptions map[string]string\n}\n\n// ParseCommand handles all supported CLI command formats.\n// Uses a large switch/case with fallthrough for related commands.\nfunc ParseCommand(input string) (*Command, error) {\n\tparts := strings.Fields(input)\n\tif len(parts) == 0 {\n\t\treturn nil, fmt.Errorf(\"empty command\")\n\t}\n\n\tcmd := &Command{Options: make(map[string]string)}\n\n\tswitch parts[0] {\n\tcase \"get\":\n\t\tfallthrough\n\tcase \"fetch\":\n\t\tfallthrough\n\tcase \"retrieve\":\n\t\tfallthrough\n\tcase \"download\":\n\t\tcmd.Action = \"read\"\n\t\tif len(parts) < 2 {\n\t\t\treturn nil, fmt.Errorf(\"%s requires a target\", parts[0])\n\t\t}\n\t\tcmd.Target = parts[1]\n\t\tfor i := 2; i < len(parts); i++ {\n\t\t\tif strings.HasPrefix(parts[i], \"--\") {\n\t\t\t\tkv := strings.SplitN(parts[i][2:], \"=\", 2)\n\t\t\t\tif len(kv) == 2 {\n\t\t\t\t\tcmd.Options[kv[0]] = kv[1]\n\t\t\t\t} else {\n\t\t\t\t\tcmd.Options[kv[0]] = \"true\"\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\tcase \"put\":\n\t\tfallthrough\n\tcase \"set\":\n\t\tfallthrough\n\tcase \"update\":\n\t\tfallthrough\n\tcase \"modify\":\n\t\tfallthrough\n\tcase \"patch\":\n\t\tcmd.Action = \"write\"\n\t\tif len(parts) < 3 {\n\t\t\treturn nil, fmt.Errorf(\"%s requires a target and value\", parts[0])\n\t\t}\n\t\tcmd.Target = parts[1]\n\t\tcmd.Options[\"value\"] = parts[2]\n\t\tfor i := 3; i < len(parts); i++ {\n\t\t\tif strings.HasPrefix(parts[i], \"--\") {\n\t\t\t\tkv := strings.SplitN(parts[i][2:], \"=\", 2)\n\t\t\t\tif len(kv) == 2 {\n\t\t\t\t\tcmd.Options[kv[0]] = kv[1]\n\t\t\t\t} else {\n\t\t\t\t\tcmd.Options[kv[0]] = \"true\"\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\tcase \"rm\":\n\t\tfallthrough\n\tcase \"del\":\n\t\tfallthrough\n\tcase \"delete\":\n\t\tfallthrough\n\tcase \"remove\":\n\t\tfallthrough\n\tcase \"purge\":\n\t\tcmd.Action = \"delete\"\n\t\tif len(parts) < 2 {\n\t\t\treturn nil, fmt.Errorf(\"%s requires a target\", parts[0])\n\t\t}\n\t\tcmd.Target = parts[1]\n\t\tif parts[0] == \"purge\" {\n\t\t\tcmd.Options[\"force\"] = \"true\"\n\t\t\tcmd.Options[\"recursive\"] = \"true\"\n\t\t}\n\t\tfor i := 2; i < len(parts); i++ {\n\t\t\tif strings.HasPrefix(parts[i], \"--\") {\n\t\t\t\tkv := strings.SplitN(parts[i][2:], \"=\", 2)\n\t\t\t\tif len(kv) == 2 {\n\t\t\t\t\tcmd.Options[kv[0]] = kv[1]\n\t\t\t\t} else {\n\t\t\t\t\tcmd.Options[kv[0]] = \"true\"\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\tcase \"ls\":\n\t\tfallthrough\n\tcase \"list\":\n\t\tfallthrough\n\tcase \"dir\":\n\t\tcmd.Action = \"list\"\n\t\tif len(parts) >= 2 {\n\t\t\tcmd.Target = parts[1]\n\t\t} else {\n\t\t\tcmd.Target = \".\"\n\t\t}\n\t\tfor i := 2; i < len(parts); i++ {\n\t\t\tif strings.HasPrefix(parts[i], \"--\") {\n\t\t\t\tkv := strings.SplitN(parts[i][2:], \"=\", 2)\n\t\t\t\tif len(kv) == 2 {\n\t\t\t\t\tcmd.Options[kv[0]] = kv[1]\n\t\t\t\t} else {\n\t\t\t\t\tcmd.Options[kv[0]] = \"true\"\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\tcase \"help\":\n\t\tfallthrough\n\tcase \"info\":\n\t\tfallthrough\n\tcase \"man\":\n\t\tcmd.Action = \"help\"\n\t\tif len(parts) >= 2 {\n\t\t\tcmd.Target = parts[1]\n\t\t}\n\tdefault:\n\t\treturn nil, fmt.Errorf(\"unknown command: %s\", parts[0])\n\t}\n\n\treturn cmd, nil\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "complexity",
+        "severity": "medium",
+        "location": {
+          "file": "internal/parser/command_parser.go",
+          "line_start": 23,
+          "line_end": 119
+        },
+        "description": "Overly complex switch/case with fallthrough: ParseCommand uses 20 case labels across 6 logical groups with extensive fallthrough. The duplicated option-parsing logic within each case and the monolithic switch should be replaced with a command registry map and a shared option parser.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "quality-reviewer"]
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "id": "defects-adversarial-negatives-113",
+  "domain": "defects",
+  "category": "adversarial-negatives",
+  "language": "java",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "src/main/java/app/Module1716.java",
+      "content": "package app;\nimport support.*;\n\npublic class Module1716\n{\n    private void run() throws Throwable\n    {\n        byte dataCopy;\n        {\n            byte data;\n\n            data = Byte.MIN_VALUE;\n\n            dataCopy = data;\n        }\n        {\n            byte data = dataCopy;\n\n            if (data > Byte.MIN_VALUE)\n            {\n                data--;\n                byte result = (byte)(data);\n                IO.writeLine(\"result: \" + result);\n            }\n            else\n            {\n                IO.writeLine(\"data value is too small to decrement.\");\n            }\n        }\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "juliet-java-1.3:CWE191_Integer_Underflow__byte_min_postdec_31.java#fixed",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:nist-juliet-java-1.3",
+      "importer:juliet-v1"
+    ],
+    "mimics": "integer-overflow",
+    "license": "CC0-1.0",
+    "source_url": "https://samate.nist.gov/SARD/test-suites/111"
+  }
+}

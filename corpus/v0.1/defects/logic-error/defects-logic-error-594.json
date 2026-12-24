@@ -1,0 +1,56 @@
+{
+  "id": "defects-logic-error-594",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "typescript",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "src/marp-cli.ts",
+      "content": "import { tmpdir } from 'node:os'\nimport path from 'node:path'\nimport type {\n  marpCli,\n  CLIError as CLIErrorType,\n  CLIErrorCode as CLIErrorCodeType,\n} from '@marp-team/marp-cli'\nimport { nanoid } from 'nanoid'\nimport { TextDocument, Uri, workspace } from 'vscode'\nimport { WorkFile, marpCoreOptionForCLI } from './option'\nimport { writeFile, unlink } from './utils'\n\nconst createCleanup = (target: Uri) => async () => {\n  await unlink(target)\n}\n\nexport class MarpCLIError extends Error {}\n\nexport interface RunMarpCLIOptions {\n  onCLIError?: (e: MarpCLIErrorHandler) => void\n}\n\nexport interface MarpCLIErrorHandler {\n  error: CLIErrorType\n  codes: typeof CLIErrorCodeType\n}\n\nexport async function createWorkFile(doc: TextDocument): Promise<WorkFile> {\n  // Use a real file if posibble\n  if (doc.uri.scheme === 'file' && !doc.isDirty) {\n    return { path: doc.uri.fsPath, cleanup: () => Promise.resolve() }\n  }\n\n  const text = doc.getText()\n  const tmpFileName = `.marp-vscode-tmp-${nanoid()}`\n\n  // Try to create tmp file to the same directory as a document\n  if (doc.uri.scheme === 'file') {\n    const sameDirTmpPath = path.join(path.dirname(doc.uri.fsPath), tmpFileName)\n    const tmpUri = Uri.file(sameDirTmpPath)\n\n    try {\n      await writeFile(tmpUri, text)\n      return { path: sameDirTmpPath, cleanup: createCleanup(tmpUri) }\n    } catch {\n      // no ops\n    }\n  }\n\n  // If it fails, try to create to the root of workspace\n  const documentWorkspace = workspace.getWorkspaceFolder(doc.uri)\n\n  if (documentWorkspace?.uri.scheme === 'file') {\n    const workspaceDir = documentWorkspace.uri.fsPath\n    const workspaceDirTmpPath = path.join(workspaceDir, tmpFileName)\n    const tmpUri = Uri.file(workspaceDirTmpPath)\n\n    try {\n      await writeFile(tmpUri, text)\n      return { path: workspaceDirTmpPath, cleanup: createCleanup(tmpUri) }\n    } catch {\n      // no ops\n    }\n  }\n\n  // If it fails, create to OS specific tmp directory\n  const tmpPath = path.join(tmpdir(), tmpFileName)\n  const tmpUri = Uri.file(tmpPath)\n\n  await writeFile(tmpUri, text)\n  return { path: tmpPath, cleanup: createCleanup(tmpUri) }\n}\n\nexport async function createConfigFile(\n  target: TextDocument,\n  opts?: Parameters<typeof marpCoreOptionForCLI>[1],\n): Promise<WorkFile> {\n  const tmpFileName = `.marp-vscode-cli-conf-${nanoid()}.json`\n  const tmpPath = path.join(tmpdir(), tmpFileName)\n  const tmpUri = Uri.file(tmpPath)\n\n  const cliOpts = await marpCoreOptionForCLI(target, opts)\n  await writeFile(tmpUri, JSON.stringify(cliOpts))\n\n  return {\n    path: tmpPath,\n    cleanup: async () => {\n      await Promise.all([\n        unlink(tmpUri),\n        ...cliOpts.vscode.themeFiles.map((w: WorkFile) => w.cleanup()),\n      ])\n    },\n  }\n}\n\nexport default async function runMarpCli(\n  argv: Parameters<typeof marpCli>[0],\n  opts?: Parameters<typeof marpCli>[1],\n  { onCLIError }: RunMarpCLIOptions = {},\n): Promise<void> {\n  console.info(`Execute Marp CLI [${argv.join(' ')}] (${JSON.stringify(opts)})`)\n\n  const { marpCli, CLIError, CLIErrorCode } = await import(\n    '@marp-team/marp-cli'\n  )\n\n  let exitCode: number\n\n  try {\n    exitCode = await marpCli(argv, opts)\n  } catch (e) {\n    if (e instanceof CLIError) onCLIError?.({ error: e, codes: CLIErrorCode })\n\n    console.error(e)\n    throw e\n  }\n\n  if (exitCode !== 0) {\n    throw new MarpCLIError(\n      `Marp CLI throwed unexpected error with exit code ${exitCode}.`,\n    )\n  }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "high",
+        "location": {
+          "file": "src/marp-cli.ts",
+          "line_start": 28,
+          "line_end": 30
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/marp-team/marp-vscode/pull/510",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:marp-team__marp-vscode-510@15ed19dd8303",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/marp-team/marp-vscode/pull/510",
+    "source_date": "2025-05-09"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "src/marp-cli.ts",
+        "content": "import { tmpdir } from 'node:os'\nimport path from 'node:path'\nimport type {\n  marpCli,\n  CLIError as CLIErrorType,\n  CLIErrorCode as CLIErrorCodeType,\n} from '@marp-team/marp-cli'\nimport { nanoid } from 'nanoid'\nimport { TextDocument, Uri, workspace } from 'vscode'\nimport { WorkFile, marpCoreOptionForCLI } from './option'\nimport { writeFile, unlink } from './utils'\n\nconst createCleanup = (target: Uri) => async () => {\n  await unlink(target)\n}\n\nexport class MarpCLIError extends Error {}\n\nexport interface RunMarpCLIOptions {\n  onCLIError?: (e: MarpCLIErrorHandler) => void\n}\n\nexport interface MarpCLIErrorHandler {\n  error: CLIErrorType\n  codes: typeof CLIErrorCodeType\n}\n\nexport async function createWorkFile(doc: TextDocument): Promise<WorkFile> {\n  // @ts-expect-error `encoding` is available in VS Code 1.100+ (remove this comment when updated the type definition of VS Code)\n  const { encoding } = doc\n  const encodingAPIavailable = !!encoding\n\n  // Use a real file if posibble\n  if (\n    doc.uri.scheme === 'file' &&\n    !doc.isDirty &&\n    (!encodingAPIavailable || encoding === 'utf8' || encoding === 'utf8bom')\n  ) {\n    return { path: doc.uri.fsPath, cleanup: () => Promise.resolve() }\n  }\n\n  const text = doc.getText()\n  const tmpFileName = `.marp-vscode-tmp-${nanoid()}`\n\n  // Try to create tmp file to the same directory as a document\n  if (doc.uri.scheme === 'file') {\n    const sameDirTmpPath = path.join(path.dirname(doc.uri.fsPath), tmpFileName)\n    const tmpUri = Uri.file(sameDirTmpPath)\n\n    try {\n      await writeFile(tmpUri, text)\n      return { path: sameDirTmpPath, cleanup: createCleanup(tmpUri) }\n    } catch {\n      // no ops\n    }\n  }\n\n  // If it fails, try to create to the root of workspace\n  const documentWorkspace = workspace.getWorkspaceFolder(doc.uri)\n\n  if (documentWorkspace?.uri.scheme === 'file') {\n    const workspaceDir = documentWorkspace.uri.fsPath\n    const workspaceDirTmpPath = path.join(workspaceDir, tmpFileName)\n    const tmpUri = Uri.file(workspaceDirTmpPath)\n\n    try {\n      await writeFile(tmpUri, text)\n      return { path: workspaceDirTmpPath, cleanup: createCleanup(tmpUri) }\n    } catch {\n      // no ops\n    }\n  }\n\n  // If it fails, create to OS specific tmp directory\n  const tmpPath = path.join(tmpdir(), tmpFileName)\n  const tmpUri = Uri.file(tmpPath)\n\n  await writeFile(tmpUri, text)\n  return { path: tmpPath, cleanup: createCleanup(tmpUri) }\n}\n\nexport async function createConfigFile(\n  target: TextDocument,\n  opts?: Parameters<typeof marpCoreOptionForCLI>[1],\n): Promise<WorkFile> {\n  const tmpFileName = `.marp-vscode-cli-conf-${nanoid()}.json`\n  const tmpPath = path.join(tmpdir(), tmpFileName)\n  const tmpUri = Uri.file(tmpPath)\n\n  const cliOpts = await marpCoreOptionForCLI(target, opts)\n  await writeFile(tmpUri, JSON.stringify(cliOpts))\n\n  return {\n    path: tmpPath,\n    cleanup: async () => {\n      await Promise.all([\n        unlink(tmpUri),\n        ...cliOpts.vscode.themeFiles.map((w: WorkFile) => w.cleanup()),\n      ])\n    },\n  }\n}\n\nexport default async function runMarpCli(\n  argv: Parameters<typeof marpCli>[0],\n  opts?: Parameters<typeof marpCli>[1],\n  { onCLIError }: RunMarpCLIOptions = {},\n): Promise<void> {\n  console.info(`Execute Marp CLI [${argv.join(' ')}] (${JSON.stringify(opts)})`)\n\n  const { marpCli, CLIError, CLIErrorCode } = await import(\n    '@marp-team/marp-cli'\n  )\n\n  let exitCode: number\n\n  try {\n    exitCode = await marpCli(argv, opts)\n  } catch (e) {\n    if (e instanceof CLIError) onCLIError?.({ error: e, codes: CLIErrorCode })\n\n    console.error(e)\n    throw e\n  }\n\n  if (exitCode !== 0) {\n    throw new MarpCLIError(\n      `Marp CLI throwed unexpected error with exit code ${exitCode}.`,\n    )\n  }\n}\n"
+      }
+    ],
+    "location": {
+      "file": "src/marp-cli.ts",
+      "line_start": 29,
+      "line_end": 38
+    },
+    "summary": "The exported result is incorrect if the document had not UTF-8 encoding"
+  }
+}

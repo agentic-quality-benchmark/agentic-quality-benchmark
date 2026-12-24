@@ -1,0 +1,37 @@
+name: Corpus Validation
+
+on:
+  push:
+    paths: ['corpus/**']
+  pull_request:
+    paths: ['corpus/**']
+
+concurrency:
+  group: corpus-validate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: harness/package-lock.json
+      - name: Install dependencies
+        run: cd harness && npm ci
+      - name: Validate corpus
+        run: cd harness && npx tsx src/cli.ts validate-corpus --corpus ../corpus/v0.1/
+      - name: Check sample counts
+        run: |
+          COUNT=$(find corpus/v0.1 -name "*.json" -not -name "manifest.json" | wc -l)
+          echo "Total corpus samples: $COUNT"
+          MANIFEST_COUNT=$(node -e "console.log(require('./corpus/v0.1/manifest.json').total_current_samples)")
+          echo "Manifest claims: $MANIFEST_COUNT"
+          if [ "$COUNT" != "$MANIFEST_COUNT" ]; then
+            echo "ERROR: Sample count mismatch!"
+            exit 1
+          fi

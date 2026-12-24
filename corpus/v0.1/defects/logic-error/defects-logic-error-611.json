@@ -1,0 +1,56 @@
+{
+  "id": "defects-logic-error-611",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/Query/Scanner.ts",
+      "content": "import { Statement } from './Statement';\n\nfunction endsWith1Slash(inputLine: string) {\n    return inputLine.endsWith('\\\\');\n}\n\nfunction endsWith2Slashes(inputLine: string) {\n    return inputLine.endsWith('\\\\\\\\');\n}\n\nfunction stripLeadingWhitespace(adjustedInputLine: string) {\n    return adjustedInputLine.replace(/^[ \\t]*/, '');\n}\n\nfunction stripEndingSlashAndPrecedingWhitespace(adjustedInputLine: string) {\n    return adjustedInputLine.replace(/[ \\t]*\\\\$/, '');\n}\n\nfunction adjustLine(inputLine: string, continuePreviousLine: boolean) {\n    let adjustedLine = inputLine;\n    if (continuePreviousLine) {\n        // The new line will be appended to the previous one,\n        // so discard any leading white space:\n        adjustedLine = stripLeadingWhitespace(inputLine);\n    }\n\n    if (endsWith2Slashes(adjustedLine)) {\n        // This has at least 2 backslashes at the end of the line,\n        // so convert '\\\\' to '\\':\n        adjustedLine = adjustedLine.slice(0, -1);\n    } else if (endsWith1Slash(inputLine)) {\n        // This is a continuation line, so remove its trailing backslash\n        // and any spare white space beforehand.\n        adjustedLine = stripEndingSlashAndPrecedingWhitespace(adjustedLine);\n    }\n    return adjustedLine;\n}\n\n/**\n * Removes newlines escaped by a backslash.\n * A trailing backslash at the end of a line can be escaped by doubling it.\n *\n * @param input input string\n * @returns modified input, as a string\n *\n * @see continueLines\n */\nexport function continueLinesFlattened(input: string): string {\n    return continueLines(input)\n        .map((instruction) => instruction.anyContinuationLinesRemoved)\n        .join('\\n');\n}\n\n/**\n * Removes newlines escaped by a backslash.\n * A trailing backslash at the end of a line can be escaped by doubling it.\n *\n * Instruction lines are not trimmed.\n * But instructions that are empty or only contain whitespace are discarded.\n *\n * @param input input string\n * @returns modified input, as a list of strings\n *\n * @see continueLinesFlattened\n */\nexport function continueLines(input: string): Statement[] {\n    const instructions: Statement[] = [];\n    let continuePreviousLine = false;\n\n    let currentStatementRaw = '';\n    let currentStatementProcessed = '';\n    for (const inputLine of input.split('\\n')) {\n        const adjustedLine = adjustLine(inputLine, continuePreviousLine);\n        if (continuePreviousLine) {\n            currentStatementRaw += '\\n' + inputLine;\n            currentStatementProcessed += ' ' + adjustedLine;\n        } else {\n            currentStatementRaw = inputLine;\n            currentStatementProcessed = adjustedLine;\n        }\n\n        // Decide what to do with the next line:\n        if (endsWith2Slashes(inputLine)) {\n            continuePreviousLine = false;\n        } else {\n            continuePreviousLine = endsWith1Slash(inputLine);\n        }\n        if (!continuePreviousLine) {\n            if (currentStatementProcessed.trim() !== '') {\n                instructions.push(new Statement(currentStatementRaw, currentStatementProcessed));\n            }\n            currentStatementRaw = '';\n            currentStatementProcessed = '';\n        }\n    }\n    return instructions;\n}\n\n/**\n * Take an input string and split it into a list of statements.\n *\n * Generally this is similar to splitting the string into lines, but handles line\n * continuations and escape sequences.\n *\n * @param input Input string\n * @returns List of statements\n */\nexport function scan(input: string): string[] {\n    return continueLines(input).map((instruction: Statement) => instruction.anyContinuationLinesRemoved);\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "high",
+        "location": {
+          "file": "src/Query/Scanner.ts",
+          "line_start": 72,
+          "line_end": 72
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/obsidian-tasks-group/obsidian-tasks/pull/3166",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:obsidian-tasks-group__obsidian-tasks-3166@e1a8a1c97b68",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/obsidian-tasks-group/obsidian-tasks/pull/3166",
+    "source_date": "2024-11-02"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "src/Query/Scanner.ts",
+        "content": "import { Statement } from './Statement';\n\nfunction endsWith1Slash(inputLine: string) {\n    return inputLine.endsWith('\\\\');\n}\n\nfunction endsWith2Slashes(inputLine: string) {\n    return inputLine.endsWith('\\\\\\\\');\n}\n\nfunction stripLeadingWhitespace(adjustedInputLine: string) {\n    return adjustedInputLine.replace(/^[ \\t]*/, '');\n}\n\nfunction stripEndingSlashAndPrecedingWhitespace(adjustedInputLine: string) {\n    return adjustedInputLine.replace(/[ \\t]*\\\\$/, '');\n}\n\nfunction adjustLine(inputLine: string, continuePreviousLine: boolean) {\n    let adjustedLine = inputLine;\n    if (continuePreviousLine) {\n        // The new line will be appended to the previous one,\n        // so discard any leading white space:\n        adjustedLine = stripLeadingWhitespace(inputLine);\n    }\n\n    if (endsWith2Slashes(adjustedLine)) {\n        // This has at least 2 backslashes at the end of the line,\n        // so convert '\\\\' to '\\':\n        adjustedLine = adjustedLine.slice(0, -1);\n    } else if (endsWith1Slash(inputLine)) {\n        // This is a continuation line, so remove its trailing backslash\n        // and any spare white space beforehand.\n        adjustedLine = stripEndingSlashAndPrecedingWhitespace(adjustedLine);\n    }\n    return adjustedLine;\n}\n\n/**\n * Removes newlines escaped by a backslash.\n * A trailing backslash at the end of a line can be escaped by doubling it.\n *\n * @param input input string\n * @returns modified input, as a string\n *\n * @see continueLines\n */\nexport function continueLinesFlattened(input: string): string {\n    return continueLines(input)\n        .map((instruction) => instruction.anyContinuationLinesRemoved)\n        .join('\\n');\n}\n\n/**\n * Removes newlines escaped by a backslash.\n * A trailing backslash at the end of a line can be escaped by doubling it.\n *\n * Instruction lines are not trimmed.\n * But instructions that are empty or only contain whitespace are discarded.\n *\n * @param input input string\n * @returns modified input, as a list of strings\n *\n * @see continueLinesFlattened\n */\nexport function continueLines(input: string): Statement[] {\n    const instructions: Statement[] = [];\n    let continuePreviousLine = false;\n\n    let currentStatementRaw = '';\n    let currentStatementProcessed = '';\n\n    // See https://github.com/obsidian-tasks-group/obsidian-tasks/issues/3137.\n    //      Issue #3137 revealed that if the last line of the query ended in\n    //      a backslash, this function returned without saved the final\n    //      instruction.\n    //      The simplest way to prevent this is to add an extra end-of-line\n    //      to the end of the query, which will get ignored when not needed:\n    const inputWithGuaranteedFinalEOL = input + '\\n';\n    for (const inputLine of inputWithGuaranteedFinalEOL.split('\\n')) {\n        const adjustedLine = adjustLine(inputLine, continuePreviousLine);\n        if (continuePreviousLine) {\n            currentStatementRaw += '\\n' + inputLine;\n            currentStatementProcessed += ' ' + adjustedLine;\n        } else {\n            currentStatementRaw = inputLine;\n            currentStatementProcessed = adjustedLine;\n        }\n\n        // Decide what to do with the next line:\n        if (endsWith2Slashes(inputLine)) {\n            continuePreviousLine = false;\n        } else {\n            continuePreviousLine = endsWith1Slash(inputLine);\n        }\n        if (!continuePreviousLine) {\n            if (currentStatementProcessed.trim() !== '') {\n                instructions.push(new Statement(currentStatementRaw, currentStatementProcessed));\n            }\n            currentStatementRaw = '';\n            currentStatementProcessed = '';\n        }\n    }\n    return instructions;\n}\n\n/**\n * Take an input string and split it into a list of statements.\n *\n * Generally this is similar to splitting the string into lines, but handles line\n * continuations and escape sequences.\n *\n * @param input Input string\n * @returns List of statements\n */\nexport function scan(input: string): string[] {\n    return continueLines(input).map((instruction: Statement) => instruction.anyContinuationLinesRemoved);\n}\n"
+      }
+    ],
+    "location": {
+      "file": "src/Query/Scanner.ts",
+      "line_start": 72,
+      "line_end": 80
+    },
+    "summary": "Behavior change in handling `\\` at the very end of `tasks` queries [in Live Preview, due to Obsidian unintended change]"
+  }
+}

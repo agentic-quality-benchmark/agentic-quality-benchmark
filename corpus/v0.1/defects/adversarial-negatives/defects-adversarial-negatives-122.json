@@ -1,0 +1,30 @@
+{
+  "id": "defects-adversarial-negatives-122",
+  "domain": "defects",
+  "category": "adversarial-negatives",
+  "language": "java",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/main/java/app/Module8349.java",
+      "content": "package app;\n\nimport support.*;\n\npublic class Module8349\n{\n    private void run() throws Throwable\n    {\n        int[] intArray = new int[10];\n        int i = 0;\n\n        do\n        {\n            IO.writeLine(\"intArray[\" + i + \"] = \" + (intArray[i] = i));\n            i++;\n        }\n        while (i < intArray.length);\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "juliet-java-1.3:CWE193_Off_by_One_Error__do_01.java#fixed",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:nist-juliet-java-1.3",
+      "importer:juliet-v1"
+    ],
+    "mimics": "off-by-one",
+    "license": "CC0-1.0",
+    "source_url": "https://samate.nist.gov/SARD/test-suites/111"
+  }
+}

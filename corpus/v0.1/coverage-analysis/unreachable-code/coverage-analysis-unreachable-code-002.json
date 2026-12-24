@@ -1,0 +1,47 @@
+{
+  "id": "coverage-analysis-unreachable-code-002",
+  "domain": "coverage-analysis",
+  "category": "unreachable-code",
+  "language": "go",
+  "difficulty": 5,
+  "files": [
+    {
+      "path": "pkg/router/router.go",
+      "content": "package router\n\nimport (\n\t\"fmt\"\n\t\"net/http\"\n\t\"strings\"\n)\n\ntype HandlerFunc func(w http.ResponseWriter, r *http.Request, params map[string]string)\n\ntype route struct {\n\tmethod  string\n\tpattern string\n\thandler HandlerFunc\n}\n\ntype Router struct {\n\troutes     []route\n\tmiddleware []func(HandlerFunc) HandlerFunc\n\tnotFound   HandlerFunc\n}\n\nfunc New() *Router {\n\treturn &Router{\n\t\tnotFound: defaultNotFound,\n\t}\n}\n\nfunc (r *Router) Handle(method, pattern string, handler HandlerFunc) {\n\tr.routes = append(r.routes, route{method, pattern, handler})\n}\n\nfunc (r *Router) Use(mw func(HandlerFunc) HandlerFunc) {\n\tr.middleware = append(r.middleware, mw)\n}\n\nfunc (r *Router) ServeHTTP(w http.ResponseWriter, req *http.Request) {\n\tfor _, rt := range r.routes {\n\t\tif rt.method != req.Method {\n\t\t\tcontinue\n\t\t}\n\t\tparams, ok := matchPattern(rt.pattern, req.URL.Path)\n\t\tif !ok {\n\t\t\tcontinue\n\t\t}\n\t\thandler := rt.handler\n\t\tfor i := len(r.middleware) - 1; i >= 0; i-- {\n\t\t\thandler = r.middleware[i](handler)\n\t\t}\n\t\thandler(w, req, params)\n\t\treturn\n\t}\n\tr.notFound(w, req, nil)\n}\n\nfunc matchPattern(pattern, path string) (map[string]string, bool) {\n\tpatternParts := strings.Split(strings.Trim(pattern, \"/\"), \"/\")\n\tpathParts := strings.Split(strings.Trim(path, \"/\"), \"/\")\n\n\tif len(patternParts) != len(pathParts) {\n\t\treturn nil, false\n\t}\n\n\tparams := make(map[string]string)\n\tfor i, pp := range patternParts {\n\t\tif strings.HasPrefix(pp, \":\") {\n\t\t\tparams[pp[1:]] = pathParts[i]\n\t\t} else if pp != pathParts[i] {\n\t\t\treturn nil, false\n\t\t}\n\t}\n\treturn params, true\n}\n\nfunc defaultNotFound(w http.ResponseWriter, r *http.Request, _ map[string]string) {\n\tw.WriteHeader(http.StatusNotFound)\n\tfmt.Fprint(w, \"404 not found\")\n}\n\nfunc (r *Router) handleMethodNotAllowed(w http.ResponseWriter, req *http.Request) {\n\tfor _, rt := range r.routes {\n\t\t_, ok := matchPattern(rt.pattern, req.URL.Path)\n\t\tif ok {\n\t\t\tw.WriteHeader(http.StatusMethodNotAllowed)\n\t\t\tfmt.Fprint(w, \"405 method not allowed\")\n\t\t\treturn\n\t\t}\n\t}\n\tw.WriteHeader(http.StatusNotFound)\n\tfmt.Fprint(w, \"404 not found\")\n}\n\nfunc (r *Router) debugRoutes() string {\n\tvar sb strings.Builder\n\tfor _, rt := range r.routes {\n\t\tsb.WriteString(fmt.Sprintf(\"%s %s\\n\", rt.method, rt.pattern))\n\t}\n\treturn sb.String()\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "unreachable-code",
+        "severity": "high",
+        "location": {
+          "file": "pkg/router/router.go",
+          "line_start": 79,
+          "line_end": 89
+        },
+        "description": "Method handleMethodNotAllowed() is defined but never called — ServeHTTP() dispatches directly to notFound handler when no route matches, bypassing method-not-allowed detection entirely",
+        "fix_available": true
+      },
+      {
+        "type": "unreachable-code",
+        "severity": "low",
+        "location": {
+          "file": "pkg/router/router.go",
+          "line_start": 91,
+          "line_end": 97
+        },
+        "description": "Method debugRoutes() is defined but never called from any code path — it exists only for development debugging and is unreachable in production",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "domain-reviewer"]
+  }
+}

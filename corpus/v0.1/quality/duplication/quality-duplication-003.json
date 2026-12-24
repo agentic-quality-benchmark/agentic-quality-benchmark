@@ -1,0 +1,36 @@
+{
+  "id": "quality-duplication-003",
+  "domain": "quality",
+  "category": "duplication",
+  "language": "java",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "src/main/java/com/example/validation/InputValidator.java",
+      "content": "package com.example.validation;\n\nimport java.util.regex.Pattern;\n\npublic class InputValidator {\n\n    private static final Pattern EMAIL_PATTERN =\n            Pattern.compile(\"^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$\");\n\n    public ValidationResult validateUserRegistration(String name, String email, String phone) {\n        // Name validation\n        if (name == null || name.trim().isEmpty()) {\n            return new ValidationResult(false, \"Name is required\");\n        }\n        if (name.trim().length() < 2) {\n            return new ValidationResult(false, \"Name must be at least 2 characters\");\n        }\n        if (name.trim().length() > 100) {\n            return new ValidationResult(false, \"Name must not exceed 100 characters\");\n        }\n\n        // Email validation\n        if (email == null || email.trim().isEmpty()) {\n            return new ValidationResult(false, \"Email is required\");\n        }\n        if (!EMAIL_PATTERN.matcher(email.trim()).matches()) {\n            return new ValidationResult(false, \"Invalid email format\");\n        }\n\n        // Phone validation\n        if (phone == null || phone.trim().isEmpty()) {\n            return new ValidationResult(false, \"Phone is required\");\n        }\n        String digits = phone.replaceAll(\"[^0-9]\", \"\");\n        if (digits.length() < 10 || digits.length() > 15) {\n            return new ValidationResult(false, \"Phone must be 10-15 digits\");\n        }\n\n        return new ValidationResult(true, \"Valid\");\n    }\n\n    public ValidationResult validateContactForm(String name, String email, String phone, String message) {\n        // Name validation\n        if (name == null || name.trim().isEmpty()) {\n            return new ValidationResult(false, \"Name is required\");\n        }\n        if (name.trim().length() < 2) {\n            return new ValidationResult(false, \"Name must be at least 2 characters\");\n        }\n        if (name.trim().length() > 100) {\n            return new ValidationResult(false, \"Name must not exceed 100 characters\");\n        }\n\n        // Email validation\n        if (email == null || email.trim().isEmpty()) {\n            return new ValidationResult(false, \"Email is required\");\n        }\n        if (!EMAIL_PATTERN.matcher(email.trim()).matches()) {\n            return new ValidationResult(false, \"Invalid email format\");\n        }\n\n        // Phone validation\n        if (phone == null || phone.trim().isEmpty()) {\n            return new ValidationResult(false, \"Phone is required\");\n        }\n        String digits = phone.replaceAll(\"[^0-9]\", \"\");\n        if (digits.length() < 10 || digits.length() > 15) {\n            return new ValidationResult(false, \"Phone must be 10-15 digits\");\n        }\n\n        // Message validation\n        if (message == null || message.trim().isEmpty()) {\n            return new ValidationResult(false, \"Message is required\");\n        }\n        if (message.trim().length() > 5000) {\n            return new ValidationResult(false, \"Message must not exceed 5000 characters\");\n        }\n\n        return new ValidationResult(true, \"Valid\");\n    }\n\n    public ValidationResult validateProfileUpdate(String name, String email, String phone, String bio) {\n        // Name validation\n        if (name == null || name.trim().isEmpty()) {\n            return new ValidationResult(false, \"Name is required\");\n        }\n        if (name.trim().length() < 2) {\n            return new ValidationResult(false, \"Name must be at least 2 characters\");\n        }\n        if (name.trim().length() > 100) {\n            return new ValidationResult(false, \"Name must not exceed 100 characters\");\n        }\n\n        // Email validation\n        if (email == null || email.trim().isEmpty()) {\n            return new ValidationResult(false, \"Email is required\");\n        }\n        if (!EMAIL_PATTERN.matcher(email.trim()).matches()) {\n            return new ValidationResult(false, \"Invalid email format\");\n        }\n\n        // Phone is optional for profile update\n        if (phone != null && !phone.trim().isEmpty()) {\n            String digits = phone.replaceAll(\"[^0-9]\", \"\");\n            if (digits.length() < 10 || digits.length() > 15) {\n                return new ValidationResult(false, \"Phone must be 10-15 digits\");\n            }\n        }\n\n        // Bio validation\n        if (bio != null && bio.trim().length() > 500) {\n            return new ValidationResult(false, \"Bio must not exceed 500 characters\");\n        }\n\n        return new ValidationResult(true, \"Valid\");\n    }\n\n    public static class ValidationResult {\n        private final boolean valid;\n        private final String message;\n\n        public ValidationResult(boolean valid, String message) {\n            this.valid = valid;\n            this.message = message;\n        }\n\n        public boolean isValid() { return valid; }\n        public String getMessage() { return message; }\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "duplication",
+        "severity": "medium",
+        "location": {
+          "file": "src/main/java/com/example/validation/InputValidator.java",
+          "line_start": 10,
+          "line_end": 115
+        },
+        "description": "Repeated validation patterns: name validation (null check, min length 2, max length 100) is copy-pasted in three methods. Email validation (null check, regex match) is repeated three times. Phone validation (null check, digit extraction, length range) is repeated three times with minor variation. Each field's validation should be extracted into reusable private methods.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "quality-reviewer"]
+  }
+}

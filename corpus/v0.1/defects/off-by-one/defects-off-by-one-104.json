@@ -1,0 +1,41 @@
+{
+  "id": "defects-off-by-one-104",
+  "domain": "defects",
+  "category": "off-by-one",
+  "language": "java",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/main/java/app/Module4344.java",
+      "content": "package app;\n\nimport support.*;\n\npublic class Module4344\n{\n    public void run() throws Throwable\n    {\n        if (5 == 5)\n        {\n            int[] intArray = new int[10];\n            int i = 0;\n            do\n            {\n                IO.writeLine(\"intArray[\" + i + \"] = \" + (intArray[i] = i));\n                i++;\n            }\n            while (i <= intArray.length);\n        }\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "off-by-one",
+        "severity": "medium",
+        "location": {
+          "file": "src/main/java/app/Module4344.java",
+          "line_start": 18,
+          "line_end": 18
+        },
+        "description": "A loop or index bound is off by one",
+        "fix_available": false
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "juliet-java-1.3:CWE193_Off_by_One_Error__do_03.java",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:nist-juliet-java-1.3",
+      "importer:juliet-v1"
+    ],
+    "license": "CC0-1.0",
+    "source_url": "https://samate.nist.gov/SARD/test-suites/111"
+  }
+}

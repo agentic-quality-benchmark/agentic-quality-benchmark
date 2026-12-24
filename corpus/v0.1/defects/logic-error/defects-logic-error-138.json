@@ -1,0 +1,41 @@
+{
+  "id": "defects-logic-error-138",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "python",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "luigi/task_register.py",
+      "content": "# -*- coding: utf-8 -*-\n#\n# Copyright 2012-2015 Spotify AB\n#\n# Licensed under the Apache License, Version 2.0 (the \"License\");\n# you may not use this file except in compliance with the License.\n# You may obtain a copy of the License at\n#\n# http://www.apache.org/licenses/LICENSE-2.0\n#\n# Unless required by applicable law or agreed to in writing, software\n# distributed under the License is distributed on an \"AS IS\" BASIS,\n# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n# See the License for the specific language governing permissions and\n# limitations under the License.\n#\n\"\"\"\nDefine the centralized register of all :class:`~luigi.task.Task` classes.\n\"\"\"\n\nimport abc\ntry:\n    from collections import OrderedDict\nexcept ImportError:\n    from ordereddict import OrderedDict\n\nfrom luigi import six\n\n\nclass TaskClassException(Exception):\n    pass\n\n\nclass Register(abc.ABCMeta):\n    \"\"\"\n    The Metaclass of :py:class:`Task`.\n\n    Acts as a global registry of Tasks with the following properties:\n\n    1. Cache instances of objects so that eg. ``X(1, 2, 3)`` always returns the\n       same object.\n    2. Keep track of all subclasses of :py:class:`Task` and expose them.\n    \"\"\"\n    __instance_cache = {}\n    _default_namespace = None\n    _reg = []\n    AMBIGUOUS_CLASS = object()  # Placeholder denoting an error\n    \"\"\"If this value is returned by :py:meth:`__get_reg` then there is an\n    ambiguous task name (two :py:class:`Task` have the same name). This denotes\n    an error.\"\"\"\n\n    def __new__(metacls, classname, bases, classdict):\n        \"\"\"\n        Custom class creation for namespacing.\n\n        Also register all subclasses.\n\n        Set the task namespace to whatever the currently declared namespace is.\n        \"\"\"\n        if \"task_namespace\" not in classdict:\n            classdict[\"task_namespace\"] = metacls._default_namespace\n\n        cls = super(Register, metacls).__new__(metacls, classname, bases, classdict)\n        metacls._reg.append(cls)\n\n        return cls\n\n    def __call__(cls, *args, **kwargs):\n        \"\"\"\n        Custom class instantiation utilizing instance cache.\n\n        If a Task has already been instantiated with the same parameters,\n        the previous instance is returned to reduce number of object instances.\n        \"\"\"\n        def instantiate():\n            return super(Register, cls).__call__(*args, **kwargs)\n\n        h = cls.__instance_cache\n\n        if h is None:  # disabled\n            return instantiate()\n\n        params = cls.get_params()\n        param_values = cls.get_param_values(params, args, kwargs)\n\n        k = (cls, tuple(param_values))\n\n        try:\n            hash(k)\n        except TypeError:\n            logger.debug(\"Not all parameter values are hashable so instance isn't coming from the cache\")\n            return instantiate()  # unhashable types in parameters\n\n        if k not in h:\n            h[k] = instantiate()\n\n        return h[k]\n\n    @classmethod\n    def clear_instance_cache(cls):\n        \"\"\"\n        Clear/Reset the instance cache.\n        \"\"\"\n        cls.__instance_cache = {}\n\n    @classmethod\n    def disable_instance_cache(cls):\n        \"\"\"\n        Disables the instance cache.\n        \"\"\"\n        cls.__instance_cache = None\n\n    @property\n    def task_family(cls):\n        \"\"\"\n        The task family for the given class.\n\n        If ``cls.task_namespace is None`` then it's the name of the class.\n        Otherwise, ``<task_namespace>.`` is prefixed to the class name.\n        \"\"\"\n        if cls.task_namespace is None:\n            return cls.__name__\n        else:\n            return \"%s.%s\" % (cls.task_namespace, cls.__name__)\n\n    @classmethod\n    def __get_reg(cls, include_config_without_section=False):\n        \"\"\"Return all of the registered classes.\n\n        :return:  an ``collections.OrderedDict`` of task_family -> class\n        \"\"\"\n        # We have to do this on-demand in case task names have changed later\n        # We return this in a topologically sorted list of inheritance: this is useful in some cases (#822)\n        reg = OrderedDict()\n        for cls in cls._reg:\n            if cls.run == NotImplemented:\n                continue\n            if cls._config_without_section and not include_config_without_section:\n                continue\n            name = cls.task_family\n\n            if name in reg and reg[name] != cls and \\\n                    reg[name] != cls.AMBIGUOUS_CLASS and \\\n                    not issubclass(cls, reg[name]):\n                # Registering two different classes - this means we can't instantiate them by name\n                # The only exception is if one class is a subclass of the other. In that case, we\n                # instantiate the most-derived class (this fixes some issues with decorator wrappers).\n                reg[name] = cls.AMBIGUOUS_CLASS\n            else:\n                reg[name] = cls\n\n        return reg\n\n    @classmethod\n    def task_names(cls):\n        \"\"\"\n        List of task names as strings\n        \"\"\"\n        return sorted(cls.__get_reg().keys())\n\n    @classmethod\n    def tasks_str(cls):\n        \"\"\"\n        Human-readable register contents dump.\n        \"\"\"\n        return ','.join(cls.task_names())\n\n    @classmethod\n    def get_task_cls(cls, name):\n        \"\"\"\n        Returns an unambiguous class or raises an exception.\n        \"\"\"\n        task_cls = cls.__get_reg().get(name)\n        if not task_cls:\n            raise TaskClassException('Task %r not found. Candidates are: %s' % (name, cls.tasks_str()))\n\n        if task_cls == cls.AMBIGUOUS_CLASS:\n            raise TaskClassException('Task %r is ambiguous' % name)\n        return task_cls\n\n    @classmethod\n    def get_all_params(cls):\n        \"\"\"\n        Compiles and returns all parameters for all :py:class:`Task`.\n\n        :return: a ``dict`` of parameter name -> parameter.\n        \"\"\"\n        for task_name, task_cls in six.iteritems(cls.__get_reg(include_config_without_section=True)):\n            if task_cls == cls.AMBIGUOUS_CLASS:\n                continue\n            for param_name, param_obj in task_cls.get_params():\n                yield task_name, task_cls._config_without_section, param_name, param_obj\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "medium",
+        "location": {
+          "file": "luigi/task_register.py",
+          "line_start": 27,
+          "line_end": 28
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/spotify/luigi/commit/027ac3fbcf66d5d21554c9ac6da26eee5c2e0f3d",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "bugsinpy:luigi/32@7233a0cc3e34",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:bugsinpy",
+      "importer:bugsinpy-v1"
+    ],
+    "license": "Apache-2.0",
+    "source_url": "https://github.com/spotify/luigi/commit/027ac3fbcf66d5d21554c9ac6da26eee5c2e0f3d"
+  }
+}

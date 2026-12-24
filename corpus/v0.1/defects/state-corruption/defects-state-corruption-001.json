@@ -1,0 +1,47 @@
+{
+  "id": "defects-state-corruption-001",
+  "domain": "defects",
+  "category": "state-corruption",
+  "language": "typescript",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "src/shopping/cart-service.ts",
+      "content": "export interface CartItem {\n  productId: string;\n  name: string;\n  quantity: number;\n  unitPrice: number;\n}\n\nexport interface Cart {\n  id: string;\n  userId: string;\n  items: CartItem[];\n  couponCode: string | null;\n  discountPercent: number;\n}\n\nconst activeCarts = new Map<string, Cart>();\n\nexport function getOrCreateCart(userId: string): Cart {\n  let cart = activeCarts.get(userId);\n  if (!cart) {\n    cart = {\n      id: `cart-${Date.now()}`,\n      userId,\n      items: [],\n      couponCode: null,\n      discountPercent: 0,\n    };\n    activeCarts.set(userId, cart);\n  }\n  return cart;\n}\n\nexport function addItem(userId: string, item: CartItem): Cart {\n  const cart = getOrCreateCart(userId);\n  const existing = cart.items.find(i => i.productId === item.productId);\n  if (existing) {\n    existing.quantity += item.quantity;\n  } else {\n    cart.items.push(item);\n  }\n  return cart;\n}\n\nexport function applyCoupon(userId: string, couponCode: string, discountPercent: number): Cart {\n  const cart = getOrCreateCart(userId);\n  cart.couponCode = couponCode;\n  cart.discountPercent = discountPercent;\n  return cart;\n}\n\nexport function getCartSummary(userId: string): {\n  items: CartItem[];\n  subtotal: number;\n  discount: number;\n  total: number;\n} {\n  const cart = getOrCreateCart(userId);\n  const subtotal = cart.items.reduce(\n    (sum, item) => sum + item.unitPrice * item.quantity, 0\n  );\n  const discount = subtotal * (cart.discountPercent / 100);\n  const total = subtotal - discount;\n\n  return {\n    items: cart.items,\n    subtotal,\n    discount,\n    total,\n  };\n}\n\nexport function clearCart(userId: string): void {\n  const cart = activeCarts.get(userId);\n  if (cart) {\n    cart.items = [];\n    cart.couponCode = null;\n    cart.discountPercent = 0;\n  }\n}\n\nexport function cloneCartForGuestCheckout(userId: string): Cart {\n  const original = getOrCreateCart(userId);\n  const cloned: Cart = {\n    ...original,\n    id: `cart-guest-${Date.now()}`,\n    items: original.items,\n  };\n  return cloned;\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "state-corruption",
+        "severity": "high",
+        "location": {
+          "file": "src/shopping/cart-service.ts",
+          "line_start": 65,
+          "line_end": 65
+        },
+        "description": "getCartSummary() returns the internal items array by reference on line 65 (items: cart.items). Callers can mutate the returned array (e.g., push, splice, modify item quantities), which silently corrupts the cart state. The items array should be deep-copied before returning",
+        "fix_available": true
+      },
+      {
+        "type": "state-corruption",
+        "severity": "high",
+        "location": {
+          "file": "src/shopping/cart-service.ts",
+          "line_start": 82,
+          "line_end": 86
+        },
+        "description": "cloneCartForGuestCheckout() uses spread operator for shallow copy but assigns original.items directly to the clone. Both the original cart and the cloned cart share the same items array reference. Adding or removing items from either cart mutates both, causing unexpected behavior during checkout",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-03-09",
+    "verified_by": ["aqb-team", "defects-reviewer"]
+  }
+}

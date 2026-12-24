@@ -1,0 +1,47 @@
+{
+  "id": "defects-resource-leak-003",
+  "domain": "defects",
+  "category": "resource-leak",
+  "language": "go",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "internal/http/client.go",
+      "content": "package http\n\nimport (\n\t\"encoding/json\"\n\t\"fmt\"\n\t\"io\"\n\t\"net/http\"\n\t\"time\"\n)\n\n// APIClient provides methods for interacting with an external API.\ntype APIClient struct {\n\tbaseURL    string\n\thttpClient *http.Client\n\tapiKey     string\n}\n\n// NewAPIClient creates a new API client with the given configuration.\nfunc NewAPIClient(baseURL, apiKey string, timeout time.Duration) *APIClient {\n\treturn &APIClient{\n\t\tbaseURL: baseURL,\n\t\thttpClient: &http.Client{\n\t\t\tTimeout: timeout,\n\t\t},\n\t\tapiKey: apiKey,\n\t}\n}\n\n// FetchUser retrieves a user by ID from the API.\nfunc (c *APIClient) FetchUser(userID string) (map[string]interface{}, error) {\n\turl := fmt.Sprintf(\"%s/api/users/%s\", c.baseURL, userID)\n\treq, err := http.NewRequest(http.MethodGet, url, nil)\n\tif err != nil {\n\t\treturn nil, fmt.Errorf(\"create request: %w\", err)\n\t}\n\treq.Header.Set(\"Authorization\", \"Bearer \"+c.apiKey)\n\treq.Header.Set(\"Accept\", \"application/json\")\n\n\tresp, err := c.httpClient.Do(req)\n\tif err != nil {\n\t\treturn nil, fmt.Errorf(\"execute request: %w\", err)\n\t}\n\n\tif resp.StatusCode != http.StatusOK {\n\t\treturn nil, fmt.Errorf(\"unexpected status code: %d\", resp.StatusCode)\n\t}\n\n\tvar result map[string]interface{}\n\tif err := json.NewDecoder(resp.Body).Decode(&result); err != nil {\n\t\tresp.Body.Close()\n\t\treturn nil, fmt.Errorf(\"decode response: %w\", err)\n\t}\n\n\tresp.Body.Close()\n\treturn result, nil\n}\n\n// FetchAllUsers retrieves all users with pagination.\nfunc (c *APIClient) FetchAllUsers() ([]map[string]interface{}, error) {\n\tvar allUsers []map[string]interface{}\n\tpage := 1\n\n\tfor {\n\t\turl := fmt.Sprintf(\"%s/api/users?page=%d&per_page=100\", c.baseURL, page)\n\t\treq, err := http.NewRequest(http.MethodGet, url, nil)\n\t\tif err != nil {\n\t\t\treturn nil, fmt.Errorf(\"create request: %w\", err)\n\t\t}\n\t\treq.Header.Set(\"Authorization\", \"Bearer \"+c.apiKey)\n\n\t\tresp, err := c.httpClient.Do(req)\n\t\tif err != nil {\n\t\t\treturn nil, fmt.Errorf(\"execute request: %w\", err)\n\t\t}\n\n\t\tvar page_data struct {\n\t\t\tUsers []map[string]interface{} `json:\"users\"`\n\t\t\tTotal int                      `json:\"total\"`\n\t\t}\n\n\t\tif err := json.NewDecoder(resp.Body).Decode(&page_data); err != nil {\n\t\t\treturn nil, fmt.Errorf(\"decode page %d: %w\", page, err)\n\t\t}\n\n\t\tallUsers = append(allUsers, page_data.Users...)\n\n\t\tif len(allUsers) >= page_data.Total {\n\t\t\tresp.Body.Close()\n\t\t\tbreak\n\t\t}\n\n\t\tresp.Body.Close()\n\t\tpage++\n\t}\n\n\treturn allUsers, nil\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "resource-leak",
+        "severity": "high",
+        "location": {
+          "file": "internal/http/client.go",
+          "line_start": 44,
+          "line_end": 46
+        },
+        "description": "Response body is not closed when the status code is not 200. The error return on line 46 exits without calling resp.Body.Close(), leaking the HTTP connection. In Go, the response body must always be closed when the response is non-nil, regardless of status code, to allow connection reuse",
+        "fix_available": true
+      },
+      {
+        "type": "resource-leak",
+        "severity": "high",
+        "location": {
+          "file": "internal/http/client.go",
+          "line_start": 82,
+          "line_end": 82
+        },
+        "description": "In FetchAllUsers(), when json.Decode fails on line 82, the function returns an error without closing resp.Body. The Body.Close() calls on lines 88 and 91 are only reached on the success path. Each leaked body holds an open TCP connection to the server, which accumulates over paginated requests",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-03-09",
+    "verified_by": ["aqb-team", "defects-reviewer"]
+  }
+}

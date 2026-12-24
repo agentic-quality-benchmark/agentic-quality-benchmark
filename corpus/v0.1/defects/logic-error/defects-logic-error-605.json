@@ -1,0 +1,56 @@
+{
+  "id": "defects-logic-error-605",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "packages/hardhat-plugin/src/ui/helpers/calculate-deploying-module-panel.ts",
+      "content": "import chalk from \"chalk\";\n\nimport { UiState } from \"../types\";\n\nexport function calculateDeployingModulePanel(state: UiState): string {\n  return `Hardhat Ignition 🚀\n\n${chalk.bold(`Deploying [ ${state.moduleName ?? \"unknown\"} ]`)}\n`;\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "low",
+        "location": {
+          "file": "packages/hardhat-plugin/src/ui/helpers/calculate-deploying-module-panel.ts",
+          "line_start": 6,
+          "line_end": 10
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/NomicFoundation/hardhat-ignition/pull/568",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:nomicfoundation__hardhat-ignition-568@2405ffb8db36",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/NomicFoundation/hardhat-ignition/pull/568",
+    "source_date": "2023-10-17"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "packages/hardhat-plugin/src/ui/helpers/calculate-deploying-module-panel.ts",
+        "content": "import chalk from \"chalk\";\n\nimport { UiState } from \"../types\";\n\nexport function calculateDeployingModulePanel(state: UiState): string {\n  let deployingMessage = `Hardhat Ignition 🚀\n\n${chalk.bold(`Deploying [ ${state.moduleName ?? \"unknown\"} ]`)}\n`;\n\n  if (state.warnings.length > 0) {\n    deployingMessage += `\\n${chalk.yellow(\n      \"Warning - previously executed futures are not in the module:\"\n    )}\\n`;\n\n    deployingMessage += state.warnings\n      .map((futureId) => chalk.yellow(` - ${futureId}`))\n      .join(\"\\n\");\n\n    deployingMessage += \"\\n\";\n  }\n\n  return deployingMessage;\n}\n"
+      }
+    ],
+    "location": {
+      "file": "packages/hardhat-plugin/src/ui/helpers/calculate-deploying-module-panel.ts",
+      "line_start": 6,
+      "line_end": 23
+    },
+    "summary": "Not displaying execution warnings"
+  }
+}

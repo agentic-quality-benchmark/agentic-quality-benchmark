@@ -1,0 +1,52 @@
+{
+  "reviewers": [
+    {
+      "tool": "claude-cli-haiku",
+      "found": 41,
+      "recall": 0.3082706766917293
+    },
+    {
+      "tool": "claude-cli-sonnet",
+      "found": 64,
+      "recall": 0.48120300751879697
+    }
+  ],
+  "samples": 124,
+  "samples_errored": 0,
+  "true_total": 133,
+  "true_remaining": 66,
+  "union_recall": 0.5037593984962406,
+  "found_by_one_share": 0.43283582089552236,
+  "estimate": {
+    "method": "chapman",
+    "observed": 67,
+    "estimated_total": 69,
+    "estimated_remaining": 2
+  },
+  "error": -64,
+  "relative_error": -0.48120300751879697,
+  "pairs": [
+    {
+      "a": "claude-cli-haiku",
+      "b": "claude-cli-sonnet",
+      "both": 38,
+      "expected_if_independent": 19.729323308270676,
+      "overlap_ratio": 1.926067073170732,
+      "correlation": 0.5953959815874621
+    }
+  ],
+  "usage": [
+    {
+      "tool": "claude-cli-haiku",
+      "reported": true,
+      "total_tokens": 793146,
+      "cost_usd": 0.12893174999999998
+    },
+    {
+      "tool": "claude-cli-sonnet",
+      "reported": true,
+      "total_tokens": 722122,
+      "cost_usd": 3.7199639999999987
+    }
+  ]
+}

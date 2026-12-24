@@ -1,0 +1,52 @@
+{
+  "id": "defects-logic-error-108",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "python",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "fastapi/exception_handlers.py",
+      "content": "from fastapi.exceptions import RequestValidationError\nfrom starlette.exceptions import HTTPException\nfrom starlette.requests import Request\nfrom starlette.responses import JSONResponse\nfrom starlette.status import HTTP_422_UNPROCESSABLE_ENTITY\n\n\nasync def http_exception_handler(request: Request, exc: HTTPException) -> JSONResponse:\n    headers = getattr(exc, \"headers\", None)\n    if headers:\n        return JSONResponse(\n            {\"detail\": exc.detail}, status_code=exc.status_code, headers=headers\n        )\n    else:\n        return JSONResponse({\"detail\": exc.detail}, status_code=exc.status_code)\n\n\nasync def request_validation_exception_handler(\n    request: Request, exc: RequestValidationError\n) -> JSONResponse:\n    return JSONResponse(\n        status_code=HTTP_422_UNPROCESSABLE_ENTITY, content={\"detail\": exc.errors()}\n    )\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "medium",
+        "location": {
+          "file": "fastapi/exception_handlers.py",
+          "line_start": 1,
+          "line_end": 1
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/tiangolo/fastapi/commit/19c77e35bdde33aeec1eb2cfa680f95016492b69",
+        "fix_available": true
+      },
+      {
+        "type": "logic-error",
+        "severity": "medium",
+        "location": {
+          "file": "fastapi/exception_handlers.py",
+          "line_start": 22,
+          "line_end": 22
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/tiangolo/fastapi/commit/19c77e35bdde33aeec1eb2cfa680f95016492b69",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "bugsinpy:fastapi/7@cc4c13e4ae3f",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:bugsinpy",
+      "importer:bugsinpy-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/tiangolo/fastapi/commit/19c77e35bdde33aeec1eb2cfa680f95016492b69"
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "id": "defects-logic-error-389",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "rust",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "postgres/src/connection.rs",
+      "content": "use crate::{Error, Notification};\nuse futures::future;\nuse futures::{pin_mut, Stream};\nuse std::collections::VecDeque;\nuse std::future::Future;\nuse std::ops::{Deref, DerefMut};\nuse std::pin::Pin;\nuse std::sync::Arc;\nuse std::task::{Context, Poll};\nuse tokio::io::{AsyncRead, AsyncWrite};\nuse tokio::runtime::Runtime;\nuse tokio_postgres::error::DbError;\nuse tokio_postgres::AsyncMessage;\n\npub struct Connection {\n    runtime: Runtime,\n    connection: Pin<Box<dyn Stream<Item = Result<AsyncMessage, Error>> + Send>>,\n    notifications: VecDeque<Notification>,\n    notice_callback: Arc<dyn Fn(DbError)>,\n}\n\nimpl Connection {\n    pub fn new<S, T>(\n        runtime: Runtime,\n        connection: tokio_postgres::Connection<S, T>,\n        notice_callback: Arc<dyn Fn(DbError)>,\n    ) -> Connection\n    where\n        S: AsyncRead + AsyncWrite + Unpin + 'static + Send,\n        T: AsyncRead + AsyncWrite + Unpin + 'static + Send,\n    {\n        Connection {\n            runtime,\n            connection: Box::pin(ConnectionStream { connection }),\n            notifications: VecDeque::new(),\n            notice_callback,\n        }\n    }\n\n    pub fn as_ref(&mut self) -> ConnectionRef<'_> {\n        ConnectionRef { connection: self }\n    }\n\n    pub fn enter<F, T>(&self, f: F) -> T\n    where\n        F: FnOnce() -> T,\n    {\n        let _guard = self.runtime.enter();\n        f()\n    }\n\n    pub fn block_on<F, T>(&mut self, future: F) -> Result<T, Error>\n    where\n        F: Future<Output = Result<T, Error>>,\n    {\n        pin_mut!(future);\n        self.poll_block_on(|cx, _, _| future.as_mut().poll(cx))\n    }\n\n    pub fn poll_block_on<F, T>(&mut self, mut f: F) -> Result<T, Error>\n    where\n        F: FnMut(&mut Context<'_>, &mut VecDeque<Notification>, bool) -> Poll<Result<T, Error>>,\n    {\n        let connection = &mut self.connection;\n        let notifications = &mut self.notifications;\n        let notice_callback = &mut self.notice_callback;\n        self.runtime.block_on({\n            future::poll_fn(|cx| {\n                let done = loop {\n                    match connection.as_mut().poll_next(cx) {\n                        Poll::Ready(Some(Ok(AsyncMessage::Notification(notification)))) => {\n                            notifications.push_back(notification);\n                        }\n                        Poll::Ready(Some(Ok(AsyncMessage::Notice(notice)))) => {\n                            notice_callback(notice)\n                        }\n                        Poll::Ready(Some(Ok(_))) => {}\n                        Poll::Ready(Some(Err(e))) => return Poll::Ready(Err(e)),\n                        Poll::Ready(None) => break true,\n                        Poll::Pending => break false,\n                    }\n                };\n\n                f(cx, notifications, done)\n            })\n        })\n    }\n\n    pub fn notifications(&self) -> &VecDeque<Notification> {\n        &self.notifications\n    }\n\n    pub fn notifications_mut(&mut self) -> &mut VecDeque<Notification> {\n        &mut self.notifications\n    }\n}\n\npub struct ConnectionRef<'a> {\n    connection: &'a mut Connection,\n}\n\n// no-op impl to extend the borrow until drop\nimpl Drop for ConnectionRef<'_> {\n    #[inline]\n    fn drop(&mut self) {}\n}\n\nimpl Deref for ConnectionRef<'_> {\n    type Target = Connection;\n\n    #[inline]\n    fn deref(&self) -> &Connection {\n        self.connection\n    }\n}\n\nimpl DerefMut for ConnectionRef<'_> {\n    #[inline]\n    fn deref_mut(&mut self) -> &mut Connection {\n        self.connection\n    }\n}\n\nstruct ConnectionStream<S, T> {\n    connection: tokio_postgres::Connection<S, T>,\n}\n\nimpl<S, T> Stream for ConnectionStream<S, T>\nwhere\n    S: AsyncRead + AsyncWrite + Unpin,\n    T: AsyncRead + AsyncWrite + Unpin,\n{\n    type Item = Result<AsyncMessage, Error>;\n\n    fn poll_next(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Option<Self::Item>> {\n        self.connection.poll_message(cx)\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "high",
+        "location": {
+          "file": "postgres/src/connection.rs",
+          "line_start": 19,
+          "line_end": 26
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/sfackler/rust-postgres/pull/678",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:sfackler__rust-postgres-678@49ecba4d6d63",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "Apache-2.0",
+    "source_url": "https://github.com/sfackler/rust-postgres/pull/678",
+    "source_date": "2020-10-19"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "postgres/src/connection.rs",
+        "content": "use crate::{Error, Notification};\nuse futures::future;\nuse futures::{pin_mut, Stream};\nuse std::collections::VecDeque;\nuse std::future::Future;\nuse std::ops::{Deref, DerefMut};\nuse std::pin::Pin;\nuse std::sync::Arc;\nuse std::task::{Context, Poll};\nuse tokio::io::{AsyncRead, AsyncWrite};\nuse tokio::runtime::Runtime;\nuse tokio_postgres::error::DbError;\nuse tokio_postgres::AsyncMessage;\n\npub struct Connection {\n    runtime: Runtime,\n    connection: Pin<Box<dyn Stream<Item = Result<AsyncMessage, Error>> + Send>>,\n    notifications: VecDeque<Notification>,\n    notice_callback: Arc<dyn Fn(DbError) + Sync + Send>,\n}\n\nimpl Connection {\n    pub fn new<S, T>(\n        runtime: Runtime,\n        connection: tokio_postgres::Connection<S, T>,\n        notice_callback: Arc<dyn Fn(DbError) + Sync + Send>,\n    ) -> Connection\n    where\n        S: AsyncRead + AsyncWrite + Unpin + 'static + Send,\n        T: AsyncRead + AsyncWrite + Unpin + 'static + Send,\n    {\n        Connection {\n            runtime,\n            connection: Box::pin(ConnectionStream { connection }),\n            notifications: VecDeque::new(),\n            notice_callback,\n        }\n    }\n\n    pub fn as_ref(&mut self) -> ConnectionRef<'_> {\n        ConnectionRef { connection: self }\n    }\n\n    pub fn enter<F, T>(&self, f: F) -> T\n    where\n        F: FnOnce() -> T,\n    {\n        let _guard = self.runtime.enter();\n        f()\n    }\n\n    pub fn block_on<F, T>(&mut self, future: F) -> Result<T, Error>\n    where\n        F: Future<Output = Result<T, Error>>,\n    {\n        pin_mut!(future);\n        self.poll_block_on(|cx, _, _| future.as_mut().poll(cx))\n    }\n\n    pub fn poll_block_on<F, T>(&mut self, mut f: F) -> Result<T, Error>\n    where\n        F: FnMut(&mut Context<'_>, &mut VecDeque<Notification>, bool) -> Poll<Result<T, Error>>,\n    {\n        let connection = &mut self.connection;\n        let notifications = &mut self.notifications;\n        let notice_callback = &mut self.notice_callback;\n        self.runtime.block_on({\n            future::poll_fn(|cx| {\n                let done = loop {\n                    match connection.as_mut().poll_next(cx) {\n                        Poll::Ready(Some(Ok(AsyncMessage::Notification(notification)))) => {\n                            notifications.push_back(notification);\n                        }\n                        Poll::Ready(Some(Ok(AsyncMessage::Notice(notice)))) => {\n                            notice_callback(notice)\n                        }\n                        Poll::Ready(Some(Ok(_))) => {}\n                        Poll::Ready(Some(Err(e))) => return Poll::Ready(Err(e)),\n                        Poll::Ready(None) => break true,\n                        Poll::Pending => break false,\n                    }\n                };\n\n                f(cx, notifications, done)\n            })\n        })\n    }\n\n    pub fn notifications(&self) -> &VecDeque<Notification> {\n        &self.notifications\n    }\n\n    pub fn notifications_mut(&mut self) -> &mut VecDeque<Notification> {\n        &mut self.notifications\n    }\n}\n\npub struct ConnectionRef<'a> {\n    connection: &'a mut Connection,\n}\n\n// no-op impl to extend the borrow until drop\nimpl Drop for ConnectionRef<'_> {\n    #[inline]\n    fn drop(&mut self) {}\n}\n\nimpl Deref for ConnectionRef<'_> {\n    type Target = Connection;\n\n    #[inline]\n    fn deref(&self) -> &Connection {\n        self.connection\n    }\n}\n\nimpl DerefMut for ConnectionRef<'_> {\n    #[inline]\n    fn deref_mut(&mut self) -> &mut Connection {\n        self.connection\n    }\n}\n\nstruct ConnectionStream<S, T> {\n    connection: tokio_postgres::Connection<S, T>,\n}\n\nimpl<S, T> Stream for ConnectionStream<S, T>\nwhere\n    S: AsyncRead + AsyncWrite + Unpin,\n    T: AsyncRead + AsyncWrite + Unpin,\n{\n    type Item = Result<AsyncMessage, Error>;\n\n    fn poll_next(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Option<Self::Item>> {\n        self.connection.poll_message(cx)\n    }\n}\n"
+      }
+    ],
+    "location": {
+      "file": "postgres/src/connection.rs",
+      "line_start": 19,
+      "line_end": 26
+    },
+    "summary": "0.18: `Client` is no longer `Send`, therefor incompatible with r2d2"
+  }
+}

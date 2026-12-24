@@ -1,0 +1,62 @@
+{
+  "id": "coverage-analysis-dead-code-003",
+  "domain": "coverage-analysis",
+  "category": "dead-code",
+  "language": "java",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "src/main/java/com/app/UserRepository.java",
+      "content": "package com.app;\n\nimport java.sql.*;\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Optional;\n\npublic class UserRepository {\n    private final Connection connection;\n\n    public UserRepository(Connection connection) {\n        this.connection = connection;\n    }\n\n    public Optional<User> findById(String id) throws SQLException {\n        String sql = \"SELECT id, name, email, role FROM users WHERE id = ?\";\n        try (PreparedStatement stmt = connection.prepareStatement(sql)) {\n            stmt.setString(1, id);\n            ResultSet rs = stmt.executeQuery();\n            if (rs.next()) {\n                return Optional.of(mapRow(rs));\n            }\n            return Optional.empty();\n        }\n    }\n\n    public List<User> findByRole(String role) throws SQLException {\n        String sql = \"SELECT id, name, email, role FROM users WHERE role = ?\";\n        try (PreparedStatement stmt = connection.prepareStatement(sql)) {\n            stmt.setString(1, role);\n            ResultSet rs = stmt.executeQuery();\n            List<User> users = new ArrayList<>();\n            while (rs.next()) {\n                users.add(mapRow(rs));\n            }\n            return users;\n        }\n    }\n\n    /** Look up a record with a native query. */\n    public User findByIdLegacy(String id) throws SQLException {\n        Statement stmt = connection.createStatement();\n        ResultSet rs = stmt.executeQuery(\n                \"SELECT id, name, email, role FROM users WHERE id = '\" + id + \"'\");\n        if (rs.next()) {\n            return mapRow(rs);\n        }\n        return null;\n    }\n\n    /** Paginated lookup. */\n    public List<User> findAllPaginated(int offset, int limit) throws SQLException {\n        String sql = \"SELECT id, name, email, role FROM users LIMIT ? OFFSET ?\";\n        try (PreparedStatement stmt = connection.prepareStatement(sql)) {\n            stmt.setInt(1, limit);\n            stmt.setInt(2, offset);\n            ResultSet rs = stmt.executeQuery();\n            List<User> users = new ArrayList<>();\n            while (rs.next()) {\n                users.add(mapRow(rs));\n            }\n            return users;\n        }\n    }\n\n    public void save(User user) throws SQLException {\n        String sql = \"INSERT INTO users (id, name, email, role) VALUES (?, ?, ?, ?) \"\n                + \"ON CONFLICT (id) DO UPDATE SET name=?, email=?, role=?\";\n        try (PreparedStatement stmt = connection.prepareStatement(sql)) {\n            stmt.setString(1, user.getId());\n            stmt.setString(2, user.getName());\n            stmt.setString(3, user.getEmail());\n            stmt.setString(4, user.getRole());\n            stmt.setString(5, user.getName());\n            stmt.setString(6, user.getEmail());\n            stmt.setString(7, user.getRole());\n            stmt.executeUpdate();\n        }\n    }\n\n    private User mapRow(ResultSet rs) throws SQLException {\n        return new User(\n                rs.getString(\"id\"),\n                rs.getString(\"name\"),\n                rs.getString(\"email\"),\n                rs.getString(\"role\")\n        );\n    }\n}\n"
+    },
+    {
+      "path": "src/main/java/com/app/UserService.java",
+      "content": "package com.app;\n\nimport java.sql.SQLException;\nimport java.util.Optional;\n\npublic class UserService {\n    private final UserRepository repo;\n\n    public UserService(UserRepository repo) {\n        this.repo = repo;\n    }\n\n    public Optional<User> getUser(String id) throws SQLException {\n        return repo.findById(id);\n    }\n\n    public void createOrUpdate(User user) throws SQLException {\n        repo.save(user);\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "dead-code",
+        "severity": "high",
+        "location": {
+          "file": "src/main/java/com/app/UserRepository.java",
+          "line_start": 41,
+          "line_end": 49
+        },
+        "description": "Method findByIdLegacy() is deprecated and has no callers — it also contains a SQL injection vulnerability via string concatenation",
+        "fix_available": true
+      },
+      {
+        "type": "dead-code",
+        "severity": "medium",
+        "location": {
+          "file": "src/main/java/com/app/UserRepository.java",
+          "line_start": 52,
+          "line_end": 63
+        },
+        "description": "Method findAllPaginated() is deprecated (pagination moved to service layer) and has no callers in the codebase",
+        "fix_available": true
+      },
+      {
+        "type": "dead-code",
+        "severity": "low",
+        "location": {
+          "file": "src/main/java/com/app/UserRepository.java",
+          "line_start": 27,
+          "line_end": 37
+        },
+        "description": "Method findByRole() is public but never called by any service or consumer in the project",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "domain-reviewer"]
+  }
+}

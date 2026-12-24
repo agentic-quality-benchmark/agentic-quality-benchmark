@@ -1,0 +1,48 @@
+{
+  "id": "code-intelligence-change-coupling-001",
+  "domain": "code-intelligence",
+  "category": "change-coupling",
+  "language": "go",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "internal/config/config.go",
+      "content": "package config\n\ntype AppConfig struct {\n\tDBHost     string\n\tDBPort     int\n\tDBName     string\n\tDBUser     string\n\tDBPassword string\n\tRedisHost  string\n\tRedisPort  int\n\tAPIPort    int\n\tLogLevel   string\n\tJWTSecret  string\n}\n\nfunc LoadConfig() *AppConfig {\n\treturn &AppConfig{\n\t\tDBHost:     \"localhost\",\n\t\tDBPort:     5432,\n\t\tDBName:     \"myapp\",\n\t\tDBUser:     \"admin\",\n\t\tDBPassword: \"secret\",\n\t\tRedisHost:  \"localhost\",\n\t\tRedisPort:  6379,\n\t\tAPIPort:    8080,\n\t\tLogLevel:   \"info\",\n\t\tJWTSecret:  \"my-secret\",\n\t}\n}\n"
+    },
+    {
+      "path": "internal/db/connection.go",
+      "content": "package db\n\nimport \"github.com/example/internal/config\"\n\nfunc Connect(cfg *config.AppConfig) error {\n\tdsn := cfg.DBHost + \":\" + string(rune(cfg.DBPort)) + \"/\" + cfg.DBName\n\t_ = dsn\n\t// connect logic\n\treturn nil\n}\n"
+    },
+    {
+      "path": "internal/cache/redis.go",
+      "content": "package cache\n\nimport \"github.com/example/internal/config\"\n\nfunc InitRedis(cfg *config.AppConfig) error {\n\taddr := cfg.RedisHost + \":\" + string(rune(cfg.RedisPort))\n\t_ = addr\n\t// redis init logic\n\treturn nil\n}\n"
+    },
+    {
+      "path": "internal/api/server.go",
+      "content": "package api\n\nimport \"github.com/example/internal/config\"\n\nfunc StartServer(cfg *config.AppConfig) error {\n\t// uses cfg.APIPort, cfg.JWTSecret, cfg.LogLevel\n\treturn nil\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "change-coupling",
+        "severity": "medium",
+        "location": {
+          "file": "internal/config/config.go",
+          "line_start": 3,
+          "line_end": 14
+        },
+        "description": "The monolithic AppConfig struct is imported by db, cache, and api packages. Adding, removing, or renaming any field forces changes in all dependent packages. This god-config exhibits high change coupling across the entire application, violating the Interface Segregation Principle.",
+        "fix_available": false
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-03-25",
+    "verified_by": ["aqb-team", "domain-reviewer"]
+  }
+}

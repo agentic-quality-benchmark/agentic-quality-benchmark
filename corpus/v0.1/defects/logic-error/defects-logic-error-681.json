@@ -1,0 +1,56 @@
+{
+  "id": "defects-logic-error-681",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "typescript",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "src/app.ts",
+      "content": "import { withoutTrailingSlash } from \"ufo\";\nimport {\n  lazyEventHandler,\n  toEventHandler,\n  isEventHandler,\n  eventHandler,\n  H3Event,\n} from \"./event\";\nimport { createError } from \"./error\";\nimport { send, sendStream, isStream, MIMES } from \"./utils\";\nimport type { EventHandler, LazyEventHandler } from \"./types\";\n\nexport interface Layer {\n  route: string;\n  match?: Matcher;\n  handler: EventHandler;\n}\n\nexport type Stack = Layer[];\n\nexport interface InputLayer {\n  route?: string;\n  match?: Matcher;\n  handler: EventHandler;\n  lazy?: boolean;\n}\n\nexport type InputStack = InputLayer[];\n\nexport type Matcher = (url: string, event?: H3Event) => boolean;\n\nexport interface AppUse {\n  (\n    route: string | string[],\n    handler: EventHandler | EventHandler[],\n    options?: Partial<InputLayer>\n  ): App;\n  (handler: EventHandler | EventHandler[], options?: Partial<InputLayer>): App;\n  (options: InputLayer): App;\n}\n\nexport interface AppOptions {\n  debug?: boolean;\n  onError?: (error: Error, event: H3Event) => any;\n}\n\nexport interface App {\n  stack: Stack;\n  handler: EventHandler;\n  options: AppOptions;\n  use: AppUse;\n}\n\nexport function createApp(options: AppOptions = {}): App {\n  const stack: Stack = [];\n  const handler = createAppEventHandler(stack, options);\n  const app: App = {\n    // @ts-ignore\n    use: (arg1, arg2, arg3) => use(app as App, arg1, arg2, arg3),\n    handler,\n    stack,\n    options,\n  };\n  return app;\n}\n\nexport function use(\n  app: App,\n  arg1: string | EventHandler | InputLayer | InputLayer[],\n  arg2?: Partial<InputLayer> | EventHandler | EventHandler[],\n  arg3?: Partial<InputLayer>\n) {\n  if (Array.isArray(arg1)) {\n    for (const i of arg1) {\n      use(app, i, arg2, arg3);\n    }\n  } else if (Array.isArray(arg2)) {\n    for (const i of arg2) {\n      use(app, arg1, i, arg3);\n    }\n  } else if (typeof arg1 === \"string\") {\n    app.stack.push(\n      normalizeLayer({ ...arg3, route: arg1, handler: arg2 as EventHandler })\n    );\n  } else if (typeof arg1 === \"function\") {\n    app.stack.push(\n      normalizeLayer({ ...arg2, route: \"/\", handler: arg1 as EventHandler })\n    );\n  } else {\n    app.stack.push(normalizeLayer({ ...arg1 }));\n  }\n  return app;\n}\n\nexport function createAppEventHandler(stack: Stack, options: AppOptions) {\n  const spacing = options.debug ? 2 : undefined;\n  return eventHandler(async (event) => {\n    (event.node.req as any).originalUrl =\n      (event.node.req as any).originalUrl || event.node.req.url || \"/\";\n    const reqUrl = event.node.req.url || \"/\";\n    for (const layer of stack) {\n      if (layer.route.length > 1) {\n        if (!reqUrl.startsWith(layer.route)) {\n          continue;\n        }\n        event.node.req.url = reqUrl.slice(layer.route.length) || \"/\";\n      } else {\n        event.node.req.url = reqUrl;\n      }\n      if (layer.match && !layer.match(event.node.req.url as string, event)) {\n        continue;\n      }\n\n      const val = await layer.handler(event);\n\n      // Already handled\n      if (event.handled) {\n        return;\n      }\n\n      // Empty Content\n      if (val === null) {\n        event.node.res.statusCode = 204;\n        return send(event);\n      }\n\n      if (val) {\n        // Stream\n        if (isStream(val)) {\n          return sendStream(event, val);\n        }\n\n        // Buffer\n        if (val.buffer) {\n          return send(event, val);\n        }\n\n        // Error\n        if (val instanceof Error) {\n          throw createError(val);\n        }\n      }\n\n      const valType = typeof val;\n\n      // HTML String\n      if (valType === \"string\") {\n        return send(event, val, MIMES.html);\n      }\n\n      // JSON Response\n      if (\n        valType === \"object\" ||\n        valType === \"boolean\" ||\n        valType === \"number\"\n      ) {\n        return send(event, JSON.stringify(val, undefined, spacing), MIMES.json);\n      }\n    }\n    if (!event.handled) {\n      throw createError({\n        statusCode: 404,\n        statusMessage: `Cannot find any path matching ${\n          event.node.req.url || \"/\"\n        }.`,\n      });\n    }\n  });\n}\n\nfunction normalizeLayer(input: InputLayer) {\n  let handler = input.handler;\n  // @ts-ignore\n  if (handler.handler) {\n    // @ts-ignore\n    handler = handler.handler;\n  }\n\n  if (input.lazy) {\n    handler = lazyEventHandler(handler as LazyEventHandler);\n  } else if (!isEventHandler(handler)) {\n    handler = toEventHandler(handler, undefined, input.route);\n  }\n\n  return {\n    route: withoutTrailingSlash(input.route),\n    match: input.match,\n    handler,\n  } as Layer;\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "low",
+        "location": {
+          "file": "src/app.ts",
+          "line_start": 137,
+          "line_end": 138
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/unjs/h3/pull/422",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:unjs__h3-422@091f32602c81",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/unjs/h3/pull/422",
+    "source_date": "2023-07-03"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "src/app.ts",
+        "content": "import { withoutTrailingSlash } from \"ufo\";\nimport {\n  lazyEventHandler,\n  toEventHandler,\n  isEventHandler,\n  eventHandler,\n  H3Event,\n} from \"./event\";\nimport { createError } from \"./error\";\nimport { send, sendStream, isStream, MIMES } from \"./utils\";\nimport type { EventHandler, LazyEventHandler } from \"./types\";\n\nexport interface Layer {\n  route: string;\n  match?: Matcher;\n  handler: EventHandler;\n}\n\nexport type Stack = Layer[];\n\nexport interface InputLayer {\n  route?: string;\n  match?: Matcher;\n  handler: EventHandler;\n  lazy?: boolean;\n}\n\nexport type InputStack = InputLayer[];\n\nexport type Matcher = (url: string, event?: H3Event) => boolean;\n\nexport interface AppUse {\n  (\n    route: string | string[],\n    handler: EventHandler | EventHandler[],\n    options?: Partial<InputLayer>\n  ): App;\n  (handler: EventHandler | EventHandler[], options?: Partial<InputLayer>): App;\n  (options: InputLayer): App;\n}\n\nexport interface AppOptions {\n  debug?: boolean;\n  onError?: (error: Error, event: H3Event) => any;\n}\n\nexport interface App {\n  stack: Stack;\n  handler: EventHandler;\n  options: AppOptions;\n  use: AppUse;\n}\n\nexport function createApp(options: AppOptions = {}): App {\n  const stack: Stack = [];\n  const handler = createAppEventHandler(stack, options);\n  const app: App = {\n    // @ts-ignore\n    use: (arg1, arg2, arg3) => use(app as App, arg1, arg2, arg3),\n    handler,\n    stack,\n    options,\n  };\n  return app;\n}\n\nexport function use(\n  app: App,\n  arg1: string | EventHandler | InputLayer | InputLayer[],\n  arg2?: Partial<InputLayer> | EventHandler | EventHandler[],\n  arg3?: Partial<InputLayer>\n) {\n  if (Array.isArray(arg1)) {\n    for (const i of arg1) {\n      use(app, i, arg2, arg3);\n    }\n  } else if (Array.isArray(arg2)) {\n    for (const i of arg2) {\n      use(app, arg1, i, arg3);\n    }\n  } else if (typeof arg1 === \"string\") {\n    app.stack.push(\n      normalizeLayer({ ...arg3, route: arg1, handler: arg2 as EventHandler })\n    );\n  } else if (typeof arg1 === \"function\") {\n    app.stack.push(\n      normalizeLayer({ ...arg2, route: \"/\", handler: arg1 as EventHandler })\n    );\n  } else {\n    app.stack.push(normalizeLayer({ ...arg1 }));\n  }\n  return app;\n}\n\nexport function createAppEventHandler(stack: Stack, options: AppOptions) {\n  const spacing = options.debug ? 2 : undefined;\n  return eventHandler(async (event) => {\n    (event.node.req as any).originalUrl =\n      (event.node.req as any).originalUrl || event.node.req.url || \"/\";\n    const reqUrl = event.node.req.url || \"/\";\n    for (const layer of stack) {\n      if (layer.route.length > 1) {\n        if (!reqUrl.startsWith(layer.route)) {\n          continue;\n        }\n        event.node.req.url = reqUrl.slice(layer.route.length) || \"/\";\n      } else {\n        event.node.req.url = reqUrl;\n      }\n      if (layer.match && !layer.match(event.node.req.url as string, event)) {\n        continue;\n      }\n\n      const val = await layer.handler(event);\n\n      // Already handled\n      if (event.handled) {\n        return;\n      }\n\n      // Empty Content\n      if (val === null) {\n        event.node.res.statusCode = 204;\n        return send(event);\n      }\n\n      if (val) {\n        // Stream\n        if (isStream(val)) {\n          return sendStream(event, val);\n        }\n\n        // Buffer\n        if (val.buffer) {\n          return send(event, val);\n        }\n\n        // Blob\n        if (val.arrayBuffer && typeof val.arrayBuffer === \"function\") {\n          return send(\n            event,\n            Buffer.from(await (val as Blob).arrayBuffer()),\n            val.type\n          );\n        }\n\n        // Error\n        if (val instanceof Error) {\n          throw createError(val);\n        }\n      }\n\n      const valType = typeof val;\n\n      // HTML String\n      if (valType === \"string\") {\n        return send(event, val, MIMES.html);\n      }\n\n      // JSON Response\n      if (\n        valType === \"object\" ||\n        valType === \"boolean\" ||\n        valType === \"number\"\n      ) {\n        return send(event, JSON.stringify(val, undefined, spacing), MIMES.json);\n      }\n    }\n    if (!event.handled) {\n      throw createError({\n        statusCode: 404,\n        statusMessage: `Cannot find any path matching ${\n          event.node.req.url || \"/\"\n        }.`,\n      });\n    }\n  });\n}\n\nfunction normalizeLayer(input: InputLayer) {\n  let handler = input.handler;\n  // @ts-ignore\n  if (handler.handler) {\n    // @ts-ignore\n    handler = handler.handler;\n  }\n\n  if (input.lazy) {\n    handler = lazyEventHandler(handler as LazyEventHandler);\n  } else if (!isEventHandler(handler)) {\n    handler = toEventHandler(handler, undefined, input.route);\n  }\n\n  return {\n    route: withoutTrailingSlash(input.route),\n    match: input.match,\n    handler,\n  } as Layer;\n}\n"
+      }
+    ],
+    "location": {
+      "file": "src/app.ts",
+      "line_start": 138,
+      "line_end": 146
+    },
+    "summary": "fix sendProxy function"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "id": "requirements-adversarial-negatives-002",
+  "domain": "requirements",
+  "category": "adversarial-negatives",
+  "language": "other",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "specs/session-management.md",
+      "content": "# Session Management Specification\n\n## Requirements\n\n### REQ-SESS-001: Session Creation\n\nA new session shall be created upon successful authentication.\nEach session shall be identified by a cryptographically random 256-bit token.\nSession tokens shall be generated using a CSPRNG (e.g., crypto.getRandomValues).\nThe session token shall be transmitted via an HttpOnly, Secure, SameSite=Strict cookie.\n\n### REQ-SESS-002: Session Duration\n\nSessions shall have an absolute timeout of 8 hours from creation.\nSessions shall have an idle timeout of 30 minutes of inactivity.\nAny API request or page navigation resets the idle timer.\nAfter timeout, the user shall be redirected to the login page with a clear message:\n\"Your session has expired. Please log in again.\"\n\n### REQ-SESS-003: Concurrent Sessions\n\nA user may have at most 3 active sessions simultaneously.\nWhen a 4th session is created, the oldest session shall be terminated.\nUsers shall be able to view all active sessions on their account security page,\nshowing: device type, IP address (masked to /24), last activity time.\nUsers shall be able to terminate any specific session from that page.\n\n### REQ-SESS-004: Session Invalidation\n\nSessions shall be invalidated server-side on explicit logout.\nAll sessions for a user shall be invalidated when the user changes their password.\nInvalidated session tokens shall be rejected within 5 seconds\n(eventual consistency allowed within this window).\n\n### REQ-SESS-005: Session Security\n\nSession tokens shall be rotated after any privilege escalation (e.g., re-authentication).\nThe server shall validate the session's originating IP prefix (/24) on each request.\nIf the IP prefix changes, the session shall be terminated and the user shall be required\nto re-authenticate. Session data shall be stored server-side only;\nno sensitive data shall be stored in the session cookie.\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "specs/session-management.md",
+          "line_start": 1,
+          "line_end": 39
+        },
+        "reason": "All requirements are specific and testable — concrete timeout values, exact bit lengths, defined cookie attributes, precise concurrent session limits, measurable consistency windows, and specific security behaviors with clear trigger conditions"
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "domain-reviewer"]
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "id": "defects-logic-error-676",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/helpers/delegate.ts",
+      "content": "import { Callback, ISubscription } from './isubscription';\n\ninterface Listener<T1, T2> {\n\tcallback: Callback<T1, T2>;\n\tlinkedObject?: unknown;\n\tsingleshot: boolean;\n}\n\n// eslint-disable-next-line @typescript-eslint/no-invalid-void-type\nexport class Delegate<T1 = void, T2 = void> implements ISubscription<T1, T2> {\n\tprivate _listeners: Listener<T1, T2>[] = [];\n\n\tpublic subscribe(callback: Callback<T1, T2>, linkedObject?: unknown, singleshot?: boolean): void {\n\t\tconst listener: Listener<T1, T2> = {\n\t\t\tcallback,\n\t\t\tlinkedObject,\n\t\t\tsingleshot: singleshot === true,\n\t\t};\n\t\tthis._listeners.push(listener);\n\t}\n\n\tpublic unsubscribe(callback: Callback<T1, T2>): void {\n\t\tconst index = this._listeners.findIndex((listener: Listener<T1, T2>) => callback === listener.callback);\n\t\tif (index > -1) {\n\t\t\tthis._listeners.splice(index, 1);\n\t\t}\n\t}\n\n\tpublic unsubscribeAll(linkedObject: unknown): void {\n\t\tthis._listeners = this._listeners.filter((listener: Listener<T1, T2>) => listener.linkedObject === linkedObject);\n\t}\n\n\tpublic fire(param1: T1, param2: T2): void {\n\t\tconst listenersSnapshot = [...this._listeners];\n\t\tthis._listeners = this._listeners.filter((listener: Listener<T1, T2>) => !listener.singleshot);\n\t\tlistenersSnapshot.forEach((listener: Listener<T1, T2>) => listener.callback(param1, param2));\n\t}\n\n\tpublic hasListeners(): boolean {\n\t\treturn this._listeners.length > 0;\n\t}\n\n\tpublic destroy(): void {\n\t\tthis._listeners = [];\n\t}\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "low",
+        "location": {
+          "file": "src/helpers/delegate.ts",
+          "line_start": 30,
+          "line_end": 30
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/tradingview/lightweight-charts/pull/996",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:tradingview__lightweight-charts-996@1d49f27ce7aa",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "Apache-2.0",
+    "source_url": "https://github.com/tradingview/lightweight-charts/pull/996",
+    "source_date": "2022-01-31"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "src/helpers/delegate.ts",
+        "content": "import { Callback, ISubscription } from './isubscription';\n\ninterface Listener<T1, T2> {\n\tcallback: Callback<T1, T2>;\n\tlinkedObject?: unknown;\n\tsingleshot: boolean;\n}\n\n// eslint-disable-next-line @typescript-eslint/no-invalid-void-type\nexport class Delegate<T1 = void, T2 = void> implements ISubscription<T1, T2> {\n\tprivate _listeners: Listener<T1, T2>[] = [];\n\n\tpublic subscribe(callback: Callback<T1, T2>, linkedObject?: unknown, singleshot?: boolean): void {\n\t\tconst listener: Listener<T1, T2> = {\n\t\t\tcallback,\n\t\t\tlinkedObject,\n\t\t\tsingleshot: singleshot === true,\n\t\t};\n\t\tthis._listeners.push(listener);\n\t}\n\n\tpublic unsubscribe(callback: Callback<T1, T2>): void {\n\t\tconst index = this._listeners.findIndex((listener: Listener<T1, T2>) => callback === listener.callback);\n\t\tif (index > -1) {\n\t\t\tthis._listeners.splice(index, 1);\n\t\t}\n\t}\n\n\tpublic unsubscribeAll(linkedObject: unknown): void {\n\t\tthis._listeners = this._listeners.filter((listener: Listener<T1, T2>) => listener.linkedObject !== linkedObject);\n\t}\n\n\tpublic fire(param1: T1, param2: T2): void {\n\t\tconst listenersSnapshot = [...this._listeners];\n\t\tthis._listeners = this._listeners.filter((listener: Listener<T1, T2>) => !listener.singleshot);\n\t\tlistenersSnapshot.forEach((listener: Listener<T1, T2>) => listener.callback(param1, param2));\n\t}\n\n\tpublic hasListeners(): boolean {\n\t\treturn this._listeners.length > 0;\n\t}\n\n\tpublic destroy(): void {\n\t\tthis._listeners = [];\n\t}\n}\n"
+      }
+    ],
+    "location": {
+      "file": "src/helpers/delegate.ts",
+      "line_start": 30,
+      "line_end": 30
+    },
+    "summary": "`Delegate.unsubscribeAll` method works in opposite way"
+  }
+}

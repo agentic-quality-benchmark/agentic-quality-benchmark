@@ -1,0 +1,56 @@
+{
+  "id": "defects-logic-error-662",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/utils/stylelint/warning-to-diagnostic.ts",
+      "content": "import { Diagnostic, DiagnosticSeverity, Position, Range } from 'vscode-languageserver-types';\n// eslint-disable-next-line node/no-unpublished-import\nimport type stylelint from 'stylelint';\n\n/**\n * Converts a Stylelint warning to an LSP Diagnostic.\n *\n * @example\n * ```js\n * const [result] = await stylelint.lint({\n *   code: 'a { color: red; }',\n *   config: { rules: { 'color-named': 'never' } }\n * });\n *\n * const [warning] = result.warnings;\n * // {\n * //   rule: 'color-named',\n * //   text: 'Unexpected named color \"red\" (color-named)',\n * //   severity: 'error',\n * //   line: 1,\n * //   column: 12\n * // }\n *\n * const diagnostic = warningToDiagnostic(warning);\n * // {\n * //   message: 'Unexpected named color \"red\" (color-named)',\n * //   severity: 1,\n * //   source: 'Stylelint',\n * //   range: {\n * //     start: {\n * //       line: 0,\n * //       character: 11\n * //     },\n * //     end: {\n * //       line: 0,\n * //       character: 11\n * //     }\n * //   }\n * // }\n * ```\n * @param warning The warning to convert.\n * @param rules Available Stylelint rules.\n */\nexport function warningToDiagnostic(\n\twarning: stylelint.Warning,\n\trules?: { [name: string]: stylelint.Rule },\n): Diagnostic {\n\tconst position = Position.create(warning.line - 1, warning.column - 1);\n\n\tconst ruleDocUrl =\n\t\trules?.[warning.rule] && `https://stylelint.io/user-guide/rules/${warning.rule}`;\n\n\tconst diagnostic = Diagnostic.create(\n\t\tRange.create(position, position),\n\t\twarning.text,\n\t\tDiagnosticSeverity[warning.severity === 'warning' ? 'Warning' : 'Error'],\n\t\twarning.rule,\n\t\t'Stylelint',\n\t);\n\n\tif (ruleDocUrl) {\n\t\tdiagnostic.codeDescription = { href: ruleDocUrl };\n\t}\n\n\treturn diagnostic;\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "low",
+        "location": {
+          "file": "src/utils/stylelint/warning-to-diagnostic.ts",
+          "line_start": 48,
+          "line_end": 54
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/stylelint/vscode-stylelint/pull/325",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:stylelint__vscode-stylelint-325@40a2ce7d7691",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/stylelint/vscode-stylelint/pull/325",
+    "source_date": "2021-11-15"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "src/utils/stylelint/warning-to-diagnostic.ts",
+        "content": "import { Diagnostic, DiagnosticSeverity, Position, Range } from 'vscode-languageserver-types';\n// eslint-disable-next-line node/no-unpublished-import\nimport type stylelint from 'stylelint';\n\n/**\n * Converts a Stylelint warning to an LSP Diagnostic.\n *\n * @example\n * ```js\n * const [result] = await stylelint.lint({\n *   code: 'a { color: red; }',\n *   config: { rules: { 'color-named': 'never' } }\n * });\n *\n * const [warning] = result.warnings;\n * // {\n * //   rule: 'color-named',\n * //   text: 'Unexpected named color \"red\" (color-named)',\n * //   severity: 'error',\n * //   line: 1,\n * //   column: 12\n * // }\n *\n * const diagnostic = warningToDiagnostic(warning);\n * // {\n * //   message: 'Unexpected named color \"red\" (color-named)',\n * //   severity: 1,\n * //   source: 'Stylelint',\n * //   range: {\n * //     start: {\n * //       line: 0,\n * //       character: 11\n * //     },\n * //     end: {\n * //       line: 0,\n * //       character: 11\n * //     }\n * //   }\n * // }\n * ```\n * @param warning The warning to convert.\n * @param rules Available Stylelint rules.\n */\nexport function warningToDiagnostic(\n\twarning: stylelint.Warning,\n\trules?: { [name: string]: stylelint.Rule },\n): Diagnostic {\n\tconst start = Position.create(warning.line - 1, warning.column - 1);\n\tconst end = Position.create(warning.line - 1, warning.column);\n\n\tconst ruleDocUrl =\n\t\trules?.[warning.rule] && `https://stylelint.io/user-guide/rules/${warning.rule}`;\n\n\tconst diagnostic = Diagnostic.create(\n\t\tRange.create(start, end),\n\t\twarning.text,\n\t\tDiagnosticSeverity[warning.severity === 'warning' ? 'Warning' : 'Error'],\n\t\twarning.rule,\n\t\t'Stylelint',\n\t);\n\n\tif (ruleDocUrl) {\n\t\tdiagnostic.codeDescription = { href: ruleDocUrl };\n\t}\n\n\treturn diagnostic;\n}\n"
+      }
+    ],
+    "location": {
+      "file": "src/utils/stylelint/warning-to-diagnostic.ts",
+      "line_start": 48,
+      "line_end": 55
+    },
+    "summary": "[Bug]: hover dialog is only triggered by an area one pixel wide"
+  }
+}

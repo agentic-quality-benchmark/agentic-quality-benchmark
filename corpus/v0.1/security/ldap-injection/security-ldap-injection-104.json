@@ -1,0 +1,41 @@
+{
+  "id": "security-ldap-injection-104",
+  "domain": "security",
+  "category": "ldap-injection",
+  "language": "java",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "src/main/java/app/Module6115.java",
+      "content": "package app;\n\nimport support.*;\n\nimport javax.servlet.http.*;\n\nimport javax.naming.*;\nimport javax.naming.directory.*;\n\nimport java.util.Hashtable;\nimport java.util.logging.Level;\n\npublic class Module6115\n{\n    private String runSource() throws Throwable\n    {\n        String data;\n\n        data = System.getProperty(\"user.home\");\n\n        return data;\n    }\n\n    public void run() throws Throwable\n    {\n        String data = runSource();\n\n        Hashtable<String, String> environmentHashTable = new Hashtable<String, String>();\n        environmentHashTable.put(Context.INITIAL_CONTEXT_FACTORY,\"com.sun.jndi.ldap.LdapCtxFactory\");\n        environmentHashTable.put(Context.PROVIDER_URL, \"ldap://localhost:389\");\n        DirContext directoryContext = null;\n\n        try\n        {\n            directoryContext = new InitialDirContext(environmentHashTable);\n            String search = \"(cn=\" + data + \")\";\n\n            NamingEnumeration<SearchResult> answer = directoryContext.search(\"\", search, null);\n            while (answer.hasMore())\n            {\n                SearchResult searchResult = answer.next();\n                Attributes attributes = searchResult.getAttributes();\n                NamingEnumeration<?> allAttributes = attributes.getAll();\n                while (allAttributes.hasMore())\n                {\n                    Attribute attribute = (Attribute) allAttributes.next();\n                    NamingEnumeration<?> allValues = attribute.getAll();\n                    while(allValues.hasMore())\n                    {\n                        IO.writeLine(\" Value: \" + allValues.next().toString());\n                    }\n                }\n            }\n        }\n        catch (NamingException exceptNaming)\n        {\n            IO.logger.log(Level.WARNING, \"The LDAP service was not found or login failed.\", exceptNaming);\n        }\n        finally\n        {\n            if (directoryContext != null)\n            {\n                try\n                {\n                    directoryContext.close();\n                }\n                catch (NamingException exceptNaming)\n                {\n                    IO.logger.log(Level.WARNING, \"Error closing DirContext\", exceptNaming);\n                }\n            }\n        }\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "CWE-90",
+        "severity": "high",
+        "location": {
+          "file": "src/main/java/app/Module6115.java",
+          "line_start": 36,
+          "line_end": 36
+        },
+        "description": "Externally controlled data is concatenated into an LDAP search filter",
+        "fix_available": false
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "juliet-java-1.3:CWE90_LDAP_Injection__Property_42.java",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:nist-juliet-java-1.3",
+      "importer:juliet-v1"
+    ],
+    "license": "CC0-1.0",
+    "source_url": "https://samate.nist.gov/SARD/test-suites/111"
+  }
+}

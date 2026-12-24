@@ -1,0 +1,56 @@
+{
+  "id": "defects-logic-error-308",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "rust",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "crates/apollo-parser/src/parser/grammar/operation.rs",
+      "content": "use crate::{\n    parser::grammar::{directive, name, selection, ty, variable},\n    Parser, SyntaxKind, TokenKind, S, T,\n};\n\n/// RootOperationTypeDefinition is used in a SchemaDefinition. Not to be confused\n/// with OperationDefinition.\n///\n/// See: https://spec.graphql.org/October2021/#RootOperationTypeDefinition\n///\n/// *RootOperationTypeDefinition*:\n///    OperationType **:** NamedType\npub(crate) fn root_operation_type_definition(p: &mut Parser, is_operation_type: bool) {\n    if let Some(T!['{']) = p.peek() {\n        p.bump(S!['{']);\n    }\n\n    if let Some(TokenKind::Name) = p.peek() {\n        let guard = p.start_node(SyntaxKind::ROOT_OPERATION_TYPE_DEFINITION);\n        operation_type(p);\n        if let Some(T![:]) = p.peek() {\n            p.bump(S![:]);\n            ty::named_type(p);\n            if p.peek().is_some() {\n                guard.finish_node();\n                return root_operation_type_definition(p, true);\n            }\n        } else {\n            p.err(\"expected a Name Type\");\n        }\n    }\n\n    if !is_operation_type {\n        p.err(\"expected an Operation Type\");\n    }\n}\n\n/// See: https://spec.graphql.org/October2021/#OperationDefinition\n///\n/// *OperationDefinition*:\n///    OperationType Name? VariableDefinitions? Directives? SelectionSet\n///    SelectionSet\n\npub(crate) fn operation_definition(p: &mut Parser) {\n    match p.peek() {\n        Some(TokenKind::Name) => {\n            let _g = p.start_node(SyntaxKind::OPERATION_DEFINITION);\n\n            operation_type(p);\n\n            if let Some(TokenKind::Name) = p.peek() {\n                name::name(p);\n            }\n\n            if let Some(T!['(']) = p.peek() {\n                variable::variable_definitions(p)\n            }\n\n            if let Some(T![@]) = p.peek() {\n                directive::directives(p);\n            }\n\n            if let Some(T!['{']) = p.peek() {\n                selection::top_selection_set(p)\n            }\n        }\n        Some(T!['{']) => {\n            let _g = p.start_node(SyntaxKind::OPERATION_DEFINITION);\n\n            selection::top_selection_set(p)\n        }\n        _ => p.err_and_pop(\"expected an Operation Type or a Selection Set\"),\n    }\n}\n\n/// See: https://spec.graphql.org/October2021/#OperationType\n///\n/// *OperationType*: one of\n///    **query**    **mutation**    **subscription**\npub(crate) fn operation_type(p: &mut Parser) {\n    if let Some(node) = p.peek_data() {\n        let _g = p.start_node(SyntaxKind::OPERATION_TYPE);\n        match node.as_str() {\n            \"query\" => p.bump(SyntaxKind::query_KW),\n            \"subscription\" => p.bump(SyntaxKind::subscription_KW),\n            \"mutation\" => p.bump(SyntaxKind::mutation_KW),\n            _ => p.err(\"expected either a 'mutation', a 'query', or a 'subscription'\"),\n        }\n    }\n}\n\n#[cfg(test)]\nmod test {\n    use crate::Parser;\n\n    // NOTE @lrlna: related PR to the spec to avoid this issue:\n    // https://github.com/graphql/graphql-spec/pull/892\n    #[test]\n    fn it_continues_parsing_when_operation_definition_starts_with_description() {\n        let input = \"\\\"description\\\"{}\";\n        let parser = Parser::new(input);\n        let ast = parser.parse();\n\n        assert_eq!(ast.errors().len(), 2);\n        assert_eq!(ast.document().definitions().into_iter().count(), 1);\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "low",
+        "location": {
+          "file": "crates/apollo-parser/src/parser/grammar/operation.rs",
+          "line_start": 63,
+          "line_end": 64
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/apollographql/apollo-rs/pull/301",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:apollographql__apollo-rs-301@b308fd09785c",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "Apache-2.0",
+    "source_url": "https://github.com/apollographql/apollo-rs/pull/301",
+    "source_date": "2022-09-20"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "crates/apollo-parser/src/parser/grammar/operation.rs",
+        "content": "use crate::{\n    parser::grammar::{directive, name, selection, ty, variable},\n    Parser, SyntaxKind, TokenKind, S, T,\n};\n\n/// RootOperationTypeDefinition is used in a SchemaDefinition. Not to be confused\n/// with OperationDefinition.\n///\n/// See: https://spec.graphql.org/October2021/#RootOperationTypeDefinition\n///\n/// *RootOperationTypeDefinition*:\n///    OperationType **:** NamedType\npub(crate) fn root_operation_type_definition(p: &mut Parser, is_operation_type: bool) {\n    if let Some(T!['{']) = p.peek() {\n        p.bump(S!['{']);\n    }\n\n    if let Some(TokenKind::Name) = p.peek() {\n        let guard = p.start_node(SyntaxKind::ROOT_OPERATION_TYPE_DEFINITION);\n        operation_type(p);\n        if let Some(T![:]) = p.peek() {\n            p.bump(S![:]);\n            ty::named_type(p);\n            if p.peek().is_some() {\n                guard.finish_node();\n                return root_operation_type_definition(p, true);\n            }\n        } else {\n            p.err(\"expected a Name Type\");\n        }\n    }\n\n    if !is_operation_type {\n        p.err(\"expected an Operation Type\");\n    }\n}\n\n/// See: https://spec.graphql.org/October2021/#OperationDefinition\n///\n/// *OperationDefinition*:\n///    OperationType Name? VariableDefinitions? Directives? SelectionSet\n///    SelectionSet\n\npub(crate) fn operation_definition(p: &mut Parser) {\n    match p.peek() {\n        Some(TokenKind::Name) => {\n            let _g = p.start_node(SyntaxKind::OPERATION_DEFINITION);\n\n            operation_type(p);\n\n            if let Some(TokenKind::Name) = p.peek() {\n                name::name(p);\n            }\n\n            if let Some(T!['(']) = p.peek() {\n                variable::variable_definitions(p)\n            }\n\n            if let Some(T![@]) = p.peek() {\n                directive::directives(p);\n            }\n\n            match p.peek() {\n                Some(T!['{']) => selection::top_selection_set(p),\n                _ => p.err_and_pop(\"expected a Selection Set\"),\n            }\n        }\n        Some(T!['{']) => {\n            let _g = p.start_node(SyntaxKind::OPERATION_DEFINITION);\n\n            selection::top_selection_set(p)\n        }\n        _ => p.err_and_pop(\"expected an Operation Type or a Selection Set\"),\n    }\n}\n\n/// See: https://spec.graphql.org/October2021/#OperationType\n///\n/// *OperationType*: one of\n///    **query**    **mutation**    **subscription**\npub(crate) fn operation_type(p: &mut Parser) {\n    if let Some(node) = p.peek_data() {\n        let _g = p.start_node(SyntaxKind::OPERATION_TYPE);\n        match node.as_str() {\n            \"query\" => p.bump(SyntaxKind::query_KW),\n            \"subscription\" => p.bump(SyntaxKind::subscription_KW),\n            \"mutation\" => p.bump(SyntaxKind::mutation_KW),\n            _ => p.err(\"expected either a 'mutation', a 'query', or a 'subscription'\"),\n        }\n    }\n}\n\n#[cfg(test)]\nmod test {\n    use crate::Parser;\n\n    // NOTE @lrlna: related PR to the spec to avoid this issue:\n    // https://github.com/graphql/graphql-spec/pull/892\n    #[test]\n    fn it_continues_parsing_when_operation_definition_starts_with_description() {\n        let input = \"\\\"description\\\"{}\";\n        let parser = Parser::new(input);\n        let ast = parser.parse();\n\n        assert_eq!(ast.errors().len(), 2);\n        assert_eq!(ast.document().definitions().into_iter().count(), 1);\n    }\n}\n"
+      }
+    ],
+    "location": {
+      "file": "crates/apollo-parser/src/parser/grammar/operation.rs",
+      "line_start": 63,
+      "line_end": 65
+    },
+    "summary": "selection set is required for named operation definitions"
+  }
+}

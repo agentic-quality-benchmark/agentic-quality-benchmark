@@ -1,0 +1,47 @@
+{
+  "id": "defects-race-condition-002",
+  "domain": "defects",
+  "category": "race-condition",
+  "language": "go",
+  "difficulty": 5,
+  "files": [
+    {
+      "path": "internal/config/reloader.go",
+      "content": "package config\n\nimport (\n\t\"encoding/json\"\n\t\"fmt\"\n\t\"os\"\n\t\"sync\"\n\t\"time\"\n)\n\n// AppConfig holds the application configuration.\ntype AppConfig struct {\n\tDatabaseURL    string        `json:\"database_url\"`\n\tMaxConnections int           `json:\"max_connections\"`\n\tReadTimeout    time.Duration `json:\"read_timeout\"`\n\tWriteTimeout   time.Duration `json:\"write_timeout\"`\n\tFeatureFlags   map[string]bool `json:\"feature_flags\"`\n}\n\n// ConfigReloader watches a config file and reloads it on changes.\ntype ConfigReloader struct {\n\tmu       sync.RWMutex\n\tpath     string\n\tcurrent  *AppConfig\n\tonChange []func(*AppConfig)\n}\n\n// NewConfigReloader creates a new reloader for the given config file.\nfunc NewConfigReloader(path string) (*ConfigReloader, error) {\n\tr := &ConfigReloader{path: path}\n\tif err := r.reload(); err != nil {\n\t\treturn nil, fmt.Errorf(\"initial config load: %w\", err)\n\t}\n\tgo r.watchFile()\n\treturn r, nil\n}\n\n// Get returns the current configuration.\nfunc (r *ConfigReloader) Get() *AppConfig {\n\tr.mu.RLock()\n\tdefer r.mu.RUnlock()\n\treturn r.current\n}\n\n// OnChange registers a callback for configuration changes.\nfunc (r *ConfigReloader) OnChange(fn func(*AppConfig)) {\n\tr.mu.Lock()\n\tdefer r.mu.Unlock()\n\tr.onChange = append(r.onChange, fn)\n}\n\n// IsFeatureEnabled checks if a feature flag is enabled.\nfunc (r *ConfigReloader) IsFeatureEnabled(feature string) bool {\n\tcfg := r.Get()\n\treturn cfg.FeatureFlags[feature]\n}\n\nfunc (r *ConfigReloader) reload() error {\n\tdata, err := os.ReadFile(r.path)\n\tif err != nil {\n\t\treturn fmt.Errorf(\"read config file: %w\", err)\n\t}\n\n\tvar cfg AppConfig\n\tif err := json.Unmarshal(data, &cfg); err != nil {\n\t\treturn fmt.Errorf(\"parse config: %w\", err)\n\t}\n\n\tr.mu.Lock()\n\tr.current = &cfg\n\tr.mu.Unlock()\n\n\tfor _, fn := range r.onChange {\n\t\tfn(&cfg)\n\t}\n\n\treturn nil\n}\n\nfunc (r *ConfigReloader) watchFile() {\n\tvar lastModTime time.Time\n\n\tfor {\n\t\ttime.Sleep(5 * time.Second)\n\n\t\tinfo, err := os.Stat(r.path)\n\t\tif err != nil {\n\t\t\tcontinue\n\t\t}\n\n\t\tif info.ModTime().After(lastModTime) {\n\t\t\tlastModTime = info.ModTime()\n\t\t\tif err := r.reload(); err != nil {\n\t\t\t\tfmt.Printf(\"config reload error: %v\\n\", err)\n\t\t\t}\n\t\t}\n\t}\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "race-condition",
+        "severity": "high",
+        "location": {
+          "file": "internal/config/reloader.go",
+          "line_start": 39,
+          "line_end": 42
+        },
+        "description": "TOCTOU race on returned config pointer. Get() returns a pointer to the current AppConfig while holding RLock, but callers use the returned pointer after the lock is released. When reload() runs concurrently, it replaces r.current with a new pointer, but callers holding the old pointer may see partial reads of the FeatureFlags map if the old config's map is being iterated while the GC has not yet reclaimed it. More critically, the pointer returned is to a shared mutable struct whose map field can be accessed concurrently without synchronization",
+        "fix_available": true
+      },
+      {
+        "type": "race-condition",
+        "severity": "high",
+        "location": {
+          "file": "internal/config/reloader.go",
+          "line_start": 71,
+          "line_end": 73
+        },
+        "description": "onChange callbacks are invoked without holding the read lock on the slice. The lock is released on line 70 before iterating r.onChange on line 72. A concurrent OnChange() call could modify the slice during iteration, causing a data race. Additionally, the callbacks receive a pointer to the same config that was just stored, allowing callbacks to mutate it without synchronization",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-03-09",
+    "verified_by": ["aqb-team", "defects-reviewer"]
+  }
+}

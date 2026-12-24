@@ -1,0 +1,80 @@
+{
+  "id": "test-generation-error-path-002",
+  "domain": "test-generation",
+  "category": "error-path",
+  "language": "java",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "src/main/java/com/http/RetryClient.java",
+      "content": "package com.http;\n\nimport java.io.IOException;\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.time.Duration;\nimport java.util.Set;\nimport java.util.logging.Level;\nimport java.util.logging.Logger;\n\n/**\n * HTTP client wrapper with retry logic and exponential backoff.\n */\npublic class RetryClient {\n\n    private static final Logger LOG = Logger.getLogger(RetryClient.class.getName());\n    private static final Set<Integer> RETRYABLE_STATUS_CODES = Set.of(429, 502, 503, 504);\n\n    private final HttpClient client;\n    private final int maxRetries;\n    private final long initialDelayMs;\n\n    public RetryClient(HttpClient client, int maxRetries, long initialDelayMs) {\n        if (maxRetries < 0) {\n            throw new IllegalArgumentException(\"maxRetries must be non-negative\");\n        }\n        if (initialDelayMs < 0) {\n            throw new IllegalArgumentException(\"initialDelayMs must be non-negative\");\n        }\n        this.client = client;\n        this.maxRetries = maxRetries;\n        this.initialDelayMs = initialDelayMs;\n    }\n\n    /**\n     * Sends an HTTP GET request with retry logic.\n     *\n     * @param url The URL to request.\n     * @return The response body as a string.\n     * @throws IOException If all retries are exhausted.\n     * @throws InterruptedException If the thread is interrupted during backoff.\n     */\n    public String get(String url) throws IOException, InterruptedException {\n        HttpRequest request = HttpRequest.newBuilder()\n            .uri(URI.create(url))\n            .timeout(Duration.ofSeconds(30))\n            .GET()\n            .build();\n\n        IOException lastException = null;\n\n        for (int attempt = 0; attempt <= maxRetries; attempt++) {\n            try {\n                HttpResponse<String> response = client.send(\n                    request, HttpResponse.BodyHandlers.ofString()\n                );\n\n                if (response.statusCode() >= 200 && response.statusCode() < 300) {\n                    return response.body();\n                }\n\n                if (!RETRYABLE_STATUS_CODES.contains(response.statusCode())) {\n                    throw new IOException(\n                        \"Non-retryable HTTP error: \" + response.statusCode()\n                    );\n                }\n\n                LOG.log(Level.WARNING, \"Retryable status {0} on attempt {1}\",\n                    new Object[]{response.statusCode(), attempt});\n\n            } catch (IOException e) {\n                lastException = e;\n                LOG.log(Level.WARNING, \"IOException on attempt \" + attempt, e);\n            }\n\n            if (attempt < maxRetries) {\n                long delay = initialDelayMs * (long) Math.pow(2, attempt);\n                Thread.sleep(delay);\n            }\n        }\n\n        throw new IOException(\"All \" + (maxRetries + 1) + \" attempts failed\", lastException);\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "error-path",
+        "severity": "high",
+        "location": {
+          "file": "src/main/java/com/http/RetryClient.java",
+          "line_start": 68,
+          "line_end": 71
+        },
+        "description": "No test for IOException thrown during retry attempts — when the underlying HttpClient.send() throws IOException, the retry loop should catch it and retry rather than propagating immediately",
+        "fix_available": true
+      },
+      {
+        "type": "error-path",
+        "severity": "high",
+        "location": {
+          "file": "src/main/java/com/http/RetryClient.java",
+          "line_start": 79,
+          "line_end": 79
+        },
+        "description": "No test for InterruptedException during Thread.sleep() backoff — the method signature declares it but no test verifies the thread interruption propagation behavior",
+        "fix_available": true
+      },
+      {
+        "type": "error-path",
+        "severity": "high",
+        "location": {
+          "file": "src/main/java/com/http/RetryClient.java",
+          "line_start": 82,
+          "line_end": 82
+        },
+        "description": "No test for the final IOException thrown after all retries are exhausted — should verify it wraps the last exception and includes the correct attempt count in the message",
+        "fix_available": true
+      },
+      {
+        "type": "error-path",
+        "severity": "medium",
+        "location": {
+          "file": "src/main/java/com/http/RetryClient.java",
+          "line_start": 61,
+          "line_end": 65
+        },
+        "description": "No test for non-retryable error codes (e.g., 400, 401, 404) — should immediately throw IOException without any retry delay",
+        "fix_available": true
+      },
+      {
+        "type": "error-path",
+        "severity": "medium",
+        "location": {
+          "file": "src/main/java/com/http/RetryClient.java",
+          "line_start": 45,
+          "line_end": 49
+        },
+        "description": "No test for malformed URL input — URI.create() throws IllegalArgumentException for invalid URIs, which is not caught by the retry loop",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "test-gen-reviewer"]
+  }
+}

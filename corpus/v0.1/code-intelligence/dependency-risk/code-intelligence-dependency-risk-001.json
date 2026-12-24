@@ -1,0 +1,47 @@
+{
+  "id": "code-intelligence-dependency-risk-001",
+  "domain": "code-intelligence",
+  "category": "dependency-risk",
+  "language": "java",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/main/java/com/app/payment/PaymentProcessor.java",
+      "content": "package com.app.payment;\n\nimport com.stripe.Stripe;\nimport com.stripe.model.Charge;\nimport com.stripe.param.ChargeCreateParams;\nimport com.google.gson.Gson;\nimport org.apache.http.client.HttpClient;\nimport org.apache.http.impl.client.HttpClients;\nimport org.apache.http.client.methods.HttpPost;\nimport org.apache.http.entity.StringEntity;\n\npublic class PaymentProcessor {\n\n    private final Gson gson = new Gson();\n    private final HttpClient httpClient = HttpClients.createDefault();\n\n    public String processPayment(double amount, String currency, String token) throws Exception {\n        Stripe.apiKey = System.getenv(\"STRIPE_KEY\");\n\n        ChargeCreateParams params = ChargeCreateParams.builder()\n            .setAmount((long) (amount * 100))\n            .setCurrency(currency)\n            .setSource(token)\n            .build();\n\n        Charge charge = Charge.create(params);\n\n        // Also notify legacy billing system via raw HTTP\n        HttpPost post = new HttpPost(\"http://legacy-billing.internal/api/v1/notify\");\n        post.setEntity(new StringEntity(gson.toJson(charge)));\n        httpClient.execute(post);\n\n        return charge.getId();\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "dependency-risk",
+        "severity": "high",
+        "location": {
+          "file": "src/main/java/com/app/payment/PaymentProcessor.java",
+          "line_start": 3,
+          "line_end": 10
+        },
+        "description": "Critical business logic (payment processing) has hard-coded dependencies on Stripe SDK, Gson, and Apache HttpClient. No abstraction layer exists, making it impossible to swap payment providers or HTTP clients without modifying this core class. The tight coupling to three external libraries creates significant upgrade and vendor lock-in risk.",
+        "fix_available": false
+      },
+      {
+        "type": "dependency-risk",
+        "severity": "medium",
+        "location": {
+          "file": "src/main/java/com/app/payment/PaymentProcessor.java",
+          "line_start": 29,
+          "line_end": 31
+        },
+        "description": "Hard-coded URL to legacy billing system with no circuit breaker or fallback. If the legacy system is down, payment processing will fail despite the Stripe charge having already succeeded, creating an inconsistent state.",
+        "fix_available": false
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-03-25",
+    "verified_by": ["aqb-team", "domain-reviewer"]
+  }
+}

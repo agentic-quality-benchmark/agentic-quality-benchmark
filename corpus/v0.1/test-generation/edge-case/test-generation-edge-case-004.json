@@ -1,0 +1,58 @@
+{
+  "id": "test-generation-edge-case-004",
+  "domain": "test-generation",
+  "category": "edge-case",
+  "language": "go",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "pkg/config/parser.go",
+      "content": "package config\n\nimport (\n\t\"fmt\"\n\t\"os\"\n\t\"strconv\"\n\t\"strings\"\n)\n\n// Config holds application configuration key-value pairs.\ntype Config struct {\n\tvalues map[string]string\n}\n\n// NewConfig creates a Config from a slice of \"KEY=VALUE\" strings.\nfunc NewConfig(entries []string) (*Config, error) {\n\tc := &Config{values: make(map[string]string)}\n\tfor i, entry := range entries {\n\t\tparts := strings.SplitN(entry, \"=\", 2)\n\t\tif len(parts) != 2 {\n\t\t\treturn nil, fmt.Errorf(\"invalid entry at index %d: %q\", i, entry)\n\t\t}\n\t\tkey := strings.TrimSpace(parts[0])\n\t\tif key == \"\" {\n\t\t\treturn nil, fmt.Errorf(\"empty key at index %d\", i)\n\t\t}\n\t\tc.values[key] = parts[1]\n\t}\n\treturn c, nil\n}\n\n// Get retrieves a configuration value by key.\nfunc (c *Config) Get(key string) (string, bool) {\n\tv, ok := c.values[key]\n\treturn v, ok\n}\n\n// GetInt retrieves a configuration value as an integer.\nfunc (c *Config) GetInt(key string) (int, error) {\n\tv, ok := c.values[key]\n\tif !ok {\n\t\treturn 0, fmt.Errorf(\"key %q not found\", key)\n\t}\n\treturn strconv.Atoi(strings.TrimSpace(v))\n}\n\n// GetWithDefault retrieves a value or returns the default if not present.\nfunc (c *Config) GetWithDefault(key, defaultValue string) string {\n\tv, ok := c.values[key]\n\tif !ok {\n\t\treturn defaultValue\n\t}\n\treturn v\n}\n\n// LoadFromEnv loads configuration from environment variables with a prefix.\nfunc LoadFromEnv(prefix string) *Config {\n\tc := &Config{values: make(map[string]string)}\n\tfor _, env := range os.Environ() {\n\t\tif strings.HasPrefix(env, prefix) {\n\t\t\tparts := strings.SplitN(env, \"=\", 2)\n\t\t\tkey := strings.TrimPrefix(parts[0], prefix)\n\t\t\tc.values[key] = parts[1]\n\t\t}\n\t}\n\treturn c\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "edge-case",
+        "severity": "high",
+        "location": {
+          "file": "pkg/config/parser.go",
+          "line_start": 16,
+          "line_end": 29
+        },
+        "description": "NewConfig() has no test for nil slice input — the function works but this edge case should be explicitly verified",
+        "fix_available": true
+      },
+      {
+        "type": "edge-case",
+        "severity": "medium",
+        "location": {
+          "file": "pkg/config/parser.go",
+          "line_start": 16,
+          "line_end": 29
+        },
+        "description": "NewConfig() has no test for entries containing multiple '=' signs (e.g., 'URL=http://host?a=b') — SplitN handles this but behavior needs verification",
+        "fix_available": true
+      },
+      {
+        "type": "edge-case",
+        "severity": "medium",
+        "location": {
+          "file": "pkg/config/parser.go",
+          "line_start": 38,
+          "line_end": 43
+        },
+        "description": "GetInt() has no test for values with leading/trailing whitespace or values that overflow int — strconv.Atoi error messages should be verified",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "test-gen-reviewer"]
+  }
+}

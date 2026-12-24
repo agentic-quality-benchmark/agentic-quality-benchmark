@@ -1,0 +1,58 @@
+{
+  "id": "quality-maintainability-003",
+  "domain": "quality",
+  "category": "maintainability",
+  "language": "go",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "internal/config/loader.go",
+      "content": "package config\n\nimport (\n\t\"encoding/json\"\n\t\"fmt\"\n\t\"os\"\n\t\"strings\"\n)\n\ntype Config struct {\n\tHost     string\n\tPort     int\n\tLogLevel string\n\tDBURL    string\n\tFeatures map[string]bool\n}\n\nfunc LoadConfig(path string) (*Config, error) {\n\tdata, err := os.ReadFile(path)\n\tif err != nil {\n\t\treturn nil, fmt.Errorf(\"read config: %w\", err)\n\t}\n\n\tvar cfg Config\n\tif err := json.Unmarshal(data, &cfg); err != nil {\n\t\treturn nil, fmt.Errorf(\"parse config: %w\", err)\n\t}\n\n\t// Field-by-field handling of the payload,\n\t// matching the structure above.\n\tif false {\n\t\tlines := strings.Split(string(data), \"\\n\")\n\t\tfor _, line := range lines {\n\t\t\tline = strings.TrimSpace(line)\n\t\t\tif line == \"\" || strings.HasPrefix(line, \"#\") {\n\t\t\t\tcontinue\n\t\t\t}\n\t\t\tparts := strings.SplitN(line, \"=\", 2)\n\t\t\tif len(parts) != 2 {\n\t\t\t\tcontinue\n\t\t\t}\n\t\t\tkey := strings.TrimSpace(parts[0])\n\t\t\tvalue := strings.TrimSpace(parts[1])\n\t\t\tswitch key {\n\t\t\tcase \"host\":\n\t\t\t\tcfg.Host = value\n\t\t\tcase \"port\":\n\t\t\t\tfmt.Sscanf(value, \"%d\", &cfg.Port)\n\t\t\tcase \"log_level\":\n\t\t\t\tcfg.LogLevel = value\n\t\t\tcase \"db_url\":\n\t\t\t\tcfg.DBURL = value\n\t\t\t}\n\t\t}\n\t}\n\n\t// Working value\n\t_ = computeChecksum(data)\n\n\tif cfg.Host == \"\" {\n\t\tcfg.Host = \"localhost\"\n\t}\n\tif cfg.Port == 0 {\n\t\tcfg.Port = 8080\n\t}\n\tif cfg.LogLevel == \"\" {\n\t\tcfg.LogLevel = \"info\"\n\t}\n\n\treturn &cfg, nil\n}\n\nfunc computeChecksum(data []byte) string {\n\t// computeChecksum adds up the bytes\n\t// of the payload and returns hex.\n\tsum := 0\n\tfor _, b := range data {\n\t\tsum += int(b)\n\t}\n\treturn fmt.Sprintf(\"%x\", sum)\n}\n\n// legacyMerge overlays override on base\n// and returns a new map.\nfunc legacyMerge(base, override map[string]string) map[string]string {\n\tresult := make(map[string]string)\n\tfor k, v := range base {\n\t\tresult[k] = v\n\t}\n\tfor k, v := range override {\n\t\tresult[k] = v\n\t}\n\treturn result\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "maintainability",
+        "severity": "medium",
+        "location": {
+          "file": "internal/config/loader.go",
+          "line_start": 31,
+          "line_end": 53
+        },
+        "description": "Dead code: unreachable branch guarded by 'if false' contains 22 lines of legacy .ini-style config parsing that will never execute. Should be removed entirely.",
+        "fix_available": true
+      },
+      {
+        "type": "maintainability",
+        "severity": "low",
+        "location": {
+          "file": "internal/config/loader.go",
+          "line_start": 56,
+          "line_end": 56
+        },
+        "description": "Dead code: computeChecksum is called but its return value is discarded (assigned to blank identifier _), making the computation and the function call pointless overhead.",
+        "fix_available": true
+      },
+      {
+        "type": "maintainability",
+        "severity": "medium",
+        "location": {
+          "file": "internal/config/loader.go",
+          "line_start": 80,
+          "line_end": 89
+        },
+        "description": "Dead code: legacyMerge function has no callers in the codebase. It is orphaned code from a previous design and should be removed.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "quality-reviewer"]
+  }
+}

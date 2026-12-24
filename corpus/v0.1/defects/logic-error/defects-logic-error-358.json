@@ -1,0 +1,56 @@
+{
+  "id": "defects-logic-error-358",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "rust",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "strum_macros/src/macros/enum_try_as.rs",
+      "content": "use crate::helpers::{case_style::snakify, non_enum_error, HasStrumVariantProperties};\nuse proc_macro2::TokenStream;\nuse quote::{format_ident, quote, ToTokens};\nuse syn::{Data, DeriveInput};\n\npub fn enum_try_as_inner(ast: &DeriveInput) -> syn::Result<TokenStream> {\n    let variants = match &ast.data {\n        Data::Enum(v) => &v.variants,\n        _ => return Err(non_enum_error()),\n    };\n\n    let enum_name = &ast.ident;\n    let (impl_generics, ty_generics, where_clause) = ast.generics.split_for_impl();\n\n    let variants: Vec<_> = variants\n        .iter()\n        .filter_map(|variant| {\n            if variant.get_variant_properties().ok()?.disabled.is_some() {\n                return None;\n            }\n\n            match &variant.fields {\n                syn::Fields::Unnamed(values) => {\n                    let variant_name = &variant.ident;\n                    let types: Vec<_> = values.unnamed.iter().map(|field| {\n                        field.to_token_stream()\n                    }).collect();\n                    let field_names: Vec<_> = values.unnamed.iter().enumerate().map(|(i, _)| {\n                        let name = \"x\".repeat(i + 1);\n                        let name = format_ident!(\"{}\", name);\n                        quote! {#name}\n                    }).collect();\n\n                    let move_fn_name = format_ident!(\"try_as_{}\", snakify(&variant_name.to_string()));\n                    let ref_fn_name = format_ident!(\"try_as_{}_ref\", snakify(&variant_name.to_string()));\n                    let mut_fn_name = format_ident!(\"try_as_{}_mut\", snakify(&variant_name.to_string()));\n\n                    Some(quote! {\n                        #[must_use]\n                        #[inline]\n                        pub fn #move_fn_name(self) -> ::core::option::Option<(#(#types),*)> {\n                            match self {\n                                #enum_name::#variant_name (#(#field_names),*) => Some((#(#field_names),*)),\n                                _ => None\n                            }\n                        }\n\n                        #[must_use]\n                        #[inline]\n                        pub const fn #ref_fn_name(&self) -> ::core::option::Option<(#(&#types),*)> {\n                            match self {\n                                #enum_name::#variant_name (#(#field_names),*) => Some((#(#field_names),*)),\n                                _ => None\n                            }\n                        }\n\n                        #[must_use]\n                        #[inline]\n                        pub fn #mut_fn_name(&mut self) -> ::core::option::Option<(#(&mut #types),*)> {\n                            match self {\n                                #enum_name::#variant_name (#(#field_names),*) => Some((#(#field_names),*)),\n                                _ => None\n                            }\n                        }\n                    })\n                },\n                _ => {\n                    return None;\n                }\n            }\n\n        })\n        .collect();\n\n    Ok(quote! {\n        impl #impl_generics #enum_name #ty_generics #where_clause {\n            #(#variants)*\n        }\n    })\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "low",
+        "location": {
+          "file": "strum_macros/src/macros/enum_try_as.rs",
+          "line_start": 26,
+          "line_end": 26
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/Peternator7/strum/pull/400",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:peternator7__strum-400@3408033e9aee",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/Peternator7/strum/pull/400",
+    "source_date": "2025-01-03"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "strum_macros/src/macros/enum_try_as.rs",
+        "content": "use crate::helpers::{case_style::snakify, non_enum_error, HasStrumVariantProperties};\nuse proc_macro2::TokenStream;\nuse quote::{format_ident, quote, ToTokens};\nuse syn::{Data, DeriveInput};\n\npub fn enum_try_as_inner(ast: &DeriveInput) -> syn::Result<TokenStream> {\n    let variants = match &ast.data {\n        Data::Enum(v) => &v.variants,\n        _ => return Err(non_enum_error()),\n    };\n\n    let enum_name = &ast.ident;\n    let (impl_generics, ty_generics, where_clause) = ast.generics.split_for_impl();\n\n    let variants: Vec<_> = variants\n        .iter()\n        .filter_map(|variant| {\n            if variant.get_variant_properties().ok()?.disabled.is_some() {\n                return None;\n            }\n\n            match &variant.fields {\n                syn::Fields::Unnamed(values) => {\n                    let variant_name = &variant.ident;\n                    let types: Vec<_> = values.unnamed.iter().map(|field| {\n                        field.ty.to_token_stream()\n                    }).collect();\n                    let field_names: Vec<_> = values.unnamed.iter().enumerate().map(|(i, _)| {\n                        let name = \"x\".repeat(i + 1);\n                        let name = format_ident!(\"{}\", name);\n                        quote! {#name}\n                    }).collect();\n\n                    let move_fn_name = format_ident!(\"try_as_{}\", snakify(&variant_name.to_string()));\n                    let ref_fn_name = format_ident!(\"try_as_{}_ref\", snakify(&variant_name.to_string()));\n                    let mut_fn_name = format_ident!(\"try_as_{}_mut\", snakify(&variant_name.to_string()));\n\n                    Some(quote! {\n                        #[must_use]\n                        #[inline]\n                        pub fn #move_fn_name(self) -> ::core::option::Option<(#(#types),*)> {\n                            match self {\n                                #enum_name::#variant_name (#(#field_names),*) => Some((#(#field_names),*)),\n                                _ => None\n                            }\n                        }\n\n                        #[must_use]\n                        #[inline]\n                        pub const fn #ref_fn_name(&self) -> ::core::option::Option<(#(&#types),*)> {\n                            match self {\n                                #enum_name::#variant_name (#(#field_names),*) => Some((#(#field_names),*)),\n                                _ => None\n                            }\n                        }\n\n                        #[must_use]\n                        #[inline]\n                        pub fn #mut_fn_name(&mut self) -> ::core::option::Option<(#(&mut #types),*)> {\n                            match self {\n                                #enum_name::#variant_name (#(#field_names),*) => Some((#(#field_names),*)),\n                                _ => None\n                            }\n                        }\n                    })\n                },\n                _ => {\n                    return None;\n                }\n            }\n\n        })\n        .collect();\n\n    Ok(quote! {\n        impl #impl_generics #enum_name #ty_generics #where_clause {\n            #(#variants)*\n        }\n    })\n}\n"
+      }
+    ],
+    "location": {
+      "file": "strum_macros/src/macros/enum_try_as.rs",
+      "line_start": 26,
+      "line_end": 26
+    },
+    "summary": "Deriving `EnumTryAs` on an enum with field attributes produces unparsable tokens"
+  }
+}

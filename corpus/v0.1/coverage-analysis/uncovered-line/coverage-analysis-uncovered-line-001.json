@@ -1,0 +1,62 @@
+{
+  "id": "coverage-analysis-uncovered-line-001",
+  "domain": "coverage-analysis",
+  "category": "uncovered-line",
+  "language": "python",
+  "difficulty": 1,
+  "files": [
+    {
+      "path": "src/string_utils.py",
+      "content": "import re\nfrom typing import Optional\n\n\ndef normalize_whitespace(text: str) -> str:\n    \"\"\"Collapse all whitespace to single spaces and strip.\"\"\"\n    return re.sub(r'\\s+', ' ', text).strip()\n\n\ndef truncate(text: str, max_length: int, suffix: str = '...') -> str:\n    \"\"\"Truncate text to max_length, adding suffix if truncated.\"\"\"\n    if len(text) <= max_length:\n        return text\n    return text[:max_length - len(suffix)] + suffix\n\n\ndef extract_emails(text: str) -> list[str]:\n    \"\"\"Extract all email addresses from text.\"\"\"\n    pattern = r'[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}'\n    return re.findall(pattern, text)\n\n\ndef slug(text: str) -> str:\n    \"\"\"Convert text to URL-safe slug.\"\"\"\n    text = text.lower().strip()\n    text = re.sub(r'[^\\w\\s-]', '', text)\n    text = re.sub(r'[\\s_]+', '-', text)\n    text = re.sub(r'-+', '-', text)\n    return text.strip('-')\n\n\ndef mask_pii(text: str, mask_char: str = '*') -> str:\n    \"\"\"Mask email addresses and phone numbers in text.\"\"\"\n    text = re.sub(\n        r'[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}',\n        lambda m: m.group()[0] + mask_char * (len(m.group()) - 2) + m.group()[-1],\n        text\n    )\n    text = re.sub(\n        r'\\b\\d{3}[-.]?\\d{3}[-.]?\\d{4}\\b',\n        mask_char * 10,\n        text\n    )\n    return text\n"
+    },
+    {
+      "path": "tests/test_string_utils.py",
+      "content": "from src.string_utils import normalize_whitespace, truncate\n\n\ndef test_normalize_whitespace():\n    assert normalize_whitespace('  hello   world  ') == 'hello world'\n\n\ndef test_truncate_short():\n    assert truncate('hi', 10) == 'hi'\n\n\ndef test_truncate_long():\n    assert truncate('hello world', 8) == 'hello...'\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "uncovered-line",
+        "severity": "medium",
+        "location": {
+          "file": "src/string_utils.py",
+          "line_start": 17,
+          "line_end": 20
+        },
+        "description": "Function extract_emails() is defined but never called in tests — no test imports or exercises this function",
+        "fix_available": true
+      },
+      {
+        "type": "uncovered-line",
+        "severity": "medium",
+        "location": {
+          "file": "src/string_utils.py",
+          "line_start": 23,
+          "line_end": 29
+        },
+        "description": "Function slug() is defined but never called in tests — no test imports or exercises this function",
+        "fix_available": true
+      },
+      {
+        "type": "uncovered-line",
+        "severity": "high",
+        "location": {
+          "file": "src/string_utils.py",
+          "line_start": 32,
+          "line_end": 43
+        },
+        "description": "Function mask_pii() is defined but never called in tests — PII masking logic is entirely untested",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "domain-reviewer"]
+  }
+}

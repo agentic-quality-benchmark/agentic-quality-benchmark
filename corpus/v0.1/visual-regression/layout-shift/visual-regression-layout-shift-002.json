@@ -1,0 +1,47 @@
+{
+  "id": "visual-regression-layout-shift-002",
+  "domain": "visual-regression",
+  "category": "layout-shift",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/components/AsyncBanner.tsx",
+      "content": "import React, { useState, useEffect } from 'react';\n\ninterface BannerData {\n  title: string;\n  subtitle: string;\n  ctaText: string;\n  ctaUrl: string;\n}\n\nexport function AsyncBanner() {\n  const [banner, setBanner] = useState<BannerData | null>(null);\n  const [adContent, setAdContent] = useState<string | null>(null);\n\n  useEffect(() => {\n    // Fetches banner data asynchronously\n    fetch('/api/banner')\n      .then(res => res.json())\n      .then(data => setBanner(data));\n  }, []);\n\n  useEffect(() => {\n    // Injects third-party ad content after load\n    const timer = setTimeout(() => {\n      setAdContent('<div style=\"height:250px;\">Ad content</div>');\n    }, 2000);\n    return () => clearTimeout(timer);\n  }, []);\n\n  return (\n    <div className=\"page-content\">\n      {banner && (\n        <div className=\"banner\" style={{ padding: '24px', background: '#eff6ff' }}>\n          <h1>{banner.title}</h1>\n          <p>{banner.subtitle}</p>\n          <a href={banner.ctaUrl}>{banner.ctaText}</a>\n        </div>\n      )}\n\n      {adContent && (\n        <div\n          className=\"ad-slot\"\n          dangerouslySetInnerHTML={{ __html: adContent }}\n        />\n      )}\n\n      <main className=\"main-content\">\n        <h2>Page Content</h2>\n        <p>This content shifts down when the banner and ad load above it.</p>\n      </main>\n    </div>\n  );\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "layout-shift",
+        "severity": "high",
+        "location": {
+          "file": "src/components/AsyncBanner.tsx",
+          "line_start": 31,
+          "line_end": 37
+        },
+        "description": "The banner is conditionally rendered after an async fetch completes. Before the data loads, no space is reserved for the banner. When it appears, the main-content below it shifts downward, causing a significant Cumulative Layout Shift. The banner should either be server-rendered or have a skeleton placeholder with fixed dimensions.",
+        "fix_available": true
+      },
+      {
+        "type": "layout-shift",
+        "severity": "high",
+        "location": {
+          "file": "src/components/AsyncBanner.tsx",
+          "line_start": 39,
+          "line_end": 43
+        },
+        "description": "An ad slot is injected after a 2-second delay with a 250px height, pushing the main content down a second time. This creates two separate layout shifts: first when the banner loads, then again when the ad loads. The ad slot should have pre-allocated space with min-height to prevent the second shift.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-03-25",
+    "verified_by": ["aqb-team", "domain-reviewer"]
+  }
+}

@@ -1,0 +1,69 @@
+{
+  "id": "requirements-incompleteness-003",
+  "domain": "requirements",
+  "category": "incompleteness",
+  "language": "other",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "specs/audit-logging.md",
+      "content": "# Audit Logging System\n\n## Requirements\n\n### REQ-AUD-001: Event Capture\n\nThe system shall log the following events:\n- User login and logout\n- Data creation, modification, and deletion\n- Permission changes\n- Configuration changes\n\n### REQ-AUD-002: Log Entry Format\n\nEach audit log entry shall contain:\n- Timestamp (UTC)\n- User ID of the actor\n- Action performed\n- Resource affected\n- Result (success/failure)\n\n### REQ-AUD-003: Log Storage\n\nAudit logs shall be stored in a tamper-evident manner.\nLogs shall be retained according to compliance requirements.\n\n### REQ-AUD-004: Log Search\n\nAuthorized users shall be able to search audit logs by:\n- Date range\n- User ID\n- Action type\n- Resource ID\n\n### REQ-AUD-005: Compliance Reports\n\nThe system shall generate compliance reports from audit data.\nReports shall be exportable in PDF format.\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "incompleteness",
+        "severity": "high",
+        "location": {
+          "file": "specs/audit-logging.md",
+          "line_start": 24,
+          "line_end": 24
+        },
+        "description": "REQ-AUD-003 says 'retained according to compliance requirements' but no specific compliance standard referenced — missing specific retention periods (e.g., SOX requires 7 years, GDPR varies by purpose)",
+        "fix_available": true
+      },
+      {
+        "type": "incompleteness",
+        "severity": "high",
+        "location": {
+          "file": "specs/audit-logging.md",
+          "line_start": 5,
+          "line_end": 38
+        },
+        "description": "No requirement for audit log integrity verification — missing specification of how tamper-evidence is validated (checksums, hash chains, digital signatures?)",
+        "fix_available": true
+      },
+      {
+        "type": "incompleteness",
+        "severity": "medium",
+        "location": {
+          "file": "specs/audit-logging.md",
+          "line_start": 28,
+          "line_end": 28
+        },
+        "description": "REQ-AUD-004 mentions 'authorized users' but no specification of which roles or permissions are required to access audit logs",
+        "fix_available": true
+      },
+      {
+        "type": "incompleteness",
+        "severity": "medium",
+        "location": {
+          "file": "specs/audit-logging.md",
+          "line_start": 15,
+          "line_end": 19
+        },
+        "description": "REQ-AUD-002 log entry format does not include source IP address, session ID, or the previous value of modified data — insufficient for forensic investigation",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "domain-reviewer"]
+  }
+}

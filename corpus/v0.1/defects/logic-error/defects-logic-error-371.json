@@ -1,0 +1,56 @@
+{
+  "id": "defects-logic-error-371",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "rust",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/bin/cargo/commands/rustc.rs",
+      "content": "use crate::command_prelude::*;\nuse cargo::ops;\nuse cargo::util::interning::InternedString;\n\nconst PRINT_ARG_NAME: &str = \"print\";\nconst CRATE_TYPE_ARG_NAME: &str = \"crate-type\";\n\npub fn cli() -> Command {\n    subcommand(\"rustc\")\n        .about(\"Compile a package, and pass extra options to the compiler\")\n        .arg(\n            Arg::new(\"args\")\n                .value_name(\"ARGS\")\n                .num_args(0..)\n                .help(\"Extra rustc flags\")\n                .trailing_var_arg(true),\n        )\n        .arg(\n            opt(\n                PRINT_ARG_NAME,\n                \"Output compiler information without compiling\",\n            )\n            .value_name(\"INFO\"),\n        )\n        .arg(multi_opt(\n            CRATE_TYPE_ARG_NAME,\n            \"CRATE-TYPE\",\n            \"Comma separated list of types of crates for the compiler to emit\",\n        ))\n        .arg_future_incompat_report()\n        .arg_message_format()\n        .arg_silent_suggestion()\n        .arg_package(\"Package to build\")\n        .arg_targets_all(\n            \"Build only this package's library\",\n            \"Build only the specified binary\",\n            \"Build all binaries\",\n            \"Build only the specified example\",\n            \"Build all examples\",\n            \"Build only the specified test target\",\n            \"Build all test targets\",\n            \"Build only the specified bench target\",\n            \"Build all bench targets\",\n            \"Build all targets\",\n        )\n        .arg_features()\n        .arg_parallel()\n        .arg_release(\"Build artifacts in release mode, with optimizations\")\n        .arg_profile(\"Build artifacts with the specified profile\")\n        .arg_target_triple(\"Target triple which compiles will be for\")\n        .arg_target_dir()\n        .arg_unit_graph()\n        .arg_timings()\n        .arg_manifest_path()\n        .arg_lockfile_path()\n        .arg_ignore_rust_version()\n        .after_help(color_print::cstr!(\n            \"Run `<cyan,bold>cargo help rustc</>` for more detailed information.\\n\"\n        ))\n}\n\npub fn exec(gctx: &mut GlobalContext, args: &ArgMatches) -> CliResult {\n    let ws = args.workspace(gctx)?;\n    // This is a legacy behavior that changes the behavior based on the profile.\n    // If we want to support this more formally, I think adding a --mode flag\n    // would be warranted.\n    let mode = match args.get_one::<String>(\"profile\").map(String::as_str) {\n        Some(\"test\") => CompileMode::Test,\n        Some(\"bench\") => CompileMode::Bench,\n        Some(\"check\") => CompileMode::Check { test: false },\n        _ => CompileMode::Build,\n    };\n    let mut compile_opts = args.compile_options_for_single_package(\n        gctx,\n        mode,\n        Some(&ws),\n        ProfileChecking::LegacyRustc,\n    )?;\n    if compile_opts.build_config.requested_profile == \"check\" {\n        compile_opts.build_config.requested_profile = InternedString::new(\"dev\");\n    }\n    let target_args = values(args, \"args\");\n    compile_opts.target_rustc_args = if target_args.is_empty() {\n        None\n    } else {\n        Some(target_args)\n    };\n    if let Some(opt_value) = args.get_one::<String>(PRINT_ARG_NAME) {\n        gctx.cli_unstable()\n            .fail_if_stable_opt(PRINT_ARG_NAME, 9357)?;\n        ops::print(&ws, &compile_opts, opt_value)?;\n        return Ok(());\n    }\n    let crate_types = values(args, CRATE_TYPE_ARG_NAME);\n    compile_opts.target_rustc_crate_types = if crate_types.is_empty() {\n        None\n    } else {\n        Some(crate_types)\n    };\n    ops::compile(&ws, &compile_opts)?;\n\n    Ok(())\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "low",
+        "location": {
+          "file": "src/bin/cargo/commands/rustc.rs",
+          "line_start": 94,
+          "line_end": 94
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/rust-lang/cargo/pull/14499",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:rust-lang__cargo-14499@978b4fefe777",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "Apache-2.0",
+    "source_url": "https://github.com/rust-lang/cargo/pull/14499",
+    "source_date": "2024-09-05"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "src/bin/cargo/commands/rustc.rs",
+        "content": "use crate::command_prelude::*;\nuse cargo::ops;\nuse cargo::util::interning::InternedString;\n\nconst PRINT_ARG_NAME: &str = \"print\";\nconst CRATE_TYPE_ARG_NAME: &str = \"crate-type\";\n\npub fn cli() -> Command {\n    subcommand(\"rustc\")\n        .about(\"Compile a package, and pass extra options to the compiler\")\n        .arg(\n            Arg::new(\"args\")\n                .value_name(\"ARGS\")\n                .num_args(0..)\n                .help(\"Extra rustc flags\")\n                .trailing_var_arg(true),\n        )\n        .arg(\n            opt(\n                PRINT_ARG_NAME,\n                \"Output compiler information without compiling\",\n            )\n            .value_name(\"INFO\"),\n        )\n        .arg(multi_opt(\n            CRATE_TYPE_ARG_NAME,\n            \"CRATE-TYPE\",\n            \"Comma separated list of types of crates for the compiler to emit\",\n        ))\n        .arg_future_incompat_report()\n        .arg_message_format()\n        .arg_silent_suggestion()\n        .arg_package(\"Package to build\")\n        .arg_targets_all(\n            \"Build only this package's library\",\n            \"Build only the specified binary\",\n            \"Build all binaries\",\n            \"Build only the specified example\",\n            \"Build all examples\",\n            \"Build only the specified test target\",\n            \"Build all test targets\",\n            \"Build only the specified bench target\",\n            \"Build all bench targets\",\n            \"Build all targets\",\n        )\n        .arg_features()\n        .arg_parallel()\n        .arg_release(\"Build artifacts in release mode, with optimizations\")\n        .arg_profile(\"Build artifacts with the specified profile\")\n        .arg_target_triple(\"Target triple which compiles will be for\")\n        .arg_target_dir()\n        .arg_unit_graph()\n        .arg_timings()\n        .arg_manifest_path()\n        .arg_lockfile_path()\n        .arg_ignore_rust_version()\n        .after_help(color_print::cstr!(\n            \"Run `<cyan,bold>cargo help rustc</>` for more detailed information.\\n\"\n        ))\n}\n\npub fn exec(gctx: &mut GlobalContext, args: &ArgMatches) -> CliResult {\n    let ws = args.workspace(gctx)?;\n    // This is a legacy behavior that changes the behavior based on the profile.\n    // If we want to support this more formally, I think adding a --mode flag\n    // would be warranted.\n    let mode = match args.get_one::<String>(\"profile\").map(String::as_str) {\n        Some(\"test\") => CompileMode::Test,\n        Some(\"bench\") => CompileMode::Bench,\n        Some(\"check\") => CompileMode::Check { test: false },\n        _ => CompileMode::Build,\n    };\n    let mut compile_opts = args.compile_options_for_single_package(\n        gctx,\n        mode,\n        Some(&ws),\n        ProfileChecking::LegacyRustc,\n    )?;\n    if compile_opts.build_config.requested_profile == \"check\" {\n        compile_opts.build_config.requested_profile = InternedString::new(\"dev\");\n    }\n    let target_args = values(args, \"args\");\n    compile_opts.target_rustc_args = if target_args.is_empty() {\n        None\n    } else {\n        Some(target_args)\n    };\n    if let Some(opt_value) = args.get_one::<String>(PRINT_ARG_NAME) {\n        gctx.cli_unstable()\n            .fail_if_stable_opt(PRINT_ARG_NAME, 9357)?;\n        ops::print(&ws, &compile_opts, opt_value)?;\n        return Ok(());\n    }\n\n    let crate_types = args\n        .get_many::<String>(CRATE_TYPE_ARG_NAME)\n        .into_iter()\n        .flatten()\n        .flat_map(|s| s.split(','))\n        .filter(|s| !s.is_empty())\n        .map(String::from)\n        .collect::<Vec<String>>();\n\n    compile_opts.target_rustc_crate_types = if crate_types.is_empty() {\n        None\n    } else {\n        Some(crate_types)\n    };\n    ops::compile(&ws, &compile_opts)?;\n\n    Ok(())\n}\n"
+      }
+    ],
+    "location": {
+      "file": "src/bin/cargo/commands/rustc.rs",
+      "line_start": 94,
+      "line_end": 103
+    },
+    "summary": "cargo rustc `--crate-type=lib,cdylib` only uplifts the first artifact kind"
+  }
+}

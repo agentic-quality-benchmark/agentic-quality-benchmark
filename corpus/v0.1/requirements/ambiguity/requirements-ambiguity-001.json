@@ -1,0 +1,69 @@
+{
+  "id": "requirements-ambiguity-001",
+  "domain": "requirements",
+  "category": "ambiguity",
+  "language": "other",
+  "difficulty": 1,
+  "files": [
+    {
+      "path": "specs/user-registration.md",
+      "content": "# User Registration\n\n## Overview\n\nThe system shall provide a user registration feature allowing new users to create accounts.\n\n## Requirements\n\n### REQ-REG-001: Registration Form\n\nThe registration form shall collect the following information:\n- Full name\n- Email address\n- Password\n- Date of birth\n\n### REQ-REG-002: Password Policy\n\nPasswords must be secure and of appropriate length.\n\n### REQ-REG-003: Email Verification\n\nAfter registration, the system should send a verification email promptly.\nThe user should be able to verify quickly.\n\n### REQ-REG-004: Duplicate Detection\n\nThe system shall prevent duplicate registrations using the same email address.\nThe check should be performed efficiently.\n\n### REQ-REG-005: Age Requirement\n\nUsers must be old enough to use the platform.\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "ambiguity",
+        "severity": "high",
+        "location": {
+          "file": "specs/user-registration.md",
+          "line_start": 19,
+          "line_end": 19
+        },
+        "description": "Requirement REQ-REG-002 says passwords must be 'secure and of appropriate length' — no measurable criteria defined (minimum length, complexity rules, etc.)",
+        "fix_available": true
+      },
+      {
+        "type": "ambiguity",
+        "severity": "medium",
+        "location": {
+          "file": "specs/user-registration.md",
+          "line_start": 23,
+          "line_end": 23
+        },
+        "description": "REQ-REG-003 says verification email should be sent 'promptly' — no specific SLA or time bound defined (e.g., within 30 seconds)",
+        "fix_available": true
+      },
+      {
+        "type": "ambiguity",
+        "severity": "medium",
+        "location": {
+          "file": "specs/user-registration.md",
+          "line_start": 24,
+          "line_end": 24
+        },
+        "description": "REQ-REG-003 says user should verify 'quickly' — undefined time expectation for the verification process",
+        "fix_available": true
+      },
+      {
+        "type": "ambiguity",
+        "severity": "high",
+        "location": {
+          "file": "specs/user-registration.md",
+          "line_start": 31,
+          "line_end": 31
+        },
+        "description": "REQ-REG-005 says users must be 'old enough' — no specific minimum age defined (13, 16, 18?)",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "domain-reviewer"]
+  }
+}

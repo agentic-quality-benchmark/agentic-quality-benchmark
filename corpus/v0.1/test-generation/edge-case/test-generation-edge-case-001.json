@@ -1,0 +1,69 @@
+{
+  "id": "test-generation-edge-case-001",
+  "domain": "test-generation",
+  "category": "edge-case",
+  "language": "typescript",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "src/utils/string-utils.ts",
+      "content": "/**\n * Utility functions for string manipulation.\n */\n\n/**\n * Truncates a string to the specified maximum length and appends an ellipsis.\n * @param input - The string to truncate\n * @param maxLength - Maximum allowed length (including ellipsis)\n * @returns The truncated string\n */\nexport function truncate(input: string, maxLength: number): string {\n  if (input.length <= maxLength) {\n    return input;\n  }\n  return input.slice(0, maxLength - 3) + '...';\n}\n\n/**\n * Splits a CSV line into fields, respecting quoted values.\n * @param line - A single CSV line\n * @returns Array of field values\n */\nexport function parseCSVLine(line: string): string[] {\n  const fields: string[] = [];\n  let current = '';\n  let inQuotes = false;\n\n  for (let i = 0; i < line.length; i++) {\n    const char = line[i];\n    if (char === '\"') {\n      inQuotes = !inQuotes;\n    } else if (char === ',' && !inQuotes) {\n      fields.push(current.trim());\n      current = '';\n    } else {\n      current += char;\n    }\n  }\n  fields.push(current.trim());\n  return fields;\n}\n\n/**\n * Converts a string to title case.\n * @param input - The string to convert\n * @returns Title-cased string\n */\nexport function toTitleCase(input: string): string {\n  return input\n    .split(' ')\n    .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())\n    .join(' ');\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "edge-case",
+        "severity": "high",
+        "location": {
+          "file": "src/utils/string-utils.ts",
+          "line_start": 12,
+          "line_end": 17
+        },
+        "description": "truncate() has no test for empty string input — when input is '' and maxLength is 0, the slice produces unexpected results",
+        "fix_available": true
+      },
+      {
+        "type": "edge-case",
+        "severity": "high",
+        "location": {
+          "file": "src/utils/string-utils.ts",
+          "line_start": 12,
+          "line_end": 17
+        },
+        "description": "truncate() has no test for maxLength smaller than 3 — the slice uses a negative index, producing garbled output",
+        "fix_available": true
+      },
+      {
+        "type": "edge-case",
+        "severity": "medium",
+        "location": {
+          "file": "src/utils/string-utils.ts",
+          "line_start": 25,
+          "line_end": 42
+        },
+        "description": "parseCSVLine() has no test for escaped quotes within quoted fields (e.g., '\"she said \"\"hello\"\"\"') — the parser does not handle doubled-quote escaping",
+        "fix_available": true
+      },
+      {
+        "type": "edge-case",
+        "severity": "medium",
+        "location": {
+          "file": "src/utils/string-utils.ts",
+          "line_start": 49,
+          "line_end": 54
+        },
+        "description": "toTitleCase() has no test for strings with multiple consecutive spaces — produces empty-string words with charAt(0) returning ''",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "test-gen-reviewer"]
+  }
+}

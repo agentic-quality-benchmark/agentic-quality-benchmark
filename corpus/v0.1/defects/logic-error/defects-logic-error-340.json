@@ -1,0 +1,56 @@
+{
+  "id": "defects-logic-error-340",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "rust",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/suggestions.rs",
+      "content": "use app::App;\n// Third Party\n#[cfg(feature = \"suggestions\")]\nuse strsim;\n\n// Internal\nuse fmt::Format;\n\n/// Produces a string from a given list of possible values which is similar to\n/// the passed in value `v` with a certain confidence.\n/// Thus in a list of possible values like [\"foo\", \"bar\"], the value \"fop\" will yield\n/// `Some(\"foo\")`, whereas \"blark\" would yield `None`.\n#[cfg(feature = \"suggestions\")]\n#[cfg_attr(feature = \"lints\", allow(needless_lifetimes))]\npub fn did_you_mean<'a, T: ?Sized, I>(v: &str, possible_values: I) -> Option<&'a str>\n    where T: AsRef<str> + 'a,\n          I: IntoIterator<Item = &'a T>\n{\n\n    let mut candidate: Option<(f64, &str)> = None;\n    for pv in possible_values {\n        let confidence = strsim::jaro_winkler(v, pv.as_ref());\n        if confidence > 0.8 &&\n           (candidate.is_none() || (candidate.as_ref().unwrap().0 < confidence)) {\n            candidate = Some((confidence, pv.as_ref()));\n        }\n    }\n    match candidate {\n        None => None,\n        Some((_, candidate)) => Some(candidate),\n    }\n}\n\n#[cfg(not(feature = \"suggestions\"))]\npub fn did_you_mean<'a, T: ?Sized, I>(_: &str, _: I) -> Option<&'a str>\n    where T: AsRef<str> + 'a,\n          I: IntoIterator<Item = &'a T>\n{\n    None\n}\n\n/// Returns a suffix that can be empty, or is the standard 'did you mean' phrase\n#[cfg_attr(feature = \"lints\", allow(needless_lifetimes))]\npub fn did_you_mean_flag_suffix<'z, T, I>(arg: &str, longs: I, subcommands: &'z [App])\n                                     -> (String, Option<&'z str>)\n    where T: AsRef<str> + 'z,\n          I: IntoIterator<Item = &'z T>\n{\n    match did_you_mean(arg, longs) {\n        Some(candidate) => {\n            let suffix = format!(\"\\n\\tDid you mean {}{}?\", Format::Good(\"--\"), Format::Good(candidate));\n            return (suffix, Some(candidate))\n        }\n        None => {\n            for subcommand in subcommands {\n                let opts = subcommand.p.flags.iter().filter_map(|f| f.s.long).chain(\n                    subcommand.p.opts.iter().filter_map(|o| o.s.long));\n\n                if let Some(candidate) = did_you_mean(arg, opts) {\n                    let suffix = format!(\n                        \"\\n\\tDid you mean to put '--{}' after the subcommand '{}'?\",\n                        Format::Good(arg),\n                        Format::Good(candidate));\n                    return (suffix, Some(candidate));\n                }\n            }\n        }\n    }\n    return (String::new(), None)\n}\n\n/// Returns a suffix that can be empty, or is the standard 'did you mean' phrase\npub fn did_you_mean_value_suffix<'z, T, I>(arg: &str, values: I) -> (String, Option<&'z str>)\n    where T: AsRef<str> + 'z,\n          I: IntoIterator<Item = &'z T>\n{\n    match did_you_mean(arg, values) {\n        Some(candidate) => {\n            let suffix = format!(\"\\n\\tDid you mean '{}'?\", Format::Good(candidate));\n            (suffix, Some(candidate))\n        }\n        None => (String::new(), None),\n    }\n}\n\n#[cfg(all(test, features = \"suggestions\"))]\nmod test {\n    use super::*;\n\n    #[test]\n    fn possible_values_match() {\n        let p_vals = [\"test\", \"possible\", \"values\"];\n        assert_eq!(did_you_mean(\"tst\", p_vals.iter()), Some(\"test\"));\n    }\n\n    #[test]\n    fn possible_values_nomatch() {\n        let p_vals = [\"test\", \"possible\", \"values\"];\n        assert!(did_you_mean(\"hahaahahah\", p_vals.iter()).is_none());\n    }\n\n    #[test]\n    fn suffix_long() {\n        let p_vals = [\"test\", \"possible\", \"values\"];\n        let suffix = \"\\n\\tDid you mean \\'--test\\'?\";\n        assert_eq!(did_you_mean_flag_suffix(\"tst\", p_vals.iter(), []), (suffix, Some(\"test\")));\n    }\n\n    #[test]\n    fn suffix_enum() {\n        let p_vals = [\"test\", \"possible\", \"values\"];\n        let suffix = \"\\n\\tDid you mean \\'test\\'?\";\n        assert_eq!(did_you_mean_value_suffix(\"tst\", p_vals.iter()), (suffix, Some(\"test\")));\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "low",
+        "location": {
+          "file": "src/suggestions.rs",
+          "line_start": 61,
+          "line_end": 63
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/kbknapp/clap-rs/pull/1019",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:kbknapp__clap-rs-1019@1ef6e62e1e05",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "Apache-2.0",
+    "source_url": "https://github.com/kbknapp/clap-rs/pull/1019",
+    "source_date": "2017-08-05"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "src/suggestions.rs",
+        "content": "use app::App;\n// Third Party\n#[cfg(feature = \"suggestions\")]\nuse strsim;\n\n// Internal\nuse fmt::Format;\n\n/// Produces a string from a given list of possible values which is similar to\n/// the passed in value `v` with a certain confidence.\n/// Thus in a list of possible values like [\"foo\", \"bar\"], the value \"fop\" will yield\n/// `Some(\"foo\")`, whereas \"blark\" would yield `None`.\n#[cfg(feature = \"suggestions\")]\n#[cfg_attr(feature = \"lints\", allow(needless_lifetimes))]\npub fn did_you_mean<'a, T: ?Sized, I>(v: &str, possible_values: I) -> Option<&'a str>\n    where T: AsRef<str> + 'a,\n          I: IntoIterator<Item = &'a T>\n{\n\n    let mut candidate: Option<(f64, &str)> = None;\n    for pv in possible_values {\n        let confidence = strsim::jaro_winkler(v, pv.as_ref());\n        if confidence > 0.8 &&\n           (candidate.is_none() || (candidate.as_ref().unwrap().0 < confidence)) {\n            candidate = Some((confidence, pv.as_ref()));\n        }\n    }\n    match candidate {\n        None => None,\n        Some((_, candidate)) => Some(candidate),\n    }\n}\n\n#[cfg(not(feature = \"suggestions\"))]\npub fn did_you_mean<'a, T: ?Sized, I>(_: &str, _: I) -> Option<&'a str>\n    where T: AsRef<str> + 'a,\n          I: IntoIterator<Item = &'a T>\n{\n    None\n}\n\n/// Returns a suffix that can be empty, or is the standard 'did you mean' phrase\n#[cfg_attr(feature = \"lints\", allow(needless_lifetimes))]\npub fn did_you_mean_flag_suffix<'z, T, I>(arg: &str, longs: I, subcommands: &'z [App])\n                                     -> (String, Option<&'z str>)\n    where T: AsRef<str> + 'z,\n          I: IntoIterator<Item = &'z T>\n{\n    match did_you_mean(arg, longs) {\n        Some(candidate) => {\n            let suffix = format!(\"\\n\\tDid you mean {}{}?\", Format::Good(\"--\"), Format::Good(candidate));\n            return (suffix, Some(candidate))\n        }\n        None => {\n            for subcommand in subcommands {\n                let opts = subcommand.p.flags.iter().filter_map(|f| f.s.long).chain(\n                    subcommand.p.opts.iter().filter_map(|o| o.s.long));\n\n                if let Some(candidate) = did_you_mean(arg, opts) {\n                    let suffix = format!(\n                        \"\\n\\tDid you mean to put '{}{}' after the subcommand '{}'?\",\n                        Format::Good(\"--\"),\n                        Format::Good(candidate),\n                        Format::Good(subcommand.get_name()));\n                    return (suffix, Some(candidate));\n                }\n            }\n        }\n    }\n    return (String::new(), None)\n}\n\n/// Returns a suffix that can be empty, or is the standard 'did you mean' phrase\npub fn did_you_mean_value_suffix<'z, T, I>(arg: &str, values: I) -> (String, Option<&'z str>)\n    where T: AsRef<str> + 'z,\n          I: IntoIterator<Item = &'z T>\n{\n    match did_you_mean(arg, values) {\n        Some(candidate) => {\n            let suffix = format!(\"\\n\\tDid you mean '{}'?\", Format::Good(candidate));\n            (suffix, Some(candidate))\n        }\n        None => (String::new(), None),\n    }\n}\n\n#[cfg(all(test, features = \"suggestions\"))]\nmod test {\n    use super::*;\n\n    #[test]\n    fn possible_values_match() {\n        let p_vals = [\"test\", \"possible\", \"values\"];\n        assert_eq!(did_you_mean(\"tst\", p_vals.iter()), Some(\"test\"));\n    }\n\n    #[test]\n    fn possible_values_nomatch() {\n        let p_vals = [\"test\", \"possible\", \"values\"];\n        assert!(did_you_mean(\"hahaahahah\", p_vals.iter()).is_none());\n    }\n\n    #[test]\n    fn suffix_long() {\n        let p_vals = [\"test\", \"possible\", \"values\"];\n        let suffix = \"\\n\\tDid you mean \\'--test\\'?\";\n        assert_eq!(did_you_mean_flag_suffix(\"tst\", p_vals.iter(), []), (suffix, Some(\"test\")));\n    }\n\n    #[test]\n    fn suffix_enum() {\n        let p_vals = [\"test\", \"possible\", \"values\"];\n        let suffix = \"\\n\\tDid you mean \\'test\\'?\";\n        assert_eq!(did_you_mean_value_suffix(\"tst\", p_vals.iter()), (suffix, Some(\"test\")));\n    }\n}\n"
+      }
+    ],
+    "location": {
+      "file": "src/suggestions.rs",
+      "line_start": 61,
+      "line_end": 64
+    },
+    "summary": "Incorrect suggestions for flag under subcommand"
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "id": "defects-logic-error-524",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "typescript",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "src/generators/python/presets/Pydantic.ts",
+      "content": "import {\n  ConstrainedDictionaryModel,\n  ConstrainedObjectPropertyModel,\n  ConstrainedUnionModel\n} from '../../../models';\nimport { PythonOptions } from '../PythonGenerator';\nimport { ClassPresetType, PythonPreset } from '../PythonPreset';\n\nconst PYTHON_PYDANTIC_CLASS_PRESET: ClassPresetType<PythonOptions> = {\n  async self({ renderer, model }) {\n    renderer.dependencyManager.addDependency(\n      'from typing import Optional, Any, Union'\n    );\n    renderer.dependencyManager.addDependency(\n      'from pydantic import BaseModel, Field'\n    );\n\n    const defaultClassString = await renderer.defaultSelf();\n\n    return defaultClassString.replace(\n      `class ${model.name}:`,\n      `class ${model.name}(BaseModel):`\n    );\n  },\n  property({ property, model, renderer }) {\n    let type = property.property.type;\n    const propertyName = property.propertyName;\n\n    if (property.property instanceof ConstrainedUnionModel) {\n      const unionTypes = property.property.union.map(\n        (unionModel) => unionModel.type\n      );\n      type = `Union[${unionTypes.join(', ')}]`;\n    }\n\n    const isOptional =\n      !property.required || property.property.options.isNullable === true;\n    if (isOptional) {\n      type = `Optional[${type}]`;\n    }\n    type = renderer.renderPropertyType({\n      modelType: model.type,\n      propertyType: type\n    });\n\n    const decoratorArgs: string[] = [];\n\n    if (property.property.originalInput['description']) {\n      decoratorArgs.push(\n        `description='''${property.property.originalInput['description']}'''`\n      );\n    }\n    if (isOptional) {\n      decoratorArgs.push('default=None');\n    }\n    if (property.property.options.const) {\n      decoratorArgs.push(`default=${property.property.options.const.value}`);\n      decoratorArgs.push('frozen=True');\n    }\n    if (\n      property.property instanceof ConstrainedDictionaryModel &&\n      property.property.serializationType === 'unwrap'\n    ) {\n      decoratorArgs.push('exclude=True');\n    }\n\n    return `${propertyName}: ${type} = Field(${decoratorArgs.join(', ')})`;\n  },\n  ctor: () => '',\n  getter: () => '',\n  setter: () => '',\n  additionalContent: ({ content, model, renderer }) => {\n    const allProperties = Object.keys(model.properties);\n    let dictionaryModel: ConstrainedObjectPropertyModel | undefined;\n    for (const property of Object.values(model.properties)) {\n      if (\n        property.property instanceof ConstrainedDictionaryModel &&\n        property.property.serializationType === 'unwrap'\n      ) {\n        dictionaryModel = property;\n      }\n    }\n    const shouldHaveFunctions = dictionaryModel !== undefined;\n    if (!shouldHaveFunctions) {\n      return content;\n    }\n\n    renderer.dependencyManager.addDependency(\n      'from pydantic import model_serializer, model_validator'\n    );\n    // eslint-disable-next-line prettier/prettier\n    return `@model_serializer(mode='wrap')\ndef custom_serializer(self, handler):\n  serialized_self = handler(self)\n  ${dictionaryModel?.propertyName} = getattr(self, \"${dictionaryModel?.propertyName}\")\n  if ${dictionaryModel?.propertyName} is not None:\n    for key, value in ${dictionaryModel?.propertyName}.items():\n      # Never overwrite existing values, to avoid clashes\n      if not hasattr(serialized_self, key):\n        serialized_self[key] = value\n\n  return serialized_self\n\n@model_validator(mode='before')\n@classmethod\ndef unwrap_${dictionaryModel?.propertyName}(cls, data):\n  if not isinstance(data, dict):\n    data = data.model_dump()\n  json_properties = list(data.keys())\n  known_object_properties = [${allProperties\n    .map((value) => `'${value}'`)\n    .join(', ')}]\n  unknown_object_properties = [element for element in json_properties if element not in known_object_properties]\n  # Ignore attempts that validate regular models, only when unknown input is used we add unwrap extensions\n  if len(unknown_object_properties) == 0: \n    return data\n  \n  known_json_properties = [${Object.values(model.properties)\n    .map((value) => `'${value.unconstrainedPropertyName}'`)\n    .join(', ')}]\n  ${dictionaryModel?.propertyName} = data.get('${dictionaryModel?.propertyName}', {})\n  for obj_key in list(data.keys()):\n    if not known_json_properties.__contains__(obj_key):\n      ${dictionaryModel?.propertyName}[obj_key] = data.pop(obj_key, None)\n  data['${dictionaryModel?.propertyName}'] = ${dictionaryModel?.propertyName}\n  return data\n${content}`;\n  }\n};\n\nexport const PYTHON_PYDANTIC_PRESET: PythonPreset<PythonOptions> = {\n  class: PYTHON_PYDANTIC_CLASS_PRESET\n};\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "high",
+        "location": {
+          "file": "src/generators/python/presets/Pydantic.ts",
+          "line_start": 65,
+          "line_end": 66
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/asyncapi/modelina/pull/2302",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:asyncapi__modelina-2302@e78295da6eae",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "Apache-2.0",
+    "source_url": "https://github.com/asyncapi/modelina/pull/2302",
+    "source_date": "2025-07-01"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "src/generators/python/presets/Pydantic.ts",
+        "content": "import {\n  ConstrainedDictionaryModel,\n  ConstrainedObjectPropertyModel,\n  ConstrainedUnionModel\n} from '../../../models';\nimport { PythonOptions } from '../PythonGenerator';\nimport { ClassPresetType, PythonPreset } from '../PythonPreset';\n\nconst PYTHON_PYDANTIC_CLASS_PRESET: ClassPresetType<PythonOptions> = {\n  async self({ renderer, model }) {\n    renderer.dependencyManager.addDependency(\n      'from typing import Optional, Any, Union'\n    );\n    renderer.dependencyManager.addDependency(\n      'from pydantic import BaseModel, Field'\n    );\n\n    const defaultClassString = await renderer.defaultSelf();\n\n    return defaultClassString.replace(\n      `class ${model.name}:`,\n      `class ${model.name}(BaseModel):`\n    );\n  },\n  property({ property, model, renderer }) {\n    let type = property.property.type;\n    const propertyName = property.propertyName;\n\n    if (property.property instanceof ConstrainedUnionModel) {\n      const unionTypes = property.property.union.map(\n        (unionModel) => unionModel.type\n      );\n      type = `Union[${unionTypes.join(', ')}]`;\n    }\n\n    const isOptional =\n      !property.required || property.property.options.isNullable === true;\n    if (isOptional) {\n      type = `Optional[${type}]`;\n    }\n    type = renderer.renderPropertyType({\n      modelType: model.type,\n      propertyType: type\n    });\n\n    const decoratorArgs: string[] = [];\n\n    if (property.property.originalInput['description']) {\n      decoratorArgs.push(\n        `description='''${property.property.originalInput['description']}'''`\n      );\n    }\n    if (isOptional) {\n      decoratorArgs.push('default=None');\n    }\n    if (property.property.options.const) {\n      decoratorArgs.push(`default=${property.property.options.const.value}`);\n      decoratorArgs.push('frozen=True');\n    }\n    if (\n      property.property instanceof ConstrainedDictionaryModel &&\n      property.property.serializationType === 'unwrap'\n    ) {\n      decoratorArgs.push('exclude=True');\n    }\n    if (\n      property.propertyName !== property.unconstrainedPropertyName &&\n      (!(property.property instanceof ConstrainedDictionaryModel) ||\n        property.property.serializationType !== 'unwrap')\n    ) {\n      decoratorArgs.push(`alias='''${property.unconstrainedPropertyName}'''`);\n    }\n\n    return `${propertyName}: ${type} = Field(${decoratorArgs.join(', ')})`;\n  },\n  ctor: () => '',\n  getter: () => '',\n  setter: () => '',\n  additionalContent: ({ content, model, renderer }) => {\n    const allProperties = Object.keys(model.properties);\n    let dictionaryModel: ConstrainedObjectPropertyModel | undefined;\n    for (const property of Object.values(model.properties)) {\n      if (\n        property.property instanceof ConstrainedDictionaryModel &&\n        property.property.serializationType === 'unwrap'\n      ) {\n        dictionaryModel = property;\n      }\n    }\n    const shouldHaveFunctions = dictionaryModel !== undefined;\n    if (!shouldHaveFunctions) {\n      return content;\n    }\n\n    renderer.dependencyManager.addDependency(\n      'from pydantic import model_serializer, model_validator'\n    );\n    // eslint-disable-next-line prettier/prettier\n    return `@model_serializer(mode='wrap')\ndef custom_serializer(self, handler):\n  serialized_self = handler(self)\n  ${dictionaryModel?.propertyName} = getattr(self, \"${dictionaryModel?.propertyName}\")\n  if ${dictionaryModel?.propertyName} is not None:\n    for key, value in ${dictionaryModel?.propertyName}.items():\n      # Never overwrite existing values, to avoid clashes\n      if not hasattr(serialized_self, key):\n        serialized_self[key] = value\n\n  return serialized_self\n\n@model_validator(mode='before')\n@classmethod\ndef unwrap_${dictionaryModel?.propertyName}(cls, data):\n  if not isinstance(data, dict):\n    data = data.model_dump()\n  json_properties = list(data.keys())\n  known_object_properties = [${allProperties\n    .map((value) => `'${value}'`)\n    .join(', ')}]\n  unknown_object_properties = [element for element in json_properties if element not in known_object_properties]\n  # Ignore attempts that validate regular models, only when unknown input is used we add unwrap extensions\n  if len(unknown_object_properties) == 0: \n    return data\n  \n  known_json_properties = [${Object.values(model.properties)\n    .map((value) => `'${value.unconstrainedPropertyName}'`)\n    .join(', ')}]\n  ${dictionaryModel?.propertyName} = data.get('${dictionaryModel?.propertyName}', {})\n  for obj_key in list(data.keys()):\n    if not known_json_properties.__contains__(obj_key):\n      ${dictionaryModel?.propertyName}[obj_key] = data.pop(obj_key, None)\n  data['${dictionaryModel?.propertyName}'] = ${dictionaryModel?.propertyName}\n  return data\n${content}`;\n  }\n};\n\nexport const PYTHON_PYDANTIC_PRESET: PythonPreset<PythonOptions> = {\n  class: PYTHON_PYDANTIC_CLASS_PRESET\n};\n"
+      }
+    ],
+    "location": {
+      "file": "src/generators/python/presets/Pydantic.ts",
+      "line_start": 66,
+      "line_end": 72
+    },
+    "summary": "[BUG] Pydantic, removal of alias breaks code"
+  }
+}

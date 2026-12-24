@@ -1,0 +1,73 @@
+{
+  "id": "test-generation-edge-case-003",
+  "domain": "test-generation",
+  "category": "edge-case",
+  "language": "java",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/main/java/com/shop/cart/ShoppingCart.java",
+      "content": "package com.shop.cart;\n\nimport java.math.BigDecimal;\nimport java.math.RoundingMode;\nimport java.util.ArrayList;\nimport java.util.Collections;\nimport java.util.List;\n\npublic class ShoppingCart {\n\n    private final List<CartItem> items = new ArrayList<>();\n    private String couponCode;\n\n    public void addItem(String productId, String name, BigDecimal price, int quantity) {\n        for (CartItem item : items) {\n            if (item.getProductId().equals(productId)) {\n                item.setQuantity(item.getQuantity() + quantity);\n                return;\n            }\n        }\n        items.add(new CartItem(productId, name, price, quantity));\n    }\n\n    public void removeItem(String productId) {\n        items.removeIf(item -> item.getProductId().equals(productId));\n    }\n\n    public BigDecimal getSubtotal() {\n        return items.stream()\n            .map(item -> item.getPrice().multiply(BigDecimal.valueOf(item.getQuantity())))\n            .reduce(BigDecimal.ZERO, BigDecimal::add);\n    }\n\n    public BigDecimal applyDiscount(BigDecimal discountPercent) {\n        BigDecimal subtotal = getSubtotal();\n        BigDecimal discountAmount = subtotal.multiply(discountPercent)\n            .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);\n        return subtotal.subtract(discountAmount);\n    }\n\n    public void applyCoupon(String code) {\n        this.couponCode = code.toUpperCase().trim();\n    }\n\n    public List<CartItem> getItems() {\n        return Collections.unmodifiableList(items);\n    }\n\n    public int getItemCount() {\n        return items.stream().mapToInt(CartItem::getQuantity).sum();\n    }\n}\n"
+    },
+    {
+      "path": "src/main/java/com/shop/cart/CartItem.java",
+      "content": "package com.shop.cart;\n\nimport java.math.BigDecimal;\n\npublic class CartItem {\n    private final String productId;\n    private final String name;\n    private final BigDecimal price;\n    private int quantity;\n\n    public CartItem(String productId, String name, BigDecimal price, int quantity) {\n        this.productId = productId;\n        this.name = name;\n        this.price = price;\n        this.quantity = quantity;\n    }\n\n    public String getProductId() { return productId; }\n    public String getName() { return name; }\n    public BigDecimal getPrice() { return price; }\n    public int getQuantity() { return quantity; }\n    public void setQuantity(int quantity) { this.quantity = quantity; }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "edge-case",
+        "severity": "high",
+        "location": {
+          "file": "src/main/java/com/shop/cart/ShoppingCart.java",
+          "line_start": 14,
+          "line_end": 22
+        },
+        "description": "addItem() has no test for zero or negative quantity — allows adding items with quantity 0 or -1, corrupting the cart total",
+        "fix_available": true
+      },
+      {
+        "type": "edge-case",
+        "severity": "high",
+        "location": {
+          "file": "src/main/java/com/shop/cart/ShoppingCart.java",
+          "line_start": 34,
+          "line_end": 39
+        },
+        "description": "applyDiscount() has no test for discount percentage greater than 100 or negative — produces negative or inflated totals",
+        "fix_available": true
+      },
+      {
+        "type": "edge-case",
+        "severity": "medium",
+        "location": {
+          "file": "src/main/java/com/shop/cart/ShoppingCart.java",
+          "line_start": 41,
+          "line_end": 43
+        },
+        "description": "applyCoupon() has no test for null code parameter — throws NullPointerException on code.toUpperCase()",
+        "fix_available": true
+      },
+      {
+        "type": "edge-case",
+        "severity": "low",
+        "location": {
+          "file": "src/main/java/com/shop/cart/ShoppingCart.java",
+          "line_start": 14,
+          "line_end": 22
+        },
+        "description": "addItem() has no test for adding the same product twice — needs verification that quantities accumulate correctly rather than creating duplicate entries",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "test-gen-reviewer"]
+  }
+}

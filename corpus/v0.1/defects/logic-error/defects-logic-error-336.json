@@ -1,0 +1,56 @@
+{
+  "id": "defects-logic-error-336",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "rust",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "engine/src/conversion/analysis/allocators.rs",
+      "content": "// Copyright 2022 Google LLC\n//\n// Licensed under the Apache License, Version 2.0 <LICENSE-APACHE or\n// https://www.apache.org/licenses/LICENSE-2.0> or the MIT license\n// <LICENSE-MIT or https://opensource.org/licenses/MIT>, at your\n// option. This file may not be copied, modified, or distributed\n// except according to those terms.\n\n//! Code to create functions to alloc and free while unitialized.\n\nuse syn::{parse_quote, punctuated::Punctuated, token::Comma, FnArg, ReturnType};\n\nuse crate::{\n    conversion::{\n        api::{\n            Api, ApiName, CppVisibility, DeletedOrDefaulted, FuncToConvert, Provenance, References,\n            TraitSynthesis,\n        },\n        apivec::ApiVec,\n    },\n    minisyn::minisynize_punctuated,\n    types::{make_ident, QualifiedName},\n};\n\nuse super::{\n    fun::function_wrapper::{CppFunctionBody, CppFunctionKind},\n    pod::PodPhase,\n};\n\npub(crate) fn create_alloc_and_frees(apis: ApiVec<PodPhase>) -> ApiVec<PodPhase> {\n    apis.into_iter()\n        .flat_map(|api| -> Box<dyn Iterator<Item = Api<PodPhase>>> {\n            match &api {\n                Api::Struct { name, .. } => {\n                    Box::new(create_alloc_and_free(name.name.clone()).chain(std::iter::once(api)))\n                }\n                Api::Subclass { name, .. } => {\n                    Box::new(create_alloc_and_free(name.cpp()).chain(std::iter::once(api)))\n                }\n                _ => Box::new(std::iter::once(api)),\n            }\n        })\n        .collect()\n}\n\nfn create_alloc_and_free(ty_name: QualifiedName) -> impl Iterator<Item = Api<PodPhase>> {\n    let typ = ty_name.to_type_path();\n    let free_inputs: Punctuated<FnArg, Comma> = parse_quote! {\n        arg0: *mut #typ\n    };\n    let alloc_return: ReturnType = parse_quote! {\n        -> *mut #typ\n    };\n    [\n        (\n            TraitSynthesis::AllocUninitialized(ty_name.clone()),\n            get_alloc_name(&ty_name),\n            Punctuated::new(),\n            alloc_return,\n            CppFunctionBody::AllocUninitialized(ty_name.clone()),\n        ),\n        (\n            TraitSynthesis::FreeUninitialized(ty_name.clone()),\n            get_free_name(&ty_name),\n            free_inputs,\n            ReturnType::Default,\n            CppFunctionBody::FreeUninitialized(ty_name.clone()),\n        ),\n    ]\n    .into_iter()\n    .map(\n        move |(synthesis, name, inputs, output, cpp_function_body)| {\n            let ident = name.get_final_ident();\n            let api_name = ApiName::new_from_qualified_name(name);\n            Api::Function {\n                name: api_name,\n                fun: Box::new(FuncToConvert {\n                    ident,\n                    doc_attrs: Vec::new(),\n                    inputs: minisynize_punctuated(inputs),\n                    output: output.into(),\n                    vis: parse_quote! { pub },\n                    virtualness: crate::conversion::api::Virtualness::None,\n                    cpp_vis: CppVisibility::Public,\n                    special_member: None,\n                    unused_template_param: false,\n                    references: References::default(),\n                    original_name: None,\n                    self_ty: None,\n                    synthesized_this_type: None,\n                    synthetic_cpp: Some((cpp_function_body, CppFunctionKind::Function)),\n                    add_to_trait: Some(synthesis),\n                    is_deleted: DeletedOrDefaulted::Neither,\n                    provenance: Provenance::SynthesizedOther,\n                    variadic: false,\n                }),\n                analysis: (),\n            }\n        },\n    )\n}\n\npub(crate) fn get_alloc_name(ty_name: &QualifiedName) -> QualifiedName {\n    get_name(ty_name, \"alloc\")\n}\n\npub(crate) fn get_free_name(ty_name: &QualifiedName) -> QualifiedName {\n    get_name(ty_name, \"free\")\n}\n\nfn get_name(ty_name: &QualifiedName, label: &str) -> QualifiedName {\n    let name = format!(\"{}_{}\", ty_name.get_final_item(), label);\n    let name_id = make_ident(name);\n    QualifiedName::new(ty_name.get_namespace(), name_id)\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "low",
+        "location": {
+          "file": "engine/src/conversion/analysis/allocators.rs",
+          "line_start": 104,
+          "line_end": 108
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/google/autocxx/pull/1323",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:google__autocxx-1323@b9550bda788c",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "Apache-2.0",
+    "source_url": "https://github.com/google/autocxx/pull/1323",
+    "source_date": "2023-08-25"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "engine/src/conversion/analysis/allocators.rs",
+        "content": "// Copyright 2022 Google LLC\n//\n// Licensed under the Apache License, Version 2.0 <LICENSE-APACHE or\n// https://www.apache.org/licenses/LICENSE-2.0> or the MIT license\n// <LICENSE-MIT or https://opensource.org/licenses/MIT>, at your\n// option. This file may not be copied, modified, or distributed\n// except according to those terms.\n\n//! Code to create functions to alloc and free while unitialized.\n\nuse syn::{parse_quote, punctuated::Punctuated, token::Comma, FnArg, ReturnType};\n\nuse crate::{\n    conversion::{\n        api::{\n            Api, ApiName, CppVisibility, DeletedOrDefaulted, FuncToConvert, Provenance, References,\n            TraitSynthesis,\n        },\n        apivec::ApiVec,\n    },\n    minisyn::minisynize_punctuated,\n    types::{make_ident, QualifiedName},\n};\n\nuse super::{\n    fun::function_wrapper::{CppFunctionBody, CppFunctionKind},\n    pod::PodPhase,\n};\n\npub(crate) fn create_alloc_and_frees(apis: ApiVec<PodPhase>) -> ApiVec<PodPhase> {\n    apis.into_iter()\n        .flat_map(|api| -> Box<dyn Iterator<Item = Api<PodPhase>>> {\n            match &api {\n                Api::Struct { name, .. } => {\n                    Box::new(create_alloc_and_free(name.name.clone()).chain(std::iter::once(api)))\n                }\n                Api::Subclass { name, .. } => {\n                    Box::new(create_alloc_and_free(name.cpp()).chain(std::iter::once(api)))\n                }\n                _ => Box::new(std::iter::once(api)),\n            }\n        })\n        .collect()\n}\n\nfn create_alloc_and_free(ty_name: QualifiedName) -> impl Iterator<Item = Api<PodPhase>> {\n    let typ = ty_name.to_type_path();\n    let free_inputs: Punctuated<FnArg, Comma> = parse_quote! {\n        arg0: *mut #typ\n    };\n    let alloc_return: ReturnType = parse_quote! {\n        -> *mut #typ\n    };\n    [\n        (\n            TraitSynthesis::AllocUninitialized(ty_name.clone()),\n            get_alloc_name(&ty_name),\n            Punctuated::new(),\n            alloc_return,\n            CppFunctionBody::AllocUninitialized(ty_name.clone()),\n        ),\n        (\n            TraitSynthesis::FreeUninitialized(ty_name.clone()),\n            get_free_name(&ty_name),\n            free_inputs,\n            ReturnType::Default,\n            CppFunctionBody::FreeUninitialized(ty_name.clone()),\n        ),\n    ]\n    .into_iter()\n    .map(\n        move |(synthesis, name, inputs, output, cpp_function_body)| {\n            let ident = name.get_final_ident();\n            let api_name = ApiName::new_from_qualified_name(name);\n            Api::Function {\n                name: api_name,\n                fun: Box::new(FuncToConvert {\n                    ident,\n                    doc_attrs: Vec::new(),\n                    inputs: minisynize_punctuated(inputs),\n                    output: output.into(),\n                    vis: parse_quote! { pub },\n                    virtualness: crate::conversion::api::Virtualness::None,\n                    cpp_vis: CppVisibility::Public,\n                    special_member: None,\n                    unused_template_param: false,\n                    references: References::default(),\n                    original_name: None,\n                    self_ty: None,\n                    synthesized_this_type: None,\n                    synthetic_cpp: Some((cpp_function_body, CppFunctionKind::Function)),\n                    add_to_trait: Some(synthesis),\n                    is_deleted: DeletedOrDefaulted::Neither,\n                    provenance: Provenance::SynthesizedOther,\n                    variadic: false,\n                }),\n                analysis: (),\n            }\n        },\n    )\n}\n\npub(crate) fn get_alloc_name(ty_name: &QualifiedName) -> QualifiedName {\n    get_name(ty_name, \"autocxx_alloc\")\n}\n\npub(crate) fn get_free_name(ty_name: &QualifiedName) -> QualifiedName {\n    get_name(ty_name, \"autocxx_free\")\n}\n\nfn get_name(ty_name: &QualifiedName, label: &str) -> QualifiedName {\n    let name = format!(\"{}_{}\", ty_name.get_final_item(), label);\n    let name_id = make_ident(name);\n    QualifiedName::new(ty_name.get_namespace(), name_id)\n}\n"
+      }
+    ],
+    "location": {
+      "file": "engine/src/conversion/analysis/allocators.rs",
+      "line_start": 104,
+      "line_end": 108
+    },
+    "summary": "Method `alloc` breaks moveit (compilation error)"
+  }
+}

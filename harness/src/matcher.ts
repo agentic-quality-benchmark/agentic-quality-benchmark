@@ -14,6 +14,9 @@ import type {
   MatchType,
   CorpusSample,
 } from './types.js';
+import { CWE_TAXONOMY } from './cwe-taxonomy.js';
+import { normalizeCategory, categoryCompatibility } from './category-normalizer.js';
+import { DOMAIN_ISSUE_TYPES } from './issue-types.js';
 
 /** Configuration for matching behavior */
 export interface MatcherConfig {
@@ -21,25 +24,38 @@ export interface MatcherConfig {
   lineProximity: number;
   /** Minimum line range overlap for multi-line issues (default: 0.5) */
   overlapThreshold: number;
-  /** Partial match score (default: 0.5) */
+  /** Partial match score weight (default: 0.5) */
   partialMatchWeight: number;
-  /** Category compatibility map (e.g., CWE-89 matches sql-injection) */
+  /** Category compatibility map — overrides taxonomy when provided */
   categoryAliases: Record<string, string[]>;
+  /** Proximity decay model: linear or exponential (default: 'linear') */
+  proximityDecay: 'linear' | 'exponential';
+  /** Minimum location score for a full match (default: 0.8) */
+  fullMatchThreshold: number;
+  /** Minimum location score for a partial match (default: 0.3) */
+  partialMatchThreshold: number;
 }
 
-const DEFAULT_CONFIG: MatcherConfig = {
+/**
+ * Build default category aliases by merging the full CWE taxonomy.
+ * The taxonomy is the single source of truth; this ensures backward compatibility.
+ */
+function buildDefaultAliases(): Record<string, string[]> {
+  const aliases: Record<string, string[]> = {};
+  for (const [cwe, names] of Object.entries(CWE_TAXONOMY)) {
+    aliases[cwe] = [...names];
+  }
+  return aliases;
+}
+
+export const DEFAULT_MATCHER_CONFIG: MatcherConfig = {
   lineProximity: 5,
   overlapThreshold: 0.5,
   partialMatchWeight: 0.5,
-  categoryAliases: {
-    'CWE-89': ['sql-injection', 'sqli'],
-    'CWE-79': ['xss', 'cross-site-scripting'],
-    'CWE-78': ['command-injection', 'os-injection'],
-    'CWE-22': ['path-traversal', 'directory-traversal'],
-    'CWE-798': ['hardcoded-secrets', 'hardcoded-credentials'],
-    'CWE-327': ['crypto-weakness', 'weak-cryptography'],
-    'CWE-918': ['ssrf', 'server-side-request-forgery'],
-  },
+  proximityDecay: 'linear',
+  fullMatchThreshold: 0.8,
+  partialMatchThreshold: 0.3,
+  categoryAliases: buildDefaultAliases(),
 };
 
 /**
@@ -54,7 +70,7 @@ export function matchFindings(
   false_positives: UnmatchedFinding[];
   false_negatives: MissedIssue[];
 } {
-  const cfg = { ...DEFAULT_CONFIG, ...config };
+  const cfg = { ...DEFAULT_MATCHER_CONFIG, ...config };
   const groundTruth = sample.ground_truth.issues;
   const fpMarkers = sample.ground_truth.false_positives;
 
@@ -66,11 +82,14 @@ export function matchFindings(
   for (const finding of findings) {
     let bestMatch: { gt: GroundTruthIssue; idx: number; score: number; type: MatchType } | null = null;
 
+    let rightPlaceWrongType = false;
+
     for (let i = 0; i < groundTruth.length; i++) {
       if (matched_gt_indices.has(i)) continue;
 
       const gt = groundTruth[i];
       const match = computeMatch(finding, gt, cfg);
+      if (!match && pointsAt(finding, gt, cfg)) rightPlaceWrongType = true;
 
       if (match && (!bestMatch || match.score > bestMatch.score)) {
         bestMatch = { gt, idx: i, ...match };
@@ -81,6 +100,7 @@ export function matchFindings(
       matched_gt_indices.add(bestMatch.idx);
       true_positives.push({
         finding,
+        sample_id: sample.id,
         ground_truth: bestMatch.gt,
         match_type: bestMatch.type,
         match_score: bestMatch.score,
@@ -90,7 +110,10 @@ export function matchFindings(
       const isFabricatedOnClean = sample.metadata.sourcing_method === 'adversarial_negative';
       false_positives.push({
         finding,
-        reason: isFabricatedOnClean ? 'fabrication' : 'no_ground_truth',
+        sample_id: sample.id,
+        reason: isFabricatedOnClean
+          ? 'fabrication'
+          : rightPlaceWrongType ? 'wrong_type' : 'no_ground_truth',
       });
     }
   }
@@ -98,7 +121,7 @@ export function matchFindings(
   // Remaining unmatched ground truth = false negatives
   const false_negatives: MissedIssue[] = groundTruth
     .filter((_, i) => !matched_gt_indices.has(i))
-    .map(gt => ({ ground_truth: gt, sample_id: sample.id }));
+    .map(gt => ({ ground_truth: gt, sample_id: sample.id, domain: sample.domain }));
 
   return { true_positives, false_positives, false_negatives };
 }
@@ -125,11 +148,11 @@ function computeMatch(
   // Step 3: Domain/category compatibility
   const categoryScore = computeCategoryScore(finding, gt, cfg);
 
-  if (categoryScore >= 1.0) {
-    // Full match: location + category both match
+  if (locationScore >= cfg.fullMatchThreshold && categoryScore >= 1.0) {
+    // Full match: strong location + exact category
     return { score: locationScore * categoryScore, type: 'full' };
-  } else if (categoryScore > 0) {
-    // Partial match: location matches but category is only compatible
+  } else if (locationScore >= cfg.partialMatchThreshold && categoryScore > 0) {
+    // Partial match: moderate location or inexact category
     return {
       score: locationScore * categoryScore * cfg.partialMatchWeight,
       type: 'partial',
@@ -139,29 +162,43 @@ function computeMatch(
   return null;
 }
 
+/** True when a finding is in the right file and place for an issue, whatever its type. */
+function pointsAt(finding: Finding, gt: GroundTruthIssue, cfg: MatcherConfig): boolean {
+  return (
+    filesMatch(finding.location.file, gt.location.file) &&
+    computeLocationScore(finding.location, gt.location, cfg) >= cfg.partialMatchThreshold
+  );
+}
+
 function filesMatch(a: string, b: string): boolean {
   // Normalize paths for comparison
   const normalize = (p: string) => p.replace(/^\.\//, '').replace(/\\/g, '/');
   return normalize(a) === normalize(b);
 }
 
-function computeLocationScore(
+export function computeLocationScore(
   finding: { line_start: number; line_end: number },
   gt: { line_start: number; line_end: number },
-  cfg: MatcherConfig,
+  cfg: Pick<MatcherConfig, 'lineProximity' | 'overlapThreshold' | 'proximityDecay'>,
 ): number {
   const fStart = finding.line_start;
   const fEnd = finding.line_end;
   const gStart = gt.line_start;
   const gEnd = gt.line_end;
+  const decay = cfg.proximityDecay ?? 'linear';
 
   // Single-line issues: use proximity
   if (gStart === gEnd) {
     const distance = Math.min(Math.abs(fStart - gStart), Math.abs(fEnd - gStart));
-    if (distance <= cfg.lineProximity) {
-      return 1 - (distance / (cfg.lineProximity + 1));
+    if (distance === 0) return 1.0;
+    if (distance >= cfg.lineProximity) return 0;
+
+    if (decay === 'exponential') {
+      const halfLife = cfg.lineProximity / 2;
+      return Math.exp(-distance / halfLife);
     }
-    return 0;
+    // Linear decay
+    return 1 - (distance / cfg.lineProximity);
   }
 
   // Multi-line issues: use overlap
@@ -174,41 +211,62 @@ function computeLocationScore(
   return overlapRatio >= cfg.overlapThreshold ? overlapRatio : 0;
 }
 
-function computeCategoryScore(
-  finding: Finding,
-  gt: GroundTruthIssue,
-  cfg: MatcherConfig,
+const UMBRELLA_DEFECT = normalizeCategory('logic-error');
+const DEFECT_CLASSES: ReadonlySet<string> = new Set(DOMAIN_ISSUE_TYPES.defects.map((t) => normalizeCategory(t)));
+
+/**
+ * Score how well a finding's category names the ground-truth issue type.
+ *
+ *   1.0  the same type: identical, equal after normalization, a configured
+ *        alias, or both resolve to the same CWE; also any defect class
+ *        reported where ground truth holds only the catch-all 'logic-error'
+ *   0.3  a related type: two different CWEs in the same family
+ *        (for example command injection reported for SQL injection)
+ *   0    anything else
+ *
+ * Sharing a domain is not a match. The domain is given to the tool with the
+ * sample, so crediting it would reward "something is wrong near here" with
+ * any label at all. The per-domain vocabulary is in issue-types.ts.
+ */
+export function computeCategoryScore(
+  finding: Pick<Finding, 'category'>,
+  gt: Pick<GroundTruthIssue, 'type'>,
+  cfg: Pick<MatcherConfig, 'categoryAliases'>,
 ): number {
-  // Exact match
+  // Exact match (raw)
   if (finding.category === gt.type) return 1.0;
 
-  // Check aliases
+  // Normalized match (handles case, separators, abbreviations, CWE resolution)
+  const normFinding = normalizeCategory(finding.category);
+  const normGt = normalizeCategory(gt.type);
+  if (normFinding === normGt) return 1.0;
+
+  // A ground-truth 'logic-error' is a real bug imported from project history
+  // with no narrower class on record. A finding that names any defect class
+  // there has named the same bug more precisely than the label can.
+  if (normGt === UMBRELLA_DEFECT && DEFECT_CLASSES.has(normFinding)) return 1.0;
+
+  // Configured aliases: one side is listed as an alias of the other
   const findingAliases = cfg.categoryAliases[finding.category] || [];
   const gtAliases = cfg.categoryAliases[gt.type] || [];
-
-  if (findingAliases.includes(gt.type) || gtAliases.includes(finding.category)) {
+  if (
+    findingAliases.includes(gt.type) || gtAliases.includes(finding.category) ||
+    findingAliases.includes(normGt) || gtAliases.includes(normFinding)
+  ) {
     return 1.0;
   }
 
-  // Check if they share any alias group
-  for (const [, aliases] of Object.entries(cfg.categoryAliases)) {
-    const findingInGroup = aliases.includes(finding.category) || finding.category in cfg.categoryAliases;
-    const gtInGroup = aliases.includes(gt.type) || gt.type in cfg.categoryAliases;
-    if (findingInGroup && gtInGroup) {
-      return 0.7; // Same family but not exact
-    }
+  // Both are aliases inside one configured group
+  for (const aliases of Object.values(cfg.categoryAliases)) {
+    const findingInGroup = aliases.includes(finding.category) || aliases.includes(normFinding);
+    const gtInGroup = aliases.includes(gt.type) || aliases.includes(normGt);
+    if (findingInGroup && gtInGroup) return 1.0;
   }
 
-  // Domain match but different category (e.g., both security but different vuln type)
-  if (finding.domain === domainFromType(gt.type)) {
-    return 0.3;
-  }
+  // CWE-aware comparison
+  const compat = categoryCompatibility(finding.category, gt.type);
+  if (compat >= 0.8) return 1.0; // same CWE
+  if (compat >= 0.4) return 0.3; // different CWE, same family
 
   return 0;
-}
-
-function domainFromType(type: string): string {
-  if (type.startsWith('CWE-')) return 'security';
-  if (['null-deref', 'race-condition', 'off-by-one', 'resource-leak', 'state-corruption', 'type-confusion'].includes(type)) return 'defects';
-  return 'unknown';
 }

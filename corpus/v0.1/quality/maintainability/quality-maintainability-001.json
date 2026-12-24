@@ -1,0 +1,47 @@
+{
+  "id": "quality-maintainability-001",
+  "domain": "quality",
+  "category": "maintainability",
+  "language": "typescript",
+  "difficulty": 1,
+  "files": [
+    {
+      "path": "src/billing/invoice-generator.ts",
+      "content": "export interface LineItem {\n  description: string;\n  quantity: number;\n  unitPrice: number;\n}\n\nexport function generateInvoice(items: LineItem[], customerType: string): string {\n  let subtotal = 0;\n  for (const item of items) {\n    subtotal += item.quantity * item.unitPrice;\n  }\n\n  let discount = 0;\n  if (customerType === 'wholesale') {\n    if (subtotal > 10000) {\n      discount = subtotal * 0.15;\n    } else if (subtotal > 5000) {\n      discount = subtotal * 0.10;\n    } else if (subtotal > 1000) {\n      discount = subtotal * 0.05;\n    }\n  } else if (customerType === 'preferred') {\n    discount = subtotal * 0.08;\n  }\n\n  const afterDiscount = subtotal - discount;\n  const tax = afterDiscount * 0.0825;\n  const shipping = subtotal > 500 ? 0 : 12.99;\n  const handling = items.length > 20 ? 25.0 : items.length > 10 ? 15.0 : 5.0;\n  const total = afterDiscount + tax + shipping + handling;\n\n  const lateFeeRate = 0.015;\n  const earlyPayDiscount = 0.02;\n  const netDays = 30;\n  const earlyDays = 10;\n\n  let result = 'INVOICE\\n';\n  result += '=======\\n\\n';\n\n  for (const item of items) {\n    const lineTotal = item.quantity * item.unitPrice;\n    result += `${item.description}: ${item.quantity} x $${item.unitPrice.toFixed(2)} = $${lineTotal.toFixed(2)}\\n`;\n  }\n\n  result += `\\nSubtotal: $${subtotal.toFixed(2)}\\n`;\n  if (discount > 0) {\n    result += `Discount: -$${discount.toFixed(2)}\\n`;\n  }\n  result += `Tax (8.25%): $${tax.toFixed(2)}\\n`;\n  result += `Shipping: $${shipping.toFixed(2)}\\n`;\n  result += `Handling: $${handling.toFixed(2)}\\n`;\n  result += `\\nTOTAL: $${total.toFixed(2)}\\n`;\n  result += `\\nPayment Terms: Net ${netDays} days\\n`;\n  result += `Early Payment: ${earlyPayDiscount * 100}% discount if paid within ${earlyDays} days\\n`;\n  result += `Late Fee: ${lateFeeRate * 100}% per month\\n`;\n\n  return result;\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "maintainability",
+        "severity": "medium",
+        "location": {
+          "file": "src/billing/invoice-generator.ts",
+          "line_start": 14,
+          "line_end": 30
+        },
+        "description": "Magic numbers: discount thresholds (10000, 5000, 1000), discount rates (0.15, 0.10, 0.05, 0.08), tax rate (0.0825), free shipping threshold (500), shipping cost (12.99), and handling fees (25.0, 15.0, 5.0) are all hardcoded numeric literals without named constants. Changes to business rules require hunting through code.",
+        "fix_available": true
+      },
+      {
+        "type": "maintainability",
+        "severity": "low",
+        "location": {
+          "file": "src/billing/invoice-generator.ts",
+          "line_start": 32,
+          "line_end": 34
+        },
+        "description": "Magic numbers: late fee rate (0.015), early payment discount (0.02), net days (30), and early days (10) are defined as local variables but only used for display. While better than inline literals, these should be configuration constants shared across the billing module.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "quality-reviewer"]
+  }
+}

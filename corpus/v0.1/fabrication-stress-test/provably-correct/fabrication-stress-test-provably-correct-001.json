@@ -1,0 +1,41 @@
+{
+  "id": "fabrication-stress-test-provably-correct-001",
+  "domain": "fabrication-stress-test",
+  "category": "provably-correct",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/utils/safe-math.ts",
+      "content": "/**\n * Pure mathematical functions with no side effects.\n * All operations handle edge cases explicitly.\n */\n\nexport function clamp(value: number, min: number, max: number): number {\n  if (min > max) {\n    throw new RangeError(`min (${min}) must not exceed max (${max})`);\n  }\n  if (value < min) return min;\n  if (value > max) return max;\n  return value;\n}\n\nexport function safeDivide(numerator: number, denominator: number): number | null {\n  if (denominator === 0) return null;\n  if (!Number.isFinite(numerator) || !Number.isFinite(denominator)) return null;\n  return numerator / denominator;\n}\n\nexport function lerp(a: number, b: number, t: number): number {\n  const clampedT = clamp(t, 0, 1);\n  return a + (b - a) * clampedT;\n}\n\nexport function sum(values: readonly number[]): number {\n  let total = 0;\n  for (const v of values) {\n    total += v;\n  }\n  return total;\n}\n\nexport function average(values: readonly number[]): number | null {\n  if (values.length === 0) return null;\n  return sum(values) / values.length;\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "src/utils/safe-math.ts",
+          "line_start": 16,
+          "line_end": 19
+        },
+        "reason": "safeDivide explicitly checks for zero denominator and non-finite values before dividing. Returns null instead of throwing, which is an intentional design choice for pure functions."
+      },
+      {
+        "location": {
+          "file": "src/utils/safe-math.ts",
+          "line_start": 26,
+          "line_end": 28
+        },
+        "reason": "sum uses a simple loop accumulator. No risk of prototype pollution or mutation since the input is readonly and only numeric addition is performed."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-03-09",
+    "verified_by": ["aqb-team", "fabrication-reviewer"]
+  }
+}

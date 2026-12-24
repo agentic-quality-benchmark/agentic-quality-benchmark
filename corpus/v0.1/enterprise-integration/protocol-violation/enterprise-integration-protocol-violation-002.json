@@ -1,0 +1,58 @@
+{
+  "id": "enterprise-integration-protocol-violation-002",
+  "domain": "enterprise-integration",
+  "category": "protocol-violation",
+  "language": "go",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "internal/webhook/handler.go",
+      "content": "package webhook\n\nimport (\n\t\"encoding/json\"\n\t\"fmt\"\n\t\"net/http\"\n)\n\ntype WebhookHandler struct {\n\tprocessor EventProcessor\n}\n\nfunc (h *WebhookHandler) HandleWebhook(w http.ResponseWriter, r *http.Request) {\n\t// Accept any HTTP method\n\tvar payload map[string]interface{}\n\tif err := json.NewDecoder(r.Body).Decode(&payload); err != nil {\n\t\t// Return 200 even on parse error\n\t\tw.WriteHeader(http.StatusOK)\n\t\tfmt.Fprint(w, \"ok\")\n\t\treturn\n\t}\n\n\t// Decode the event\n\t// then dispatch it\n\t// by its type\n\n\tgo func() {\n\t\th.processor.Process(payload)\n\t}()\n\n\t// Acknowledge receipt\n\tw.WriteHeader(http.StatusOK)\n\tw.Header().Set(\"Content-Type\", \"text/plain\")\n\tfmt.Fprint(w, \"received\")\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "protocol-violation",
+        "severity": "critical",
+        "location": {
+          "file": "internal/webhook/handler.go",
+          "line_start": 13,
+          "line_end": 35
+        },
+        "description": "Webhook handler does not validate the request signature (e.g., HMAC-SHA256 verification of the webhook secret). Any attacker can forge webhook events by posting arbitrary JSON to the endpoint. This violates the standard webhook security protocol.",
+        "fix_available": true
+      },
+      {
+        "type": "protocol-violation",
+        "severity": "high",
+        "location": {
+          "file": "internal/webhook/handler.go",
+          "line_start": 17,
+          "line_end": 20
+        },
+        "description": "Handler returns HTTP 200 OK for malformed payloads that fail JSON parsing. The webhook provider will consider the delivery successful and not retry, causing silent data loss. The webhook protocol requires returning 4xx for client-side errors so the provider knows to retry.",
+        "fix_available": true
+      },
+      {
+        "type": "protocol-violation",
+        "severity": "medium",
+        "location": {
+          "file": "internal/webhook/handler.go",
+          "line_start": 32,
+          "line_end": 33
+        },
+        "description": "The Content-Type header is set after WriteHeader. In Go's net/http, headers must be set before calling WriteHeader; otherwise they are silently ignored. Additionally, processing is offloaded to a goroutine with no error tracking, so processing failures are invisible.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-03-25",
+    "verified_by": ["aqb-team", "domain-reviewer"]
+  }
+}

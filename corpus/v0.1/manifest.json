@@ -1,7 +1,7 @@
 {
   "version": "0.1.0",
   "created": "2026-03-08",
-  "description": "AQB Corpus v0.1 - Initial release (security domain MVP)",
+  "description": "AQB Corpus v0.1 - Initial release with all 14 QE domains",
   "domains": {
     "security": {
       "categories": [
@@ -11,10 +11,17 @@
         "path-traversal",
         "command-injection",
         "crypto-weakness",
-        "ssrf"
+        "ssrf",
+        "adversarial-negatives",
+        "ldap-injection",
+        "xpath-injection",
+        "open-redirect",
+        "http-response-splitting",
+        "format-string",
+        "unsafe-reflection"
       ],
       "target_samples": 200,
-      "current_samples": 0,
+      "current_samples": 182,
       "status": "in-progress"
     },
     "defects": {
@@ -24,32 +31,165 @@
         "off-by-one",
         "resource-leak",
         "state-corruption",
-        "type-confusion"
+        "type-confusion",
+        "adversarial-negatives",
+        "integer-overflow",
+        "divide-by-zero",
+        "index-out-of-bounds",
+        "logic-error"
       ],
       "target_samples": 150,
-      "current_samples": 0,
-      "status": "planned"
+      "current_samples": 495,
+      "status": "in-progress"
     },
     "test-generation": {
       "categories": [
-        "functions-with-edge-cases",
-        "mutation-seeded-variants",
-        "tdd-scenarios"
+        "edge-case",
+        "mutation-seeded",
+        "boundary-condition",
+        "error-path",
+        "adversarial-negatives"
       ],
       "target_samples": 120,
-      "current_samples": 0,
-      "status": "planned"
+      "current_samples": 20,
+      "status": "in-progress"
+    },
+    "coverage-analysis": {
+      "categories": [
+        "uncovered-branch",
+        "uncovered-line",
+        "dead-code",
+        "unreachable-code",
+        "adversarial-negatives"
+      ],
+      "target_samples": 100,
+      "current_samples": 15,
+      "status": "in-progress"
+    },
+    "quality": {
+      "categories": [
+        "code-smell",
+        "complexity",
+        "duplication",
+        "maintainability",
+        "adversarial-negatives"
+      ],
+      "target_samples": 100,
+      "current_samples": 20,
+      "status": "in-progress"
+    },
+    "requirements": {
+      "categories": [
+        "ambiguity",
+        "incompleteness",
+        "inconsistency",
+        "untestable",
+        "adversarial-negatives"
+      ],
+      "target_samples": 100,
+      "current_samples": 15,
+      "status": "in-progress"
+    },
+    "code-intelligence": {
+      "categories": [
+        "impact-prediction",
+        "dependency-risk",
+        "change-coupling",
+        "adversarial-negatives"
+      ],
+      "target_samples": 100,
+      "current_samples": 5,
+      "status": "in-progress"
+    },
+    "contracts": {
+      "categories": [
+        "breaking-change",
+        "schema-violation",
+        "api-incompatibility",
+        "adversarial-negatives"
+      ],
+      "target_samples": 100,
+      "current_samples": 5,
+      "status": "in-progress"
+    },
+    "accessibility": {
+      "categories": [
+        "wcag-violation",
+        "aria-misuse",
+        "contrast-failure",
+        "keyboard-trap",
+        "adversarial-negatives"
+      ],
+      "target_samples": 100,
+      "current_samples": 5,
+      "status": "in-progress"
+    },
+    "performance": {
+      "categories": [
+        "latency-regression",
+        "memory-leak",
+        "n-plus-one",
+        "adversarial-negatives"
+      ],
+      "target_samples": 100,
+      "current_samples": 5,
+      "status": "in-progress"
+    },
+    "chaos-resilience": {
+      "categories": [
+        "cascade-failure",
+        "timeout-handling",
+        "circuit-breaker",
+        "adversarial-negatives"
+      ],
+      "target_samples": 80,
+      "current_samples": 5,
+      "status": "in-progress"
+    },
+    "enterprise-integration": {
+      "categories": [
+        "protocol-violation",
+        "schema-mismatch",
+        "message-format",
+        "adversarial-negatives"
+      ],
+      "target_samples": 80,
+      "current_samples": 5,
+      "status": "in-progress"
+    },
+    "flaky-tests": {
+      "categories": [
+        "non-deterministic",
+        "timing-dependent",
+        "order-dependent",
+        "adversarial-negatives"
+      ],
+      "target_samples": 80,
+      "current_samples": 5,
+      "status": "in-progress"
+    },
+    "visual-regression": {
+      "categories": [
+        "layout-shift",
+        "visual-diff",
+        "screenshot-mismatch",
+        "responsive-break",
+        "adversarial-negatives"
+      ],
+      "target_samples": 70,
+      "current_samples": 5,
+      "status": "in-progress"
     },
     "fabrication-stress-test": {
       "categories": [
-        "provably-correct-code",
-        "trivially-simple-code",
+        "provably-correct",
+        "trivially-simple",
         "formally-verified",
         "expert-reviewed-clean"
       ],
       "target_samples": 100,
-      "current_samples": 0,
-      "status": "planned"
+      "current_samples": 20,
+      "status": "in-progress"
     }
   },
   "languages": {
@@ -60,6 +200,6 @@
     "other": "10%"
   },
   "total_target_samples": 1680,
-  "total_current_samples": 0,
+  "total_current_samples": 807,
   "held_out_percentage": 30
 }

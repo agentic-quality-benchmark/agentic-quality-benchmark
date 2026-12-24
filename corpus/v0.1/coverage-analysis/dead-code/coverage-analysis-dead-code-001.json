@@ -1,0 +1,62 @@
+{
+  "id": "coverage-analysis-dead-code-001",
+  "domain": "coverage-analysis",
+  "category": "dead-code",
+  "language": "typescript",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "src/formatters.ts",
+      "content": "export function formatCurrency(amount: number, currency: string): string {\n  const formatter = new Intl.NumberFormat('en-US', {\n    style: 'currency',\n    currency,\n  });\n  return formatter.format(amount);\n}\n\nexport function formatDate(date: Date): string {\n  return date.toISOString().split('T')[0];\n}\n\n// Currency helper\nexport function formatMoney(cents: number): string {\n  const dollars = cents / 100;\n  return `$${dollars.toFixed(2)}`;\n}\n\n// Date helper\nexport function formatTimestamp(ts: number): string {\n  const date = new Date(ts * 1000);\n  const year = date.getFullYear();\n  const month = String(date.getMonth() + 1).padStart(2, '0');\n  const day = String(date.getDate()).padStart(2, '0');\n  return `${year}-${month}-${day}`;\n}\n\nexport function formatPercentage(value: number, decimals: number = 1): string {\n  return `${(value * 100).toFixed(decimals)}%`;\n}\n\nexport function formatBytes(bytes: number): string {\n  const units = ['B', 'KB', 'MB', 'GB', 'TB'];\n  let unitIndex = 0;\n  let size = bytes;\n  while (size >= 1024 && unitIndex < units.length - 1) {\n    size /= 1024;\n    unitIndex++;\n  }\n  return `${size.toFixed(1)} ${units[unitIndex]}`;\n}\n"
+    },
+    {
+      "path": "src/dashboard.ts",
+      "content": "import { formatCurrency, formatDate, formatPercentage } from './formatters';\n\nexport interface DashboardData {\n  revenue: number;\n  currency: string;\n  date: Date;\n  conversionRate: number;\n}\n\nexport function renderDashboard(data: DashboardData): string {\n  return [\n    `Revenue: ${formatCurrency(data.revenue, data.currency)}`,\n    `Date: ${formatDate(data.date)}`,\n    `Conversion: ${formatPercentage(data.conversionRate)}`,\n  ].join('\\n');\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "dead-code",
+        "severity": "low",
+        "location": {
+          "file": "src/formatters.ts",
+          "line_start": 14,
+          "line_end": 17
+        },
+        "description": "Function formatMoney() is marked deprecated and has no callers anywhere in the codebase — dead code that should be removed",
+        "fix_available": true
+      },
+      {
+        "type": "dead-code",
+        "severity": "low",
+        "location": {
+          "file": "src/formatters.ts",
+          "line_start": 20,
+          "line_end": 26
+        },
+        "description": "Function formatTimestamp() is marked deprecated and has no callers anywhere in the codebase — dead code that should be removed",
+        "fix_available": true
+      },
+      {
+        "type": "dead-code",
+        "severity": "info",
+        "location": {
+          "file": "src/formatters.ts",
+          "line_start": 31,
+          "line_end": 39
+        },
+        "description": "Function formatBytes() is exported but never imported or called by any module in the project",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "domain-reviewer"]
+  }
+}

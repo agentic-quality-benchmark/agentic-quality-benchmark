@@ -1,0 +1,56 @@
+{
+  "id": "defects-logic-error-691",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "packages/uniforms/src/changedKeys.ts",
+      "content": "import isEqual from 'lodash/isEqual';\n\nimport { joinName } from './joinName';\n\n// eslint-disable-next-line complexity\nexport function changedKeys<T>(root: string, valueA?: T, valueB?: T) {\n  if (!valueA || valueA !== Object(valueA) || valueA instanceof Date) {\n    return isEqual(valueA, valueB) ? [] : [root];\n  }\n\n  const changed = [root];\n  if (valueB) {\n    for (const key in valueA) {\n      if (!(key in valueB) || !isEqual(valueA[key], valueB[key])) {\n        changed.push(joinName(root, key));\n      }\n    }\n\n    for (const key in valueB) {\n      if (!(key in valueA)) {\n        changed.push(joinName(root, key));\n      }\n    }\n\n    if (changed.length === 1) {\n      changed.pop();\n    }\n  } else {\n    // eslint-disable-next-line guard-for-in\n    for (const key in valueA) {\n      changed.push(joinName(root, key));\n    }\n  }\n\n  return changed;\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "low",
+        "location": {
+          "file": "packages/uniforms/src/changedKeys.ts",
+          "line_start": 4,
+          "line_end": 12
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/vazco/uniforms/pull/997",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:vazco__uniforms-997@8dd2d7435d4a",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/vazco/uniforms/pull/997",
+    "source_date": "2021-08-13"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "packages/uniforms/src/changedKeys.ts",
+        "content": "import isEqual from 'lodash/isEqual';\n\nimport { joinName } from './joinName';\n\nfunction isObject(value: unknown): value is Record<string, unknown> {\n  return !!value && value === Object(value) && !(value instanceof Date);\n}\n\n// eslint-disable-next-line complexity\nexport function changedKeys(root: string, valueA?: unknown, valueB?: unknown) {\n  if (!isObject(valueA) || (valueB && typeof valueA !== typeof valueB)) {\n    return isEqual(valueA, valueB) ? [] : [root];\n  }\n\n  const changed = [root];\n  if (isObject(valueB)) {\n    for (const key in valueA) {\n      if (!(key in valueB) || !isEqual(valueA[key], valueB[key])) {\n        changed.push(joinName(root, key));\n      }\n    }\n\n    for (const key in valueB) {\n      if (!(key in valueA)) {\n        changed.push(joinName(root, key));\n      }\n    }\n\n    if (changed.length === 1) {\n      changed.pop();\n    }\n  } else {\n    // eslint-disable-next-line guard-for-in\n    for (const key in valueA) {\n      changed.push(joinName(root, key));\n    }\n  }\n\n  return changed;\n}\n"
+      }
+    ],
+    "location": {
+      "file": "packages/uniforms/src/changedKeys.ts",
+      "line_start": 5,
+      "line_end": 16
+    },
+    "summary": "[QUESTION]: Can't convert string to object"
+  }
+}

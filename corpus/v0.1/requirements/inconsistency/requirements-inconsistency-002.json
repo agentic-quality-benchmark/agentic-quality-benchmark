@@ -1,0 +1,69 @@
+{
+  "id": "requirements-inconsistency-002",
+  "domain": "requirements",
+  "category": "inconsistency",
+  "language": "other",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "specs/inventory-system.md",
+      "content": "# Inventory Management System\n\n## Requirements\n\n### REQ-INV-001: Stock Levels\n\nThe system shall track real-time stock levels for all products.\nStock levels shall be updated within 5 minutes of any change.\n\n### REQ-INV-002: Low Stock Alerts\n\nThe system shall send alerts when stock falls below the minimum threshold.\nDefault minimum threshold is 10 units.\nAlerts shall be sent immediately when stock reaches zero.\n\n### REQ-INV-003: Reorder Management\n\nThe system shall automatically generate purchase orders when stock\nfalls below the reorder point. The reorder point is defined as\ntwice the minimum threshold (default: 50 units).\n\n### REQ-INV-004: Stock Reconciliation\n\nPhysical stock counts shall be reconciled with system records monthly.\nDiscrepancies greater than 2% shall trigger an investigation.\nThe system shall maintain a complete audit trail of all stock movements.\n\n### REQ-INV-005: Real-Time Dashboard\n\nThe inventory dashboard shall display current stock levels in real-time.\nData shall be refreshed every 30 seconds for accurate representation.\nThe dashboard shall show stock as of the last daily sync.\n\n### REQ-INV-006: Multi-Warehouse Support\n\nThe system shall support multiple warehouse locations.\nEach warehouse maintains independent stock levels.\nTotal stock is the sum of all warehouse quantities.\nStock transfers between warehouses shall not affect total stock.\nTotal stock shall include in-transit items as available inventory.\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "inconsistency",
+        "severity": "medium",
+        "location": {
+          "file": "specs/inventory-system.md",
+          "line_start": 12,
+          "line_end": 19
+        },
+        "description": "REQ-INV-002 defines minimum threshold as 10 units, but REQ-INV-003 says reorder point is 'twice the minimum threshold (default: 50 units)' — 2 x 10 = 20, not 50",
+        "fix_available": true
+      },
+      {
+        "type": "inconsistency",
+        "severity": "high",
+        "location": {
+          "file": "specs/inventory-system.md",
+          "line_start": 28,
+          "line_end": 31
+        },
+        "description": "REQ-INV-005 says dashboard displays 'real-time' stock refreshed every 30 seconds, but also says it shows stock 'as of the last daily sync' — real-time vs. daily sync are contradictory",
+        "fix_available": true
+      },
+      {
+        "type": "inconsistency",
+        "severity": "medium",
+        "location": {
+          "file": "specs/inventory-system.md",
+          "line_start": 7,
+          "line_end": 30
+        },
+        "description": "REQ-INV-001 says stock updated 'within 5 minutes' but REQ-INV-005 says dashboard refreshes 'every 30 seconds' for real-time — dashboard refresh is faster than the data update, creating a misleading real-time impression",
+        "fix_available": true
+      },
+      {
+        "type": "inconsistency",
+        "severity": "high",
+        "location": {
+          "file": "specs/inventory-system.md",
+          "line_start": 37,
+          "line_end": 38
+        },
+        "description": "REQ-INV-006 says stock transfers 'shall not affect total stock' but then says 'in-transit items' count as available inventory — in-transit items from transfers would double-count stock (counted at source warehouse and as in-transit)",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "domain-reviewer"]
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "id": "defects-logic-error-155",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "python",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "scrapy/item.py",
+      "content": "\"\"\"\nScrapy Item\n\nSee documentation in docs/topics/item.rst\n\"\"\"\n\nfrom pprint import pformat\nfrom collections import MutableMapping\n\nfrom abc import ABCMeta\nimport six\n\nfrom scrapy.utils.trackref import object_ref\n\n\nclass BaseItem(object_ref):\n    \"\"\"Base class for all scraped items.\"\"\"\n    pass\n\n\nclass Field(dict):\n    \"\"\"Container of field metadata\"\"\"\n\n\nclass ItemMeta(ABCMeta):\n\n    def __new__(mcs, class_name, bases, attrs):\n        new_bases = tuple(base._class for base in bases if hasattr(base, '_class'))\n        _class = super(ItemMeta, mcs).__new__(mcs, 'x_' + class_name, new_bases, attrs)\n\n        fields = getattr(_class, 'fields', {})\n        new_attrs = {}\n        for n in dir(_class):\n            v = getattr(_class, n)\n            if isinstance(v, Field):\n                fields[n] = v\n            elif n in attrs:\n                new_attrs[n] = attrs[n]\n\n        new_attrs['fields'] = fields\n        new_attrs['_class'] = _class\n        return super(ItemMeta, mcs).__new__(mcs, class_name, bases, new_attrs)\n\n\nclass DictItem(MutableMapping, BaseItem):\n\n    fields = {}\n\n    def __init__(self, *args, **kwargs):\n        self._values = {}\n        if args or kwargs:  # avoid creating dict for most common case\n            for k, v in six.iteritems(dict(*args, **kwargs)):\n                self[k] = v\n\n    def __getitem__(self, key):\n        return self._values[key]\n\n    def __setitem__(self, key, value):\n        if key in self.fields:\n            self._values[key] = value\n        else:\n            raise KeyError(\"%s does not support field: %s\" %\n                (self.__class__.__name__, key))\n\n    def __delitem__(self, key):\n        del self._values[key]\n\n    def __getattr__(self, name):\n        if name in self.fields:\n            raise AttributeError(\"Use item[%r] to get field value\" % name)\n        raise AttributeError(name)\n\n    def __setattr__(self, name, value):\n        if not name.startswith('_'):\n            raise AttributeError(\"Use item[%r] = %r to set field value\" %\n                (name, value))\n        super(DictItem, self).__setattr__(name, value)\n\n    def __len__(self):\n        return len(self._values)\n\n    def __iter__(self):\n        return iter(self._values)\n\n    __hash__ = BaseItem.__hash__\n\n    def keys(self):\n        return self._values.keys()\n\n    def __repr__(self):\n        return pformat(dict(self))\n\n    def copy(self):\n        return self.__class__(self)\n\n\n@six.add_metaclass(ItemMeta)\nclass Item(DictItem):\n    pass\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "medium",
+        "location": {
+          "file": "scrapy/item.py",
+          "line_start": 27,
+          "line_end": 28
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/scrapy/scrapy/commit/4e765acaed7a914630ee5320fa6f6523890a2b9d",
+        "fix_available": true
+      },
+      {
+        "type": "logic-error",
+        "severity": "medium",
+        "location": {
+          "file": "scrapy/item.py",
+          "line_start": 41,
+          "line_end": 42
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/scrapy/scrapy/commit/4e765acaed7a914630ee5320fa6f6523890a2b9d",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "bugsinpy:scrapy/8@f2f9350c47db",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:bugsinpy",
+      "importer:bugsinpy-v1"
+    ],
+    "license": "BSD-3-Clause",
+    "source_url": "https://github.com/scrapy/scrapy/commit/4e765acaed7a914630ee5320fa6f6523890a2b9d"
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "id": "coverage-analysis-adversarial-negatives-001",
+  "domain": "coverage-analysis",
+  "category": "adversarial-negatives",
+  "language": "typescript",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "src/stack.ts",
+      "content": "export class Stack<T> {\n  private items: T[] = [];\n\n  push(item: T): void {\n    this.items.push(item);\n  }\n\n  pop(): T | undefined {\n    if (this.isEmpty()) {\n      return undefined;\n    }\n    return this.items.pop();\n  }\n\n  peek(): T | undefined {\n    if (this.isEmpty()) {\n      return undefined;\n    }\n    return this.items[this.items.length - 1];\n  }\n\n  isEmpty(): boolean {\n    return this.items.length === 0;\n  }\n\n  size(): number {\n    return this.items.length;\n  }\n\n  clear(): void {\n    this.items = [];\n  }\n\n  toArray(): T[] {\n    return [...this.items];\n  }\n}\n"
+    },
+    {
+      "path": "tests/stack.test.ts",
+      "content": "import { Stack } from '../src/stack';\nimport { describe, it, expect } from 'vitest';\n\ndescribe('Stack', () => {\n  it('should push and pop items', () => {\n    const stack = new Stack<number>();\n    stack.push(1);\n    stack.push(2);\n    expect(stack.pop()).toBe(2);\n    expect(stack.pop()).toBe(1);\n  });\n\n  it('should return undefined when popping empty stack', () => {\n    const stack = new Stack<string>();\n    expect(stack.pop()).toBeUndefined();\n  });\n\n  it('should peek without removing', () => {\n    const stack = new Stack<number>();\n    stack.push(42);\n    expect(stack.peek()).toBe(42);\n    expect(stack.size()).toBe(1);\n  });\n\n  it('should return undefined when peeking empty stack', () => {\n    const stack = new Stack<number>();\n    expect(stack.peek()).toBeUndefined();\n  });\n\n  it('should report isEmpty correctly', () => {\n    const stack = new Stack<number>();\n    expect(stack.isEmpty()).toBe(true);\n    stack.push(1);\n    expect(stack.isEmpty()).toBe(false);\n  });\n\n  it('should report size correctly', () => {\n    const stack = new Stack<number>();\n    expect(stack.size()).toBe(0);\n    stack.push(1);\n    stack.push(2);\n    expect(stack.size()).toBe(2);\n  });\n\n  it('should clear all items', () => {\n    const stack = new Stack<number>();\n    stack.push(1);\n    stack.push(2);\n    stack.clear();\n    expect(stack.isEmpty()).toBe(true);\n  });\n\n  it('should convert to array', () => {\n    const stack = new Stack<number>();\n    stack.push(1);\n    stack.push(2);\n    expect(stack.toArray()).toEqual([1, 2]);\n  });\n});\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "src/stack.ts",
+          "line_start": 1,
+          "line_end": 36
+        },
+        "reason": "All methods of the Stack class are fully covered by comprehensive tests — every branch (empty/non-empty) in pop() and peek() is exercised"
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "domain-reviewer"]
+  }
+}

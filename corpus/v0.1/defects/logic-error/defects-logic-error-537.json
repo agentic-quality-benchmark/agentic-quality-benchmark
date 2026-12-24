@@ -1,0 +1,56 @@
+{
+  "id": "defects-logic-error-537",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "typescript",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "utils/compare.ts",
+      "content": "import { compare as createNaturalCompare } from 'natural-orderby'\n\nimport type { SortingNode } from '../typings'\n\nexport type CompareOptions<T extends SortingNode> =\n  | AlphabeticalCompareOptions<T>\n  | LineLengthCompareOptions<T>\n  | NaturalCompareOptions<T>\n\ninterface BaseCompareOptions<T extends SortingNode> {\n  /**\n   * Custom function to get the value of the node. By default, returns the\n   * node's name.\n   */\n  nodeValueGetter?: ((node: T) => string) | null\n  order: 'desc' | 'asc'\n}\n\ninterface AlphabeticalCompareOptions<T extends SortingNode>\n  extends BaseCompareOptions<T> {\n  specialCharacters: 'remove' | 'trim' | 'keep'\n  locales: NonNullable<Intl.LocalesArgument>\n  type: 'alphabetical'\n  ignoreCase: boolean\n}\n\ninterface NaturalCompareOptions<T extends SortingNode>\n  extends BaseCompareOptions<T> {\n  specialCharacters: 'remove' | 'trim' | 'keep'\n  locales: NonNullable<Intl.LocalesArgument>\n  ignoreCase: boolean\n  type: 'natural'\n}\n\ninterface LineLengthCompareOptions<T extends SortingNode>\n  extends BaseCompareOptions<T> {\n  maxLineLength?: number\n  type: 'line-length'\n}\n\nexport let compare = <T extends SortingNode>(\n  a: T,\n  b: T,\n  options: CompareOptions<T>,\n): number => {\n  let orderCoefficient = options.order === 'asc' ? 1 : -1\n  let sortingFunction: (a: T, b: T) => number\n  let nodeValueGetter = options.nodeValueGetter ?? ((node: T) => node.name)\n  if (options.type === 'alphabetical') {\n    let formatString = getFormatStringFunction(\n      options.ignoreCase,\n      options.specialCharacters,\n    )\n    sortingFunction = (aNode, bNode) =>\n      formatString(nodeValueGetter(aNode)).localeCompare(\n        formatString(nodeValueGetter(bNode)),\n        options.locales,\n      )\n  } else if (options.type === 'natural') {\n    let naturalCompare = createNaturalCompare({\n      locale: options.locales.toString(),\n      order: options.order,\n    })\n    let formatString = getFormatStringFunction(\n      options.ignoreCase,\n      options.specialCharacters,\n    )\n    sortingFunction = (aNode, bNode) =>\n      naturalCompare(\n        formatString(nodeValueGetter(aNode)),\n        formatString(nodeValueGetter(bNode)),\n      )\n  } else {\n    sortingFunction = (aNode, bNode) => {\n      let aSize = aNode.size\n      let bSize = bNode.size\n\n      let { maxLineLength } = options\n\n      if (maxLineLength) {\n        let isTooLong = (size: number, node: T): undefined | boolean =>\n          size > maxLineLength && node.hasMultipleImportDeclarations\n\n        if (isTooLong(aSize, aNode)) {\n          aSize = nodeValueGetter(aNode).length + 10\n        }\n\n        if (isTooLong(bSize, bNode)) {\n          bSize = nodeValueGetter(bNode).length + 10\n        }\n      }\n\n      return aSize - bSize\n    }\n  }\n\n  return orderCoefficient * sortingFunction(a, b)\n}\n\nlet getFormatStringFunction =\n  (ignoreCase: boolean, specialCharacters: 'remove' | 'trim' | 'keep') =>\n  (value: string) => {\n    let valueToCompare = value\n    if (ignoreCase) {\n      valueToCompare = valueToCompare.toLowerCase()\n    }\n    switch (specialCharacters) {\n      case 'remove':\n        valueToCompare = valueToCompare.replaceAll(\n          /[^a-z\\u{C0}-\\u{24F}\\u{1E00}-\\u{1EFF}]+/giu,\n          '',\n        )\n        break\n      case 'trim':\n        valueToCompare = valueToCompare.replaceAll(\n          /^[^a-z\\u{C0}-\\u{24F}\\u{1E00}-\\u{1EFF}]+/giu,\n          '',\n        )\n        break\n    }\n    return valueToCompare.replaceAll(/\\s/gu, '')\n  }\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "high",
+        "location": {
+          "file": "utils/compare.ts",
+          "line_start": 62,
+          "line_end": 62
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/azat-io/eslint-plugin-perfectionist/pull/406",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:azat-io__eslint-plugin-perfectionist-406@eed1b809a954",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/azat-io/eslint-plugin-perfectionist/pull/406",
+    "source_date": "2024-12-01"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "utils/compare.ts",
+        "content": "import { compare as createNaturalCompare } from 'natural-orderby'\n\nimport type { SortingNode } from '../typings'\n\nexport type CompareOptions<T extends SortingNode> =\n  | AlphabeticalCompareOptions<T>\n  | LineLengthCompareOptions<T>\n  | NaturalCompareOptions<T>\n\ninterface BaseCompareOptions<T extends SortingNode> {\n  /**\n   * Custom function to get the value of the node. By default, returns the\n   * node's name.\n   */\n  nodeValueGetter?: ((node: T) => string) | null\n  order: 'desc' | 'asc'\n}\n\ninterface AlphabeticalCompareOptions<T extends SortingNode>\n  extends BaseCompareOptions<T> {\n  specialCharacters: 'remove' | 'trim' | 'keep'\n  locales: NonNullable<Intl.LocalesArgument>\n  type: 'alphabetical'\n  ignoreCase: boolean\n}\n\ninterface NaturalCompareOptions<T extends SortingNode>\n  extends BaseCompareOptions<T> {\n  specialCharacters: 'remove' | 'trim' | 'keep'\n  locales: NonNullable<Intl.LocalesArgument>\n  ignoreCase: boolean\n  type: 'natural'\n}\n\ninterface LineLengthCompareOptions<T extends SortingNode>\n  extends BaseCompareOptions<T> {\n  maxLineLength?: number\n  type: 'line-length'\n}\n\nexport let compare = <T extends SortingNode>(\n  a: T,\n  b: T,\n  options: CompareOptions<T>,\n): number => {\n  let orderCoefficient = options.order === 'asc' ? 1 : -1\n  let sortingFunction: (a: T, b: T) => number\n  let nodeValueGetter = options.nodeValueGetter ?? ((node: T) => node.name)\n  if (options.type === 'alphabetical') {\n    let formatString = getFormatStringFunction(\n      options.ignoreCase,\n      options.specialCharacters,\n    )\n    sortingFunction = (aNode, bNode) =>\n      formatString(nodeValueGetter(aNode)).localeCompare(\n        formatString(nodeValueGetter(bNode)),\n        options.locales,\n      )\n  } else if (options.type === 'natural') {\n    let naturalCompare = createNaturalCompare({\n      locale: options.locales.toString(),\n    })\n    let formatString = getFormatStringFunction(\n      options.ignoreCase,\n      options.specialCharacters,\n    )\n    sortingFunction = (aNode, bNode) =>\n      naturalCompare(\n        formatString(nodeValueGetter(aNode)),\n        formatString(nodeValueGetter(bNode)),\n      )\n  } else {\n    sortingFunction = (aNode, bNode) => {\n      let aSize = aNode.size\n      let bSize = bNode.size\n\n      let { maxLineLength } = options\n\n      if (maxLineLength) {\n        let isTooLong = (size: number, node: T): undefined | boolean =>\n          size > maxLineLength && node.hasMultipleImportDeclarations\n\n        if (isTooLong(aSize, aNode)) {\n          aSize = nodeValueGetter(aNode).length + 10\n        }\n\n        if (isTooLong(bSize, bNode)) {\n          bSize = nodeValueGetter(bNode).length + 10\n        }\n      }\n\n      return aSize - bSize\n    }\n  }\n\n  return orderCoefficient * sortingFunction(a, b)\n}\n\nlet getFormatStringFunction =\n  (ignoreCase: boolean, specialCharacters: 'remove' | 'trim' | 'keep') =>\n  (value: string) => {\n    let valueToCompare = value\n    if (ignoreCase) {\n      valueToCompare = valueToCompare.toLowerCase()\n    }\n    switch (specialCharacters) {\n      case 'remove':\n        valueToCompare = valueToCompare.replaceAll(\n          /[^a-z\\u{C0}-\\u{24F}\\u{1E00}-\\u{1EFF}]+/giu,\n          '',\n        )\n        break\n      case 'trim':\n        valueToCompare = valueToCompare.replaceAll(\n          /^[^a-z\\u{C0}-\\u{24F}\\u{1E00}-\\u{1EFF}]+/giu,\n          '',\n        )\n        break\n    }\n    return valueToCompare.replaceAll(/\\s/gu, '')\n  }\n"
+      }
+    ],
+    "location": {
+      "file": "utils/compare.ts",
+      "line_start": 61,
+      "line_end": 62
+    },
+    "summary": "Bug: `natural` sort ignores `order`"
+  }
+}

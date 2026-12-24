@@ -1,0 +1,69 @@
+{
+  "id": "test-generation-mutation-seeded-003",
+  "domain": "test-generation",
+  "category": "mutation-seeded",
+  "language": "go",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "pkg/pagination/paginator.go",
+      "content": "package pagination\n\nimport \"math\"\n\n// Page holds the result of a pagination calculation.\ntype Page struct {\n\tItems      int\n\tPageSize   int\n\tCurrent    int\n\tTotalPages int\n\tOffset     int\n\tHasPrev    bool\n\tHasNext    bool\n}\n\n// Paginate computes pagination metadata given total items, page size, and current page.\nfunc Paginate(totalItems, pageSize, currentPage int) Page {\n\tif pageSize <= 0 {\n\t\tpageSize = 20\n\t}\n\tif totalItems < 0 {\n\t\ttotalItems = 0\n\t}\n\n\ttotalPages := int(math.Ceil(float64(totalItems) / float64(pageSize)))\n\tif totalPages == 0 {\n\t\ttotalPages = 1\n\t}\n\n\tif currentPage < 1 {\n\t\tcurrentPage = 1\n\t}\n\tif currentPage > totalPages {\n\t\tcurrentPage = totalPages\n\t}\n\n\toffset := (currentPage - 1) * pageSize\n\n\treturn Page{\n\t\tItems:      totalItems,\n\t\tPageSize:   pageSize,\n\t\tCurrent:    currentPage,\n\t\tTotalPages: totalPages,\n\t\tOffset:     offset,\n\t\tHasPrev:    currentPage > 1,\n\t\tHasNext:    currentPage < totalPages,\n\t}\n}\n\n// PageRange returns the start and end item indices (1-based) for display.\nfunc PageRange(p Page) (int, int) {\n\tif p.Items == 0 {\n\t\treturn 0, 0\n\t}\n\tstart := p.Offset + 1\n\tend := p.Offset + p.PageSize\n\tif end > p.Items {\n\t\tend = p.Items\n\t}\n\treturn start, end\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "mutation-seeded",
+        "severity": "high",
+        "location": {
+          "file": "pkg/pagination/paginator.go",
+          "line_start": 43,
+          "line_end": 43
+        },
+        "description": "Mutating '> 1' to '>= 1' in HasPrev calculation would survive — no test asserts that page 1 has HasPrev=false and page 2 has HasPrev=true",
+        "fix_available": true
+      },
+      {
+        "type": "mutation-seeded",
+        "severity": "high",
+        "location": {
+          "file": "pkg/pagination/paginator.go",
+          "line_start": 44,
+          "line_end": 44
+        },
+        "description": "Mutating '<' to '<=' in HasNext calculation would survive — no test verifies the last page has HasNext=false while the second-to-last has HasNext=true",
+        "fix_available": true
+      },
+      {
+        "type": "mutation-seeded",
+        "severity": "medium",
+        "location": {
+          "file": "pkg/pagination/paginator.go",
+          "line_start": 35,
+          "line_end": 35
+        },
+        "description": "Mutating '(currentPage - 1)' to 'currentPage' in offset calculation would survive — no test asserts that page 1 produces offset 0",
+        "fix_available": true
+      },
+      {
+        "type": "mutation-seeded",
+        "severity": "medium",
+        "location": {
+          "file": "pkg/pagination/paginator.go",
+          "line_start": 56,
+          "line_end": 56
+        },
+        "description": "Mutating '>' to '>=' in 'end > p.Items' guard of PageRange() would produce an off-by-one on the last page — no test for a last page that is exactly full",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "test-gen-reviewer"]
+  }
+}

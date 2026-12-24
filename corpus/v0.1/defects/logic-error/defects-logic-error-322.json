@@ -1,0 +1,56 @@
+{
+  "id": "defects-logic-error-322",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "rust",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "src/lib.rs",
+      "content": "use crate::common::*;\n\nuse std::error::Error;\nuse std::path::PathBuf;\n\nmod checks;\nmod common;\nmod fixes;\nmod fs_utils;\n\npub use checks::available_check_names;\n\n#[allow(clippy::redundant_closure)]\npub fn run(args: &clap::ArgMatches, current_dir: &PathBuf) -> Result<Vec<Warning>, Box<dyn Error>> {\n    let mut file_paths: Vec<PathBuf> = Vec::new();\n    let mut skip_checks: Vec<&str> = Vec::new();\n    let mut excluded_paths: Vec<PathBuf> = Vec::new();\n\n    let is_recursive = args.is_present(\"recursive\");\n\n    if let Some(skip) = args.values_of(\"skip\") {\n        skip_checks = skip.collect();\n    }\n\n    if let Some(excluded) = args.values_of(\"exclude\") {\n        excluded_paths = excluded\n            .filter_map(|f| fs_utils::canonicalize(f).ok())\n            .collect();\n    }\n\n    if let Some(inputs) = args.values_of(\"input\") {\n        let input_paths = inputs\n            .filter_map(|s| fs_utils::canonicalize(s).ok())\n            .collect();\n\n        file_paths.extend(get_file_paths(input_paths, &excluded_paths, is_recursive));\n    }\n\n    let is_fix = args.is_present(\"fix\");\n    let mut warnings: Vec<Warning> = Vec::new();\n\n    for path in file_paths {\n        let relative_path = match fs_utils::get_relative_path(&path, &current_dir) {\n            Some(p) => p,\n            None => continue,\n        };\n\n        let (fe, strs) = match FileEntry::from(relative_path) {\n            Some(f) => f,\n            None => continue,\n        };\n\n        let mut lines = get_line_entries(&fe, strs);\n\n        // run fixers & write results to file\n        let mut result = checks::run(&lines, &skip_checks);\n        if is_fix && !result.is_empty() && fixes::run(&mut result, &mut lines, &skip_checks) > 0 {\n            // create backup copy unless user specifies not to\n            let should_backup = !args.is_present(\"no-backup\");\n            if should_backup {\n                let backup_file = fs_utils::backup_file(&fe)?;\n                println!(\"Original file was backed up to: {:?}\\n\", backup_file);\n            }\n\n            // write corrected file\n            fs_utils::write_file(&fe.path, lines)?;\n        }\n\n        warnings.extend(result);\n    }\n\n    Ok(warnings)\n}\n\nfn get_file_paths(\n    dir_entries: Vec<PathBuf>,\n    excludes: &[PathBuf],\n    is_recursive: bool,\n) -> Vec<PathBuf> {\n    let nested_paths: Vec<PathBuf> = dir_entries\n        .iter()\n        .filter(|entry| entry.is_dir())\n        .filter(|entry| !excludes.contains(entry))\n        .filter_map(|dir| dir.read_dir().ok())\n        .map(|read_dir| {\n            read_dir\n                .filter_map(|e| e.ok())\n                .map(|e| e.path())\n                .filter(|path| FileEntry::is_env_file(path) || (is_recursive && path.is_dir()))\n                .collect()\n        })\n        .flat_map(|dir_entries| get_file_paths(dir_entries, excludes, is_recursive))\n        .collect();\n\n    let mut file_paths: Vec<PathBuf> = dir_entries\n        .into_iter()\n        .filter(|entry| entry.is_file())\n        .filter(|entry| !excludes.contains(entry))\n        .collect();\n\n    file_paths.sort();\n    file_paths.extend(nested_paths);\n    file_paths.dedup();\n    file_paths\n}\n\nfn get_line_entries(fe: &FileEntry, lines: Vec<String>) -> Vec<LineEntry> {\n    let mut entries: Vec<LineEntry> = Vec::with_capacity(fe.total_lines);\n\n    for (index, line) in lines.into_iter().enumerate() {\n        entries.push(LineEntry {\n            number: index + 1,\n            file: fe.clone(),\n            raw_string: line,\n            is_deleted: false,\n        })\n    }\n\n    entries\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "high",
+        "location": {
+          "file": "src/lib.rs",
+          "line_start": 101,
+          "line_end": 103
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/dotenv-linter/dotenv-linter/pull/327",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:dotenv-linter__dotenv-linter-327@f6adeec541e7",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/dotenv-linter/dotenv-linter/pull/327",
+    "source_date": "2020-10-19"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "src/lib.rs",
+        "content": "use crate::common::*;\n\nuse std::error::Error;\nuse std::path::PathBuf;\n\nmod checks;\nmod common;\nmod fixes;\nmod fs_utils;\n\npub use checks::available_check_names;\n\n#[allow(clippy::redundant_closure)]\npub fn run(args: &clap::ArgMatches, current_dir: &PathBuf) -> Result<Vec<Warning>, Box<dyn Error>> {\n    let mut file_paths: Vec<PathBuf> = Vec::new();\n    let mut skip_checks: Vec<&str> = Vec::new();\n    let mut excluded_paths: Vec<PathBuf> = Vec::new();\n\n    let is_recursive = args.is_present(\"recursive\");\n\n    if let Some(skip) = args.values_of(\"skip\") {\n        skip_checks = skip.collect();\n    }\n\n    if let Some(excluded) = args.values_of(\"exclude\") {\n        excluded_paths = excluded\n            .filter_map(|f| fs_utils::canonicalize(f).ok())\n            .collect();\n    }\n\n    if let Some(inputs) = args.values_of(\"input\") {\n        let input_paths = inputs\n            .filter_map(|s| fs_utils::canonicalize(s).ok())\n            .collect();\n\n        file_paths.extend(get_file_paths(input_paths, &excluded_paths, is_recursive));\n    }\n\n    let is_fix = args.is_present(\"fix\");\n    let mut warnings: Vec<Warning> = Vec::new();\n\n    for path in file_paths {\n        let relative_path = match fs_utils::get_relative_path(&path, &current_dir) {\n            Some(p) => p,\n            None => continue,\n        };\n\n        let (fe, strs) = match FileEntry::from(relative_path) {\n            Some(f) => f,\n            None => continue,\n        };\n\n        let mut lines = get_line_entries(&fe, strs);\n\n        // run fixers & write results to file\n        let mut result = checks::run(&lines, &skip_checks);\n        if is_fix && !result.is_empty() && fixes::run(&mut result, &mut lines, &skip_checks) > 0 {\n            // create backup copy unless user specifies not to\n            let should_backup = !args.is_present(\"no-backup\");\n            if should_backup {\n                let backup_file = fs_utils::backup_file(&fe)?;\n                println!(\"Original file was backed up to: {:?}\\n\", backup_file);\n            }\n\n            // write corrected file\n            fs_utils::write_file(&fe.path, lines)?;\n        }\n\n        warnings.extend(result);\n    }\n\n    Ok(warnings)\n}\n\nfn get_file_paths(\n    dir_entries: Vec<PathBuf>,\n    excludes: &[PathBuf],\n    is_recursive: bool,\n) -> Vec<PathBuf> {\n    let nested_paths: Vec<PathBuf> = dir_entries\n        .iter()\n        .filter(|entry| entry.is_dir())\n        .filter(|entry| !excludes.contains(entry))\n        .filter_map(|dir| dir.read_dir().ok())\n        .map(|read_dir| {\n            read_dir\n                .filter_map(|e| e.ok())\n                .map(|e| e.path())\n                .filter(|path| FileEntry::is_env_file(path) || (is_recursive && path.is_dir()))\n                .collect()\n        })\n        .flat_map(|dir_entries| get_file_paths(dir_entries, excludes, is_recursive))\n        .collect();\n\n    let mut file_paths: Vec<PathBuf> = dir_entries\n        .into_iter()\n        .filter(|entry| entry.is_file())\n        .filter(|entry| !excludes.contains(entry))\n        .collect();\n\n    file_paths.extend(nested_paths);\n    file_paths.sort();\n    file_paths.dedup();\n    file_paths\n}\n\nfn get_line_entries(fe: &FileEntry, lines: Vec<String>) -> Vec<LineEntry> {\n    let mut entries: Vec<LineEntry> = Vec::with_capacity(fe.total_lines);\n\n    for (index, line) in lines.into_iter().enumerate() {\n        entries.push(LineEntry {\n            number: index + 1,\n            file: fe.clone(),\n            raw_string: line,\n            is_deleted: false,\n        })\n    }\n\n    entries\n}\n"
+      }
+    ],
+    "location": {
+      "file": "src/lib.rs",
+      "line_start": 102,
+      "line_end": 102
+    },
+    "summary": "Linter rechecks files if they were listed more than once"
+  }
+}

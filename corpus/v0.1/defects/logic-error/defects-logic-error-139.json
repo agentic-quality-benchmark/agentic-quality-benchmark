@@ -1,0 +1,41 @@
+{
+  "id": "defects-logic-error-139",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "python",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "pandas/core/ops/dispatch.py",
+      "content": "\"\"\"\nFunctions for defining unary operations.\n\"\"\"\nfrom typing import Any\n\nfrom pandas._typing import ArrayLike\n\nfrom pandas.core.dtypes.common import (\n    is_datetime64_dtype,\n    is_integer_dtype,\n    is_object_dtype,\n    is_timedelta64_dtype,\n)\nfrom pandas.core.dtypes.generic import ABCExtensionArray\n\n\ndef should_extension_dispatch(left: ArrayLike, right: Any) -> bool:\n    \"\"\"\n    Identify cases where Series operation should dispatch to ExtensionArray method.\n\n    Parameters\n    ----------\n    left : np.ndarray or ExtensionArray\n    right : object\n\n    Returns\n    -------\n    bool\n    \"\"\"\n    return isinstance(left, ABCExtensionArray) or isinstance(right, ABCExtensionArray)\n\n\ndef should_series_dispatch(left, right, op):\n    \"\"\"\n    Identify cases where a DataFrame operation should dispatch to its\n    Series counterpart.\n\n    Parameters\n    ----------\n    left : DataFrame\n    right : DataFrame or Series\n    op : binary operator\n\n    Returns\n    -------\n    override : bool\n    \"\"\"\n    if left._is_mixed_type or right._is_mixed_type:\n        return True\n\n    if op.__name__.strip(\"_\") in [\"and\", \"or\", \"xor\", \"rand\", \"ror\", \"rxor\"]:\n        # TODO: GH references for what this fixes\n        # Note: this check must come before the check for nonempty columns.\n        return True\n\n    if right.ndim == 1:\n        # operating with Series, short-circuit checks that would fail\n        #  with AttributeError.\n        return False\n\n    if not len(left.columns) or not len(right.columns):\n        # ensure obj.dtypes[0] exists for each obj\n        return False\n\n    ldtype = left.dtypes.iloc[0]\n    rdtype = right.dtypes.iloc[0]\n\n    if (is_timedelta64_dtype(ldtype) and is_integer_dtype(rdtype)) or (\n        is_timedelta64_dtype(rdtype) and is_integer_dtype(ldtype)\n    ):\n        # numpy integer dtypes as timedelta64 dtypes in this scenario\n        return True\n\n    if is_datetime64_dtype(ldtype) and is_object_dtype(rdtype):\n        # in particular case where right is an array of DateOffsets\n        return True\n\n    return False\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "medium",
+        "location": {
+          "file": "pandas/core/ops/dispatch.py",
+          "line_start": 74,
+          "line_end": 75
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/pandas-dev/pandas/commit/dd71064327721c1ec7366000f357b0c08bcec4d2",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "bugsinpy:pandas/14@e7b23d4",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:bugsinpy",
+      "importer:bugsinpy-v1"
+    ],
+    "license": "BSD-3-Clause",
+    "source_url": "https://github.com/pandas-dev/pandas/commit/dd71064327721c1ec7366000f357b0c08bcec4d2"
+  }
+}

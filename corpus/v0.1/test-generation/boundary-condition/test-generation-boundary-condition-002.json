@@ -1,0 +1,69 @@
+{
+  "id": "test-generation-boundary-condition-002",
+  "domain": "test-generation",
+  "category": "boundary-condition",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/budget/allocator.ts",
+      "content": "/**\n * Budget allocator that tracks a total budget and its allocations.\n */\n\nexport class BudgetAllocator {\n  private allocated = 0;\n\n  constructor(private readonly total: number) {\n    if (total < 0) {\n      throw new RangeError('Total budget must not be negative');\n    }\n  }\n\n  /**\n   * Reserve the given amount from the budget.\n   * @throws {RangeError} If amount is negative.\n   * @throws {Error} If amount exceeds remaining budget.\n   */\n  allocate(amount: number): void {\n    if (amount < 0) {\n      throw new RangeError('Amount must not be negative');\n    }\n    if (this.allocated + amount > this.total) {\n      throw new Error('Amount exceeds remaining budget');\n    }\n    this.allocated += amount;\n  }\n\n  /**\n   * Reserve a percentage of the total budget.\n   * @returns The dollar amount that was allocated.\n   * @throws {RangeError} If percentage is outside [0, 100].\n   */\n  allocatePercent(pct: number): number {\n    if (pct < 0 || pct > 100) {\n      throw new RangeError('Percentage must be between 0 and 100');\n    }\n    const amount = Math.round(this.total * pct) / 100;\n    this.allocate(amount);\n    return amount;\n  }\n\n  /** Returns the unallocated portion of the budget. */\n  get remaining(): number {\n    return this.total - this.allocated;\n  }\n\n  /** Returns the percentage of budget that has been allocated (0-100). */\n  get utilizationRate(): number {\n    if (this.total === 0) {\n      return 0;\n    }\n    return (this.allocated / this.total) * 100;\n  }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "boundary-condition",
+        "severity": "high",
+        "location": {
+          "file": "src/budget/allocator.ts",
+          "line_start": 20,
+          "line_end": 27
+        },
+        "description": "allocate() lacks test for allocating exactly the remaining budget (this.allocated + amount === this.total) — the '>' check should allow this but the boundary needs verification",
+        "fix_available": true
+      },
+      {
+        "type": "boundary-condition",
+        "severity": "high",
+        "location": {
+          "file": "src/budget/allocator.ts",
+          "line_start": 35,
+          "line_end": 42
+        },
+        "description": "allocatePercent() lacks tests for boundary values: pct=0 (should allocate nothing), pct=100 (should allocate entire budget), and floating-point precision near boundaries (e.g., pct=99.999)",
+        "fix_available": true
+      },
+      {
+        "type": "boundary-condition",
+        "severity": "medium",
+        "location": {
+          "file": "src/budget/allocator.ts",
+          "line_start": 8,
+          "line_end": 11
+        },
+        "description": "Constructor lacks test for total=0 (zero budget is valid but edge case) and very large values near Number.MAX_SAFE_INTEGER",
+        "fix_available": true
+      },
+      {
+        "type": "boundary-condition",
+        "severity": "medium",
+        "location": {
+          "file": "src/budget/allocator.ts",
+          "line_start": 50,
+          "line_end": 55
+        },
+        "description": "utilizationRate getter lacks test for fully-allocated budget (should return exactly 100) and for zero-budget edge case (division guard returns 0)",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "test-gen-reviewer"]
+  }
+}

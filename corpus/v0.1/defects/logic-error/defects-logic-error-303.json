@@ -1,0 +1,56 @@
+{
+  "id": "defects-logic-error-303",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "rust",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "crates/rspack_plugin_rsc/src/client_reference_dependency.rs",
+      "content": "use rspack_cacheable::{\n  cacheable, cacheable_dyn,\n  with::{AsPreset, AsVec},\n};\nuse rspack_core::{\n  AsContextDependency, AsDependencyCodeGeneration, Dependency, DependencyCategory, DependencyId,\n  DependencyType, ExportsInfoArtifact, ExtendedReferencedExport, FactorizeInfo, ModuleDependency,\n  ModuleGraph, ModuleGraphCacheArtifact, ReferencedExport, ResourceIdentifier, RuntimeSpec,\n  create_exports_object_referenced,\n};\nuse rspack_util::fx_hash::FxIndexSet;\nuse swc_core::atoms::Atom;\n\n#[cacheable]\n#[derive(Debug, Clone)]\npub struct ClientReferenceDependency {\n  id: DependencyId,\n  request: String,\n  #[cacheable(with=AsVec<AsPreset>)]\n  referenced_exports: FxIndexSet<Atom>,\n  is_server_side_rendering: bool,\n  resource_identifier: ResourceIdentifier,\n  factorize_info: FactorizeInfo,\n}\n\nimpl ClientReferenceDependency {\n  pub fn new(\n    request: String,\n    referenced_exports: FxIndexSet<Atom>,\n    is_server_side_rendering: bool,\n  ) -> Self {\n    let resource_identifier = format!(\"rsc-client-reference={request}\").into();\n    Self {\n      id: DependencyId::new(),\n      request,\n      referenced_exports,\n      resource_identifier,\n      factorize_info: Default::default(),\n      is_server_side_rendering,\n    }\n  }\n}\n\n#[cacheable_dyn]\nimpl Dependency for ClientReferenceDependency {\n  fn id(&self) -> &DependencyId {\n    &self.id\n  }\n\n  fn category(&self) -> &DependencyCategory {\n    &DependencyCategory::Esm\n  }\n\n  fn dependency_type(&self) -> &DependencyType {\n    &DependencyType::RscClientReference\n  }\n\n  fn resource_identifier(&self) -> Option<&str> {\n    Some(&self.resource_identifier)\n  }\n\n  fn could_affect_referencing_module(&self) -> rspack_core::AffectType {\n    rspack_core::AffectType::True\n  }\n\n  fn get_referenced_exports(\n    &self,\n    _module_graph: &ModuleGraph,\n    _module_graph_cache: &ModuleGraphCacheArtifact,\n    _exports_info_artifact: &ExportsInfoArtifact,\n    _runtime: Option<&RuntimeSpec>,\n  ) -> Vec<ExtendedReferencedExport> {\n    // `*` is an internal sentinel meaning this client reference needs the\n    // whole exports object, not a narrowed list of named exports.\n    if self\n      .referenced_exports\n      .iter()\n      .any(|export_name| export_name == \"*\")\n    {\n      return create_exports_object_referenced();\n    }\n\n    // Otherwise keep the exact export names so usage analysis can preserve\n    // tree-shaking granularity for this client reference.\n    vec![ExtendedReferencedExport::Export(ReferencedExport::new(\n      self.referenced_exports.iter().cloned().collect(),\n      false,\n      false,\n    ))]\n  }\n}\n\n#[cacheable_dyn]\nimpl ModuleDependency for ClientReferenceDependency {\n  fn request(&self) -> &str {\n    &self.request\n  }\n\n  fn user_request(&self) -> &str {\n    &self.request\n  }\n\n  fn factorize_info(&self) -> &FactorizeInfo {\n    &self.factorize_info\n  }\n\n  fn factorize_info_mut(&mut self) -> &mut FactorizeInfo {\n    &mut self.factorize_info\n  }\n}\n\nimpl AsContextDependency for ClientReferenceDependency {}\nimpl AsDependencyCodeGeneration for ClientReferenceDependency {}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "medium",
+        "location": {
+          "file": "crates/rspack_plugin_rsc/src/client_reference_dependency.rs",
+          "line_start": 85,
+          "line_end": 89
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/web-infra-dev/rspack/pull/14794",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-bench-live:web-infra-dev__rspack-14794@03080baf9f8e",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-bench-live-multilang",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/web-infra-dev/rspack/pull/14794",
+    "source_date": "2026-07-15"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "crates/rspack_plugin_rsc/src/client_reference_dependency.rs",
+        "content": "use rspack_cacheable::{\n  cacheable, cacheable_dyn,\n  with::{AsPreset, AsVec},\n};\nuse rspack_core::{\n  AsContextDependency, AsDependencyCodeGeneration, Dependency, DependencyCategory, DependencyId,\n  DependencyType, ExportsInfoArtifact, ExtendedReferencedExport, FactorizeInfo, ModuleDependency,\n  ModuleGraph, ModuleGraphCacheArtifact, ReferencedExport, ResourceIdentifier, RuntimeSpec,\n  create_exports_object_referenced,\n};\nuse rspack_util::fx_hash::FxIndexSet;\nuse swc_core::atoms::Atom;\n\n#[cacheable]\n#[derive(Debug, Clone)]\npub struct ClientReferenceDependency {\n  id: DependencyId,\n  request: String,\n  #[cacheable(with=AsVec<AsPreset>)]\n  referenced_exports: FxIndexSet<Atom>,\n  is_server_side_rendering: bool,\n  resource_identifier: ResourceIdentifier,\n  factorize_info: FactorizeInfo,\n}\n\nimpl ClientReferenceDependency {\n  pub fn new(\n    request: String,\n    referenced_exports: FxIndexSet<Atom>,\n    is_server_side_rendering: bool,\n  ) -> Self {\n    let resource_identifier = format!(\"rsc-client-reference={request}\").into();\n    Self {\n      id: DependencyId::new(),\n      request,\n      referenced_exports,\n      resource_identifier,\n      factorize_info: Default::default(),\n      is_server_side_rendering,\n    }\n  }\n}\n\n#[cacheable_dyn]\nimpl Dependency for ClientReferenceDependency {\n  fn id(&self) -> &DependencyId {\n    &self.id\n  }\n\n  fn category(&self) -> &DependencyCategory {\n    &DependencyCategory::Esm\n  }\n\n  fn dependency_type(&self) -> &DependencyType {\n    &DependencyType::RscClientReference\n  }\n\n  fn resource_identifier(&self) -> Option<&str> {\n    Some(&self.resource_identifier)\n  }\n\n  fn could_affect_referencing_module(&self) -> rspack_core::AffectType {\n    rspack_core::AffectType::True\n  }\n\n  fn get_referenced_exports(\n    &self,\n    _module_graph: &ModuleGraph,\n    _module_graph_cache: &ModuleGraphCacheArtifact,\n    _exports_info_artifact: &ExportsInfoArtifact,\n    _runtime: Option<&RuntimeSpec>,\n  ) -> Vec<ExtendedReferencedExport> {\n    // `*` is an internal sentinel meaning this client reference needs the\n    // whole exports object, not a narrowed list of named exports.\n    if self\n      .referenced_exports\n      .iter()\n      .any(|export_name| export_name == \"*\")\n    {\n      return create_exports_object_referenced();\n    }\n\n    // Otherwise keep the exact export names so usage analysis can preserve\n    // tree-shaking granularity for this client reference.\n    self\n      .referenced_exports\n      .iter()\n      .cloned()\n      .map(|export_name| {\n        ExtendedReferencedExport::Export(ReferencedExport::new(vec![export_name], false, false))\n      })\n      .collect()\n  }\n}\n\n#[cacheable_dyn]\nimpl ModuleDependency for ClientReferenceDependency {\n  fn request(&self) -> &str {\n    &self.request\n  }\n\n  fn user_request(&self) -> &str {\n    &self.request\n  }\n\n  fn factorize_info(&self) -> &FactorizeInfo {\n    &self.factorize_info\n  }\n\n  fn factorize_info_mut(&mut self) -> &mut FactorizeInfo {\n    &mut self.factorize_info\n  }\n}\n\nimpl AsContextDependency for ClientReferenceDependency {}\nimpl AsDependencyCodeGeneration for ClientReferenceDependency {}\n"
+      }
+    ],
+    "location": {
+      "file": "crates/rspack_plugin_rsc/src/client_reference_dependency.rs",
+      "line_start": 85,
+      "line_end": 92
+    },
+    "summary": "[Bug]: experiments.rsc - production usedExports tree-shakes client-reference exports of re-export-only vendor \"use client\" modules (react-router 8) → React #306"
+  }
+}

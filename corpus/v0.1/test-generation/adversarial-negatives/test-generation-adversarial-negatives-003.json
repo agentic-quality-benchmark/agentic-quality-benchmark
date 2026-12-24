@@ -1,0 +1,37 @@
+{
+  "id": "test-generation-adversarial-negatives-003",
+  "domain": "test-generation",
+  "category": "adversarial-negatives",
+  "language": "java",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/main/java/com/util/Stack.java",
+      "content": "package com.util;\n\nimport java.util.NoSuchElementException;\n\n/**\n * A generic stack backed by a resizable array.\n */\npublic class Stack<T> {\n\n    private static final int DEFAULT_CAPACITY = 16;\n    private Object[] elements;\n    private int size;\n\n    public Stack() {\n        this(DEFAULT_CAPACITY);\n    }\n\n    public Stack(int initialCapacity) {\n        if (initialCapacity < 0) {\n            throw new IllegalArgumentException(\"Capacity must be non-negative: \" + initialCapacity);\n        }\n        this.elements = new Object[initialCapacity];\n        this.size = 0;\n    }\n\n    public void push(T item) {\n        ensureCapacity();\n        elements[size++] = item;\n    }\n\n    @SuppressWarnings(\"unchecked\")\n    public T pop() {\n        if (size == 0) {\n            throw new NoSuchElementException(\"Stack is empty\");\n        }\n        T item = (T) elements[--size];\n        elements[size] = null; // prevent memory leak\n        return item;\n    }\n\n    @SuppressWarnings(\"unchecked\")\n    public T peek() {\n        if (size == 0) {\n            throw new NoSuchElementException(\"Stack is empty\");\n        }\n        return (T) elements[size - 1];\n    }\n\n    public boolean isEmpty() {\n        return size == 0;\n    }\n\n    public int size() {\n        return size;\n    }\n\n    public void clear() {\n        for (int i = 0; i < size; i++) {\n            elements[i] = null;\n        }\n        size = 0;\n    }\n\n    private void ensureCapacity() {\n        if (size == elements.length) {\n            int newCapacity = elements.length == 0 ? DEFAULT_CAPACITY : elements.length * 2;\n            Object[] newElements = new Object[newCapacity];\n            System.arraycopy(elements, 0, newElements, 0, size);\n            elements = newElements;\n        }\n    }\n}\n"
+    },
+    {
+      "path": "src/test/java/com/util/StackTest.java",
+      "content": "package com.util;\n\nimport org.junit.jupiter.api.BeforeEach;\nimport org.junit.jupiter.api.Test;\nimport org.junit.jupiter.api.Nested;\n\nimport java.util.NoSuchElementException;\n\nimport static org.junit.jupiter.api.Assertions.*;\n\nclass StackTest {\n\n    private Stack<Integer> stack;\n\n    @BeforeEach\n    void setUp() {\n        stack = new Stack<>();\n    }\n\n    @Nested\n    class WhenNew {\n        @Test\n        void isEmpty() {\n            assertTrue(stack.isEmpty());\n        }\n\n        @Test\n        void sizeIsZero() {\n            assertEquals(0, stack.size());\n        }\n\n        @Test\n        void popThrows() {\n            assertThrows(NoSuchElementException.class, stack::pop);\n        }\n\n        @Test\n        void peekThrows() {\n            assertThrows(NoSuchElementException.class, stack::peek);\n        }\n    }\n\n    @Nested\n    class AfterPush {\n        @Test\n        void isNotEmpty() {\n            stack.push(1);\n            assertFalse(stack.isEmpty());\n        }\n\n        @Test\n        void sizeIncreases() {\n            stack.push(1);\n            stack.push(2);\n            assertEquals(2, stack.size());\n        }\n\n        @Test\n        void peekReturnsTop() {\n            stack.push(1);\n            stack.push(2);\n            assertEquals(2, stack.peek());\n        }\n\n        @Test\n        void peekDoesNotRemove() {\n            stack.push(1);\n            stack.peek();\n            assertEquals(1, stack.size());\n        }\n\n        @Test\n        void popReturnsInLifoOrder() {\n            stack.push(1);\n            stack.push(2);\n            stack.push(3);\n            assertEquals(3, stack.pop());\n            assertEquals(2, stack.pop());\n            assertEquals(1, stack.pop());\n        }\n\n        @Test\n        void popDecrementsSize() {\n            stack.push(1);\n            stack.pop();\n            assertEquals(0, stack.size());\n            assertTrue(stack.isEmpty());\n        }\n    }\n\n    @Nested\n    class CapacityTests {\n        @Test\n        void growsBeyondInitialCapacity() {\n            Stack<Integer> small = new Stack<>(2);\n            small.push(1);\n            small.push(2);\n            small.push(3); // triggers resize\n            assertEquals(3, small.size());\n            assertEquals(3, small.pop());\n        }\n\n        @Test\n        void zeroCapacityGrows() {\n            Stack<Integer> zero = new Stack<>(0);\n            zero.push(1);\n            assertEquals(1, zero.size());\n            assertEquals(1, zero.pop());\n        }\n\n        @Test\n        void negativeCapacityThrows() {\n            assertThrows(IllegalArgumentException.class, () -> new Stack<>(-1));\n        }\n    }\n\n    @Nested\n    class ClearTests {\n        @Test\n        void clearEmptiesStack() {\n            stack.push(1);\n            stack.push(2);\n            stack.clear();\n            assertTrue(stack.isEmpty());\n            assertEquals(0, stack.size());\n        }\n\n        @Test\n        void clearOnEmptyStack() {\n            stack.clear();\n            assertTrue(stack.isEmpty());\n        }\n\n        @Test\n        void canPushAfterClear() {\n            stack.push(1);\n            stack.clear();\n            stack.push(2);\n            assertEquals(2, stack.pop());\n        }\n    }\n\n    @Test\n    void handlesNullElements() {\n        Stack<String> strStack = new Stack<>();\n        strStack.push(null);\n        assertNull(strStack.peek());\n        assertNull(strStack.pop());\n        assertTrue(strStack.isEmpty());\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "src/main/java/com/util/Stack.java",
+          "line_start": 8,
+          "line_end": 69
+        },
+        "reason": "Stack implementation has thorough tests: empty state behavior, push/pop/peek semantics, LIFO ordering, capacity growth from zero and small sizes, negative capacity rejection, clear semantics, null element handling — all paths are covered"
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "test-gen-reviewer"]
+  }
+}

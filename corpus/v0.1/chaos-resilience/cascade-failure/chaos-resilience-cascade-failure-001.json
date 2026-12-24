@@ -1,0 +1,47 @@
+{
+  "id": "chaos-resilience-cascade-failure-001",
+  "domain": "chaos-resilience",
+  "category": "cascade-failure",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/services/order-orchestrator.ts",
+      "content": "import axios from 'axios';\n\nexport class OrderOrchestrator {\n  async placeOrder(order: { customerId: string; items: Array<{ productId: string; qty: number }>; total: number }) {\n    // Step 1: Validate inventory\n    const inventoryResult = await axios.post('http://inventory-service:3001/reserve', {\n      items: order.items\n    });\n\n    // Step 2: Charge payment\n    const paymentResult = await axios.post('http://payment-service:3002/charge', {\n      customerId: order.customerId,\n      amount: order.total\n    });\n\n    // Step 3: Create shipment\n    const shipmentResult = await axios.post('http://shipping-service:3003/create', {\n      customerId: order.customerId,\n      items: order.items,\n      reservationId: inventoryResult.data.reservationId\n    });\n\n    // Step 4: Send confirmation\n    await axios.post('http://notification-service:3004/send', {\n      customerId: order.customerId,\n      orderId: paymentResult.data.orderId,\n      trackingId: shipmentResult.data.trackingId\n    });\n\n    return {\n      orderId: paymentResult.data.orderId,\n      trackingId: shipmentResult.data.trackingId\n    };\n  }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "cascade-failure",
+        "severity": "critical",
+        "location": {
+          "file": "src/services/order-orchestrator.ts",
+          "line_start": 4,
+          "line_end": 33
+        },
+        "description": "Synchronous chain of service calls with no error handling, timeouts, or compensation logic. If shipping-service fails after payment has been charged (step 3 fails after step 2 succeeds), the customer is charged but no shipment is created and no rollback occurs. Each service failure cascades upward as an unhandled exception, leaving the system in an inconsistent state with no saga pattern or compensation transactions.",
+        "fix_available": false
+      },
+      {
+        "type": "cascade-failure",
+        "severity": "high",
+        "location": {
+          "file": "src/services/order-orchestrator.ts",
+          "line_start": 6,
+          "line_end": 27
+        },
+        "description": "No timeout configuration on any HTTP call. If any downstream service hangs (e.g., inventory-service under load), the entire order request blocks indefinitely, consuming a thread/connection and eventually exhausting the orchestrator's connection pool, cascading the hang to all callers.",
+        "fix_available": false
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-03-25",
+    "verified_by": ["aqb-team", "domain-reviewer"]
+  }
+}

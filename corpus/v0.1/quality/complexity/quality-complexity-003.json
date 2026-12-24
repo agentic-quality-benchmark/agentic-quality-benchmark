@@ -1,0 +1,36 @@
+{
+  "id": "quality-complexity-003",
+  "domain": "quality",
+  "category": "complexity",
+  "language": "java",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/main/java/com/example/auth/AccessController.java",
+      "content": "package com.example.auth;\n\nimport java.time.DayOfWeek;\nimport java.time.LocalDateTime;\nimport java.util.Set;\n\npublic class AccessController {\n\n    public boolean canAccess(\n            String userRole,\n            String resource,\n            String action,\n            boolean isMfaVerified,\n            boolean isVpnConnected,\n            LocalDateTime requestTime,\n            Set<String> userGroups\n    ) {\n        boolean isBusinessHours = requestTime.getHour() >= 8\n                && requestTime.getHour() < 18\n                && requestTime.getDayOfWeek() != DayOfWeek.SATURDAY\n                && requestTime.getDayOfWeek() != DayOfWeek.SUNDAY;\n\n        boolean isAdmin = userRole.equals(\"admin\") || userRole.equals(\"super_admin\");\n        boolean isManager = userRole.equals(\"manager\") || userRole.equals(\"team_lead\");\n        boolean isRegularUser = userRole.equals(\"user\") || userRole.equals(\"contractor\");\n\n        // Access determination\n        return (isAdmin && isMfaVerified)\n                || (isAdmin && isVpnConnected && isBusinessHours)\n                || (isManager && isMfaVerified && isBusinessHours && (\n                        resource.equals(\"reports\") || resource.equals(\"dashboards\")\n                        || resource.equals(\"team_settings\")\n                        || (resource.equals(\"user_management\") && action.equals(\"read\"))\n                        || (resource.equals(\"billing\") && userGroups.contains(\"finance\"))\n                ))\n                || (isManager && isMfaVerified && isVpnConnected && (\n                        resource.equals(\"audit_logs\") && action.equals(\"read\")\n                ))\n                || (isRegularUser && isMfaVerified && isBusinessHours && (\n                        (resource.equals(\"own_profile\") && (action.equals(\"read\") || action.equals(\"update\")))\n                        || (resource.equals(\"reports\") && action.equals(\"read\") && userGroups.contains(\"analysts\"))\n                        || (resource.equals(\"projects\") && (action.equals(\"read\") || action.equals(\"update\"))\n                                && userGroups.stream().anyMatch(g -> g.startsWith(\"project_\")))\n                ))\n                || (isRegularUser && isVpnConnected && isBusinessHours\n                        && resource.equals(\"wiki\") && action.equals(\"read\"))\n                || (userRole.equals(\"contractor\") && isMfaVerified && isVpnConnected\n                        && isBusinessHours && resource.equals(\"assigned_tasks\")\n                        && (action.equals(\"read\") || action.equals(\"update\")));\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "complexity",
+        "severity": "medium",
+        "location": {
+          "file": "src/main/java/com/example/auth/AccessController.java",
+          "line_start": 28,
+          "line_end": 49
+        },
+        "description": "Complex boolean expression: the access control return statement chains 7 top-level OR conditions with nested AND/OR logic, making it extremely difficult to reason about correctness. Should be decomposed into a policy-based pattern with individual AccessRule objects.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "quality-reviewer"]
+  }
+}

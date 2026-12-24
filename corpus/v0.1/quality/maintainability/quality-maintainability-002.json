@@ -1,0 +1,36 @@
+{
+  "id": "quality-maintainability-002",
+  "domain": "quality",
+  "category": "maintainability",
+  "language": "python",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "src/utils/data_processor.py",
+      "content": "import re\nfrom typing import Any, Optional\n\n\ndef proc(d: dict) -> dict:\n    \"\"\"Process incoming data.\"\"\"\n    r = {}\n    for k, v in d.items():\n        if isinstance(v, str):\n            r[k] = v.strip()\n        elif isinstance(v, (int, float)):\n            r[k] = v\n        elif isinstance(v, dict):\n            r[k] = proc(v)\n        elif isinstance(v, list):\n            r[k] = [proc(i) if isinstance(i, dict) else i for i in v]\n        else:\n            r[k] = v\n    return r\n\n\ndef chk(val: Any, tp: str) -> bool:\n    \"\"\"Check if value matches type.\"\"\"\n    if tp == \"s\":\n        return isinstance(val, str) and len(val) > 0\n    elif tp == \"n\":\n        return isinstance(val, (int, float))\n    elif tp == \"b\":\n        return isinstance(val, bool)\n    elif tp == \"e\":\n        return isinstance(val, str) and re.match(r\"^[^@]+@[^@]+\\.[^@]+$\", val) is not None\n    elif tp == \"p\":\n        return isinstance(val, str) and re.match(r\"^\\+?[0-9]{10,15}$\", val) is not None\n    elif tp == \"u\":\n        return isinstance(val, str) and val.startswith(\"http\")\n    elif tp == \"d\":\n        return isinstance(val, str) and re.match(r\"^\\d{4}-\\d{2}-\\d{2}$\", val) is not None\n    return False\n\n\ndef fmt(val: Any, f: str) -> str:\n    \"\"\"Format a value.\"\"\"\n    if f == \"c\":\n        return f\"${val:,.2f}\"\n    elif f == \"p\":\n        return f\"{val:.1%}\"\n    elif f == \"d\":\n        return str(val)[:10]\n    elif f == \"t\":\n        return str(val).title()\n    elif f == \"u\":\n        return str(val).upper()\n    elif f == \"l\":\n        return str(val).lower()\n    return str(val)\n\n\ndef calc_ttl(items: list, tx: float, dsc: float, sh: float) -> float:\n    \"\"\"Calculate total.\"\"\"\n    st = sum(i.get(\"qty\", 0) * i.get(\"pr\", 0) for i in items)\n    st_d = st * (1 - dsc)\n    tx_amt = st_d * tx\n    return st_d + tx_amt + sh\n\n\ndef mk_resp(ok: bool, d: Any = None, msg: str = \"\", cd: int = 200) -> dict:\n    \"\"\"Make response.\"\"\"\n    return {\"ok\": ok, \"data\": d, \"message\": msg, \"code\": cd}\n\n\ndef xfrm_usr(u: dict) -> dict:\n    \"\"\"Transform user data.\"\"\"\n    return {\n        \"id\": u.get(\"id\"),\n        \"nm\": u.get(\"first_name\", \"\") + \" \" + u.get(\"last_name\", \"\"),\n        \"em\": u.get(\"email\"),\n        \"ph\": u.get(\"phone\"),\n        \"act\": u.get(\"is_active\", False),\n        \"cr\": u.get(\"created_at\"),\n    }\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "maintainability",
+        "severity": "high",
+        "location": {
+          "file": "src/utils/data_processor.py",
+          "line_start": 5,
+          "line_end": 78
+        },
+        "description": "Inconsistent and cryptic naming conventions throughout: function names (proc, chk, fmt, calc_ttl, mk_resp, xfrm_usr) and variable names (r, k, v, d, tp, f, st, dsc, sh, tx, cd, nm, em, ph, act, cr) are abbreviated to the point of being unreadable. No consistent naming standard is followed. All names should use descriptive snake_case.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-03-20",
+    "verified_by": ["aqb-team", "quality-reviewer"]
+  }
+}
