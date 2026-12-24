@@ -6,7 +6,7 @@
 | **Initiative** | Paired fix run, finding stability, residual-defect estimate, receipt check |
 | **Proposed By** | Dragan Spiridonov |
 | **Date** | 2026-12-24 |
-| **Status** | Proposed |
+| **Status** | Accepted |
 
 ---
 
@@ -112,6 +112,7 @@ for throws, so the sample counts as errored and not as a quiet answer.
 | Status | Approver | Date |
 |--------|----------|------|
 | Proposed | Dragan Spiridonov | 2026-12-24 |
+| Accepted | Dragan Spiridonov | 2026-12-24 |
 
 ---
 
