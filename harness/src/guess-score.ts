@@ -71,6 +71,21 @@ export interface ScoredSample {
   false_positives: UnmatchedFinding[];
 }
 
+/** Line counts are asked for once per guess, so they are kept per file object. */
+const LINE_COUNTS = new WeakMap<object, number>();
+
+function lineCount(file: { content: string }): number {
+  let lines = LINE_COUNTS.get(file);
+  if (lines === undefined) {
+    lines = file.content.split('\n').length;
+    LINE_COUNTS.set(file, lines);
+  }
+  return lines;
+}
+
+/** Hit rates already measured in this process, by corpus content, seed and trials. */
+const MEASURED = new Map<string, Partial<Record<Domain, BlindHitRate>>>();
+
 /** A generator seeded from any string, so that call order does not matter. */
 export function seededRng(key: string): () => number {
   return mulberry32(createHash('sha256').update(key).digest().readInt32BE(0));
@@ -87,7 +102,7 @@ export function blindGuess(
   fileIndex = Math.floor(rng() * sample.files.length),
 ): Finding {
   const file = sample.files[fileIndex];
-  const lines = file.content.split('\n').length;
+  const lines = lineCount(file);
   const types = issueTypesFor(sample.domain);
   const line = 1 + Math.floor(rng() * lines);
   return {
@@ -112,6 +127,17 @@ export function measureBlindHitRates(
 ): Partial<Record<Domain, BlindHitRate>> {
   const seed = options.seed ?? DEFAULT_GUESS_SEED;
   const trials = options.trials ?? DEFAULT_GUESS_TRIALS;
+
+  // A run measures the whole corpus each time; the same corpus gives the same
+  // rates, so a process that runs many evaluations pays for it once.
+  const hash = createHash('sha256').update(`${seed}:${trials}`);
+  for (const sample of [...samples].sort((a, b) => a.id.localeCompare(b.id))) {
+    hash.update(JSON.stringify([sample.id, sample.domain, sample.files, sample.ground_truth]));
+  }
+  const key = hash.digest('hex');
+  const known = MEASURED.get(key);
+  if (known) return structuredClone(known);
+
   const totals = new Map<Domain, { guesses: number; credit: Record<GuessStrategy, number> }>();
 
   // Sorted so that floating-point sums do not depend on load order
@@ -140,6 +166,7 @@ export function measureBlindHitRates(
     };
     rates[domain] = { p: Math.max(...Object.values(by_strategy)), by_strategy };
   }
+  MEASURED.set(key, structuredClone(rates));
   return rates;
 }
 

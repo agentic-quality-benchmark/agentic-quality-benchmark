@@ -94,6 +94,20 @@ describe('guess-neutral score', () => {
     }
   });
 
+  it('measures a corpus once per process and hands out copies', () => {
+    const samples = loadCorpusFromDirectory(corpusDir);
+    const first = measureBlindHitRates(samples, { trials: 5 });
+    const expected = structuredClone(first);
+    first.security!.p = 99;
+    const started = Date.now();
+    expect(measureBlindHitRates(samples, { trials: 5 })).toEqual(expected);
+    expect(Date.now() - started).toBeLessThan(500);
+    // Another seed or another corpus is a different measurement
+    expect(measureBlindHitRates(samples, { trials: 5, seed: 7 })).not.toEqual(expected);
+    expect(Object.keys(measureBlindHitRates(samples.filter((x) => x.domain === 'security'), { trials: 5 })))
+      .toEqual(['security']);
+  });
+
   it('prices a wrong finding at p / (1 - p)', () => {
     const sample = loadCorpusFromDirectory(corpusDir)[0];
     const rates = { [sample.domain]: { p: 0.2, by_strategy: { 'single-line': 0.2, 'whole-file': 0 } } };
