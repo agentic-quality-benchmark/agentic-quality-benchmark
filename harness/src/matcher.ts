@@ -16,6 +16,7 @@ import type {
 } from './types.js';
 import { CWE_TAXONOMY } from './cwe-taxonomy.js';
 import { normalizeCategory, categoryCompatibility } from './category-normalizer.js';
+import { DOMAIN_ISSUE_TYPES } from './issue-types.js';
 
 /** Configuration for matching behavior */
 export interface MatcherConfig {
@@ -209,11 +210,15 @@ export function computeLocationScore(
   return overlapRatio >= cfg.overlapThreshold ? overlapRatio : 0;
 }
 
+const UMBRELLA_DEFECT = normalizeCategory('logic-error');
+const DEFECT_CLASSES: ReadonlySet<string> = new Set(DOMAIN_ISSUE_TYPES.defects.map((t) => normalizeCategory(t)));
+
 /**
  * Score how well a finding's category names the ground-truth issue type.
  *
  *   1.0  the same type: identical, equal after normalization, a configured
- *        alias, or both resolve to the same CWE
+ *        alias, or both resolve to the same CWE; also any defect class
+ *        reported where ground truth holds only the catch-all 'logic-error'
  *   0.3  a related type: two different CWEs in the same family
  *        (for example command injection reported for SQL injection)
  *   0    anything else
@@ -234,6 +239,11 @@ export function computeCategoryScore(
   const normFinding = normalizeCategory(finding.category);
   const normGt = normalizeCategory(gt.type);
   if (normFinding === normGt) return 1.0;
+
+  // A ground-truth 'logic-error' is a real bug imported from project history
+  // with no narrower class on record. A finding that names any defect class
+  // there has named the same bug more precisely than the label can.
+  if (normGt === UMBRELLA_DEFECT && DEFECT_CLASSES.has(normFinding)) return 1.0;
 
   // Configured aliases: one side is listed as an alias of the other
   const findingAliases = cfg.categoryAliases[finding.category] || [];

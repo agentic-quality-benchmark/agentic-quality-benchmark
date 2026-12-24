@@ -107,6 +107,11 @@ export interface SampleMetadata {
   license?: string;
   /** Where the sample's code came from */
   source_url?: string;
+  /**
+   * When the defect was reported upstream, YYYY-MM-DD. Lets a result be split
+   * into samples older and newer than a model's training cutoff.
+   */
+  source_date?: string;
 }
 
 // ─── Findings ───────────────────────────────────────────────────────────────

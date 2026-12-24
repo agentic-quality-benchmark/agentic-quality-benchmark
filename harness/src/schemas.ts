@@ -112,6 +112,7 @@ export const SampleMetadataSchema = z.object({
   mimics: z.string().min(1).optional(),
   license: z.string().min(1).optional(),
   source_url: z.string().url().optional(),
+  source_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'source_date must be YYYY-MM-DD').optional(),
 });
 
 export const CorpusSampleSchema = z.object({

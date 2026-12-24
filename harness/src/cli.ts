@@ -27,6 +27,7 @@ import { registry } from './adapters/registry.js';
 import { resolveAdapter, BUILTIN_ADAPTERS } from './adapters/builtin.js';
 import { importJuliet } from './importers/juliet.js';
 import { importBugsInPy } from './importers/bugsinpy.js';
+import { importSweTasks } from './importers/swe-tasks.js';
 import type { ImportReport } from './importers/common.js';
 import { runEvaluation } from './runner.js';
 import { formatTable, formatJSON, formatMarkdown } from './cli/formatters.js';
@@ -48,6 +49,7 @@ Commands:
   validate-corpus   Validate corpus samples
   import-juliet     Import samples from the NIST Juliet Java suite (--source, --corpus)
   import-bugsinpy   Import samples from BugsInPy (--source, --corpus, --cache)
+  import-swe-tasks  Import Rust and TypeScript bug fixes from a task snapshot (--source, --corpus, --cache)
 
 Options:
   -h, --help        Show this help message
@@ -227,6 +229,7 @@ export async function runCommand(args: ParsedArgs): Promise<string> {
  *
  *   import-juliet   --source <unpacked Juliet Java dir> --corpus <corpus dir>
  *   import-bugsinpy --source <BugsInPy checkout>        --corpus <corpus dir> [--cache <dir>]
+ *   import-swe-tasks --source <task snapshot dir>       --corpus <corpus dir> [--cache <dir>]
  */
 export async function importCommand(args: ParsedArgs): Promise<string> {
   if (!args.source) throw new CliError('Missing required flag: --source <path>', 2);
@@ -234,9 +237,13 @@ export async function importCommand(args: ParsedArgs): Promise<string> {
 
   let report: ImportReport;
   try {
-    report = args.command === 'import-juliet'
-      ? importJuliet({ sourceDir: args.source, corpusDir: args.corpus })
-      : await importBugsInPy({ sourceDir: args.source, corpusDir: args.corpus, cacheDir: args.cache });
+    if (args.command === 'import-juliet') {
+      report = importJuliet({ sourceDir: args.source, corpusDir: args.corpus });
+    } else if (args.command === 'import-swe-tasks') {
+      report = await importSweTasks({ sourceDir: args.source, corpusDir: args.corpus, cacheDir: args.cache });
+    } else {
+      report = await importBugsInPy({ sourceDir: args.source, corpusDir: args.corpus, cacheDir: args.cache });
+    }
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     throw new CliError(`Import failed: ${message}`, 2);
@@ -466,6 +473,7 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<void
         break;
       case 'import-juliet':
       case 'import-bugsinpy':
+      case 'import-swe-tasks':
         output = await importCommand(args);
         break;
       default:

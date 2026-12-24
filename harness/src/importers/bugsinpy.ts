@@ -70,6 +70,10 @@ export interface PatchHunk {
   line_end: number;
   /** Lines the hunk removes, with their pre-fix line numbers */
   removed: Array<{ line: number; text: string }>;
+  /** Unchanged lines the hunk shows around the change, with their pre-fix line numbers */
+  context: Array<{ line: number; text: string }>;
+  /** Number of lines the hunk adds */
+  added: number;
 }
 
 export interface PatchFile {
@@ -100,6 +104,8 @@ export function parsePatch(patch: string): PatchFile[] {
     if (header && current) {
       let oldLine = parseInt(header[1], 10);
       const removed: PatchHunk['removed'] = [];
+      const context: PatchHunk['context'] = [];
+      let added = 0;
       let first = Infinity;
       let last = -Infinity;
       // True while inside a run of changed lines that began with a removal:
@@ -118,18 +124,22 @@ export function parsePatch(patch: string): PatchFile[] {
           oldLine++;
           replacing = true;
         } else if (l.startsWith('+')) {
+          added++;
           if (!replacing) {
             // A pure insertion sits between oldLine - 1 and oldLine
             touch(Math.max(1, oldLine - 1));
             touch(oldLine);
           }
         } else if (l.startsWith(' ') || l === '') {
+          // A bare empty line is how some tools write an empty context line; the
+          // split also leaves one after the patch's final newline, which is not a line.
+          if (l.startsWith(' ')) context.push({ line: oldLine, text: l.slice(1) });
           oldLine++;
           replacing = false;
         }
         i++;
       }
-      if (first !== Infinity) current.hunks.push({ line_start: first, line_end: last, removed });
+      if (first !== Infinity) current.hunks.push({ line_start: first, line_end: last, removed, context, added });
       continue;
     }
     i++;
