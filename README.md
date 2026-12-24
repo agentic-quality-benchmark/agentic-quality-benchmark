@@ -124,7 +124,9 @@ licence, and how to rebuild the imported part.
 - **Most of the corpus is synthetic.** The 168 samples written for AQB and the 256 Juliet samples
   are small, constructed cases. The 74 BugsInPy samples are the only real project code.
 - **Juliet and BugsInPy are public and old.** A model may have seen them, fixes included.
-- **Imported samples are not human-reviewed by AQB**, and are marked `human_verified: false`.
+- **No sample has been reviewed by a person.** All 498 are marked `human_verified: false`. On the
+  168 samples written for AQB, `verified_by` and `verification_date` hold placeholder role names
+  and dates, not a record of a review. Their labels are the author's and have not been checked.
 - **No held-out set.** `corpus/held-out/` is empty, so results cannot be checked against unseen
   data and there is no official leaderboard.
 - **No isolation.** Adapters run in the harness process; there is no Docker runner.

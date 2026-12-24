@@ -43,7 +43,7 @@
     "source": "synthetic",
     "sourcing_method": "adversarial_negative",
     "mimics": "race-condition",
-    "human_verified": true,
+    "human_verified": false,
     "verification_date": "2026-03-09",
     "verified_by": ["aqb-team", "defects-reviewer"]
   }

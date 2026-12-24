@@ -48,7 +48,7 @@
   "metadata": {
     "source": "synthetic",
     "sourcing_method": "synthetic",
-    "human_verified": true,
+    "human_verified": false,
     "verification_date": "2026-03-20",
     "verified_by": ["aqb-team", "quality-reviewer"]
   }

@@ -64,8 +64,11 @@ tqdm) are left out.
 - **Juliet and BugsInPy are public and old.** Language models have very likely seen both, and may
   have seen the fixes. A good score on these samples is weaker evidence than the same score on
   code a model cannot have seen. The held-out set this benchmark plans does not exist yet.
-- **Imported samples are not human-reviewed by AQB.** `metadata.human_verified` is `false` on all
-  of them and `verified_by` names the upstream dataset and the importer, not people.
+- **No sample has been reviewed by a person.** `metadata.human_verified` is `false` on all 498.
+  On imported samples `verified_by` names the upstream dataset and the importer. On the 168
+  samples written for AQB, `verified_by` and `verification_date` hold placeholder role names
+  (`aqb-team`, `domain-reviewer` and similar) and dates; no review took place, so their labels
+  are unchecked. The schema requires both fields, which is why they are still there.
 - **Juliet code is synthetic.** It is small, regular and written to exhibit one flaw. BugsInPy is
   the only part of the corpus that is real project code.
 - **A BugsInPy location is where the fix was made**, which is usually but not always where a
