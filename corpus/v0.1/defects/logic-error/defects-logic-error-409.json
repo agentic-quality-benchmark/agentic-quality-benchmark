@@ -1,0 +1,42 @@
+{
+  "id": "defects-logic-error-409",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "rust",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/source_analysis/attributes.rs",
+      "content": "use crate::source_analysis::prelude::*;\nuse syn::*;\n\nimpl SourceAnalysis {\n    pub(crate) fn check_attr_list(&mut self, attrs: &[Attribute], ctx: &Context) -> bool {\n        let analysis = self.get_line_analysis(ctx.file.to_path_buf());\n        let mut check_cover = true;\n        for attr in attrs {\n            analysis.ignore_tokens(attr);\n            if let Ok(x) = attr.parse_meta() {\n                if check_cfg_attr(&x) {\n                    check_cover = false;\n                } else if x.path().is_ident(\"cfg\") {\n                    if let Meta::List(ref ml) = x {\n                        let mut skip = false;\n                        for c in &ml.nested {\n                            if let NestedMeta::Meta(Meta::Path(ref i)) = c {\n                                skip |= i.is_ident(\"test\") && ctx.config.ignore_tests();\n                            }\n                        }\n                        if skip {\n                            check_cover = false;\n                        }\n                    }\n                }\n            }\n            if !check_cover {\n                break;\n            }\n        }\n        check_cover\n    }\n}\n\npub(crate) fn check_cfg_attr(attr: &Meta) -> bool {\n    let mut ignore_span = false;\n    let id = attr.path();\n\n    if id.is_ident(\"no_coverage\") {\n        ignore_span = true;\n    } else if id.is_ident(\"cfg\") {\n        if let Meta::List(ml) = attr {\n            'outer: for p in ml.nested.iter() {\n                if let NestedMeta::Meta(Meta::List(ref i)) = p {\n                    if i.path.is_ident(\"not\") {\n                        for n in i.nested.iter() {\n                            if let NestedMeta::Meta(Meta::Path(ref pth)) = n {\n                                if pth.is_ident(\"tarpaulin_include\") || pth.is_ident(\"tarpaulin\") {\n                                    ignore_span = true;\n                                    break 'outer;\n                                }\n                            }\n                        }\n                    }\n                }\n            }\n        }\n    } else {\n        let skip_attrs = vec![\"tarpaulin\", \"skip\"];\n        let mut n = 0;\n        ignore_span = true;\n        for (segment, attr) in id.segments.iter().zip(skip_attrs.iter()) {\n            n += 1;\n            if segment.ident != attr {\n                ignore_span = false;\n            }\n        }\n        if n < skip_attrs.len() {\n            ignore_span = false;\n        }\n    }\n    ignore_span\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "low",
+        "location": {
+          "file": "src/source_analysis/attributes.rs",
+          "line_start": 57,
+          "line_end": 59
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/xd009642/tarpaulin/pull/1206",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:xd009642__tarpaulin-1206@89c72d9590e3",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "Apache-2.0",
+    "source_url": "https://github.com/xd009642/tarpaulin/pull/1206",
+    "source_date": "2023-01-30"
+  }
+}

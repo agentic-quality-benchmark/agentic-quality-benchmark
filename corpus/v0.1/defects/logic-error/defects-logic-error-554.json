@@ -1,0 +1,42 @@
+{
+  "id": "defects-logic-error-554",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "typescript",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "src/logic/programmable-function-logic.ts",
+      "content": "import { EVMResult } from '@nomiclabs/ethereumjs-vm/dist/evm/evm';\nimport { VmError } from '@nomiclabs/ethereumjs-vm/dist/exceptions';\nimport BN from 'bn.js';\nimport { ethers } from 'ethers';\nimport { findLast } from 'lodash';\nimport { Observable, withLatestFrom } from 'rxjs';\nimport { ContractCall, ProgrammedReturnValue, WhenCalledWithChain } from '../index';\nimport { WatchableFunctionLogic } from '../logic/watchable-function-logic';\nimport { fromHexString } from '../utils';\n\nconst EMPTY_ANSWER: Buffer = fromHexString('0x' + '00'.repeat(2048));\n\nclass ProgrammedAnswer {\n  value?: any;\n  shouldRevert: boolean;\n\n  constructor(value?: any, shouldRevert: boolean = false) {\n    this.value = value;\n    this.shouldRevert = shouldRevert;\n  }\n}\n\nexport class ProgrammableFunctionLogic extends WatchableFunctionLogic {\n  protected encoder: (value: any) => string;\n  protected defaultAnswer: ProgrammedAnswer | undefined;\n  protected answerByIndex: { [index: number]: ProgrammedAnswer } = {};\n  protected answerByArgs: { answer: ProgrammedAnswer; args: unknown[] }[] = [];\n\n  constructor(\n    name: string,\n    calls$: Observable<ContractCall>,\n    results$: Observable<EVMResult>,\n    encoder: (values?: ProgrammedReturnValue) => string\n  ) {\n    super(name, calls$);\n\n    this.encoder = encoder;\n\n    // Intercept every result of this programmableFunctionLogic\n    results$.pipe(withLatestFrom(calls$)).subscribe(async ([result, call]) => {\n      // Modify it with the corresponding answer\n      await this.modifyAnswer(result, call);\n    });\n  }\n\n  returns(value?: ProgrammedReturnValue): void {\n    this.defaultAnswer = new ProgrammedAnswer(value, false);\n  }\n\n  returnsAtCall(callIndex: number, value?: ProgrammedReturnValue): void {\n    this.answerByIndex[callIndex] = new ProgrammedAnswer(value, false);\n  }\n\n  whenCalledWith(...args: unknown[]): WhenCalledWithChain {\n    return {\n      returns: (value?: ProgrammedReturnValue) => {\n        this.answerByArgs.push({\n          args,\n          answer: new ProgrammedAnswer(value, false),\n        });\n      },\n      reverts: (reason?: string) => {\n        this.answerByArgs.push({\n          args,\n          answer: new ProgrammedAnswer(reason, true),\n        });\n      },\n    };\n  }\n\n  reverts(reason?: string): void {\n    this.defaultAnswer = new ProgrammedAnswer(reason, true);\n  }\n\n  revertsAtCall(callIndex: number, reason?: string): void {\n    this.answerByIndex[callIndex] = new ProgrammedAnswer(reason, true);\n  }\n\n  reset(): void {\n    super.reset();\n    this.defaultAnswer = undefined;\n    this.answerByIndex = {};\n    this.answerByArgs = [];\n  }\n\n  private async modifyAnswer(result: EVMResult, call: ContractCall): Promise<void> {\n    const answer = this.getCallAnswer(call);\n\n    if (answer) {\n      result.gasUsed = new BN(0);\n      result.execResult.gasUsed = new BN(0);\n      if (answer.shouldRevert) {\n        result.execResult.exceptionError = new VmError('smock revert' as any);\n        result.execResult.returnValue = this.encodeRevertReason(answer.value);\n      } else {\n        result.execResult.returnValue = await this.encodeValue(answer.value, call);\n      }\n    }\n  }\n\n  private getCallAnswer(call: ContractCall): ProgrammedAnswer | undefined {\n    let answer: ProgrammedAnswer | undefined;\n\n    // if there is an answer for this call index, return it\n    answer = this.answerByIndex[this.getCallCount() - 1];\n    if (answer) return answer;\n\n    // if there is an answer for this call arguments, return it\n    answer = findLast(this.answerByArgs, (option) => this.isDeepEqual(option.args, call.args))?.answer;\n    if (answer) return answer;\n\n    // return the default answer\n    return this.defaultAnswer;\n  }\n\n  private async encodeValue(value: ProgrammedReturnValue, call: ContractCall): Promise<Buffer> {\n    if (value === undefined) return EMPTY_ANSWER;\n\n    let toEncode = typeof value === 'function' ? await value(call.args) : value;\n\n    let encodedReturnValue: string = '0x';\n    try {\n      encodedReturnValue = this.encoder(toEncode);\n    } catch (err) {\n      if (err.code === 'INVALID_ARGUMENT') {\n        if (typeof toEncode !== 'string') {\n          throw new Error(`Failed to encode return value for ${this.name}`);\n        }\n\n        encodedReturnValue = toEncode;\n      } else {\n        throw err;\n      }\n    }\n\n    return fromHexString(encodedReturnValue);\n  }\n\n  private encodeRevertReason(reason: string): Buffer {\n    if (reason === undefined) return EMPTY_ANSWER;\n\n    const errorInterface = new ethers.utils.Interface([\n      {\n        inputs: [\n          {\n            name: '_reason',\n            type: 'string',\n          },\n        ],\n        name: 'Error',\n        outputs: [],\n        stateMutability: 'nonpayable',\n        type: 'function',\n      },\n    ]);\n\n    return fromHexString(errorInterface.encodeFunctionData('Error', [reason]));\n  }\n}\n\nexport class SafeProgrammableContract extends ProgrammableFunctionLogic {\n  protected defaultAnswer = new ProgrammedAnswer();\n\n  reset() {\n    super.reset();\n    this.defaultAnswer = new ProgrammedAnswer();\n  }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "high",
+        "location": {
+          "file": "src/logic/programmable-function-logic.ts",
+          "line_start": 95,
+          "line_end": 96
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/defi-wonderland/smock/pull/84",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:defi-wonderland__smock-84@277378d6d22f",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/defi-wonderland/smock/pull/84",
+    "source_date": "2021-09-29"
+  }
+}

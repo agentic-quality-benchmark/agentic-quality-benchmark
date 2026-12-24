@@ -1,0 +1,42 @@
+{
+  "id": "defects-logic-error-387",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "rust",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "src/lib/toolchain.rs",
+      "content": "//! # toolchain\n//!\n//! Toolchain related utilify functions.\n//!\n\n#[cfg(test)]\n#[path = \"toolchain_test.rs\"]\nmod toolchain_test;\n\nuse crate::environment::expand_value;\nuse crate::types::{CommandSpec, ToolchainSpecifier};\nuse semver::{Prerelease, Version};\nuse std::process::{Command, Stdio};\n\npub(crate) fn get_channel(toolchain: &ToolchainSpecifier) -> String {\n    let channel = toolchain.channel().to_string();\n    expand_value(&channel)\n}\n\npub(crate) fn wrap_command(\n    toolchain: &ToolchainSpecifier,\n    command: &str,\n    args: &Option<Vec<String>>,\n) -> CommandSpec {\n    check_toolchain(toolchain);\n\n    let channel = get_channel(&toolchain);\n    if channel.is_empty() {\n        let mut command_args = vec![];\n        if let Some(array) = args {\n            for arg in array.iter() {\n                command_args.push(arg.to_string());\n            }\n        };\n\n        CommandSpec {\n            command: command.to_string(),\n            args: Some(command_args),\n        }\n    } else {\n        let mut rustup_args = vec![\"run\".to_string(), channel, command.to_string()];\n        if let Some(array) = args {\n            for arg in array.iter() {\n                rustup_args.push(arg.to_string());\n            }\n        };\n\n        CommandSpec {\n            command: \"rustup\".to_string(),\n            args: Some(rustup_args),\n        }\n    }\n}\n\nfn get_specified_min_version(toolchain: &ToolchainSpecifier) -> Option<Version> {\n    let min_version = toolchain.min_version()?;\n    let spec_min_version = min_version.parse::<Version>();\n    if let Err(_) = spec_min_version {\n        warn!(\"Unable to parse min version value: {}\", &min_version);\n    }\n    spec_min_version.ok()\n}\n\nfn check_toolchain(toolchain: &ToolchainSpecifier) {\n    let channel = get_channel(&toolchain);\n\n    if channel.is_empty() {\n        return;\n    }\n\n    let output = Command::new(\"rustup\")\n        .args(&[\"run\", &channel, \"rustc\", \"--version\"])\n        .stderr(Stdio::null())\n        .stdout(Stdio::piped())\n        .output()\n        .expect(\"Failed to check rustup toolchain\");\n    if !output.status.success() {\n        error!(\n            \"Missing toolchain {}! Please install it using rustup.\",\n            &channel\n        );\n        return;\n    }\n\n    let spec_min_version = get_specified_min_version(toolchain);\n    if let Some(ref spec_min_version) = spec_min_version {\n        let rustc_version = String::from_utf8_lossy(&output.stdout);\n        let rustc_version = rustc_version\n            .split(\" \")\n            .nth(1)\n            .expect(\"expected a version in rustc output\");\n        let mut rustc_version = rustc_version\n            .parse::<Version>()\n            .expect(\"unexpected version format\");\n        // Remove prerelease identifiers from the output of rustc. Specifying a toolchain\n        // channel means the user actively chooses beta or nightly (or a custom one).\n        //\n        // Direct comparison with rustc output would otherwise produce unintended results:\n        // `{ channel = \"beta\", min_version = \"1.56\" }` is expected to work with\n        // `rustup run beta rustc --version` ==> \"rustc 1.56.0-beta.4 (e6e620e1c 2021-10-04)\"\n        // so we would have 1.56.0-beta.4 < 1.56 according to semver\n        rustc_version.pre = Prerelease::EMPTY;\n\n        if &rustc_version < spec_min_version {\n            error!(\n                \"Installed toolchain {} is required to satisfy version {}, found {}! Please upgrade it using rustup.\",\n                &channel,\n                &spec_min_version,\n                rustc_version,\n            );\n        }\n    }\n}\n\npub(crate) fn get_cargo_binary_path(toolchain: &ToolchainSpecifier) -> Option<String> {\n    let command_spec = wrap_command(\n        toolchain,\n        \"rustup\",\n        &Some(vec![\"which\".to_string(), \"cargo\".to_string()]),\n    );\n    let mut command = Command::new(&command_spec.command);\n    match command_spec.args {\n        Some(ref args_vec) => {\n            command.args(args_vec);\n        }\n        None => debug!(\"No command args defined.\"),\n    };\n\n    let output = command\n        .stderr(Stdio::null())\n        .stdout(Stdio::piped())\n        .output()\n        .expect(\"Failed to check rustup toolchain\");\n    if !output.status.success() {\n        error!(\n            \"Missing toolchain {}! Please install it using rustup.\",\n            &toolchain\n        );\n        return None;\n    }\n\n    let binary_path = String::from_utf8_lossy(&output.stdout);\n    if binary_path.is_empty() {\n        None\n    } else {\n        Some(binary_path.to_string())\n    }\n}\n\npub(crate) fn remove_rust_env_vars() {\n    envmnt::remove_all(&vec![\"RUSTC\", \"RUSTDOC\", \"RUSTFLAGS\"]);\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "low",
+        "location": {
+          "file": "src/lib/toolchain.rs",
+          "line_start": 151,
+          "line_end": 151
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/sagiegurari/cargo-make/pull/1060",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:sagiegurari__cargo-make-1060@c984595cb6ce",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "Apache-2.0",
+    "source_url": "https://github.com/sagiegurari/cargo-make/pull/1060",
+    "source_date": "2024-03-27"
+  }
+}

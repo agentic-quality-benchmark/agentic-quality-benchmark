@@ -1,0 +1,42 @@
+{
+  "id": "defects-logic-error-615",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/main/Core/TrayIcon/TrayIconManager.ts",
+      "content": "import type { EventSubscriber } from \"@Core/EventSubscriber\";\nimport type { NativeTheme, Tray } from \"electron\";\nimport type { ContextMenuBuilder } from \"./ContextMenuBuilder\";\nimport type { ContextMenuTemplateProvider } from \"./ContextMenuTemplateProvider\";\nimport type { TrayCreator } from \"./TrayCreator\";\nimport type { TrayIconFilePathResolver } from \"./TrayIconFilePathResolver\";\n\nexport class TrayIconManager {\n    private tray?: Tray;\n\n    public constructor(\n        private readonly trayCreator: TrayCreator,\n        private readonly trayIconFilePathResolver: TrayIconFilePathResolver,\n        private readonly contextMenuTemplateProvider: ContextMenuTemplateProvider,\n        private readonly contextMenuBuilder: ContextMenuBuilder,\n        private readonly nativeTheme: NativeTheme,\n        private readonly eventSubscriber: EventSubscriber,\n    ) {}\n\n    public async createTrayIcon() {\n        this.tray = this.trayCreator.createTray(this.trayIconFilePathResolver.resolve());\n        await this.updateContextMenu();\n    }\n\n    public updateImage() {\n        this.tray?.setImage(this.trayIconFilePathResolver.resolve());\n    }\n\n    public async updateContextMenu() {\n        const template = await this.contextMenuTemplateProvider.get();\n        const menu = this.contextMenuBuilder.buildFromTemplate(template);\n        this.tray?.setContextMenu(menu);\n    }\n\n    public registerEventListeners() {\n        this.nativeTheme.on(\"updated\", () => this.updateImage());\n        this.eventSubscriber.subscribe(\"settingUpdated[general.language]\", () => this.updateContextMenu());\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "low",
+        "location": {
+          "file": "src/main/Core/TrayIcon/TrayIconManager.ts",
+          "line_start": 21,
+          "line_end": 22
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/oliverschwendener/ueli/pull/1216",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:oliverschwendener__ueli-1216@29bed548d0f1",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/oliverschwendener/ueli/pull/1216",
+    "source_date": "2024-09-23"
+  }
+}

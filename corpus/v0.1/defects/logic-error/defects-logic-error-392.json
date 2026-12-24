@@ -1,0 +1,42 @@
+{
+  "id": "defects-logic-error-392",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "rust",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/compression_static.rs",
+      "content": "use headers::{ContentCoding, HeaderMap, HeaderValue};\nuse std::{fs::Metadata, path::PathBuf};\n\nuse crate::{compression, static_files::file_metadata};\n\n/// Search for the pre-compressed variant of the given file path.\npub async fn precompressed_variant(\n    file_path: PathBuf,\n    headers: &HeaderMap<HeaderValue>,\n) -> Option<(PathBuf, Metadata, &str)> {\n    let mut precompressed = None;\n\n    tracing::trace!(\n        \"preparing pre-compressed file path variant of {}\",\n        file_path.display()\n    );\n\n    // Determine prefered-encoding extension if available\n    let precomp_ext = match compression::get_prefered_encoding(headers) {\n        // https://zlib.net/zlib_faq.html#faq39\n        Some(ContentCoding::GZIP | ContentCoding::DEFLATE) => Some(\"gz\"),\n        // https://peazip.github.io/brotli-compressed-file-format.html\n        Some(ContentCoding::BROTLI) => Some(\"br\"),\n        _ => None,\n    };\n\n    if precomp_ext.is_none() {\n        tracing::trace!(\"preferred encoding based on the file extension was not determined\");\n    }\n\n    // Try to find the pre-compressed metadata variant for the given file path\n    if let Some(ext) = precomp_ext {\n        let mut filepath_precomp = file_path;\n        let filename = filepath_precomp.file_name().unwrap().to_str().unwrap();\n        let precomp_file_name = [filename, \".\", ext].concat();\n        filepath_precomp.set_file_name(precomp_file_name);\n\n        tracing::trace!(\n            \"getting metadata for pre-compressed file variant {}\",\n            filepath_precomp.display()\n        );\n\n        if let Ok((meta, _)) = file_metadata(&filepath_precomp) {\n            tracing::trace!(\"pre-compressed file variant found, serving it directly\");\n\n            let encoding = if ext == \"gz\" { \"gzip\" } else { ext };\n            precompressed = Some((filepath_precomp, meta, encoding));\n        }\n\n        // Note: In error case like \"no such file or dir\" the workflow just continues\n    }\n\n    precompressed\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "critical",
+        "location": {
+          "file": "src/compression_static.rs",
+          "line_start": 34,
+          "line_end": 47
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/static-web-server/static-web-server/pull/166",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:static-web-server__static-web-server-166@8017446d9d10",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "Apache-2.0",
+    "source_url": "https://github.com/static-web-server/static-web-server/pull/166",
+    "source_date": "2022-12-02"
+  }
+}

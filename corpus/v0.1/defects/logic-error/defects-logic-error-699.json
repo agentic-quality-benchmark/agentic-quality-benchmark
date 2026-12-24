@@ -1,0 +1,42 @@
+{
+  "id": "defects-logic-error-699",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "typescript",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "lib/core/polyphonic/index.ts",
+      "content": "import type { SingleWordResult } from '../../common/type';\nimport {\n  validateType,\n  middleWareNonZh,\n  middlewarePattern,\n  middlewareToneType,\n  middlewareV,\n  middlewareDoubleUnicode,\n} from '@/core/pinyin/middlewares';\nimport DICT1 from '@/data/dict1';\nimport {\n  getNumOfTone,\n  getInitialAndFinal,\n  getFirstLetter,\n  getFinalParts,\n} from '@/core/pinyin/handle';\nimport { getCustomPolyphonicDict } from '../custom';\nimport { isZhChar } from '@/common/utils';\n\ninterface BasicOptions {\n  /**\n   * @description 返回的拼音音调类型\n   * @value symbol：在字母上加音调 （默认值）\n   * @value num：以数字格式展示音调，并跟在拼音后面\n   * @value none：不展示音调\n   */\n  toneType?: 'symbol' | 'num' | 'none';\n  /**\n   * @description 返回的拼音格式类型\n   * @value pinyin：返回完整拼音 （默认值）\n   * @value initial：返回声母\n   * @value final：返回韵母\n   * @value num：返回音调对应的数字\n   * @value first：返回首字母\n   * @value finalHead：返回韵头（介音）\n   * @value finalBody：返回韵腹\n   * @value finalTail：返回韵尾\n   */\n  pattern?:\n    | 'pinyin'\n    | 'initial'\n    | 'final'\n    | 'num'\n    | 'first'\n    | 'finalHead'\n    | 'finalBody'\n    | 'finalTail';\n  /**\n   * @description 对于 ü 的返回是否转换成 v（仅在 toneType: none 启用时生效）\n   * @value false：返回值中保留 ü （默认值）\n   * @value true：返回值中 ü 转换成 v\n   */\n  v?: boolean;\n  /**\n   * @description 非汉字字符的间距格式\n   * @value spaced：连续非汉字字符之间用空格隔开 （默认值）\n   * @value consecutive：连续非汉字字符无间距\n   * @value removed：返回结果移除非汉字字符\n   */\n  nonZh?: 'spaced' | 'consecutive' | 'removed';\n}\n\ninterface AllData {\n  origin: string;\n  pinyin: string;\n  initial: string;\n  final: string;\n  num: number;\n  first: string;\n  finalHead: string;\n  finalBody: string;\n  finalTail: string;\n  isZh: boolean;\n  inZhRange: boolean;\n}\n\ninterface OptionsReturnString extends BasicOptions {\n  /**\n   * @description 返回结果的格式\n   * @value string：以字符串格式返回，拼音之间用空格隔开 （默认值）\n   * @value array：以数组格式返回\n   * @value array: 返回全部信息数组\n   */\n  type?: 'string';\n}\n\ninterface OptionsReturnArray extends BasicOptions {\n  /**\n   * @description 返回结果的格式\n   * @value string：以字符串格式返回，拼音之间用空格隔开 （默认值）\n   * @value array：以数组格式返回\n   * @value array: 返回全部信息数组\n   */\n  type: 'array';\n}\n\ninterface OptionsReturnAll extends BasicOptions {\n  /**\n   * @description 返回结果的格式\n   * @value string：以字符串格式返回，拼音之间用空格隔开 （默认值）\n   * @value array：以数组格式返回\n   * @value array: 返回全部信息数组\n   */\n  type: 'all';\n}\n\nexport interface CompleteOptions extends BasicOptions {\n  /**\n   * @description 返回结果的格式\n   * @value string：以字符串格式返回，拼音之间用空格隔开 （默认值）\n   * @value array：以数组格式返回\n   * @value array: 返回全部信息数组\n   */\n  type?: 'string' | 'array' | 'all';\n}\n\nconst DEFAULT_OPTIONS: CompleteOptions = {\n  pattern: 'pinyin',\n  toneType: 'symbol',\n  type: 'string',\n  v: false,\n  nonZh: 'spaced',\n};\n\n/**\n * @description: 获取每个汉字的所有读音\n * @param {string} text 要转换的汉语字符串\n * @param {OptionsReturnString=} options 配置项\n * @return {string[] | string[][] | AllData[][]} options.type 为 string 时，返回字符串数组，中间用空格隔开；为 array 时，返回二维拼音字符串数组；为 all 时返回二维全部信息的数组\n */\nfunction polyphonic(text: string, options?: OptionsReturnString): string[];\n\n/**\n * @description: 获取每个汉字的所有读音\n * @param {string} text 要转换的汉语字符串\n * @param {OptionsReturnArray=} options 配置项\n * @return {string[] | string[][] | AllData[][]} options.type 为 string 时，返回字符串数组，中间用空格隔开；为 array 时，返回二维拼音字符串数组；为 all 时返回二维全部信息的数组\n */\nfunction polyphonic(text: string, options?: OptionsReturnArray): string[][];\n\n/**\n * @description: 获取每个汉字的所有读音\n * @param {string} text 要转换的汉语字符串\n * @param {OptionsReturnAll=} options 配置项\n * @return {string[] | string[][] | AllData[][]} options.type 为 string 时，返回字符串数组，中间用空格隔开；为 array 时，返回二维拼音字符串数组；为 all 时返回二维全部信息的数组\n */\nfunction polyphonic(text: string, options?: OptionsReturnAll): AllData[][];\n\n/**\n * @description: 获取每个汉字的所有读音\n * @param {string} text 要转换的汉语字符串\n * @param {CompleteOptions=} options 配置项\n * @return {string[] | string[][] | AllData[][]} options.type 为 string 时，返回字符串数组，中间用空格隔开；为 array 时，返回二维拼音字符串数组；为 all 时返回二维全部信息的数组\n */\nfunction polyphonic(\n  text: string,\n  options = DEFAULT_OPTIONS\n): string[] | string[][] | AllData[][] {\n  // 校验 text 类型是否正确\n  const legal = validateType(text);\n  if (!legal) {\n    return [];\n  }\n\n  // 传入空字符串\n  if (text === '') {\n    return [];\n  }\n\n  if (options.type === 'all') {\n    options.pattern = 'pinyin';\n  }\n\n  if (options.pattern === 'num') {\n    options.toneType = 'none';\n  }\n\n  let list = getPolyphonicList(text);\n\n  list = middlewareDoubleUnicode(list);\n\n  // nonZh 参数及 removeNonZh 参数\n  list = middleWareNonZh(list, options);\n\n  let doubleList = getSplittedPolyphonicList(list);\n  // pattern 参数\n  doubleList.forEach((list) => {\n    middlewarePattern(list, options);\n  });\n\n  // toneType参数处理\n  doubleList.forEach((list) => {\n    middlewareToneType(list, options);\n  });\n\n  // v参数处理\n  doubleList.forEach((list) => {\n    middlewareV(list, options);\n  });\n\n  // type 参数处理\n  const result = doubleList.map((list) => handleType(list, options));\n\n  return result as string[] | string[][] | AllData[][];\n}\n\n// 获取每个字多音字的数组\nconst getPolyphonicList = (text: string): SingleWordResult[] => {\n  return text.split('').map((word) => {\n    const wordCode = word.charCodeAt(0);\n    const customPolyphonicDict = getCustomPolyphonicDict();\n    const pinyin = customPolyphonicDict[wordCode] || DICT1[wordCode] || '';\n    return {\n      origin: word,\n      result: pinyin,\n      isZh: !!pinyin,\n      originPinyin: pinyin,\n    };\n  });\n};\n\n// 将多音字每个读音都单独切为一个数组项\nconst getSplittedPolyphonicList = (\n  list: SingleWordResult[]\n): SingleWordResult[][] => {\n  return list.map((item) => {\n    return item.isZh\n      ? item.result.split(' ').map((pinyin) => ({\n          origin: item.origin,\n          result: pinyin,\n          isZh: true,\n          originPinyin: pinyin,\n        }))\n      : [item];\n  });\n};\n\n// type 属性处理\nexport const handleType = (\n  list: SingleWordResult[],\n  options: CompleteOptions\n) => {\n  if (options.type === 'array') {\n    return Array.from(new Set(list.map((item) => item.result)));\n  }\n  if (options.type === 'all') {\n    return list.map((item) => {\n      const pinyin = item.isZh ? item.result : '';\n      const { initial, final } = getInitialAndFinal(pinyin);\n      const { head, body, tail } = getFinalParts(pinyin);\n      return {\n        origin: item.origin,\n        pinyin,\n        initial,\n        final,\n        first: item.isZh ? getFirstLetter(item.result) : '',\n        finalHead: head,\n        finalBody: body,\n        finalTail: tail,\n        num: Number(getNumOfTone(item.originPinyin)),\n        isZh: item.isZh,\n        inZhRange: isZhChar(item.origin),\n      };\n    });\n  }\n  return Array.from(new Set(list.map((item) => item.result))).join(' ');\n};\n\nexport { polyphonic };\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "low",
+        "location": {
+          "file": "lib/core/polyphonic/index.ts",
+          "line_start": 212,
+          "line_end": 216
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/zh-lx/pinyin-pro/pull/226",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:zh-lx__pinyin-pro-226@3dad240b64fe",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/zh-lx/pinyin-pro/pull/226",
+    "source_date": "2024-04-18"
+  }
+}

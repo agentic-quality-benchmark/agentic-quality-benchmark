@@ -1,0 +1,42 @@
+{
+  "id": "defects-logic-error-665",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "packages/serverless-contracts/src/features/openApiDocumentation.ts",
+      "content": "import { OpenAPIV3 } from 'openapi-types';\n\nimport { getContractDocumentation as getApiGatewayContractDocumentation } from 'contracts/apiGateway/features';\nimport { ServerlessContract } from 'types/serverlessContract';\nimport { isDefined } from 'utils';\n\nexport interface ContractOpenApiDocumentation {\n  path: string;\n  method: string;\n  documentation: OpenAPIV3.OperationObject;\n}\n\nexport const getOpenApiDocumentation = ({\n  title,\n  description,\n  contracts,\n}: {\n  title: string;\n  description?: string;\n  contracts: ServerlessContract[];\n}): OpenAPIV3.Document => {\n  const contractDocumentations = contracts\n    .map(contract => getContractOpenApiDocumentation(contract))\n    .filter(isDefined);\n\n  const paths: OpenAPIV3.PathsObject =\n    contractDocumentations.reduce<OpenAPIV3.PathsObject>(\n      (pathsObject, pathDocumentation) => {\n        pathsObject[pathDocumentation.path] = {\n          [pathDocumentation.method]: pathDocumentation.documentation,\n        };\n\n        return pathsObject;\n      },\n      {},\n    );\n\n  const openApiDocumentation: OpenAPIV3.Document = {\n    openapi: '3.0.1',\n    info: {\n      title,\n      description,\n      version: new Date().toISOString(),\n    },\n    paths,\n  };\n\n  return openApiDocumentation;\n};\n\nconst getContractOpenApiDocumentation = (\n  contract: ServerlessContract,\n): ContractOpenApiDocumentation | undefined => {\n  switch (contract.contractType) {\n    case 'apiGateway': {\n      return getApiGatewayContractDocumentation(contract);\n    }\n    default: {\n      return undefined;\n    }\n  }\n};\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "low",
+        "location": {
+          "file": "packages/serverless-contracts/src/features/openApiDocumentation.ts",
+          "line_start": 29,
+          "line_end": 30
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/swarmion/swarmion/pull/663",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:swarmion__swarmion-663@fd92e4e62b47",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/swarmion/swarmion/pull/663",
+    "source_date": "2023-06-01"
+  }
+}

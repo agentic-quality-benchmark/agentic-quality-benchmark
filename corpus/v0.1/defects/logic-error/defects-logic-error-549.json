@@ -1,0 +1,42 @@
+{
+  "id": "defects-logic-error-549",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/ci_providers/provider_bitbucket.ts",
+      "content": "import childProcess from 'child_process'\nimport { runExternalProgram } from '../helpers/util'\nimport { validateSHA } from '../helpers/validate'\nimport { IServiceParams, UploaderEnvs, UploaderInputs } from '../types'\n\nexport function detect(envs: UploaderEnvs): boolean {\n  return Boolean(envs.CI) && Boolean(envs.BITBUCKET_BUILD_NUMBER)\n}\n\nfunction _getBuild(inputs: UploaderInputs): string {\n  const { args, environment: envs } = inputs\n  return args.build || envs.BITBUCKET_BUILD_NUMBER || ''\n}\n\n// eslint-disable-next-line no-unused-vars\nfunction _getBuildURL(inputs: UploaderInputs): string {\n  // TODO: https://github.com/codecov/uploader/issues/267\n  return ''\n}\n\nfunction _getBranch(inputs: UploaderInputs): string {\n  const { args, environment: envs } = inputs\n  return args.branch || envs.BITBUCKET_BRANCH || ''\n}\n\nfunction _getJob(envs: UploaderEnvs): string {\n  return envs.BITBUCKET_BUILD_NUMBER || ''\n}\n\nfunction _getPR(inputs: UploaderInputs): number {\n  const { args, environment: envs } = inputs\n  return Number(args.pr || envs.BITBUCKET_PR_ID || '')\n}\n\nfunction _getService(): string {\n  return 'bitbucket'\n}\n\nexport function getServiceName(): string {\n  return 'Bitbucket'\n}\n\nfunction _getSHA(inputs: UploaderInputs): string {\n  const { args, environment: envs } = inputs\n  let commit = envs.BITBUCKET_COMMIT || ''\n\n  if (commit && validateSHA(commit, 12)) {\n    commit = runExternalProgram('git', ['rev-parse', commit])\n  }\n\n  return args.sha || commit || ''\n}\n\nfunction _getSlug(inputs: UploaderInputs): string {\n  const { args, environment: envs } = inputs\n\n  let slug = ''\n  if (envs.BITBUCKET_REPO_OWNER && envs.BITBUCKET_REPO_SLUG) {\n    slug = `${envs.BITBUCKET_REPO_OWNER}/${envs.BITBUCKET_REPO_SLUG}`\n  }\n  return args.slug || slug\n}\n\nexport function getServiceParams(inputs: UploaderInputs): IServiceParams {\n  return {\n    branch: _getBranch(inputs),\n    build: _getBuild(inputs),\n    buildURL: _getBuildURL(inputs),\n    commit: _getSHA(inputs),\n    job: _getJob(inputs.environment),\n    pr: _getPR(inputs),\n    service: _getService(),\n    slug: _getSlug(inputs),\n  }\n}\n\nexport function getEnvVarNames(): string[] {\n  return ['CI', 'BITBUCKET_BUILD_NUMBER']\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "low",
+        "location": {
+          "file": "src/ci_providers/provider_bitbucket.ts",
+          "line_start": 57,
+          "line_end": 61
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/codecov/uploader/pull/328",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:codecov__uploader-328@6d09622a8fb6",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "Apache-2.0",
+    "source_url": "https://github.com/codecov/uploader/pull/328",
+    "source_date": "2021-08-23"
+  }
+}

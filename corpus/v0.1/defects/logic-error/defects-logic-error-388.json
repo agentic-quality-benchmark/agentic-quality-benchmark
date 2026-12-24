@@ -1,0 +1,42 @@
+{
+  "id": "defects-logic-error-388",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "rust",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "src/route.rs",
+      "content": "use scoped_tls::scoped_thread_local;\nuse std::cell::RefCell;\nuse std::mem;\nuse std::net::SocketAddr;\n\nuse http;\nuse hyper::Body;\n\nuse crate::Request;\n\nscoped_thread_local!(static ROUTE: RefCell<Route>);\n\npub(crate) fn set<F, U>(r: &RefCell<Route>, func: F) -> U\nwhere\n    F: FnOnce() -> U,\n{\n    ROUTE.set(r, func)\n}\n\npub(crate) fn is_set() -> bool {\n    ROUTE.is_set()\n}\n\npub(crate) fn with<F, R>(func: F) -> R\nwhere\n    F: FnOnce(&mut Route) -> R,\n{\n    ROUTE.with(move |route| func(&mut *route.borrow_mut()))\n}\n\n#[derive(Debug)]\npub(crate) struct Route {\n    body: BodyState,\n    remote_addr: Option<SocketAddr>,\n    req: Request,\n    segments_index: usize,\n}\n\n#[derive(Debug)]\nenum BodyState {\n    Ready,\n    Taken,\n}\n\nimpl Route {\n    pub(crate) fn new(req: Request, remote_addr: Option<SocketAddr>) -> RefCell<Route> {\n        let segments_index = if req.uri().path().starts_with('/') {\n            // Skip the beginning slash.\n            1\n        } else {\n            0\n        };\n\n        RefCell::new(Route {\n            body: BodyState::Ready,\n            remote_addr,\n            req,\n            segments_index,\n        })\n    }\n\n    pub(crate) fn method(&self) -> &http::Method {\n        self.req.method()\n    }\n\n    pub(crate) fn headers(&self) -> &http::HeaderMap {\n        self.req.headers()\n    }\n\n    pub(crate) fn version(&self) -> http::Version {\n        self.req.version()\n    }\n\n    pub(crate) fn extensions(&self) -> &http::Extensions {\n        self.req.extensions()\n    }\n\n    /*\n    pub(crate) fn extensions_mut(&mut self) -> &mut http::Extensions {\n        self.req.extensions_mut()\n    }\n    */\n\n    pub(crate) fn uri(&self) -> &http::Uri {\n        self.req.uri()\n    }\n\n    pub(crate) fn path(&self) -> &str {\n        &self.req.uri().path()[self.segments_index..]\n    }\n\n    pub(crate) fn full_path(&self) -> &str {\n        self.req.uri().path()\n    }\n\n    pub(crate) fn set_unmatched_path(&mut self, index: usize) {\n        let index = self.segments_index + index;\n\n        let path = self.req.uri().path();\n\n        if path.len() == index {\n            self.segments_index = index;\n        } else {\n            debug_assert_eq!(path.as_bytes()[index], b'/');\n\n            self.segments_index = index + 1;\n        }\n    }\n\n    pub(crate) fn query(&self) -> Option<&str> {\n        self.req.uri().query()\n    }\n\n    pub(crate) fn matched_path_index(&self) -> usize {\n        self.segments_index\n    }\n\n    pub(crate) fn reset_matched_path_index(&mut self, index: usize) {\n        debug_assert!(\n            index <= self.segments_index,\n            \"reset_match_path_index should not be bigger: current={}, arg={}\",\n            self.segments_index,\n            index,\n        );\n        self.segments_index = index;\n    }\n\n    pub(crate) fn remote_addr(&self) -> Option<SocketAddr> {\n        self.remote_addr\n    }\n\n    pub(crate) fn take_body(&mut self) -> Option<Body> {\n        match self.body {\n            BodyState::Ready => {\n                let body = mem::replace(self.req.body_mut(), Body::empty());\n                self.body = BodyState::Taken;\n                Some(body)\n            }\n            BodyState::Taken => None,\n        }\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "critical",
+        "location": {
+          "file": "src/route.rs",
+          "line_start": 98,
+          "line_end": 105
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/seanmonstar/warp/pull/697",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:seanmonstar__warp-697@75a466d9a242",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/seanmonstar/warp/pull/697",
+    "source_date": "2020-08-25"
+  }
+}

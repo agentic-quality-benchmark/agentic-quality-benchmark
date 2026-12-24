@@ -6,7 +6,7 @@ keep quiet when nothing is wrong?
 [![License: MIT](https://img.shields.io/badge/Code-MIT-blue.svg)](LICENSE-CODE)
 [![License: CC BY 4.0](https://img.shields.io/badge/Data-CC%20BY%204.0-lightgrey.svg)](LICENSE-DATA)
 
-> **Status: v0.1 preview.** The harness runs and is tested. The corpus has 498 samples, most of
+> **Status: v0.1 preview.** The harness runs and is tested. The corpus has 807 samples, most of
 > them in two of the fourteen domains. There is no held-out set and no leaderboard yet. See
 > [What is and is not here](#what-is-and-is-not-here) before quoting a score.
 
@@ -80,6 +80,10 @@ export default class MyToolAdapter implements AQBToolAdapter {
 
 Read fabrication rate next to recall: a tool that reports nothing scores 0 on both.
 
+Real bugs imported from project history are labelled `logic-error`, because their source records
+no narrower class. Any defect class reported at the right place matches that label; a label from
+outside the defect classes does not.
+
 `harness/tests/controls.test.ts` pins what the numbers mean by running four control adapters over
 the real corpus. One that returns the ground truth scores 1.0. One that returns nothing, one that
 points at the right lines with an unrelated label, and one that flags line 1 of every file all
@@ -99,11 +103,11 @@ described in `docs/proposal.md` and are not implemented.
 
 ## What is and is not here
 
-### Corpus v0.1: 498 samples
+### Corpus v0.1: 807 samples
 
 | Domain | Samples | Of which clean | Origin |
 |--------|---------|----------------|--------|
-| Defects | 186 | 34 | 18 written for AQB, 94 from Juliet, 74 from BugsInPy |
+| Defects | 495 | 34 | 18 written for AQB, 94 from Juliet, 74 from BugsInPy, 296 from SWE-rebench V2, 13 from SWE-bench-Live |
 | Security | 182 | 23 | 20 written for AQB, 162 from Juliet |
 | Quality | 20 | 4 | written for AQB |
 | Test generation | 20 | 4 | written for AQB |
@@ -112,7 +116,7 @@ described in `docs/proposal.md` and are not implemented.
 | Requirements | 15 | 3 | written for AQB |
 | Accessibility, chaos-resilience, code intelligence, contracts, enterprise integration, flaky tests, performance, visual regression | 5 each | 1 each | written for AQB |
 
-Languages: Java 288, Python 111, TypeScript 48, Go 31, other 20. No Rust.
+Languages: Java 288, TypeScript 248, Python 111, Rust 109, Go 31, other 20.
 
 [corpus/v0.1/SOURCES.md](corpus/v0.1/SOURCES.md) says where each part comes from, under which
 licence, and how to rebuild the imported part.
@@ -121,21 +125,28 @@ licence, and how to rebuild the imported part.
 
 - **Only security and defects have enough samples to say anything.** Eight domains have five
   samples each; their per-domain scores are a smoke test.
-- **Most of the corpus is synthetic.** The 168 samples written for AQB and the 256 Juliet samples
-  are small, constructed cases. The 74 BugsInPy samples are the only real project code.
-- **Juliet and BugsInPy are public and old.** A model may have seen them, fixes included.
-- **No sample has been reviewed by a person.** All 498 are marked `human_verified: false`. On the
+- **Just over half of the corpus is synthetic.** The 168 samples written for AQB and the 256
+  Juliet samples are small, constructed cases. The other 383 are real project code: 109 Rust and
+  200 TypeScript bugs from SWE-rebench V2 and SWE-bench-Live, and 74 Python bugs from BugsInPy.
+- **All of it is public.** A model may have seen the code and the fixes. Juliet and BugsInPy are
+  old. Of the 309 Rust and TypeScript bugs, 64 were reported in 2025 or later and 6 in 2026. Each
+  carries `metadata.source_date`, so a result can be split at a model's training cutoff.
+- **Real bugs have no clean counterparts.** Clean samples are 34 of the 495 in the defects domain:
+  31 are Java, none is Rust and none comes from a real project. The fabrication rate says nothing
+  yet about how a tool behaves on real code with no known defect.
+- **No sample has been reviewed by a person.** All 807 are marked `human_verified: false`. On the
   168 samples written for AQB, `verified_by` and `verification_date` hold placeholder role names
   and dates, not a record of a review. Their labels are the author's and have not been checked.
 - **No held-out set.** `corpus/held-out/` is empty, so results cannot be checked against unseen
   data and there is no official leaderboard.
 - **No isolation.** Adapters run in the harness process; there is no Docker runner.
-- **Target size is 1,680 samples** across the fourteen domains. v0.1 is 30% of that.
+- **Target size is 1,680 samples** across the fourteen domains. v0.1 is 48% of that.
 
 ## Repository layout
 
 ```
-corpus/v0.1/        samples, manifest.json, SOURCES.md
+corpus/v0.1/        samples, manifest.json, SOURCES.md, THIRD-PARTY.md
+corpus/tools/       scripts that fetch import sources
 harness/src/        runner, matcher, metrics, adapters, importers, agentic phases, CLI
 harness/tests/      unit tests, control adapters, CLI spawn tests
 docs/proposal.md    the full design

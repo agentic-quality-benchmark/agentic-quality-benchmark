@@ -1,0 +1,42 @@
+{
+  "id": "defects-logic-error-582",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "typescript",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "src/rules/prefer-to-be.ts",
+      "content": "import {\n  AST_NODE_TYPES,\n  TSESLint,\n  TSESTree,\n} from '@typescript-eslint/experimental-utils';\nimport {\n  EqualityMatcher,\n  MaybeTypeCast,\n  ModifierName,\n  ParsedEqualityMatcherCall,\n  ParsedExpectMatcher,\n  ParsedExpectModifier,\n  createRule,\n  followTypeAssertionChain,\n  isExpectCall,\n  isIdentifier,\n  isParsedEqualityMatcherCall,\n  parseExpectCall,\n} from './utils';\n\nconst isNullLiteral = (node: TSESTree.Node): node is TSESTree.NullLiteral =>\n  node.type === AST_NODE_TYPES.Literal && node.value === null;\n\n/**\n * Checks if the given `ParsedEqualityMatcherCall` is a call to one of the equality matchers,\n * with a `null` literal as the sole argument.\n */\nconst isNullEqualityMatcher = (\n  matcher: ParsedEqualityMatcherCall,\n): matcher is ParsedEqualityMatcherCall<MaybeTypeCast<TSESTree.NullLiteral>> =>\n  isNullLiteral(getFirstArgument(matcher));\n\nconst isFirstArgumentIdentifier = (\n  matcher: ParsedEqualityMatcherCall,\n  name: string,\n) => isIdentifier(getFirstArgument(matcher), name);\n\nconst isPrimitiveLiteral = (matcher: ParsedEqualityMatcherCall) =>\n  getFirstArgument(matcher).type === AST_NODE_TYPES.Literal;\n\nconst getFirstArgument = (matcher: ParsedEqualityMatcherCall) => {\n  return followTypeAssertionChain(matcher.arguments[0]);\n};\n\ntype MessageId =\n  | 'useToBe'\n  | 'useToBeUndefined'\n  | 'useToBeDefined'\n  | 'useToBeNull'\n  | 'useToBeNaN';\n\ntype ToBeWhat = MessageId extends `useToBe${infer M}` ? M : never;\n\nconst reportPreferToBe = (\n  context: TSESLint.RuleContext<MessageId, unknown[]>,\n  whatToBe: ToBeWhat,\n  matcher: ParsedExpectMatcher,\n  modifier?: ParsedExpectModifier,\n) => {\n  const modifierNode = modifier?.negation || modifier?.node;\n\n  context.report({\n    messageId: `useToBe${whatToBe}`,\n    fix(fixer) {\n      const fixes = [\n        fixer.replaceText(matcher.node.property, `toBe${whatToBe}`),\n      ];\n\n      if (matcher.arguments?.length && whatToBe !== '') {\n        fixes.push(fixer.remove(matcher.arguments[0]));\n      }\n\n      if (modifierNode) {\n        fixes.push(\n          fixer.removeRange([\n            modifierNode.property.range[0] - 1,\n            modifierNode.property.range[1],\n          ]),\n        );\n      }\n\n      return fixes;\n    },\n    node: matcher.node.property,\n  });\n};\n\nexport default createRule({\n  name: __filename,\n  meta: {\n    docs: {\n      category: 'Best Practices',\n      description: 'Suggest using `toBe()` for primitive literals',\n      recommended: false,\n    },\n    messages: {\n      useToBe: 'Use `toBe` when expecting primitive literals',\n      useToBeUndefined: 'Use `toBeUndefined` instead',\n      useToBeDefined: 'Use `toBeDefined` instead',\n      useToBeNull: 'Use `toBeNull` instead',\n      useToBeNaN: 'Use `toBeNaN` instead',\n    },\n    fixable: 'code',\n    type: 'suggestion',\n    schema: [],\n  },\n  defaultOptions: [],\n  create(context) {\n    return {\n      CallExpression(node) {\n        if (!isExpectCall(node)) {\n          return;\n        }\n\n        const { matcher, modifier } = parseExpectCall(node);\n\n        if (!matcher) {\n          return;\n        }\n\n        if (\n          (modifier?.name === ModifierName.not || modifier?.negation) &&\n          ['toBeUndefined', 'toBeDefined'].includes(matcher.name)\n        ) {\n          reportPreferToBe(\n            context,\n            matcher.name === 'toBeDefined' ? 'Undefined' : 'Defined',\n            matcher,\n            modifier,\n          );\n\n          return;\n        }\n\n        if (!isParsedEqualityMatcherCall(matcher)) {\n          return;\n        }\n\n        if (isNullEqualityMatcher(matcher)) {\n          reportPreferToBe(context, 'Null', matcher);\n\n          return;\n        }\n\n        if (isFirstArgumentIdentifier(matcher, 'undefined')) {\n          const name =\n            modifier?.name === ModifierName.not || modifier?.negation\n              ? 'Defined'\n              : 'Undefined';\n\n          reportPreferToBe(context, name, matcher, modifier);\n\n          return;\n        }\n\n        if (isFirstArgumentIdentifier(matcher, 'NaN')) {\n          reportPreferToBe(context, 'NaN', matcher);\n\n          return;\n        }\n\n        if (\n          isPrimitiveLiteral(matcher) &&\n          matcher.name !== EqualityMatcher.toBe\n        ) {\n          reportPreferToBe(context, '', matcher);\n        }\n      },\n    };\n  },\n});\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "low",
+        "location": {
+          "file": "src/rules/prefer-to-be.ts",
+          "line_start": 38,
+          "line_end": 39
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/jest-community/eslint-plugin-jest/pull/922",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:jest-community__eslint-plugin-jest-922@546e837ecb07",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/jest-community/eslint-plugin-jest/pull/922",
+    "source_date": "2021-10-04"
+  }
+}

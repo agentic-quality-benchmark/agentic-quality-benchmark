@@ -1,0 +1,42 @@
+{
+  "id": "defects-logic-error-530",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/helpers/with-middleware-auth-required.ts",
+      "content": "import { NextMiddleware, NextRequest, NextResponse } from 'next/server';\nimport { SessionCache } from '../session';\n\n/**\n * Protect your pages with Next.js Middleware. For example:\n *\n * To protect all your routes:\n *\n * ```js\n * // middleware.js\n * import { withMiddlewareAuthRequired } from '@auth0/nextjs-auth0/middleware';\n *\n * export default withMiddlewareAuthRequired();\n * ```\n *\n * To protect specific routes:\n *\n * ```js\n * // middleware.js\n * import { withMiddlewareAuthRequired } from '@auth0/nextjs-auth0/middleware';\n *\n * export default withMiddlewareAuthRequired();\n *\n * export const config = {\n *   matcher: '/about/:path*',\n * };\n * ```\n * For more info see: https://nextjs.org/docs/advanced-features/middleware#matching-paths\n *\n * To run custom middleware for authenticated users:\n *\n * ```js\n * // middleware.js\n * import { withMiddlewareAuthRequired, getSession } from '@auth0/nextjs-auth0/middleware';\n *\n * export default withMiddlewareAuthRequired(async function middleware(req) {\n *   const res = NextResponse.next();\n *   const user = await getSession(req, res);\n *   res.cookies.set('hl', user.language);\n *   return res;\n * });\n * ```\n *\n * @category Server\n */\nexport type WithMiddlewareAuthRequired = (middleware?: NextMiddleware) => NextMiddleware;\n\n/**\n * @ignore\n */\nexport default function withMiddlewareAuthRequiredFactory(\n  { login, callback }: { login: string; callback: string },\n  getSessionCache: () => SessionCache<NextRequest, NextResponse>\n): WithMiddlewareAuthRequired {\n  return function withMiddlewareAuthRequired(middleware?): NextMiddleware {\n    return async function wrappedMiddleware(...args) {\n      const [req] = args;\n      const { pathname, origin } = req.nextUrl;\n      const ignorePaths = [login, callback, '/_next', '/favicon.ico'];\n      if (ignorePaths.some((p) => pathname.startsWith(p))) {\n        return;\n      }\n\n      const sessionCache = getSessionCache();\n\n      const authRes = NextResponse.next();\n      const session = await sessionCache.get(req, authRes);\n      if (!session?.user) {\n        return NextResponse.redirect(\n          new URL(`${login}?returnTo=${encodeURIComponent(req.nextUrl.toString())}`, origin)\n        );\n      }\n      const res = await (middleware && middleware(...args));\n\n      if (res) {\n        const headers = new Headers(res.headers);\n        const cookies = headers.get('set-cookie')?.split(', ') || [];\n        const authCookies = authRes.headers.get('set-cookie')?.split(', ') || [];\n        if (cookies.length || authCookies.length) {\n          headers.set('set-cookie', [...authCookies, ...cookies].join(', '));\n        }\n        return NextResponse.next({ ...res, headers });\n      } else {\n        return authRes;\n      }\n    };\n  };\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "high",
+        "location": {
+          "file": "src/helpers/with-middleware-auth-required.ts",
+          "line_start": 82,
+          "line_end": 82
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/auth0/nextjs-auth0/pull/875",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:auth0__nextjs-auth0-875@a52d23ff43f8",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/auth0/nextjs-auth0/pull/875",
+    "source_date": "2022-10-21"
+  }
+}

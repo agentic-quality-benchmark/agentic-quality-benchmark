@@ -1,0 +1,42 @@
+{
+  "id": "defects-logic-error-548",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/indicator/volume/onBalanceVolume.ts",
+      "content": "// Copyright (c) 2022 Onur Cinar. All Rights Reserved.\n// https://github.com/cinar/indicatorts\n\nimport { checkSameLength } from '../../helper/numArray';\n\n/**\n * On-Balance Volume (OBV). It is a technical trading momentum indicator that\n * uses volume flow to predict changes in stock price.\n *\n *                   volume, if Closing > Closing-Prev\n * OBV = OBV-Prev +       0, if Closing = Closing-Prev\n *                  -volume, if Closing < Closing-Prev\n *\n * @param closings closing values.\n * @param volumes volume values.\n * @return obv values.\n */\nexport function onBalanceVolume(\n  closings: number[],\n  volumes: number[]\n): number[] {\n  checkSameLength(closings, volumes);\n\n  const result = new Array<number>(closings.length);\n\n  for (let i = 1; i < result.length; i++) {\n    if (i === 0) {\n      result[i] = 0;\n    } else {\n      result[i] = result[i - 1];\n\n      if (closings[i] > closings[i - 1]) {\n        result[i] += volumes[i];\n      } else if (closings[i] < closings[i - 1]) {\n        result[i] -= volumes[i];\n      }\n    }\n  }\n\n  return result;\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "low",
+        "location": {
+          "file": "src/indicator/volume/onBalanceVolume.ts",
+          "line_start": 25,
+          "line_end": 36
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/cinar/indicatorts/pull/428",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:cinar__indicatorts-428@9ea77f5e804c",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/cinar/indicatorts/pull/428",
+    "source_date": "2024-03-03"
+  }
+}

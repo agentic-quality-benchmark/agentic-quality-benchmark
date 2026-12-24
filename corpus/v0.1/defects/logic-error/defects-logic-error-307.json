@@ -1,0 +1,42 @@
+{
+  "id": "defects-logic-error-307",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "rust",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "crates/apollo-parser/src/parser/grammar/variable.rs",
+      "content": "use crate::{\n    parser::grammar::{directive, name, ty, value},\n    Parser, SyntaxKind, TokenKind, S, T,\n};\n\n/// See: https://spec.graphql.org/October2021/#VariableDefinitions\n///\n/// *VariableDefinitions*:\n///     **(** VariableDefinition* **)**\npub(crate) fn variable_definitions(p: &mut Parser) {\n    let _g = p.start_node(SyntaxKind::VARIABLE_DEFINITIONS);\n    p.bump(S!['(']);\n\n    // TODO @lrlna error: expected a variable definition to follow an opening brace\n    if let Some(T![$]) = p.peek() {\n        variable_definition(p, false);\n    }\n    p.expect(T![')'], S![')']);\n}\n\n/// See: https://spec.graphql.org/October2021/#VariableDefinition\n///\n/// *VariableDefinition*:\n///     Variable **:** Type DefaultValue? Directives?\npub(crate) fn variable_definition(p: &mut Parser, is_variable: bool) {\n    if let Some(T![$]) = p.peek() {\n        let guard = p.start_node(SyntaxKind::VARIABLE_DEFINITION);\n        variable(p);\n\n        if let Some(T![:]) = p.peek() {\n            p.bump(S![:]);\n            if let Some(TokenKind::Name) = p.peek() {\n                ty::ty(p);\n                if let Some(T![=]) = p.peek() {\n                    value::default_value(p);\n                }\n                if let Some(T![@]) = p.peek() {\n                    directive::directives(p)\n                }\n                if p.peek().is_some() {\n                    guard.finish_node();\n                    return variable_definition(p, true);\n                }\n            }\n            p.err(\"expected a Type\");\n        } else {\n            p.err(\"expected a Name\");\n        }\n    }\n\n    if !is_variable {\n        p.err(\"expected a Variable Definition\");\n    }\n}\n\n/// See: https://spec.graphql.org/October2021/#Variable\n///\n/// *Variable*:\n///     **$** Name\npub(crate) fn variable(p: &mut Parser) {\n    let _g = p.start_node(SyntaxKind::VARIABLE);\n    p.bump(S![$]);\n    name::name(p);\n}\n\n#[cfg(test)]\n\nmod test {\n    use crate::{ast, Parser};\n\n    #[test]\n    fn it_accesses_variable_name_and_type() {\n        let gql = r#\"\nquery GroceryStoreTrip($budget: Int) {\n    name\n}\n        \"#;\n\n        let parser = Parser::new(gql);\n        let ast = parser.parse();\n\n        assert!(ast.errors().len() == 0);\n\n        let doc = ast.document();\n\n        for definition in doc.definitions() {\n            if let ast::Definition::OperationDefinition(op_def) = definition {\n                for var in op_def\n                    .variable_definitions()\n                    .unwrap()\n                    .variable_definitions()\n                {\n                    assert_eq!(\n                        var.variable().unwrap().name().unwrap().text().as_ref(),\n                        \"budget\"\n                    );\n                    if let ast::Type::NamedType(name) = var.ty().unwrap() {\n                        assert_eq!(name.name().unwrap().text().as_ref(), \"Int\")\n                    }\n                }\n            }\n        }\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "low",
+        "location": {
+          "file": "crates/apollo-parser/src/parser/grammar/variable.rs",
+          "line_start": 32,
+          "line_end": 32
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/apollographql/apollo-rs/pull/135",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:apollographql__apollo-rs-135@cd54bb61ddbb",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "Apache-2.0",
+    "source_url": "https://github.com/apollographql/apollo-rs/pull/135",
+    "source_date": "2021-12-08"
+  }
+}

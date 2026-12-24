@@ -1,0 +1,42 @@
+{
+  "id": "defects-logic-error-560",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/utils/traverseTypes.ts",
+      "content": "import ts from \"typescript\";\n\nconst typeScriptHelper = [\n  \"Array\",\n  \"Promise\",\n  \"Omit\",\n  \"Pick\",\n  \"Record\",\n  \"Partial\",\n  \"Required\",\n];\n\nexport type TypeNode =\n  | ts.InterfaceDeclaration\n  | ts.TypeAliasDeclaration\n  | ts.EnumDeclaration;\n\nexport function isTypeNode(node: ts.Node): node is TypeNode {\n  return (\n    ts.isInterfaceDeclaration(node) ||\n    ts.isTypeAliasDeclaration(node) ||\n    ts.isEnumDeclaration(node)\n  );\n}\n\nexport function getExtractedTypeNames(\n  node: ts.InterfaceDeclaration | ts.TypeAliasDeclaration | ts.EnumDeclaration,\n  sourceFile: ts.SourceFile\n): string[] {\n  const referenceTypeNames = new Set<string>();\n\n  // Adding the node name\n  referenceTypeNames.add(node.name.text);\n\n  const visitorExtract = (child: ts.Node) => {\n    if (!ts.isPropertySignature(child)) {\n      return;\n    }\n\n    const childNode = child as ts.PropertySignature;\n    if (childNode.type) {\n      handleTypeNode(childNode.type);\n    }\n  };\n\n  const handleTypeNode = (typeNode: ts.Node) => {\n    if (ts.isParenthesizedTypeNode(typeNode)) {\n      typeNode = typeNode.type;\n    }\n\n    if (ts.isTypeReferenceNode(typeNode)) {\n      handleTypeReferenceNode(typeNode);\n    } else if (ts.isArrayTypeNode(typeNode)) {\n      handleTypeNode(typeNode.elementType);\n    } else if (ts.isTypeLiteralNode(typeNode)) {\n      typeNode.forEachChild(visitorExtract);\n    } else if (\n      ts.isIntersectionTypeNode(typeNode) ||\n      ts.isUnionTypeNode(typeNode)\n    ) {\n      typeNode.types.forEach((childNode: ts.TypeNode) => {\n        if (ts.isTypeReferenceNode(childNode)) {\n          handleTypeReferenceNode(childNode);\n        } else childNode.forEachChild(visitorExtract);\n      });\n    }\n  };\n\n  const handleTypeReferenceNode = (typeRefNode: ts.TypeReferenceNode) => {\n    const typeName = typeRefNode.typeName.getText(sourceFile);\n    if (typeScriptHelper.indexOf(typeName) > -1 && typeRefNode.typeArguments) {\n      typeRefNode.typeArguments.forEach((t) => handleTypeNode(t));\n    } else {\n      referenceTypeNames.add(typeName);\n    }\n  };\n\n  if (ts.isInterfaceDeclaration(node)) {\n    const heritageClauses = (node as ts.InterfaceDeclaration).heritageClauses;\n\n    if (heritageClauses) {\n      heritageClauses.forEach((clause) => {\n        const extensionTypes = clause.types;\n        extensionTypes.forEach((extensionTypeNode) => {\n          const typeName = extensionTypeNode.expression.getText(sourceFile);\n\n          if (extensionTypeNode.typeArguments) {\n            extensionTypeNode.typeArguments.forEach((t) => handleTypeNode(t));\n          }\n\n          if (typeScriptHelper.indexOf(typeName) === -1) {\n            referenceTypeNames.add(typeName);\n          }\n        });\n      });\n    }\n\n    node.forEachChild(visitorExtract);\n  } else if (ts.isTypeAliasDeclaration(node)) {\n    handleTypeNode(node.type);\n  }\n\n  return Array.from(referenceTypeNames);\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "high",
+        "location": {
+          "file": "src/utils/traverseTypes.ts",
+          "line_start": 56,
+          "line_end": 65
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/fabien0102/ts-to-zod/pull/229",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:fabien0102__ts-to-zod-229@8aaf2b9e80a4",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/fabien0102/ts-to-zod/pull/229",
+    "source_date": "2024-04-12"
+  }
+}

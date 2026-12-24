@@ -1,0 +1,42 @@
+{
+  "id": "defects-logic-error-386",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "rust",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/iterators/windows.rs",
+      "content": "use super::ElementsBase;\nuse crate::imp_prelude::*;\nuse crate::IntoDimension;\nuse crate::Layout;\nuse crate::NdProducer;\n\n/// Window producer and iterable\n///\n/// See [`.windows()`](../struct.ArrayBase.html#method.windows) for more\n/// information.\npub struct Windows<'a, A, D> {\n    base: ArrayView<'a, A, D>,\n    window: D,\n    strides: D,\n}\n\nimpl<'a, A, D: Dimension> Windows<'a, A, D> {\n    pub(crate) fn new<E>(a: ArrayView<'a, A, D>, window_size: E) -> Self\n    where\n        E: IntoDimension<Dim = D>,\n    {\n        let window = window_size.into_dimension();\n        ndassert!(\n            a.ndim() == window.ndim(),\n            concat!(\n                \"Window dimension {} does not match array dimension {} \",\n                \"(with array of shape {:?})\"\n            ),\n            window.ndim(),\n            a.ndim(),\n            a.shape()\n        );\n        let mut size = a.dim;\n        for (sz, &ws) in size.slice_mut().iter_mut().zip(window.slice()) {\n            assert_ne!(ws, 0, \"window-size must not be zero!\");\n            // cannot use std::cmp::max(0, ..) since arithmetic underflow panics\n            *sz = if *sz < ws { 0 } else { *sz - ws + 1 };\n        }\n\n        let window_strides = a.strides.clone();\n\n        unsafe {\n            Windows {\n                base: ArrayView::from_shape_ptr(size.strides(a.strides), a.ptr.as_ptr()),\n                window,\n                strides: window_strides,\n            }\n        }\n    }\n}\n\nimpl_ndproducer! {\n    ['a, A, D: Dimension]\n    [Clone => 'a, A, D: Clone ]\n    Windows {\n        base,\n        window,\n        strides,\n    }\n    Windows<'a, A, D> {\n        type Item = ArrayView<'a, A, D>;\n        type Dim = D;\n\n        unsafe fn item(&self, ptr) {\n            ArrayView::new_(ptr, self.window.clone(),\n                            self.strides.clone())\n        }\n    }\n}\n\nimpl<'a, A, D> IntoIterator for Windows<'a, A, D>\nwhere\n    D: Dimension,\n    A: 'a,\n{\n    type Item = <Self::IntoIter as Iterator>::Item;\n    type IntoIter = WindowsIter<'a, A, D>;\n    fn into_iter(self) -> Self::IntoIter {\n        WindowsIter {\n            iter: self.base.into_elements_base(),\n            window: self.window,\n            strides: self.strides,\n        }\n    }\n}\n\n/// Window iterator.\n///\n/// See [`.windows()`](../struct.ArrayBase.html#method.windows) for more\n/// information.\npub struct WindowsIter<'a, A, D> {\n    iter: ElementsBase<'a, A, D>,\n    window: D,\n    strides: D,\n}\n\nimpl_iterator! {\n    ['a, A, D: Dimension]\n    [Clone => 'a, A, D: Clone]\n    WindowsIter {\n        iter,\n        window,\n        strides,\n    }\n    WindowsIter<'a, A, D> {\n        type Item = ArrayView<'a, A, D>;\n\n        fn item(&mut self, elt) {\n            unsafe {\n                ArrayView::new_(\n                    elt,\n                    self.window.clone(),\n                    self.strides.clone())\n            }\n        }\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "high",
+        "location": {
+          "file": "src/iterators/windows.rs",
+          "line_start": 44,
+          "line_end": 44
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/rust-ndarray/ndarray/pull/957",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:rust-ndarray__ndarray-957@1f658118b7cb",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "Apache-2.0",
+    "source_url": "https://github.com/rust-ndarray/ndarray/pull/957",
+    "source_date": "2021-03-27"
+  }
+}

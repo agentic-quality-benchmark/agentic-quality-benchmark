@@ -1,0 +1,42 @@
+{
+  "id": "defects-logic-error-352",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "rust",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/subcommand/wallet/cardinals.rs",
+      "content": "use super::*;\n\n#[derive(Serialize, Deserialize)]\npub struct CardinalUtxo {\n  pub output: OutPoint,\n  pub amount: u64,\n}\n\npub(crate) fn run(wallet: Wallet) -> SubcommandResult {\n  let unspent_outputs = wallet.utxos();\n\n  let inscribed_utxos = wallet\n    .inscriptions()\n    .keys()\n    .map(|satpoint| satpoint.outpoint)\n    .collect::<BTreeSet<OutPoint>>();\n\n  let cardinal_utxos = unspent_outputs\n    .iter()\n    .filter_map(|(output, txout)| {\n      if inscribed_utxos.contains(output) {\n        None\n      } else {\n        Some(CardinalUtxo {\n          output: *output,\n          amount: txout.value,\n        })\n      }\n    })\n    .collect::<Vec<CardinalUtxo>>();\n\n  Ok(Some(Box::new(cardinal_utxos)))\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "low",
+        "location": {
+          "file": "src/subcommand/wallet/cardinals.rs",
+          "line_start": 17,
+          "line_end": 21
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/ordinals/ord/pull/3656",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:ordinals__ord-3656@4f3e0362fc50",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "CC0-1.0",
+    "source_url": "https://github.com/ordinals/ord/pull/3656",
+    "source_date": "2024-04-22"
+  }
+}

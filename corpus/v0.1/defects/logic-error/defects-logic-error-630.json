@@ -1,0 +1,42 @@
+{
+  "id": "defects-logic-error-630",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/utils/proxyWithHistory.ts",
+      "content": "import { proxy, ref, snapshot, subscribe } from '../vanilla'\n\n/**\n * proxyWithHistory\n *\n * This creates a new proxy with history support.\n * It includes following properties:\n * - value: any value (does not have to be an object)\n * - history: an array holding the history of snapshots\n * - historyIndex: the history index to the current snapshot\n * - canUndo: a function to return true if undo is available\n * - undo: a function to go back hisotry\n * - canRedo: a function to return true if redo is available\n * - redo: a function to go forward history\n * - saveHistory: a function to save history\n *\n * [Notes]\n * Suspense/promise is not supported.\n *\n * @example\n * import { proxyWithHistory } from 'valtio/utils'\n * const state = proxyWithHistory({\n *   count: 1,\n * })\n */\nexport const proxyWithHistory = <V>(initialValue: V, skipSubscribe = false) => {\n  const proxyObject = proxy({\n    value: initialValue,\n    history: ref({\n      wip: initialValue, // to avoid infinite loop\n      snapshots: [] as V[],\n      index: -1,\n    }) as { wip: V; snapshots: V[]; index: number },\n    canUndo: () => proxyObject.history.index > 0,\n    undo: () => {\n      if (proxyObject.canUndo()) {\n        proxyObject.value = proxyObject.history.wip = proxyObject.history\n          .snapshots[--proxyObject.history.index] as V\n        // refresh snapshot to use again\n        proxyObject.history.snapshots[proxyObject.history.index] = snapshot(\n          proxyObject\n        ).value as V\n      }\n    },\n    canRedo: () =>\n      proxyObject.history.index < proxyObject.history.snapshots.length - 1,\n    redo: () => {\n      if (proxyObject.canRedo()) {\n        proxyObject.value = proxyObject.history.wip = proxyObject.history\n          .snapshots[++proxyObject.history.index] as V\n        // refresh snapshot to use again\n        proxyObject.history.snapshots[proxyObject.history.index] = snapshot(\n          proxyObject\n        ).value as V\n      }\n    },\n    saveHistory: () => {\n      proxyObject.history.snapshots.splice(proxyObject.history.index + 1)\n      proxyObject.history.snapshots.push(snapshot(proxyObject).value as V)\n      ++proxyObject.history.index\n    },\n    subscribe: () =>\n      subscribe(proxyObject, (ops) => {\n        if (\n          ops.some(\n            (op) =>\n              op[1][0] === 'value' &&\n              (op[0] !== 'set' || op[2] !== proxyObject.history.wip)\n          )\n        ) {\n          proxyObject.saveHistory()\n        }\n      }),\n  })\n  proxyObject.saveHistory()\n  if (!skipSubscribe) {\n    proxyObject.subscribe()\n  }\n  return proxyObject\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "high",
+        "location": {
+          "file": "src/utils/proxyWithHistory.ts",
+          "line_start": 65,
+          "line_end": 65
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/pmndrs/valtio/pull/354",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:pmndrs__valtio-354@b4604b591f33",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/pmndrs/valtio/pull/354",
+    "source_date": "2022-02-08"
+  }
+}

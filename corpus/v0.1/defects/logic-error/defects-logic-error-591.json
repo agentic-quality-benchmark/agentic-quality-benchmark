@@ -1,0 +1,42 @@
+{
+  "id": "defects-logic-error-591",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/steps/updateLocalFiles.ts",
+      "content": "import replaceInFile from \"replace-in-file\";\n\nimport { readFileSafeAsJson } from \"../shared/readFileSafeAsJson.js\";\n\ninterface UpdateLocalFilesOptions {\n\tdescription: string;\n\tnpmAuthor: string;\n\towner: string;\n\trepository: string;\n\ttitle: string;\n}\n\ninterface ExistingPackageData {\n\tdescription?: string;\n\tversion?: string;\n}\n\nexport async function updateLocalFiles({\n\tdescription,\n\tnpmAuthor,\n\towner,\n\trepository,\n\ttitle,\n}: UpdateLocalFilesOptions) {\n\tconst existingPackage = (await readFileSafeAsJson(\n\t\t\"./package.json\",\n\t)) as ExistingPackageData;\n\n\tconst replacements = [\n\t\t[/Template TypeScript Node Package/g, title],\n\t\t[/JoshuaKGoldberg/g, owner],\n\t\t[/template-typescript-node-package/g, repository],\n\t\t[/\\/\\*\\n.+\\*\\/\\n\\n/gs, ``, \".eslintrc.cjs\"],\n\t\t[/\"author\": \".+\"/g, `\"author\": \"${npmAuthor}\"`, \"./package.json\"],\n\t\t[/\"bin\": \".+\\n/g, ``, \"./package.json\"],\n\t\t[/\"create:test\": \".+\\n/g, ``, \"./package.json\"],\n\t\t[/\"initialize:test\": \".*/g, ``, \"./package.json\"],\n\t\t[/\"initialize\": \".*/g, ``, \"./package.json\"],\n\t\t[/\"migrate:test\": \".+\\n/g, ``, \"./package.json\"],\n\t\t[/## Getting Started.*## Development/gs, `## Development`, \"./README.md\"],\n\t\t[/\\n## Setup Scripts.*$/gs, \"\", \"./.github/DEVELOPMENT.md\"],\n\t\t[`\\t\\t\"src/initialize/index.ts\",\\n`, ``, \"./knip.jsonc\"],\n\t\t[`\\t\\t\"src/migrate/index.ts\",\\n`, ``, \"./knip.jsonc\"],\n\t\t[\n\t\t\t`[\"src/index.ts!\", \"script/initialize*.js\"]`,\n\t\t\t`\"src/index.ts!\"`,\n\t\t\t\"./knip.jsonc\",\n\t\t],\n\t\t[`[\"src/**/*.ts!\", \"script/**/*.js\"]`, `\"src/**/*.ts!\"`, \"./knip.jsonc\"],\n\t];\n\n\tif (existingPackage.description) {\n\t\treplacements.push([\n\t\t\tnew RegExp(existingPackage.description, \"g\"),\n\t\t\tdescription,\n\t\t]);\n\t}\n\n\tif (existingPackage.version) {\n\t\treplacements.push([\n\t\t\tnew RegExp(`\"version\": \"${existingPackage.version}\"`, \"g\"),\n\t\t\t`\"version\": \"0.0.0\"`,\n\t\t\t\"./package.json\",\n\t\t]);\n\t}\n\n\tfor (const [from, to, files = [\"./.github/**/*\", \"./*.*\"]] of replacements) {\n\t\ttry {\n\t\t\t// @ts-expect-error -- https://github.com/microsoft/TypeScript/issues/54342\n\t\t\tawait replaceInFile({ files, from, to });\n\t\t} catch (error) {\n\t\t\tthrow new Error(\n\t\t\t\t`Failed to replace ${from.toString()} with ${to} in ${files.toString()}`,\n\t\t\t\t{\n\t\t\t\t\tcause: error,\n\t\t\t\t},\n\t\t\t);\n\t\t}\n\t}\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "critical",
+        "location": {
+          "file": "src/steps/updateLocalFiles.ts",
+          "line_start": 25,
+          "line_end": 27
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/JoshuaKGoldberg/template-typescript-node-package/pull/686",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:joshuakgoldberg__template-typescript-node-package-686@c6ac4fb9a05d",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/JoshuaKGoldberg/template-typescript-node-package/pull/686",
+    "source_date": "2023-08-22"
+  }
+}

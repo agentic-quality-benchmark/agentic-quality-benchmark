@@ -1,0 +1,42 @@
+{
+  "id": "defects-logic-error-506",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/utils/addToRange.ts",
+      "content": "import { type DateLib, defaultDateLib } from \"../classes/DateLib.js\";\nimport type { DateRange } from \"../types/index.js\";\n\n/**\n * Adds a date to an existing range, considering constraints like minimum and\n * maximum range size.\n *\n * @param date - The date to add to the range.\n * @param initialRange - The initial range to which the date will be added.\n * @param min - The minimum number of days in the range.\n * @param max - The maximum number of days in the range.\n * @param required - Whether the range must always include at least one date.\n * @param dateLib - The date utility library instance.\n * @returns The updated date range, or `undefined` if the range is cleared.\n * @group Utilities\n */\nexport function addToRange(\n  date: Date,\n  initialRange: DateRange | undefined,\n  min = 0,\n  max = 0,\n  required = false,\n  dateLib: DateLib = defaultDateLib,\n): DateRange | undefined {\n  const { from, to } = initialRange || {};\n  const { isSameDay, isAfter, isBefore } = dateLib;\n\n  let range: DateRange | undefined;\n\n  if (!from && !to) {\n    // the range is empty, add the date\n    range = { from: date, to: min > 0 ? undefined : date };\n  } else if (from && !to) {\n    // adding date to an incomplete range\n    if (isSameDay(from, date)) {\n      // adding a date equal to the start of the range\n      if (required) {\n        range = { from, to: undefined };\n      } else {\n        range = undefined;\n      }\n    } else if (isBefore(date, from)) {\n      // adding a date before the start of the range\n      range = { from: date, to: from };\n    } else {\n      // adding a date after the start of the range\n      range = { from, to: date };\n    }\n  } else if (from && to) {\n    // adding date to a complete range\n    if (isSameDay(from, date) && isSameDay(to, date)) {\n      // adding a date that is equal to both start and end of the range\n      if (required) {\n        range = { from, to };\n      } else {\n        range = undefined;\n      }\n    } else if (isSameDay(from, date)) {\n      // adding a date equal to the the start of the range\n      range = { from, to: min > 0 ? undefined : date };\n    } else if (isSameDay(to, date)) {\n      // adding a dare equal to the end of the range\n      range = { from: date, to: min > 0 ? undefined : date };\n    } else if (isBefore(date, from)) {\n      // adding a date before the start of the range\n      range = { from: date, to: to };\n    } else if (isAfter(date, from)) {\n      // adding a date after the start of the range\n      range = { from, to: date };\n    } else if (isAfter(date, to)) {\n      // adding a date after the end of the range\n      range = { from, to: date };\n    } else {\n      throw new Error(\"Invalid range\");\n    }\n  }\n\n  // check for min / max\n  if (range?.from && range?.to) {\n    const diff = dateLib.differenceInCalendarDays(range.to, range.from);\n    if (max > 0 && diff > max) {\n      range = { from: date, to: undefined };\n    } else if (min > 1 && diff < min) {\n      range = { from: date, to: undefined };\n    }\n  }\n\n  return range;\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "medium",
+        "location": {
+          "file": "src/utils/addToRange.ts",
+          "line_start": 37,
+          "line_end": 37
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/gpbl/react-day-picker/pull/2816",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-bench-live:gpbl__react-day-picker-2816@9c7b2c6c5190",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-bench-live-multilang",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/gpbl/react-day-picker/pull/2816",
+    "source_date": "2025-08-05"
+  }
+}

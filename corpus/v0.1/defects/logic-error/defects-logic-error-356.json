@@ -1,0 +1,42 @@
+{
+  "id": "defects-logic-error-356",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "rust",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "strum_macros/src/macros/enum_count.rs",
+      "content": "use proc_macro2::TokenStream;\nuse quote::quote;\nuse syn::{Data, DeriveInput};\n\nuse crate::helpers::{non_enum_error, HasTypeProperties};\n\npub(crate) fn enum_count_inner(ast: &DeriveInput) -> syn::Result<TokenStream> {\n    let n = match &ast.data {\n        Data::Enum(v) => v.variants.len(),\n        _ => return Err(non_enum_error()),\n    };\n    let type_properties = ast.get_type_properties()?;\n    let strum_module_path = type_properties.crate_module_path();\n\n    // Used in the quasi-quotation below as `#name`\n    let name = &ast.ident;\n\n    // Helper is provided for handling complex generic types correctly and effortlessly\n    let (impl_generics, ty_generics, where_clause) = ast.generics.split_for_impl();\n\n    Ok(quote! {\n        // Implementation\n        impl #impl_generics #strum_module_path::EnumCount for #name #ty_generics #where_clause {\n            const COUNT: usize = #n;\n        }\n    })\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "low",
+        "location": {
+          "file": "strum_macros/src/macros/enum_count.rs",
+          "line_start": 4,
+          "line_end": 9
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/Peternator7/strum/pull/268",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:peternator7__strum-268@025b1b5687d0",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/Peternator7/strum/pull/268",
+    "source_date": "2023-04-26"
+  }
+}

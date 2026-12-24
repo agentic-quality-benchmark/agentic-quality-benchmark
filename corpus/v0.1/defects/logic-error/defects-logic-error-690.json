@@ -1,0 +1,42 @@
+{
+  "id": "defects-logic-error-690",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "packages/css/src/identifier.ts",
+      "content": "import hash from '@emotion/hash';\n\nimport { getIdentOption } from './adapter';\nimport { getAndIncrementRefCounter, getFileScope } from './fileScope';\n\nfunction getDevPrefix({\n  debugId,\n  debugFileName,\n}: {\n  debugId?: string;\n  debugFileName: boolean;\n}) {\n  const parts = debugId ? [debugId.replace(/\\s/g, '_')] : [];\n\n  if (debugFileName) {\n    const { filePath } = getFileScope();\n\n    const matches = filePath.match(\n      /(?<dir>[^\\/\\\\]*)?[\\/\\\\]?(?<file>[^\\/\\\\]*)\\.css\\.(ts|js|tsx|jsx|cjs|mjs)$/,\n    );\n\n    if (matches && matches.groups) {\n      const { dir, file } = matches.groups;\n      parts.unshift(file && file !== 'index' ? file : dir);\n    }\n  }\n\n  return parts.join('_');\n}\n\nfunction normalizeIdentifier(identifier: string) {\n  return identifier.match(/^[0-9]/) ? `_${identifier}` : identifier;\n}\n\ninterface GenerateIdentifierOptions {\n  debugId?: string;\n  debugFileName?: boolean;\n}\n\nexport function generateIdentifier(debugId?: string): string;\nexport function generateIdentifier(options?: GenerateIdentifierOptions): string;\nexport function generateIdentifier(\n  arg?: string | GenerateIdentifierOptions,\n): string {\n  const identOption = getIdentOption();\n  const { debugId, debugFileName = true } = {\n    ...(typeof arg === 'string' ? { debugId: arg } : null),\n    ...(typeof arg === 'object' ? arg : null),\n  };\n\n  // Convert ref count to base 36 for optimal hash lengths\n  const refCount = getAndIncrementRefCounter().toString(36);\n  const { filePath, packageName } = getFileScope();\n\n  const fileScopeHash = hash(\n    packageName ? `${packageName}${filePath}` : filePath,\n  );\n\n  let identifier = `${fileScopeHash}${refCount}`;\n\n  if (identOption === 'debug') {\n    const devPrefix = getDevPrefix({ debugId, debugFileName });\n\n    if (devPrefix) {\n      identifier = `${devPrefix}__${identifier}`;\n    }\n\n    return normalizeIdentifier(identifier);\n  }\n  if (typeof identOption === 'function') {\n    identifier = identOption({\n      hash: identifier,\n      debugId,\n      filePath,\n      packageName,\n    });\n\n    if (!identifier.match(/^[A-Z_][0-9A-Z_]+$/i)) {\n      throw new Error(\n        `Identifier function returned invalid indentifier: \"${identifier}\"`,\n      );\n    }\n\n    return identifier;\n  }\n\n  return normalizeIdentifier(identifier);\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "low",
+        "location": {
+          "file": "packages/css/src/identifier.ts",
+          "line_start": 78,
+          "line_end": 78
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/vanilla-extract-css/vanilla-extract/pull/1254",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:vanilla-extract-css__vanilla-extract-1254@d2d1ddde940f",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/vanilla-extract-css/vanilla-extract/pull/1254",
+    "source_date": "2023-12-13"
+  }
+}

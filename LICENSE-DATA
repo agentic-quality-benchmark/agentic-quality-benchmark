@@ -26,5 +26,9 @@ in each sample's `metadata.license`:
 - NIST Juliet Test Suite for Java 1.3: CC0 1.0 (public domain)
 - BugsInPy: each sample's code is under the licence of the project it comes
   from (MIT, BSD-3-Clause, Apache-2.0 or Unlicense)
+- SWE-rebench V2 and SWE-bench-Live MultiLang: each sample's code is under
+  the licence of the project it comes from (MIT, MIT-0, Apache-2.0,
+  BSD-3-Clause or CC0-1.0). The projects are listed in
+  corpus/v0.1/THIRD-PARTY.md.
 
 See corpus/v0.1/SOURCES.md.

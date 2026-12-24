@@ -1,0 +1,42 @@
+{
+  "id": "defects-logic-error-565",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/fshtypes/FshQuantity.ts",
+      "content": "import { FshCode } from './FshCode';\nimport { FshEntity } from './FshEntity';\nimport { Quantity } from '../fhirtypes';\nimport { fshifyString } from './common';\n\nexport class FshQuantity extends FshEntity {\n  constructor(public value: number, public unit?: FshCode) {\n    super();\n  }\n\n  toString(): string {\n    let str = this.value.toString();\n    if (this.unit?.code != null) {\n      if (this.unit?.system == 'http://unitsofmeasure.org') {\n        str += ` '${this.unit.code}'`;\n        if (this.unit.display) {\n          str += ` \"${fshifyString(this.unit.display)}\"`;\n        }\n      } else {\n        str += ` ${this.unit.toString()}`;\n      }\n    }\n    return str;\n  }\n\n  toFHIRQuantity(): Quantity {\n    const quantity: Quantity = {};\n    if (this.value) {\n      quantity.value = this.value;\n    }\n    if (this.unit?.code) {\n      quantity.code = this.unit.code;\n    }\n    if (this.unit?.system) {\n      quantity.system = this.unit.system;\n    }\n    if (this.unit?.display) {\n      quantity.unit = this.unit.display;\n    }\n    return quantity;\n  }\n\n  equals(other: FshQuantity) {\n    return (\n      this.value === other.value &&\n      this.unit?.code === other.unit?.code &&\n      this.unit?.system === other.unit?.system &&\n      this.unit?.display === other.unit?.display\n    );\n  }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "low",
+        "location": {
+          "file": "src/fshtypes/FshQuantity.ts",
+          "line_start": 28,
+          "line_end": 28
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/FHIR/sushi/pull/964",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:fhir__sushi-964@12ac74f2b5d1",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "Apache-2.0",
+    "source_url": "https://github.com/FHIR/sushi/pull/964",
+    "source_date": "2021-11-23"
+  }
+}

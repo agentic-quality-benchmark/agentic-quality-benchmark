@@ -1,0 +1,42 @@
+{
+  "id": "defects-logic-error-556",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "typescript",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "packages/react/src/utilities/hooks/usePagination/usePagination.ts",
+      "content": "import type { MouseEvent } from 'react';\nimport { useMemo } from 'react';\nimport type { PaginationButtonProps } from '../../../components';\n\nconst getSteps = (now: number, max: number, show: number) => {\n  const offset = (show - 1) / 2;\n  const start = Math.min(Math.max(now - Math.floor(offset), 1), max - show + 1);\n  const end = Math.min(Math.max(now + Math.ceil(offset), show), max);\n  const pages = Array.from({ length: end + 1 - start }, (_, i) => i + start);\n\n  if (show > 4 && start > 1) pages.splice(0, 2, 1, 0);\n  if (show > 3 && end < max) pages.splice(-2, 2, 0, max);\n\n  return pages;\n};\n\nexport type UsePaginationProps = {\n  /**\n   * The current page number\n   * @default 1\n   */\n  currentPage: number;\n  /**\n   * The total number of pages\n   * @default 1\n   */\n  totalPages: number;\n  /**\n   * The maximum number of pages to show\n   * @default 7\n   */\n  showPages?: number;\n  /**\n   * Callback to set the current page\n   */\n  setCurrentPage?: (page: number) => void;\n  /**\n   * Callback when the page changes\n   */\n  onChange?: (event: MouseEvent<HTMLElement>, page: number) => void;\n};\n\n/**\n * Hook to help manage pagination state\n *\n * @example\n * const { pages, nextButtonProps, prevButtonProps } = usePagination({\n *   currentPage: page,\n *   totalPages: 10,\n *   showPages: 7,\n *   setCurrentPage,\n * })\n *\n * <Pagination>\n *   <Pagination.Item>\n *     <Pagination.Button {...prevButtonProps}>Forrige</Pagination.Button>\n *   </Pagination.Item>\n *   {pages.map(({ page, itemKey, buttonProps }) => (\n *     <Pagination.Item key={itemKey}>\n *       {typeof page === 'number' && (\n *         <Pagination.Button {...buttonProps} aria-label={`Side ${page}`}>\n *           {page}\n *         </Pagination.Button>\n *       )}\n *     </Pagination.Item>\n *   ))}\n *   <Pagination.Item>\n *     <Pagination.Button {...nextButtonProps}>Neste</Pagination.Button>\n *   </Pagination.Item>\n * </Pagination>\n **/\nexport const usePagination = ({\n  currentPage = 1,\n  setCurrentPage,\n  onChange,\n  totalPages = 1,\n  showPages = 7,\n}: UsePaginationProps) =>\n  useMemo(() => {\n    const hasNext = currentPage < totalPages;\n    const hasPrev = currentPage !== 1;\n    const handleClick = (page: number) => (event: MouseEvent<HTMLElement>) => {\n      if (page < 1 || page > totalPages) return event.preventDefault(); // Prevent out of bounds navigation\n      onChange?.(event, page);\n      if (!event.defaultPrevented) setCurrentPage?.(page); // Allow stopping change by calling event.preventDefault() in onChange\n    };\n\n    return {\n      /** Number of steps */\n      pages: getSteps(currentPage, totalPages, showPages).map(\n        (page, index) => ({\n          /**\n           * Page number or \"ellipsis\" for the ellipsis item\n           */\n          page: page || 'ellipsis',\n          /**\n           * Unique key for the item\n           */\n          itemKey: page ? `page-${page}` : `ellipsis-${index}`, // React key utility\n          /**\n           * Properties to spread on Pagination.Button\n           */\n          buttonProps: (page\n            ? {\n                'aria-current': page === currentPage ? 'page' : undefined,\n                onClick: handleClick(page),\n                variant: page === currentPage ? 'primary' : 'tertiary',\n              }\n            : null) as PaginationButtonProps | null,\n        }),\n      ),\n      /** Properties to spread on Pagination.Button used for previous naviagation */\n      prevButtonProps: {\n        'aria-disabled': !hasPrev, // Using aria-disabled to support all HTML elements because of potential asChild\n        onClick: handleClick(currentPage - 1),\n        variant: 'tertiary',\n      } as PaginationButtonProps,\n      /** Properties to spread on Pagination.Button used for next naviagation */\n      nextButtonProps: {\n        'aria-disabled': !hasNext, // Using aria-disabled to support all HTML elements because of potential asChild\n        onClick: handleClick(currentPage + 1),\n        variant: 'tertiary',\n      } as PaginationButtonProps,\n      /** Indication if previous page action should be shown or not */\n      hasPrev,\n      /** Indication if next page action should be shown or not */\n      hasNext,\n    };\n  }, [currentPage, totalPages, showPages]);\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "low",
+        "location": {
+          "file": "packages/react/src/utilities/hooks/usePagination/usePagination.ts",
+          "line_start": 7,
+          "line_end": 7
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/digdir/designsystemet/pull/3793",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:digdir__designsystemet-3793@c932e250bbd8",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/digdir/designsystemet/pull/3793",
+    "source_date": "2025-07-01"
+  }
+}

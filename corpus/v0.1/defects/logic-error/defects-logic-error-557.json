@@ -1,0 +1,42 @@
+{
+  "id": "defects-logic-error-557",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "packages/eds-core-react/src/components/SideSheet/SideSheet.tsx",
+      "content": "import { forwardRef, HTMLAttributes } from 'react'\nimport styled from 'styled-components'\nimport { clear } from '@equinor/eds-icons'\nimport {\n  spacingsTemplate,\n  bordersTemplate,\n  typographyTemplate,\n} from '@equinor/eds-utils'\nimport { Typography } from '../Typography'\nimport { Button } from '../Button'\nimport { Icon } from '../Icon'\nimport { comfortable as tokens, variants } from './SideSheet.tokens'\n\nconst { background, spacings, border, typography } = tokens\n\ntype StyleProps = {\n  width: string\n}\n\nexport type SideSheetProps = {\n  /** Title for Side Sheet */\n  title?: string\n  /** Variant controls width of Side Sheet */\n  variant?: 'small' | 'medium' | 'large' | 'xlarge'\n  /** OnClick function (close) */\n  onClose?: (Event) => void\n  /** Open / close Side Sheet */\n  open: boolean\n  /** Override width of Side Sheet */\n  width?: string\n} & HTMLAttributes<HTMLDivElement>\n\nconst StyledSideSheet = styled.div<StyleProps>`\n  height: 100%;\n  position: absolute;\n  z-index: 1200;\n  top: 0;\n  right: 0;\n  box-sizing: border-box;\n  background: ${background};\n  width: ${({ width }) => width};\n\n  ${bordersTemplate(border)}\n  ${spacingsTemplate(spacings)};\n  ${typographyTemplate(typography)}\n`\n\nconst Header = styled.div`\n  display: flex;\n  flex-wrap: nowrap;\n  justify-content: space-between;\n  align-items: center;\n  padding-bottom: 24px;\n  padding-right: 10px;\n  & > button {\n    margin-left: auto;\n  }\n`\n\nexport const SideSheet = forwardRef<HTMLDivElement, SideSheetProps>(\n  function SideSheet(\n    { variant = 'medium', width, title, children, open, onClose, ...rest },\n    ref,\n  ) {\n    const props = {\n      ...rest,\n      ref,\n      width: width || variants[variant],\n    }\n\n    return (\n      open && (\n        <StyledSideSheet {...props}>\n          {(title || onClose) && (\n            <Header>\n              {title && <Typography variant=\"h2\">{title}</Typography>}\n              {onClose && (\n                <Button\n                  variant=\"ghost_icon\"\n                  onClick={onClose}\n                  title=\"Close\"\n                  aria-label=\"Close sidesheet\"\n                >\n                  <Icon name=\"clear\" data={clear} />\n                </Button>\n              )}\n            </Header>\n          )}\n          {children}\n        </StyledSideSheet>\n      )\n    )\n  },\n)\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "low",
+        "location": {
+          "file": "packages/eds-core-react/src/components/SideSheet/SideSheet.tsx",
+          "line_start": 56,
+          "line_end": 57
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/equinor/design-system/pull/3728",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:equinor__design-system-3728@b2263f5692c6",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/equinor/design-system/pull/3728",
+    "source_date": "2025-02-05"
+  }
+}

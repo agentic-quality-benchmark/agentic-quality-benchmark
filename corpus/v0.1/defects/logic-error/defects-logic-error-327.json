@@ -1,0 +1,42 @@
+{
+  "id": "defects-logic-error-327",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "rust",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "src/cxx_string.rs",
+      "content": "use crate::actually_private::Private;\nuse alloc::borrow::Cow;\nuse alloc::string::String;\nuse core::fmt::{self, Debug, Display};\nuse core::marker::{PhantomData, PhantomPinned};\nuse core::mem::MaybeUninit;\nuse core::pin::Pin;\nuse core::slice;\nuse core::str::{self, Utf8Error};\n\nextern \"C\" {\n    #[link_name = \"cxxbridge1$cxx_string$init\"]\n    fn string_init(this: &mut MaybeUninit<CxxString>, ptr: *const u8, len: usize);\n    #[link_name = \"cxxbridge1$cxx_string$destroy\"]\n    fn string_destroy(this: &mut MaybeUninit<CxxString>);\n    #[link_name = \"cxxbridge1$cxx_string$data\"]\n    fn string_data(this: &CxxString) -> *const u8;\n    #[link_name = \"cxxbridge1$cxx_string$length\"]\n    fn string_length(this: &CxxString) -> usize;\n    #[link_name = \"cxxbridge1$cxx_string$push\"]\n    fn string_push(this: Pin<&mut CxxString>, ptr: *const u8, len: usize);\n}\n\n/// Binding to C++ `std::string`.\n///\n/// # Invariants\n///\n/// As an invariant of this API and the static analysis of the cxx::bridge\n/// macro, in Rust code we can never obtain a `CxxString` by value. C++'s string\n/// requires a move constructor and may hold internal pointers, which is not\n/// compatible with Rust's move behavior. Instead in Rust code we will only ever\n/// look at a CxxString through a reference or smart pointer, as in `&CxxString`\n/// or `UniquePtr<CxxString>`.\n#[repr(C)]\npub struct CxxString {\n    _private: [u8; 0],\n    _pinned: PhantomData<PhantomPinned>,\n}\n\n/// Construct a C++ std::string on the Rust stack.\n///\n/// # Syntax\n///\n/// In statement position:\n///\n/// ```\n/// # use cxx::let_cxx_string;\n/// # let expression = \"\";\n/// let_cxx_string!(var = expression);\n/// ```\n///\n/// The `expression` may have any type that implements `AsRef<[u8]>`. Commonly\n/// it will be a string literal, but for example `&[u8]` and `String` would work\n/// as well.\n///\n/// The macro expands to something resembling `let $var: Pin<&mut CxxString> =\n/// /*???*/;`. The resulting [`Pin`] can be deref'd to `&CxxString` as needed.\n///\n/// # Example\n///\n/// ```\n/// use cxx::{let_cxx_string, CxxString};\n///\n/// fn f(s: &CxxString) {/* ... */}\n///\n/// fn main() {\n///     let_cxx_string!(s = \"example\");\n///     f(&s);\n/// }\n/// ```\n#[macro_export]\nmacro_rules! let_cxx_string {\n    ($var:ident = $value:expr $(,)?) => {\n        let mut $var = $crate::private::StackString::new();\n        #[allow(unused_mut, unused_unsafe)]\n        let mut $var = match $value {\n            let_cxx_string => unsafe { $var.init(let_cxx_string) },\n        };\n    };\n}\n\nimpl CxxString {\n    /// `CxxString` is not constructible via `new`. Instead, use the\n    /// [`let_cxx_string!`] macro.\n    pub fn new<T: Private>() -> Self {\n        unreachable!()\n    }\n\n    /// Returns the length of the string in bytes.\n    ///\n    /// Matches the behavior of C++ [std::string::size][size].\n    ///\n    /// [size]: https://en.cppreference.com/w/cpp/string/basic_string/size\n    pub fn len(&self) -> usize {\n        unsafe { string_length(self) }\n    }\n\n    /// Returns true if `self` has a length of zero bytes.\n    ///\n    /// Matches the behavior of C++ [std::string::empty][empty].\n    ///\n    /// [empty]: https://en.cppreference.com/w/cpp/string/basic_string/empty\n    pub fn is_empty(&self) -> bool {\n        self.len() == 0\n    }\n\n    /// Returns a byte slice of this string's contents.\n    pub fn as_bytes(&self) -> &[u8] {\n        let data = self.as_ptr();\n        let len = self.len();\n        unsafe { slice::from_raw_parts(data, len) }\n    }\n\n    /// Produces a pointer to the first character of the string.\n    ///\n    /// Matches the behavior of C++ [std::string::data][data].\n    ///\n    /// Note that the return type may look like `const char *` but is not a\n    /// `const char *` in the typical C sense, as C++ strings may contain\n    /// internal null bytes. As such, the returned pointer only makes sense as a\n    /// string in combination with the length returned by [`len()`][len].\n    ///\n    /// [data]: https://en.cppreference.com/w/cpp/string/basic_string/data\n    /// [len]: #method.len\n    pub fn as_ptr(&self) -> *const u8 {\n        unsafe { string_data(self) }\n    }\n\n    /// Validates that the C++ string contains UTF-8 data and produces a view of\n    /// it as a Rust &amp;str, otherwise an error.\n    pub fn to_str(&self) -> Result<&str, Utf8Error> {\n        str::from_utf8(self.as_bytes())\n    }\n\n    /// If the contents of the C++ string are valid UTF-8, this function returns\n    /// a view as a Cow::Borrowed &amp;str. Otherwise replaces any invalid UTF-8\n    /// sequences with the U+FFFD [replacement character] and returns a\n    /// Cow::Owned String.\n    ///\n    /// [replacement character]: https://doc.rust-lang.org/std/char/constant.REPLACEMENT_CHARACTER.html\n    pub fn to_string_lossy(&self) -> Cow<str> {\n        String::from_utf8_lossy(self.as_bytes())\n    }\n\n    /// Appends a given string slice onto the end of this C++ string.\n    pub fn push_str(self: Pin<&mut Self>, s: &str) {\n        self.push_bytes(s.as_bytes());\n    }\n\n    /// Appends arbitrary bytes onto the end of this C++ string.\n    pub fn push_bytes(self: Pin<&mut Self>, bytes: &[u8]) {\n        unsafe { string_push(self, bytes.as_ptr(), bytes.len()) }\n    }\n}\n\nimpl Display for CxxString {\n    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {\n        Display::fmt(self.to_string_lossy().as_ref(), f)\n    }\n}\n\nimpl Debug for CxxString {\n    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {\n        Debug::fmt(self.to_string_lossy().as_ref(), f)\n    }\n}\n\nimpl PartialEq for CxxString {\n    fn eq(&self, other: &CxxString) -> bool {\n        self.as_bytes() == other.as_bytes()\n    }\n}\n\nimpl PartialEq<CxxString> for str {\n    fn eq(&self, other: &CxxString) -> bool {\n        self.as_bytes() == other.as_bytes()\n    }\n}\n\nimpl PartialEq<str> for CxxString {\n    fn eq(&self, other: &str) -> bool {\n        self.as_bytes() == other.as_bytes()\n    }\n}\n\n#[doc(hidden)]\n#[repr(C)]\npub struct StackString {\n    // Static assertions in cxx.cc validate that this is large enough and\n    // aligned enough.\n    space: MaybeUninit<[*const (); 8]>,\n}\n\nimpl StackString {\n    pub fn new() -> Self {\n        StackString {\n            space: MaybeUninit::uninit(),\n        }\n    }\n\n    pub unsafe fn init(&mut self, value: impl AsRef<[u8]>) -> Pin<&mut CxxString> {\n        let value = value.as_ref();\n        let this = &mut *self.space.as_mut_ptr().cast::<MaybeUninit<CxxString>>();\n        string_init(this, value.as_ptr(), value.len());\n        Pin::new_unchecked(&mut *this.as_mut_ptr())\n    }\n}\n\nimpl Drop for StackString {\n    fn drop(&mut self) {\n        unsafe {\n            let this = &mut *self.space.as_mut_ptr().cast::<MaybeUninit<CxxString>>();\n            string_destroy(this);\n        }\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "low",
+        "location": {
+          "file": "src/cxx_string.rs",
+          "line_start": 191,
+          "line_end": 191
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/dtolnay/cxx/pull/694",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:dtolnay__cxx-694@921c16de1ccb",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "Apache-2.0",
+    "source_url": "https://github.com/dtolnay/cxx/pull/694",
+    "source_date": "2021-01-27"
+  }
+}

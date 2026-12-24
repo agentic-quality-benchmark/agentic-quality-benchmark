@@ -39,7 +39,7 @@
         "logic-error"
       ],
       "target_samples": 150,
-      "current_samples": 186,
+      "current_samples": 495,
       "status": "in-progress"
     },
     "test-generation": {
@@ -200,6 +200,6 @@
     "other": "10%"
   },
   "total_target_samples": 1680,
-  "total_current_samples": 498,
+  "total_current_samples": 807,
   "held_out_percentage": 30
 }

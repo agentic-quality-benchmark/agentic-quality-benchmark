@@ -1,0 +1,42 @@
+{
+  "id": "defects-logic-error-678",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "packages/core/src/helpers/is-scalar-type.ts",
+      "content": "import {ScalarType} from '@typedorm/common';\n\nexport const isScalarType = (item: any): item is ScalarType =>\n  item &&\n  (typeof item === 'string' ||\n    typeof item === 'number' ||\n    typeof item === 'boolean' ||\n    Buffer.isBuffer(item));\n\nexport const isScalarTypeProvider = (item: any): item is () => ScalarType =>\n  item && typeof item === 'function';\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "low",
+        "location": {
+          "file": "packages/core/src/helpers/is-scalar-type.ts",
+          "line_start": 4,
+          "line_end": 8
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/typedorm/typedorm/pull/172",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:typedorm__typedorm-172@5056f50900ff",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/typedorm/typedorm/pull/172",
+    "source_date": "2021-09-08"
+  }
+}

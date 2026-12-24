@@ -1,0 +1,42 @@
+{
+  "id": "defects-logic-error-640",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "packages/core/src/ref-utils.ts",
+      "content": "import { Source } from './resolve';\nimport { OasRef } from './typings/openapi';\n\nexport function joinPointer(base: string, key: string | number) {\n  if (base === '') base = '#/';\n  return base[base.length - 1] === '/' ? base + key : base + '/' + key;\n}\n\nexport function isRef(node: any): node is OasRef {\n  return node && typeof node.$ref === 'string';\n}\n\nexport class Location {\n  constructor(public source: Source, public pointer: string) {}\n\n  child(components: (string | number)[] | string | number) {\n    return new Location(\n      this.source,\n      joinPointer(\n        this.pointer,\n        (Array.isArray(components) ? components : [components]).map(escapePointer).join('/'),\n      ),\n    );\n  }\n\n  key() {\n    return { ...this, reportOnKey: true };\n  }\n\n  get absolutePointer() {\n    return this.source.absoluteRef + (this.pointer === '#/' ? '' : this.pointer);\n  }\n}\n\nexport function unescapePointer(fragment: string): string {\n  return decodeURIComponent(fragment.replace(/~1/g, '/').replace(/~0/g, '~'));\n}\n\nexport function escapePointer<T extends string | number>(fragment: T): T {\n  if (typeof fragment === 'number') return fragment;\n  return (fragment as string).replace(/~/g, '~0').replace(/\\//g, '~1') as T;\n}\n\nexport function parseRef(ref: string): { uri: string | null; pointer: string[] } {\n  const [uri, pointer] = ref.split('#/');\n  return {\n    uri: uri || null,\n    pointer: pointer ? pointer.split('/').map(unescapePointer).filter(Boolean) : [],\n  };\n}\n\nexport function parsePointer(pointer: string) {\n  return pointer.substr(2).split('/').map(unescapePointer);\n}\n\nexport function pointerBaseName(pointer: string) {\n  const parts = pointer.split('/');\n  return parts[parts.length - 1];\n}\n\nexport function refBaseName(ref: string) {\n  const parts = ref.split(/[\\/\\\\]/); // split by '\\' and '/'\n  return parts[parts.length - 1].split('.')[0];\n}\n\nexport function isAbsoluteUrl(ref: string) {\n  return ref.startsWith('http://') || ref.startsWith('https://');\n}\n\nexport function isMappingRef(mapping: string) {\n  // TODO: proper detection of mapping refs\n  return (\n    mapping.startsWith('#') ||\n    mapping.startsWith('https://') ||\n    mapping.startsWith('./') ||\n    mapping.startsWith('../') ||\n    mapping.indexOf('/') > -1\n  );\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "low",
+        "location": {
+          "file": "packages/core/src/ref-utils.ts",
+          "line_start": 63,
+          "line_end": 63
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/Redocly/openapi-cli/pull/603",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:redocly__openapi-cli-603@5bd741bff245",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/Redocly/openapi-cli/pull/603",
+    "source_date": "2022-03-23"
+  }
+}

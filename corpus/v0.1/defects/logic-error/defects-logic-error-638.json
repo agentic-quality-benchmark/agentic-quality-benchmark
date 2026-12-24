@@ -1,0 +1,42 @@
+{
+  "id": "defects-logic-error-638",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "packages/core/src/rules/oas3/no-server-trailing-slash.ts",
+      "content": "import { Oas3Rule } from '../../visitors';\n\nexport const NoServerTrailingSlash: Oas3Rule = () => {\n  return {\n    Server(server, { report, location }) {\n      if (!server.url) return;\n      if (server.url.endsWith('/')) {\n        report({\n          message: 'Server `url` should not have a trailing slash.',\n          location: location.child(['url']),\n        });\n      }\n    },\n  };\n};\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "low",
+        "location": {
+          "file": "packages/core/src/rules/oas3/no-server-trailing-slash.ts",
+          "line_start": 7,
+          "line_end": 7
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/Redocly/openapi-cli/pull/448",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:redocly__openapi-cli-448@ae25868ec90a",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/Redocly/openapi-cli/pull/448",
+    "source_date": "2021-11-15"
+  }
+}

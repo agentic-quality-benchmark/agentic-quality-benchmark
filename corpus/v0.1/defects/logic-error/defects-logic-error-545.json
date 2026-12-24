@@ -1,0 +1,42 @@
+{
+  "id": "defects-logic-error-545",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "packages/happy-dom/src/nodes/text/Text.ts",
+      "content": "import Node from '../node/Node';\nimport CharacterData from '../character-data/CharacterData';\nimport IText from './IText';\nimport DOMException from '../../exception/DOMException';\nimport DOMExceptionNameEnum from '../../exception/DOMExceptionNameEnum';\nimport HTMLTextAreaElement from '../html-text-area-element/HTMLTextAreaElement';\nimport INode from '../node/INode';\n\n/**\n * Text node.\n */\nexport default class Text extends CharacterData implements IText {\n\tpublic readonly nodeType = Node.TEXT_NODE;\n\n\t/**\n\t * Node name.\n\t *\n\t * @returns Node name.\n\t */\n\tpublic get nodeName(): string {\n\t\treturn '#text';\n\t}\n\n\t/**\n\t * @override\n\t */\n\tpublic override get data(): string {\n\t\treturn this._data;\n\t}\n\n\t/**\n\t * @override\n\t */\n\tpublic override set data(data: string) {\n\t\tsuper.data = data;\n\n\t\tif (this._textAreaNode) {\n\t\t\t(<HTMLTextAreaElement>this._textAreaNode)._resetSelection();\n\t\t}\n\t}\n\n\t/**\n\t * Breaks the Text node into two nodes at the specified offset, keeping both nodes in the tree as siblings.\n\t *\n\t * @see https://dom.spec.whatwg.org/#dom-text-splittext\n\t * @see https://dom.spec.whatwg.org/#dom-text-splittext\n\t * @param offset Offset.\n\t * @returns New text node.\n\t */\n\tpublic splitText(offset: number): IText {\n\t\tconst length = this._data.length;\n\n\t\tif (offset > length) {\n\t\t\tnew DOMException(\n\t\t\t\t'The index is not in the allowed range.',\n\t\t\t\tDOMExceptionNameEnum.indexSizeError\n\t\t\t);\n\t\t}\n\n\t\tconst count = length - offset;\n\t\tconst newData = this.substringData(offset, count);\n\t\tconst newNode = <IText>this.ownerDocument.createTextNode(newData);\n\n\t\tif (this.parentNode !== null) {\n\t\t\tthis.parentNode.insertBefore(newNode, this.nextSibling);\n\t\t}\n\n\t\tthis.replaceData(offset, count, '');\n\n\t\treturn newNode;\n\t}\n\n\t/**\n\t * Converts to string.\n\t *\n\t * @returns String.\n\t */\n\tpublic toString(): string {\n\t\treturn '[object Text]';\n\t}\n\n\t/**\n\t * Clones a node.\n\t *\n\t * @override\n\t * @param [deep=false] \"true\" to clone deep.\n\t * @returns Cloned node.\n\t */\n\tpublic cloneNode(deep = false): IText {\n\t\treturn <Text>super.cloneNode(deep);\n\t}\n\n\t/**\n\t * @override\n\t */\n\tpublic override _connectToNode(parentNode: INode = null): void {\n\t\tconst oldTextAreaNode = <HTMLTextAreaElement>this._textAreaNode;\n\n\t\tsuper._connectToNode(parentNode);\n\n\t\tif (oldTextAreaNode !== this._textAreaNode) {\n\t\t\tif (oldTextAreaNode) {\n\t\t\t\toldTextAreaNode._resetSelection();\n\t\t\t}\n\t\t\tif (this._textAreaNode) {\n\t\t\t\t(<HTMLTextAreaElement>this._textAreaNode)._resetSelection();\n\t\t\t}\n\t\t}\n\t}\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "low",
+        "location": {
+          "file": "packages/happy-dom/src/nodes/text/Text.ts",
+          "line_start": 46,
+          "line_end": 54
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/capricorn86/happy-dom/pull/858",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:capricorn86__happy-dom-858@5b87a3af337a",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/capricorn86/happy-dom/pull/858",
+    "source_date": "2023-04-13"
+  }
+}

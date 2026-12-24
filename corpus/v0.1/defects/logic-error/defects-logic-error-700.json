@@ -1,0 +1,42 @@
+{
+  "id": "defects-logic-error-700",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "lib/core/convert/index.ts",
+      "content": "import { getNumOfTone, getPinyinWithoutTone } from '@/core/pinyin/handle';\n\ntype ConvertFormat = 'numToSymbol' | 'symbolToNum' | 'toneNone';\n\ninterface ConvertOptions {\n  /**\n   * @description 拼音之间的分隔符，默认为空格，convert方法会以该分隔符分割拼音进行转换\n   */\n  separator?: string;\n  /**\n   * @description 转换的格式， 默认为 numToSymbol\n   * @example numToSymbol: pin1 yin1 -> pīn yīn\n   * @example symbolToNum: pīn yīn -> pin1 yin1\n   * @example toneNone: pīn yīn -> pin yin\n   */\n  format?: ConvertFormat;\n}\n\nconst DefaultConvertOptions = {\n  separator: ' ',\n  format: 'numToSymbol' as ConvertFormat,\n};\n\nconst toneMap = {\n  a: ['a', 'ā', 'á', 'ǎ', 'à'],\n  o: ['o', 'ō', 'ó', 'ǒ', 'ò'],\n  e: ['e', 'ē', 'é', 'ě', 'è'],\n  ü: ['ü', 'ǖ', 'ǘ', 'ǚ', 'ǜ'],\n  v: ['ü', 'ǖ', 'ǘ', 'ǚ', 'ǜ'],\n  ui: ['ui', 'uī', 'uí', 'uǐ', 'uì'],\n  iu: ['iu', 'īu', 'íu', 'ǐu', 'ìu'],\n  i: ['i', 'ī', 'í', 'ǐ', 'ì'],\n  u: ['u', 'ū', 'ú', 'ǔ', 'ù'],\n  n: ['n', 'n', 'ń', 'ň', 'ǹ'],\n  m: ['m', 'm', 'ḿ', 'm', 'm̀'],\n};\n\n/**\n * @description: 拼音格式转换。pin1 yin1 -> pīn yīn 或 pīn yīn -> pin1 yin1 或 pīn yīn -> pin yin\n * @param {string} pinyin 要转换的拼音字符串或者拼音字符串数组\n * @param {ConvertOptions=} options 配置项\n * @return {string} 转换后的拼音字符串或者拼音字符串数组\n */\nfunction convert(pinyin: string, options?: ConvertOptions): string;\n\n/**\n * @description: 拼音格式转换。pin1 yin1 -> pīn yīn 或 pīn yīn -> pin1 yin1 或 pīn yīn -> pin yin\n * @param {string[]} pinyin 要转换的拼音字符串或者拼音字符串数组\n * @param {ConvertOptions=} options 配置项\n * @return {string[]} 转换后的拼音字符串或者拼音字符串数组\n */\nfunction convert(pinyin: string[], options?: ConvertOptions): string[];\n\n/**\n * @description: 拼音格式转换。pin1 yin1 -> pīn yīn 或 pīn yīn -> pin1 yin1 或 pīn yīn -> pin yin\n * @param {string | string[]} pinyin 要转换的拼音字符串或者拼音字符串数组\n * @param {ConvertOptions=} options 配置项\n * @return {string | string[]} 转换后的拼音字符串或者拼音字符串数组\n */\nfunction convert(pinyin: string | string[], options?: ConvertOptions) {\n  options = { ...DefaultConvertOptions, ...(options || {}) };\n  const originType = typeof pinyin;\n\n  if (typeof pinyin === 'string') {\n    pinyin = pinyin.split(options.separator as string);\n  }\n\n  pinyin = pinyin.map((item) => {\n    const format = (options as ConvertOptions).format as ConvertFormat;\n    if (format === 'numToSymbol') {\n      return formatNumToSymbol(item);\n    } else if (format === 'symbolToNum') {\n      return formatSymbolToNum(item);\n    } else if (format === 'toneNone') {\n      return formatToneNone(item);\n    }\n    return item;\n  });\n\n  if (originType === 'string') {\n    return pinyin.join(options.separator);\n  } else {\n    return pinyin;\n  }\n}\n\nfunction formatNumToSymbol(pinyin: string) {\n  const lastChar = Number(pinyin[pinyin.length - 1]);\n  if (lastChar >= 0 && lastChar <= 4) {\n    for (let key in toneMap) {\n      if (pinyin.includes(key)) {\n        return pinyin\n          .slice(0, pinyin.length - 1)\n          .replace(key, toneMap[key as keyof typeof toneMap][lastChar]);\n      }\n    }\n    return pinyin;\n  } else {\n    return pinyin;\n  }\n}\n\nfunction formatSymbolToNum(pinyin: string) {\n  return `${getPinyinWithoutTone(pinyin)}${getNumOfTone(pinyin)}`;\n}\n\nfunction formatToneNone(pinyin: string) {\n  return getPinyinWithoutTone(pinyin);\n}\n\nexport { convert };\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "low",
+        "location": {
+          "file": "lib/core/convert/index.ts",
+          "line_start": 31,
+          "line_end": 31
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/zh-lx/pinyin-pro/pull/231",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:zh-lx__pinyin-pro-231@1f42aa7ea1ab",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/zh-lx/pinyin-pro/pull/231",
+    "source_date": "2024-04-28"
+  }
+}

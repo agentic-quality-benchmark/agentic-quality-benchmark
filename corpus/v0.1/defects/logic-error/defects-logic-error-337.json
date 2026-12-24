@@ -1,0 +1,42 @@
+{
+  "id": "defects-logic-error-337",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "rust",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "schemars/src/_private.rs",
+      "content": "use crate::gen::SchemaGenerator;\nuse crate::schema::{InstanceType, ObjectValidation, Schema, SchemaObject};\nuse crate::{JsonSchema, Map, Set};\nuse serde::Serialize;\nuse serde_json::Value;\n\n// Helper for generating schemas for flattened `Option` fields.\npub fn json_schema_for_flatten<T: ?Sized + JsonSchema>(\n    gen: &mut SchemaGenerator,\n    required: bool,\n) -> Schema {\n    let mut schema = T::_schemars_private_non_optional_json_schema(gen);\n\n    if T::_schemars_private_is_option() && !required {\n        if let Schema::Object(SchemaObject {\n            object: Some(ref mut object_validation),\n            ..\n        }) = schema\n        {\n            object_validation.required.clear();\n        }\n    }\n\n    schema\n}\n\n/// Hack to simulate specialization:\n/// `MaybeSerializeWrapper(x).maybe_to_value()` will resolve to either\n/// - The inherent method `MaybeSerializeWrapper::maybe_to_value(...)` if x is `Serialize`\n/// - The trait method `NoSerialize::maybe_to_value(...)` from the blanket impl otherwise\n#[doc(hidden)]\n#[macro_export]\nmacro_rules! _schemars_maybe_to_value {\n    ($expression:expr) => {{\n        #[allow(unused_imports)]\n        use $crate::_private::{MaybeSerializeWrapper, NoSerialize as _};\n\n        MaybeSerializeWrapper($expression).maybe_to_value()\n    }};\n}\n\npub struct MaybeSerializeWrapper<T>(pub T);\n\npub trait NoSerialize: Sized {\n    fn maybe_to_value(self) -> Option<Value> {\n        None\n    }\n}\n\nimpl<T> NoSerialize for T {}\n\nimpl<T: Serialize> MaybeSerializeWrapper<T> {\n    pub fn maybe_to_value(self) -> Option<Value> {\n        serde_json::value::to_value(self.0).ok()\n    }\n}\n\n/// Create a schema for a unit enum\npub fn new_unit_enum(variant: &str) -> Schema {\n    Schema::Object(SchemaObject {\n        instance_type: Some(InstanceType::String.into()),\n        enum_values: Some(vec![variant.into()]),\n        ..SchemaObject::default()\n    })\n}\n\n/// Create a schema for an externally tagged enum\npub fn new_externally_tagged_enum(variant: &str, sub_schema: Schema) -> Schema {\n    Schema::Object(SchemaObject {\n        instance_type: Some(InstanceType::Object.into()),\n        object: Some(Box::new(ObjectValidation {\n            properties: {\n                let mut props = Map::new();\n                props.insert(variant.to_owned(), sub_schema);\n                props\n            },\n            required: {\n                let mut required = Set::new();\n                required.insert(variant.to_owned());\n                required\n            },\n            // Externally tagged variants must prohibit additional\n            // properties irrespective of the disposition of\n            // `deny_unknown_fields`. If additional properties were allowed\n            // one could easily construct an object that validated against\n            // multiple variants since here it's the properties rather than\n            // the values of a property that distingish between variants.\n            additional_properties: Some(Box::new(false.into())),\n            ..Default::default()\n        })),\n        ..SchemaObject::default()\n    })\n}\n\n/// Create a schema for an internally tagged enum\npub fn new_internally_tagged_enum(\n    tag_name: &str,\n    variant: &str,\n    deny_unknown_fields: bool,\n) -> Schema {\n    let tag_schema = Schema::Object(SchemaObject {\n        instance_type: Some(InstanceType::String.into()),\n        enum_values: Some(vec![variant.into()]),\n        ..Default::default()\n    });\n    Schema::Object(SchemaObject {\n        instance_type: Some(InstanceType::Object.into()),\n        object: Some(Box::new(ObjectValidation {\n            properties: {\n                let mut props = Map::new();\n                props.insert(tag_name.to_owned(), tag_schema);\n                props\n            },\n            required: {\n                let mut required = Set::new();\n                required.insert(tag_name.to_owned());\n                required\n            },\n            additional_properties: deny_unknown_fields.then(|| Box::new(false.into())),\n            ..Default::default()\n        })),\n        ..SchemaObject::default()\n    })\n}\n\npub fn insert_object_property<T: ?Sized + JsonSchema>(\n    obj: &mut ObjectValidation,\n    key: &str,\n    has_default: bool,\n    required: bool,\n    schema: Schema,\n) {\n    obj.properties.insert(key.to_owned(), schema);\n    if !has_default && (required || !T::_schemars_private_is_option()) {\n        obj.required.insert(key.to_owned());\n    }\n}\n\npub mod metadata {\n    use crate::Schema;\n    use serde_json::Value;\n\n    macro_rules! add_metadata_fn {\n        ($method:ident, $name:ident, $ty:ty) => {\n            pub fn $method(schema: Schema, $name: impl Into<$ty>) -> Schema {\n                let value = $name.into();\n                if value == <$ty>::default() {\n                    schema\n                } else {\n                    let mut schema_obj = schema.into_object();\n                    schema_obj.metadata().$name = value.into();\n                    Schema::Object(schema_obj)\n                }\n            }\n        };\n    }\n\n    add_metadata_fn!(add_description, description, String);\n    add_metadata_fn!(add_id, id, String);\n    add_metadata_fn!(add_title, title, String);\n    add_metadata_fn!(add_deprecated, deprecated, bool);\n    add_metadata_fn!(add_read_only, read_only, bool);\n    add_metadata_fn!(add_write_only, write_only, bool);\n    add_metadata_fn!(add_default, default, Value);\n\n    pub fn add_examples<I: IntoIterator<Item = Value>>(schema: Schema, examples: I) -> Schema {\n        let mut schema_obj = schema.into_object();\n        schema_obj.metadata().examples.extend(examples);\n        Schema::Object(schema_obj)\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "high",
+        "location": {
+          "file": "schemars/src/_private.rs",
+          "line_start": 164,
+          "line_end": 164
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/GREsau/schemars/pull/296",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:gresau__schemars-296@7ecaa7feabc2",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/GREsau/schemars/pull/296",
+    "source_date": "2024-05-23"
+  }
+}

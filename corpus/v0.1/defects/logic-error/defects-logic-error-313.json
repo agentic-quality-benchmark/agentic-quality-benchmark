@@ -1,0 +1,42 @@
+{
+  "id": "defects-logic-error-313",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "rust",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/assignment.rs",
+      "content": "use super::*;\n\n/// An assignment, e.g `foo := bar`\npub(crate) type Assignment<'src> = Binding<'src, Expression<'src>>;\n\nimpl Display for Assignment<'_> {\n  fn fmt(&self, f: &mut Formatter) -> fmt::Result {\n    if self.export {\n      write!(f, \"export \")?;\n    }\n    write!(f, \"{} := {}\", self.name, self.value)\n  }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "low",
+        "location": {
+          "file": "src/assignment.rs",
+          "line_start": 7,
+          "line_end": 11
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/casey/just/pull/2592",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:casey__just-2592@ab3da9bf6466",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "CC0-1.0",
+    "source_url": "https://github.com/casey/just/pull/2592",
+    "source_date": "2025-01-22"
+  }
+}

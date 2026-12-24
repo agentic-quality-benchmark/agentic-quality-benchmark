@@ -1,0 +1,42 @@
+{
+  "id": "defects-logic-error-584",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "packages/bingo/src/cli/setup/createRepositoryOnGitHub.ts",
+      "content": "import { Octokit } from \"octokit\";\n\nimport { RepositoryLocator } from \"./getRepositoryLocator.js\";\n\nexport async function createRepositoryOnGitHub(\n\ttarget: RepositoryLocator,\n\toctokit: Octokit,\n\tsource?: RepositoryLocator,\n) {\n\tif (source) {\n\t\tawait octokit.rest.repos.createUsingTemplate({\n\t\t\tname: target.repository,\n\t\t\towner: target.owner,\n\t\t\ttemplate_owner: source.owner,\n\t\t\ttemplate_repo: source.repository,\n\t\t});\n\t} else {\n\t\tconst currentUser = await octokit.rest.users.getAuthenticated();\n\n\t\tif (currentUser.data.login === target.owner) {\n\t\t\tawait octokit.rest.repos.createForAuthenticatedUser({\n\t\t\t\tname: target.repository,\n\t\t\t});\n\t\t} else {\n\t\t\tawait octokit.rest.repos.createInOrg({\n\t\t\t\tname: target.repository,\n\t\t\t\torg: target.owner,\n\t\t\t});\n\t\t}\n\t}\n\n\t// GitHub asynchronously initializes default repo metadata such as labels.\n\t// There's no built-in API to determine whether initialization is done,\n\t// but we can approximate that by polling for whether labels are created.\n\t// https://github.com/JoshuaKGoldberg/bingo/issues/243\n\t// On the off chance the repository's organization has no default labels,\n\t// we only retry up to 10 times.\n\tfor (let i = 0; i < 10; i += 1) {\n\t\tconst response = await octokit.request(\"GET /repos/{owner}/{repo}/labels\", {\n\t\t\towner: target.owner,\n\t\t\trepo: target.repository,\n\t\t});\n\n\t\tif (response.data.length) {\n\t\t\tbreak;\n\t\t}\n\t}\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "high",
+        "location": {
+          "file": "packages/bingo/src/cli/setup/createRepositoryOnGitHub.ts",
+          "line_start": 36,
+          "line_end": 47
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/JoshuaKGoldberg/bingo/pull/252",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:joshuakgoldberg__bingo-252@d7bdd8152d43",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/JoshuaKGoldberg/bingo/pull/252",
+    "source_date": "2025-03-06"
+  }
+}

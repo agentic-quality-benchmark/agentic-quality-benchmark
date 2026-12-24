@@ -1,0 +1,42 @@
+{
+  "id": "defects-logic-error-505",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "typescript",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "packages/ts-morph/src/compiler/ast/base/TypeArgumentedNode.ts",
+      "content": "import { ArrayUtils, errors, SyntaxKind, ts } from \"@ts-morph/common\";\nimport {\n  getNodesToReturn,\n  insertIntoCommaSeparatedNodes,\n  insertIntoParentTextRange,\n  removeChildren,\n  removeCommaSeparatedChild,\n  verifyAndGetIndex,\n} from \"../../../manipulation\";\nimport { Constructor } from \"../../../types\";\nimport { Node } from \"../common\";\nimport { TypeNode } from \"../type\";\n\nexport type TypeArgumentedNodeExtensionType = Node<ts.Node & { typeArguments?: ts.NodeArray<ts.TypeNode> }>;\n\nexport interface TypeArgumentedNode {\n  /**\n   * Gets all the type arguments of the node.\n   */\n  getTypeArguments(): TypeNode[];\n  /**\n   * Adds a type argument.\n   * @param argumentText - Argument text to add.\n   */\n  addTypeArgument(argumentText: string): TypeNode;\n  /**\n   * Adds type arguments.\n   * @param argumentTexts - Argument texts to add.\n   */\n  addTypeArguments(argumentTexts: ReadonlyArray<string>): TypeNode[];\n  /**\n   * Inserts a type argument.\n   * @param index - Child index to insert at.\n   * @param argumentText - Argument text to insert.\n   */\n  insertTypeArgument(index: number, argumentText: string): TypeNode;\n  /**\n   * Inserts type arguments.\n   * @param index - Child index to insert at.\n   * @param argumentTexts - Argument texts to insert.\n   */\n  insertTypeArguments(index: number, argumentTexts: ReadonlyArray<string>): TypeNode[];\n  /**\n   * Removes a type argument.\n   * @param typeArg - Type argument to remove.\n   */\n  removeTypeArgument(typeArg: Node): this;\n  /**\n   * Removes a type argument.\n   * @param index - Index to remove.\n   */\n  removeTypeArgument(index: number): this;\n  /**\n   * Removes a type argument.\n   * @internal\n   * @param typeArgOrIndex - Type argument of index to remove.\n   */\n  removeTypeArgument(typeArgOrIndex: Node | number): this;\n}\n\nexport function TypeArgumentedNode<T extends Constructor<TypeArgumentedNodeExtensionType>>(Base: T): Constructor<TypeArgumentedNode> & T {\n  return class extends Base implements TypeArgumentedNode {\n    getTypeArguments() {\n      if (this.compilerNode.typeArguments == null)\n        return [];\n      return this.compilerNode.typeArguments.map(a => this._getNodeFromCompilerNode(a));\n    }\n\n    addTypeArgument(argumentText: string) {\n      return this.addTypeArguments([argumentText])[0];\n    }\n\n    addTypeArguments(argumentTexts: ReadonlyArray<string>) {\n      return this.insertTypeArguments(this.getTypeArguments().length, argumentTexts);\n    }\n\n    insertTypeArgument(index: number, argumentText: string) {\n      return this.insertTypeArguments(index, [argumentText])[0];\n    }\n\n    insertTypeArguments(index: number, argumentTexts: ReadonlyArray<string>) {\n      if (ArrayUtils.isNullOrEmpty(argumentTexts))\n        return [];\n\n      const typeArguments = this.getTypeArguments();\n      index = verifyAndGetIndex(index, typeArguments.length);\n\n      if (typeArguments.length === 0) {\n        const identifier = this.getFirstChildByKindOrThrow(SyntaxKind.Identifier);\n        insertIntoParentTextRange({\n          insertPos: identifier.getEnd(),\n          parent: this,\n          newText: `<${argumentTexts.join(\", \")}>`,\n        });\n      } else {\n        insertIntoCommaSeparatedNodes({\n          parent: this.getFirstChildByKindOrThrow(SyntaxKind.LessThanToken).getNextSiblingIfKindOrThrow(SyntaxKind.SyntaxList),\n          currentNodes: typeArguments,\n          insertIndex: index,\n          newText: argumentTexts.join(\", \"),\n          useTrailingCommas: false,\n        });\n      }\n\n      return getNodesToReturn(typeArguments, this.getTypeArguments(), index, false);\n    }\n\n    removeTypeArgument(typeArg: Node): this;\n    removeTypeArgument(index: number): this;\n    removeTypeArgument(typeArgOrIndex: Node | number) {\n      const typeArguments = this.getTypeArguments();\n      if (typeArguments.length === 0)\n        throw new errors.InvalidOperationError(\"Cannot remove a type argument when none exist.\");\n      const typeArgToRemove = typeof typeArgOrIndex === \"number\" ? getTypeArgFromIndex(typeArgOrIndex) : typeArgOrIndex;\n\n      if (typeArguments.length === 1) {\n        const childSyntaxList = typeArguments[0].getParentSyntaxListOrThrow();\n        removeChildren({\n          children: [\n            childSyntaxList.getPreviousSiblingIfKindOrThrow(SyntaxKind.LessThanToken),\n            childSyntaxList,\n            childSyntaxList.getNextSiblingIfKindOrThrow(SyntaxKind.GreaterThanToken),\n          ],\n        });\n      } else {\n        removeCommaSeparatedChild(typeArgToRemove);\n      }\n\n      return this;\n\n      function getTypeArgFromIndex(index: number) {\n        return typeArguments[verifyAndGetIndex(index, typeArguments.length - 1)];\n      }\n    }\n  };\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "medium",
+        "location": {
+          "file": "packages/ts-morph/src/compiler/ast/base/TypeArgumentedNode.ts",
+          "line_start": 89,
+          "line_end": 89
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/dsherret/ts-morph/pull/1663",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-bench-live:dsherret__ts-morph-1663@0dd1adc87da3",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-bench-live-multilang",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/dsherret/ts-morph/pull/1663",
+    "source_date": "2025-11-13"
+  }
+}

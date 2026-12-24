@@ -1,0 +1,42 @@
+{
+  "id": "defects-logic-error-601",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "typescript",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "lib/plugin/utils/ast-utils.ts",
+      "content": "import * as ts from 'typescript';\nimport {\n  CallExpression,\n  CommentRange,\n  Decorator,\n  getLeadingCommentRanges,\n  getTrailingCommentRanges,\n  Identifier,\n  LeftHandSideExpression,\n  Node,\n  ObjectFlags,\n  ObjectType,\n  PropertyAccessExpression,\n  SourceFile,\n  SyntaxKind,\n  Type,\n  TypeChecker,\n  TypeFlags,\n  TypeFormatFlags,\n  TypeNode,\n  UnionTypeNode\n} from 'typescript';\nimport { isDynamicallyAdded } from './plugin-utils';\n\nexport function isArray(type: Type) {\n  const symbol = type.getSymbol();\n  if (!symbol) {\n    return false;\n  }\n  return symbol.getName() === 'Array' && getTypeArguments(type).length === 1;\n}\n\nexport function getTypeArguments(type: Type) {\n  return (type as any).typeArguments || [];\n}\n\nexport function isBoolean(type: Type) {\n  return hasFlag(type, TypeFlags.Boolean);\n}\n\nexport function isString(type: Type) {\n  return hasFlag(type, TypeFlags.String);\n}\n\nexport function isStringLiteral(type: Type) {\n  return hasFlag(type, TypeFlags.StringLiteral) && !type.isUnion();\n}\n\nexport function isNumber(type: Type) {\n  return hasFlag(type, TypeFlags.Number);\n}\n\nexport function isInterface(type: Type) {\n  return hasObjectFlag(type, ObjectFlags.Interface);\n}\n\nexport function isEnum(type: Type) {\n  const hasEnumFlag = hasFlag(type, TypeFlags.Enum);\n  if (hasEnumFlag) {\n    return true;\n  }\n  if (isEnumLiteral(type)) {\n    return false;\n  }\n  const symbol = type.getSymbol();\n  if (!symbol) {\n    return false;\n  }\n  const valueDeclaration = symbol.valueDeclaration;\n  if (!valueDeclaration) {\n    return false;\n  }\n  return valueDeclaration.kind === SyntaxKind.EnumDeclaration;\n}\n\nexport function isEnumLiteral(type: Type) {\n  return hasFlag(type, TypeFlags.EnumLiteral) && !type.isUnion();\n}\n\nexport function hasFlag(type: Type, flag: TypeFlags) {\n  return (type.flags & flag) === flag;\n}\n\nexport function hasObjectFlag(type: Type, flag: ObjectFlags) {\n  return ((type as ObjectType).objectFlags & flag) === flag;\n}\n\nexport function getText(\n  type: Type,\n  typeChecker: TypeChecker,\n  enclosingNode?: Node,\n  typeFormatFlags?: TypeFormatFlags\n) {\n  if (!typeFormatFlags) {\n    typeFormatFlags = getDefaultTypeFormatFlags(enclosingNode);\n  }\n  const compilerNode = !enclosingNode ? undefined : enclosingNode;\n  return typeChecker.typeToString(type, compilerNode, typeFormatFlags);\n}\n\nexport function getDefaultTypeFormatFlags(enclosingNode: Node) {\n  let formatFlags =\n    TypeFormatFlags.UseTypeOfFunction |\n    TypeFormatFlags.NoTruncation |\n    TypeFormatFlags.UseFullyQualifiedType |\n    TypeFormatFlags.WriteTypeArgumentsOfSignature;\n  if (enclosingNode && enclosingNode.kind === SyntaxKind.TypeAliasDeclaration)\n    formatFlags |= TypeFormatFlags.InTypeAlias;\n  return formatFlags;\n}\n\nexport function getMainCommentAndExamplesOfNode(\n  node: Node,\n  sourceFile: SourceFile,\n  typeChecker: TypeChecker,\n  includeExamples?: boolean\n): [string, string[]] {\n  const sourceText = sourceFile.getFullText();\n  // in case we decide to include \"// comments\"\n  const replaceRegex =\n    /^ *\\** *@.*$|^ *\\/\\*+ *|^ *\\/\\/+.*|^ *\\/+ *|^ *\\*+ *| +$| *\\**\\/ *$/gim;\n  //const replaceRegex = /^ *\\** *@.*$|^ *\\/\\*+ *|^ *\\/+ *|^ *\\*+ *| +$| *\\**\\/ *$/gim;\n\n  const commentResult = [];\n  const examplesResult = [];\n  const introspectCommentsAndExamples = (comments?: CommentRange[]) =>\n    comments?.forEach((comment) => {\n      const commentSource = sourceText.substring(comment.pos, comment.end);\n      const oneComment = commentSource.replace(replaceRegex, '').trim();\n      if (oneComment) {\n        commentResult.push(oneComment);\n      }\n      if (includeExamples) {\n        const regexOfExample =\n          /@example *((['\"](?<exampleAsString>.+?)['\"])|(?<exampleAsBooleanOrNumber>[^ ]+?)|(?<exampleAsArray>(\\[.+?\\]))) *$/gim;\n        let execResult: RegExpExecArray;\n        while (\n          (execResult = regexOfExample.exec(commentSource)) &&\n          execResult.length > 1\n        ) {\n          const example =\n            execResult.groups?.exampleAsString ??\n            execResult.groups?.exampleAsBooleanOrNumber ??\n            (execResult.groups?.exampleAsArray &&\n              execResult.groups.exampleAsArray.replace(/'/g, '\"'));\n\n          const type = typeChecker.getTypeAtLocation(node);\n          if (type && isString(type)) {\n            examplesResult.push(example);\n          } else {\n            try {\n              examplesResult.push(JSON.parse(example));\n            } catch {\n              examplesResult.push(example);\n            }\n          }\n        }\n      }\n    });\n\n  const leadingCommentRanges = getLeadingCommentRanges(\n    sourceText,\n    node.getFullStart()\n  );\n  introspectCommentsAndExamples(leadingCommentRanges);\n  if (!commentResult.length) {\n    const trailingCommentRanges = getTrailingCommentRanges(\n      sourceText,\n      node.getFullStart()\n    );\n    introspectCommentsAndExamples(trailingCommentRanges);\n  }\n  return [commentResult.join('\\n'), examplesResult];\n}\n\nexport function getDecoratorArguments(decorator: Decorator) {\n  const callExpression = decorator.expression;\n  return (callExpression && (callExpression as CallExpression).arguments) || [];\n}\n\nexport function getDecoratorName(decorator: Decorator) {\n  const isDecoratorFactory =\n    decorator.expression.kind === SyntaxKind.CallExpression;\n  if (isDecoratorFactory) {\n    const callExpression = decorator.expression;\n    const identifier = (callExpression as CallExpression)\n      .expression as Identifier;\n    if (isDynamicallyAdded(identifier)) {\n      return undefined;\n    }\n    return getIdentifierFromName(\n      (callExpression as CallExpression).expression\n    ).getText();\n  }\n  return getIdentifierFromName(decorator.expression).getText();\n}\n\nfunction getIdentifierFromName(expression: LeftHandSideExpression) {\n  const identifier = getNameFromExpression(expression);\n  if (expression && expression.kind !== SyntaxKind.Identifier) {\n    throw new Error();\n  }\n  return identifier;\n}\n\nfunction getNameFromExpression(expression: LeftHandSideExpression) {\n  if (expression && expression.kind === SyntaxKind.PropertyAccessExpression) {\n    return (expression as PropertyAccessExpression).name;\n  }\n  return expression;\n}\n\nexport function findNullableTypeFromUnion(\n  typeNode: UnionTypeNode,\n  typeChecker: TypeChecker\n) {\n  return typeNode.types.find((tNode: TypeNode) =>\n    hasFlag(typeChecker.getTypeAtLocation(tNode), TypeFlags.Null)\n  );\n}\n\nexport function createBooleanLiteral(\n  factory: ts.NodeFactory,\n  flag: boolean\n): ts.BooleanLiteral {\n  return flag ? factory.createTrue() : factory.createFalse();\n}\n\nexport function createPrimitiveLiteral(factory: ts.NodeFactory, item: unknown) {\n  const typeOfItem = typeof item;\n\n  switch (typeOfItem) {\n    case 'boolean':\n      return createBooleanLiteral(factory, item as boolean);\n    case 'number':\n      return factory.createNumericLiteral(item as number);\n    case 'string':\n      return factory.createStringLiteral(item as string);\n  }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "low",
+        "location": {
+          "file": "lib/plugin/utils/ast-utils.ts",
+          "line_start": 121,
+          "line_end": 121
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/nestjs/swagger/pull/1706",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:nestjs__swagger-1706@922f46c743fb",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/nestjs/swagger/pull/1706",
+    "source_date": "2021-12-01"
+  }
+}

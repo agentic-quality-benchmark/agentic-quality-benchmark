@@ -1,0 +1,42 @@
+{
+  "id": "defects-logic-error-639",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "packages/core/src/js-yaml/index.ts",
+      "content": "// TODO: add a type for \"types\" https://github.com/DefinitelyTyped/DefinitelyTyped/blob/master/types/js-yaml/index.d.ts\n// @ts-ignore\nimport { JSON_SCHEMA, types, LoadOptions, DumpOptions, load, dump  } from 'js-yaml';\n\nconst DEFAULT_SCHEMA_WITHOUT_TIMESTAMP = JSON_SCHEMA.extend({\n  implicit: [types.merge],\n  explicit: [\n    types.binary,\n    types.omap,\n    types.pairs,\n    types.set,\n  ],\n});\n\nexport const parseYaml = (str: string, opts?: LoadOptions): unknown =>\n  load(str, {schema: DEFAULT_SCHEMA_WITHOUT_TIMESTAMP, ...opts});\n\nexport const stringifyYaml = (obj: any, opts?: DumpOptions): string =>\n  dump(obj, {schema: DEFAULT_SCHEMA_WITHOUT_TIMESTAMP, ...opts});\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "low",
+        "location": {
+          "file": "packages/core/src/js-yaml/index.ts",
+          "line_start": 18,
+          "line_end": 19
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/Redocly/openapi-cli/pull/523",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:redocly__openapi-cli-523@ed997e2586e7",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/Redocly/openapi-cli/pull/523",
+    "source_date": "2022-01-21"
+  }
+}

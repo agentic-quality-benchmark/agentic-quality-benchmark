@@ -1,0 +1,42 @@
+{
+  "id": "defects-logic-error-533",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "typescript",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "packages/parser/src/schemas/ses.ts",
+      "content": "import { z } from 'zod';\n\nconst SesReceiptVerdict = z.object({\n  status: z.enum(['PASS', 'FAIL', 'GRAY', 'PROCESSING_FAILED']),\n});\n\nconst SesReceipt = z.object({\n  timestamp: z.string().datetime(),\n  processingTimeMillis: z.number().int().positive(),\n  recipients: z.array(z.string()),\n  spamVerdict: SesReceiptVerdict,\n  virusVerdict: SesReceiptVerdict,\n  spfVerdict: SesReceiptVerdict,\n  dmarcVerdict: SesReceiptVerdict,\n  dkimVerdict: SesReceiptVerdict,\n  dmarcPolicy: z.enum(['none', 'quarantine', 'reject']),\n  action: z.object({\n    type: z.enum(['Lambda']),\n    invocationType: z.literal('Event'),\n    functionArn: z.string(),\n  }),\n});\n\nconst SesMail = z.object({\n  timestamp: z.string().datetime(),\n  source: z.string(),\n  messageId: z.string(),\n  destination: z.array(z.string()),\n  headersTruncated: z.boolean(),\n  headers: z.array(\n    z.object({\n      name: z.string(),\n      value: z.string(),\n    })\n  ),\n  commonHeaders: z.object({\n    from: z.array(z.string()),\n    to: z.array(z.string()),\n    cc: z.array(z.string()).optional(),\n    bcc: z.array(z.string()).optional(),\n    sender: z.array(z.string()).optional(),\n    'reply-to': z.array(z.string()).optional(),\n    returnPath: z.string(),\n    messageId: z.string(),\n    date: z.string(),\n    subject: z.string(),\n  }),\n});\n\nconst SesMessage = z.object({\n  mail: SesMail,\n  receipt: SesReceipt,\n});\n\n/**\n * Zod schema for a SES record from an SES event.\n */\nconst SesRecordSchema = z.object({\n  eventSource: z.literal('aws:ses'),\n  eventVersion: z.string(),\n  ses: SesMessage,\n});\n\n/**\n * Zod schema for SES events from AWS.\n *\n * @example\n * ```json\n * {\n *   \"Records\": [\n *     {\n *       \"eventVersion\": \"1.0\",\n *       \"ses\": {\n *         \"mail\": {\n *           \"commonHeaders\": {\n *             \"from\": [\n *               \"Jane Doe <janedoe@example.com>\"\n *             ],\n *             \"to\": [\n *               \"johndoe@example.com\"\n *             ],\n *             \"returnPath\": \"janedoe@example.com\",\n *             \"messageId\": \"<0123456789example.com>\",\n *             \"date\": \"Wed, 7 Oct 2015 12:34:56 -0700\",\n *             \"subject\": \"Test Subject\"\n *           },\n *           \"source\": \"janedoe@example.com\",\n *           \"timestamp\": \"1970-01-01T00:00:00.000Z\",\n *           \"destination\": [\n *             \"johndoe@example.com\"\n *           ],\n *           \"headers\": [\n *             {\n *               \"name\": \"Return-Path\",\n *               \"value\": \"<janedoe@example.com>\"\n *             },\n *             {\n *               \"name\": \"Received\",\n *               \"value\": \"from mailer.example.com (mailer.example.com [203.0.113.1]) by ...\"\n *             },\n *             {\n *               \"name\": \"DKIM-Signature\",\n *               \"value\": \"v=1; a=rsa-sha256; c=relaxed/relaxed; d=example.com; s=example; ...\"\n *             },\n *             {\n *               \"name\": \"MIME-Version\",\n *               \"value\": \"1.0\"\n *             },\n *             {\n *               \"name\": \"From\",\n *               \"value\": \"Jane Doe <janedoe@example.com>\"\n *             },\n *             {\n *               \"name\": \"Date\",\n *               \"value\": \"Wed, 7 Oct 2015 12:34:56 -0700\"\n *             },\n *             {\n *               \"name\": \"Message-ID\",\n *               \"value\": \"<0123456789example.com>\"\n *             },\n *             {\n *               \"name\": \"Subject\",\n *               \"value\": \"Test Subject\"\n *             },\n *             {\n *               \"name\": \"To\",\n *               \"value\": \"johndoe@example.com\"\n *             },\n *             {\n *               \"name\": \"Content-Type\",\n *               \"value\": \"text/plain; charset=UTF-8\"\n *             }\n *           ],\n *           \"headersTruncated\": false,\n *           \"messageId\": \"o3vrnil0e2ic28tr\"\n *         },\n *         \"receipt\": {\n *           \"recipients\": [\n *             \"johndoe@example.com\"\n *           ],\n *           \"timestamp\": \"1970-01-01T00:00:00.000Z\",\n *           \"spamVerdict\": {\n *             \"status\": \"PASS\"\n *           },\n *           \"dkimVerdict\": {\n *             \"status\": \"PASS\"\n *           },\n *           \"dmarcPolicy\": \"reject\",\n *           \"processingTimeMillis\": 574,\n *           \"action\": {\n *             \"type\": \"Lambda\",\n *             \"invocationType\": \"Event\",\n *             \"functionArn\": \"arn:aws:lambda:us-west-2:012345678912:function:Example\"\n *           },\n *           \"dmarcVerdict\": {\n *             \"status\": \"PASS\"\n *           },\n *           \"spfVerdict\": {\n *             \"status\": \"PASS\"\n *           },\n *           \"virusVerdict\": {\n *             \"status\": \"PASS\"\n *           }\n *         }\n *       },\n *       \"eventSource\": \"aws:ses\"\n *     }\n *   ]\n * }\n * ```\n *\n * @see {@link types.SesEvent | SesEvent}\n * @see {@link https://docs.aws.amazon.com/ses/latest/dg/receiving-email-notifications-examples.html}\n */\nconst SesSchema = z.object({\n  Records: z.array(SesRecordSchema),\n});\n\nexport { SesSchema, SesRecordSchema };\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "low",
+        "location": {
+          "file": "packages/parser/src/schemas/ses.ts",
+          "line_start": 176,
+          "line_end": 176
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/aws-powertools/powertools-lambda-typescript/pull/3521",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:aws-powertools__powertools-lambda-typescript-3521@937be641b3ee",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "MIT-0",
+    "source_url": "https://github.com/aws-powertools/powertools-lambda-typescript/pull/3521",
+    "source_date": "2025-01-23"
+  }
+}

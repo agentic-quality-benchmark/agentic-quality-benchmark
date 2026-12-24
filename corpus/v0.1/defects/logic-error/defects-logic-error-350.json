@@ -1,0 +1,42 @@
+{
+  "id": "defects-logic-error-350",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "rust",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "apistos/src/internal/actix/scope.rs",
+      "content": "use crate::internal::actix::route::{Route, RouteWrapper};\nuse crate::internal::actix::service_config::ServiceConfig;\nuse crate::internal::actix::utils::OperationUpdater;\nuse crate::internal::definition_holder::DefinitionHolder;\nuse actix_service::{ServiceFactory, Transform};\nuse actix_web::body::MessageBody;\nuse actix_web::dev::{AppService, HttpServiceFactory, ServiceRequest, ServiceResponse};\nuse actix_web::guard::Guard;\nuse actix_web::Error;\nuse apistos_models::components::Components;\nuse apistos_models::paths::PathItem;\nuse indexmap::IndexMap;\nuse std::collections::BTreeMap;\nuse std::fmt::Debug;\nuse std::future::Future;\n\npub struct Scope<S = actix_web::Scope> {\n  pub(crate) item_map: BTreeMap<String, PathItem>,\n  pub(crate) components: Vec<Components>,\n  tags: Vec<String>,\n  path: String,\n  inner: Option<S>,\n}\n\nimpl Scope {\n  /// Wrapper for [`actix_web::Scope::new`](https://docs.rs/actix-web/*/actix_web/struct.Scope.html#method.new)\n  pub fn new(path: &str) -> Self {\n    Scope {\n      item_map: Default::default(),\n      components: Default::default(),\n      tags: Default::default(),\n      path: path.into(),\n      inner: Some(actix_web::Scope::new(path)),\n    }\n  }\n\n  /// Wrapper for [`actix_web::Scope::new`](https://docs.rs/actix-web/*/actix_web/struct.Scope.html#method.new) with a list of tag names for the given scope.\n  /// Tags should exist in `Spec` otherwise documentation might be considered invalid by consumers.\n  pub fn new_tagged<T: Into<String>>(path: &str, tags: Vec<T>) -> Self {\n    Scope {\n      item_map: Default::default(),\n      components: Default::default(),\n      tags: tags.into_iter().map(Into::into).collect(),\n      path: path.into(),\n      inner: Some(actix_web::Scope::new(path)),\n    }\n  }\n}\n\nimpl<T, B> HttpServiceFactory for Scope<actix_web::Scope<T>>\nwhere\n  T:\n    ServiceFactory<ServiceRequest, Config = (), Response = ServiceResponse<B>, Error = Error, InitError = ()> + 'static,\n  B: MessageBody + 'static,\n{\n  fn register(self, config: &mut AppService) {\n    if let Some(s) = self.inner {\n      s.register(config);\n    }\n  }\n}\n\nimpl<T> Scope<actix_web::Scope<T>>\nwhere\n  T: ServiceFactory<ServiceRequest, Config = (), Error = Error, InitError = ()>,\n{\n  /// Proxy for [`actix_web::Scope::guard`](https://docs.rs/actix-web/*/actix_web/struct.Scope.html#method.guard).\n  ///\n  /// **NOTE:** This doesn't affect spec generation.\n  pub fn guard<G: Guard + 'static>(mut self, guard: G) -> Self {\n    self.inner = self.inner.take().map(|s| s.guard(guard));\n    self\n  }\n\n  /// Proxy for [`actix_web::Scope::app_data`](https://docs.rs/actix-web/*/actix_web/struct.Scope.html#method.data).\n  ///\n  /// **NOTE:** This doesn't affect spec generation.\n  pub fn app_data<U: 'static>(mut self, data: U) -> Self {\n    self.inner = self.inner.take().map(|s| s.app_data(data));\n    self\n  }\n\n  /// Wrapper for [`actix_web::Scope::configure`](https://docs.rs/actix-web/*/actix_web/struct.Scope.html#method.configure).\n  pub fn configure<F>(mut self, f: F) -> Self\n  where\n    F: FnOnce(&mut ServiceConfig),\n  {\n    self.inner = self.inner.take().map(|s| {\n      s.configure(|c| {\n        let mut cfg: ServiceConfig = ServiceConfig::from(c);\n        f(&mut cfg);\n        self.update_from_def_holder(&mut cfg);\n      })\n    });\n    self\n  }\n\n  /// Wrapper for [`actix_web::Scope::service`](https://docs.rs/actix-web/*/actix_web/struct.Scope.html#method.service).\n  pub fn service<F>(mut self, mut factory: F) -> Self\n  where\n    F: DefinitionHolder + HttpServiceFactory + 'static,\n  {\n    self.update_from_def_holder(&mut factory);\n    self.inner = self.inner.take().map(|s| s.service(factory));\n    self\n  }\n\n  /// Wrapper for [`actix_web::Scope::route`](https://docs.rs/actix-web/*/actix_web/struct.Scope.html#method.route).\n  pub fn route(mut self, path: &str, route: Route) -> Self {\n    let mut w = RouteWrapper::new(&self.path, route);\n    self.update_from_def_holder(&mut w);\n    self.inner = self.inner.take().map(|s| s.route(path, w.inner));\n    self\n  }\n\n  /// Proxy for [`actix_web::web::Scope::default_service`](https://docs.rs/actix-web/*/actix_web/struct.Scope.html#method.default_service).\n  ///\n  /// **NOTE:** This doesn't affect spec generation.\n  pub fn default_service<F, U>(mut self, f: F) -> Self\n  where\n    F: actix_service::IntoServiceFactory<U, ServiceRequest>,\n    U: ServiceFactory<ServiceRequest, Config = (), Response = ServiceResponse, Error = Error, InitError = ()> + 'static,\n    U::InitError: Debug,\n  {\n    self.inner = self.inner.map(|s| s.default_service(f));\n    self\n  }\n\n  /// Proxy for [`actix_web::web::Scope::wrap`](https://docs.rs/actix-web/*/actix_web/struct.Scope.html#method.wrap).\n  ///\n  /// **NOTE:** This doesn't affect spec generation.\n  pub fn wrap<M, B>(\n    mut self,\n    mw: M,\n  ) -> Scope<\n    actix_web::Scope<\n      impl ServiceFactory<ServiceRequest, Config = (), Response = ServiceResponse<B>, Error = Error, InitError = ()>,\n    >,\n  >\n  where\n    M: Transform<T::Service, ServiceRequest, Response = ServiceResponse<B>, Error = Error, InitError = ()> + 'static,\n    B: MessageBody,\n  {\n    Scope {\n      item_map: self.item_map,\n      components: self.components,\n      tags: self.tags,\n      path: self.path,\n      inner: self.inner.take().map(|s| s.wrap(mw)),\n    }\n  }\n\n  /// Proxy for [`actix_web::web::Scope::wrap_fn`](https://docs.rs/actix-web/*/actix_web/struct.Scope.html#method.wrap_fn).\n  ///\n  /// **NOTE:** This doesn't affect spec generation.\n  pub fn wrap_fn<F, R>(\n    mut self,\n    mw: F,\n  ) -> Scope<\n    actix_web::Scope<\n      impl ServiceFactory<ServiceRequest, Config = (), Response = ServiceResponse, Error = Error, InitError = ()>,\n    >,\n  >\n  where\n    F: Fn(ServiceRequest, &T::Service) -> R + Clone + 'static,\n    R: Future<Output = Result<ServiceResponse, Error>>,\n  {\n    Scope {\n      item_map: self.item_map,\n      components: self.components,\n      tags: self.tags,\n      path: self.path,\n      inner: self.inner.take().map(|s| s.wrap_fn(mw)),\n    }\n  }\n\n  fn update_from_def_holder<D: DefinitionHolder>(&mut self, dh: &mut D) {\n    self.components.extend(dh.components());\n    let mut item_map = IndexMap::new();\n    dh.update_path_items(&mut item_map);\n    for (path, mut path_item) in item_map {\n      let p = [self.path.clone(), path]\n        .iter()\n        .filter(|p| !p.is_empty())\n        .map(|p| p.trim_start_matches('/'))\n        .collect::<Vec<&str>>()\n        .join(\"/\");\n\n      for operation in path_item.operations.values_mut() {\n        operation.update_path_parameter_name_from_path(&p);\n        operation.tags.append(&mut self.tags.clone());\n      }\n\n      self.item_map.insert(p, path_item);\n    }\n  }\n}\n\n/// Wrapper for [`actix_web::web::scope`](https://docs.rs/actix-web/*/actix_web/web/fn.scope.html).\npub fn scope(path: &str) -> Scope {\n  Scope::new(path)\n}\n\n/// Wrapper for [`actix_web::web::scope`](https://docs.rs/actix-web/*/actix_web/web/fn.scope.html) with a list of tag names for the given scope.\n/// Tags should exist in `Spec` otherwise documentation might be considered invalid by consumers.\npub fn tagged_scope<T: Into<String>>(path: &str, tags: Vec<T>) -> Scope {\n  Scope::new_tagged(path, tags)\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "high",
+        "location": {
+          "file": "apistos/src/internal/actix/scope.rs",
+          "line_start": 110,
+          "line_end": 110
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/netwo-io/apistos/pull/126",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:netwo-io__apistos-126@c8da7e2eb56c",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/netwo-io/apistos/pull/126",
+    "source_date": "2024-08-04"
+  }
+}

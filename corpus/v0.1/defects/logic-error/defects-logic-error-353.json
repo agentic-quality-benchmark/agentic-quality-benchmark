@@ -1,0 +1,42 @@
+{
+  "id": "defects-logic-error-353",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "rust",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/subcommand/wallet/mint.rs",
+      "content": "use super::*;\n\n#[derive(Debug, Parser)]\npub(crate) struct Mint {\n  #[clap(long, help = \"Use <FEE_RATE> sats/vbyte for mint transaction.\")]\n  fee_rate: FeeRate,\n  #[clap(long, help = \"Mint <RUNE>. May contain `.` or `•`as spacers.\")]\n  rune: SpacedRune,\n  #[clap(\n    long,\n    help = \"Include <AMOUNT> postage with mint output. [default: 10000sat]\"\n  )]\n  postage: Option<Amount>,\n  #[clap(long, help = \"Send minted runes to <DESTINATION>.\")]\n  destination: Option<Address<NetworkUnchecked>>,\n}\n\n#[derive(Serialize, Deserialize, Debug)]\npub struct Output {\n  pub rune: SpacedRune,\n  pub pile: Pile,\n  pub mint: Txid,\n}\n\nimpl Mint {\n  pub(crate) fn run(self, wallet: Wallet) -> SubcommandResult {\n    ensure!(\n      wallet.has_rune_index(),\n      \"`ord wallet mint` requires index created with `--index-runes` flag\",\n    );\n\n    let rune = self.rune.rune;\n\n    let bitcoin_client = wallet.bitcoin_client();\n\n    let block_height = bitcoin_client.get_block_count()?;\n\n    let Some((id, rune_entry, _)) = wallet.get_rune(rune)? else {\n      bail!(\"rune {rune} has not been etched\");\n    };\n\n    let postage = self.postage.unwrap_or(TARGET_POSTAGE);\n\n    let amount = rune_entry\n      .mintable(block_height)\n      .map_err(|err| anyhow!(\"rune {rune} {err}\"))?;\n\n    let chain = wallet.chain();\n\n    let destination = match self.destination {\n      Some(destination) => destination.require_network(chain.network())?,\n      None => wallet.get_change_address()?,\n    };\n\n    ensure!(\n      destination.script_pubkey().dust_value() < postage,\n      \"postage below dust limit of {}sat\",\n      destination.script_pubkey().dust_value().to_sat()\n    );\n\n    let runestone = Runestone {\n      mint: Some(id),\n      ..default()\n    };\n\n    let script_pubkey = runestone.encipher();\n\n    ensure!(\n      script_pubkey.len() <= 82,\n      \"runestone greater than maximum OP_RETURN size: {} > 82\",\n      script_pubkey.len()\n    );\n\n    let unfunded_transaction = Transaction {\n      version: 2,\n      lock_time: LockTime::ZERO,\n      input: Vec::new(),\n      output: vec![\n        TxOut {\n          script_pubkey,\n          value: 0,\n        },\n        TxOut {\n          script_pubkey: destination.script_pubkey(),\n          value: postage.to_sat(),\n        },\n      ],\n    };\n\n    wallet.lock_non_cardinal_outputs()?;\n\n    let unsigned_transaction =\n      fund_raw_transaction(bitcoin_client, self.fee_rate, &unfunded_transaction)?;\n\n    let signed_transaction = bitcoin_client\n      .sign_raw_transaction_with_wallet(&unsigned_transaction, None, None)?\n      .hex;\n\n    let signed_transaction = consensus::encode::deserialize(&signed_transaction)?;\n\n    assert_eq!(\n      Runestone::decipher(&signed_transaction),\n      Some(Artifact::Runestone(runestone)),\n    );\n\n    let transaction = bitcoin_client.send_raw_transaction(&signed_transaction)?;\n\n    Ok(Some(Box::new(Output {\n      rune: self.rune,\n      pile: Pile {\n        amount,\n        divisibility: rune_entry.divisibility,\n        symbol: rune_entry.symbol,\n      },\n      mint: transaction,\n    })))\n  }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "low",
+        "location": {
+          "file": "src/subcommand/wallet/mint.rs",
+          "line_start": 45,
+          "line_end": 45
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/ordinals/ord/pull/3659",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:ordinals__ord-3659@91a14fd9ed02",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "CC0-1.0",
+    "source_url": "https://github.com/ordinals/ord/pull/3659",
+    "source_date": "2024-04-22"
+  }
+}

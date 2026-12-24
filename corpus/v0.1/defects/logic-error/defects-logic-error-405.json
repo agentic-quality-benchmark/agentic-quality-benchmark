@@ -1,0 +1,42 @@
+{
+  "id": "defects-logic-error-405",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "rust",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "lsp/nls/src/diagnostic.rs",
+      "content": "use std::ops::Range;\n\nuse codespan::{FileId, Files};\nuse codespan_reporting::diagnostic::{self, Diagnostic};\nuse lsp_types::{DiagnosticRelatedInformation, NumberOrString};\nuse nickel_lang_core::{error::UNKNOWN_SOURCE_NAME, position::RawSpan};\nuse serde::{Deserialize, Serialize};\n\nuse crate::codespan_lsp::byte_span_to_range;\n\n/// A more serializable alternative to lsp_types::Diagnostic\n///\n/// lsp_types::Diagnostic is not serializable to bincode (and therefore not\n/// sendable across an ipc-channel channel) because it has optional fields that\n/// get skipped serializing if empty. See <https://github.com/serde-rs/serde/issues/1732>\n#[derive(Debug, Serialize, Deserialize)]\npub struct SerializableDiagnostic {\n    pub range: lsp_types::Range,\n    pub severity: Option<lsp_types::DiagnosticSeverity>,\n    pub code: Option<NumberOrString>,\n    pub message: String,\n    pub related_information: Option<Vec<lsp_types::DiagnosticRelatedInformation>>,\n}\n\nimpl From<SerializableDiagnostic> for lsp_types::Diagnostic {\n    fn from(d: SerializableDiagnostic) -> Self {\n        Self {\n            range: d.range,\n            severity: d.severity,\n            code: d.code,\n            message: d.message,\n            ..Default::default()\n        }\n    }\n}\n\n/// Convert [codespan_reporting::diagnostic::Diagnostic] into a list of another type\n/// Diagnostics tend to contain a list of labels pointing to errors in the code which\n/// we want to extract, hence a list of `Self`\npub trait DiagnosticCompat: Sized {\n    // We convert a single diagnostic into a list of diagnostics: one \"main\" diagnostic and an\n    // additional hint for each label. LSP also has a `related_information` field that we could\n    // use for the labels, but we prefer multiple diagnostics because (1) that's what rust-analyzer\n    // does and (2) it gives a better experience in helix, at least.\n    //\n    // We do use the `related_information` field for cross-file diagnostics, because the main\n    // diagnostics notification assumes all the diagnostics are for the same file.\n    fn from_codespan(\n        file_id: FileId,\n        diagnostic: Diagnostic<FileId>,\n        files: &mut Files<String>,\n    ) -> Vec<Self>;\n}\n\n/// Determine the position of a [codespan_reporting::diagnostic::Label] by looking it up\n/// in the file cache\npub trait LocationCompat: Sized {\n    fn from_codespan(file_id: &FileId, range: &Range<usize>, files: &Files<String>) -> Self;\n\n    fn from_span(span: &RawSpan, files: &Files<String>) -> Self {\n        Self::from_codespan(\n            &span.src_id,\n            &(span.start.to_usize()..span.end.to_usize()),\n            files,\n        )\n    }\n}\n\nimpl LocationCompat for lsp_types::Range {\n    fn from_codespan(file_id: &FileId, range: &Range<usize>, files: &Files<String>) -> Self {\n        byte_span_to_range(files, *file_id, range.clone()).unwrap_or(lsp_types::Range {\n            start: Default::default(),\n            end: Default::default(),\n        })\n    }\n}\n\nimpl LocationCompat for lsp_types::Location {\n    fn from_codespan(file_id: &FileId, range: &Range<usize>, files: &Files<String>) -> Self {\n        lsp_types::Location {\n            uri: lsp_types::Url::from_file_path(files.name(*file_id)).unwrap(),\n            range: lsp_types::Range::from_codespan(file_id, range, files),\n        }\n    }\n}\n\nimpl DiagnosticCompat for SerializableDiagnostic {\n    fn from_codespan(\n        file_id: FileId,\n        diagnostic: Diagnostic<FileId>,\n        files: &mut Files<String>,\n    ) -> Vec<Self> {\n        let severity = Some(match diagnostic.severity {\n            diagnostic::Severity::Bug => lsp_types::DiagnosticSeverity::WARNING,\n            diagnostic::Severity::Error => lsp_types::DiagnosticSeverity::ERROR,\n            diagnostic::Severity::Warning => lsp_types::DiagnosticSeverity::WARNING,\n            diagnostic::Severity::Note => lsp_types::DiagnosticSeverity::INFORMATION,\n            diagnostic::Severity::Help => lsp_types::DiagnosticSeverity::HINT,\n        });\n\n        let code = diagnostic.code.clone().map(NumberOrString::String);\n\n        let mut diagnostics = Vec::new();\n\n        let within_file_labels = diagnostic\n            .labels\n            .iter()\n            .filter(|label| label.file_id == file_id);\n\n        let cross_file_labels = diagnostic.labels.iter().filter(|label| {\n            label.file_id != file_id\n                // When errors point to generated code, the diagnostic-formatting machinery\n                // replaces it with a generated file. This is appropriate for command line errors,\n                // but not for us. It would be nice if we could filter this out at an earlier stage.\n                && files.name(label.file_id) != UNKNOWN_SOURCE_NAME\n        });\n\n        if !diagnostic.message.is_empty() {\n            // What location should we use for the \"overall\" diagnostic? `Diagnostic` doesn't\n            // have an \"overall\" location, so we arbitrarily take the location of the first label.\n            if let Some(range) = within_file_labels\n                .clone()\n                .next()\n                .map(|label| lsp_types::Range::from_codespan(&label.file_id, &label.range, files))\n            {\n                diagnostics.push(SerializableDiagnostic {\n                    range,\n                    severity,\n                    code: code.clone(),\n                    message: diagnostic.message,\n                    related_information: Some(\n                        cross_file_labels\n                            .map(|label| DiagnosticRelatedInformation {\n                                location: lsp_types::Location::from_codespan(\n                                    &label.file_id,\n                                    &label.range,\n                                    files,\n                                ),\n                                message: label.message.clone(),\n                            })\n                            .collect(),\n                    ),\n                });\n            }\n        }\n\n        diagnostics.extend(within_file_labels.map(|label| {\n            let range = lsp_types::Range::from_codespan(&label.file_id, &label.range, files);\n\n            SerializableDiagnostic {\n                range,\n                message: label.message.clone(),\n                severity: Some(lsp_types::DiagnosticSeverity::HINT),\n                code: code.clone(),\n                related_information: None,\n            }\n        }));\n        diagnostics\n    }\n}\n\nimpl DiagnosticCompat for lsp_types::Diagnostic {\n    fn from_codespan(\n        file_id: FileId,\n        diagnostic: Diagnostic<FileId>,\n        files: &mut Files<String>,\n    ) -> Vec<Self> {\n        SerializableDiagnostic::from_codespan(file_id, diagnostic, files)\n            .into_iter()\n            .map(From::from)\n            .collect()\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "high",
+        "location": {
+          "file": "lsp/nls/src/diagnostic.rs",
+          "line_start": 125,
+          "line_end": 130
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/tweag/nickel/pull/1851",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:tweag__nickel-1851@5eaff39907f5",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/tweag/nickel/pull/1851",
+    "source_date": "2024-03-12"
+  }
+}

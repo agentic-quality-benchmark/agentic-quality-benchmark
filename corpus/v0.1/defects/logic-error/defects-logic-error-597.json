@@ -1,0 +1,42 @@
+{
+  "id": "defects-logic-error-597",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/prop.ts",
+      "content": "import type Key from \"./types/Key\";\n\ntype Prop<T, K extends Key> = T extends null\n  ? undefined\n  : K extends keyof T\n  ? T[K]\n  : undefined;\n\n/**\n * Get the value of a property from an object, or return undefined if the property does not exist on the object.\n *\n * @example\n * ```ts\n * // get the `name` property from an object\n * const person = { name: \"John\", age: 30 };\n * const name = prop(\"name\", person); // \"John\"\n *\n * // with pipe\n * pipe(\n *  person,\n *  prop(\"name\"),\n * );\n *\n * // get the `address` property from an object that may be null or undefined\n * const maybePerson = null;\n * const address = prop(\"address\", maybePerson); // undefined\n * ```\n */\nfunction prop<K extends Key, T>(key: K, obj: T): Prop<T, K>;\nfunction prop<K extends Key>(key: K): <T>(obj: T) => Prop<T, K>;\n\nfunction prop<K extends Key, T>(key: K, obj?: T) {\n  if (obj === null) return undefined;\n  if (obj === undefined) return <T>(obj: T) => prop(key, obj);\n\n  return obj[key as unknown as keyof T];\n}\n\nexport default prop;\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "low",
+        "location": {
+          "file": "src/prop.ts",
+          "line_start": 30,
+          "line_end": 30
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/marpple/FxTS/pull/322",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:marpple__fxts-322@f031133fd993",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "Apache-2.0",
+    "source_url": "https://github.com/marpple/FxTS/pull/322",
+    "source_date": "2025-05-19"
+  }
+}

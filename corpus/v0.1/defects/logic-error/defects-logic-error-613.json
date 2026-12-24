@@ -1,0 +1,42 @@
+{
+  "id": "defects-logic-error-613",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/@utils/url.ts",
+      "content": "export function sanitizeUrl(url: string) {\n  const u = decodeURI(url).trim().toLowerCase()\n  if (\n    u.startsWith('javascript:') ||\n    u.startsWith('data:') ||\n    u.startsWith('vbscript:')\n  )\n    return 'about:blank'\n  return url\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "high",
+        "location": {
+          "file": "src/@utils/url.ts",
+          "line_start": 3,
+          "line_end": 9
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/oceanprotocol/market/pull/1703",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:oceanprotocol__market-1703@92b7063b3d5f",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "Apache-2.0",
+    "source_url": "https://github.com/oceanprotocol/market/pull/1703",
+    "source_date": "2022-09-22"
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "id": "defects-logic-error-657",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "packages/transformers/src/transformers/meta-highlight-word.ts",
+      "content": "import type { ShikiTransformer } from '@shikijs/types'\n\nexport function parseMetaHighlightWords(meta: string): string[] {\n  if (!meta)\n    return []\n\n  // https://regex101.com/r/BHS5fd/1\n  const match = Array.from(meta.matchAll(/\\/((?:\\\\.|[^/])+)\\//g))\n\n  return match\n    // Escape backslashes\n    .map(v => v[1].replace(/\\\\(.)/g, '$1'))\n}\n\nexport interface TransformerMetaWordHighlightOptions {\n  /**\n   * Class for highlighted words\n   *\n   * @default 'highlighted-word'\n   */\n  className?: string\n}\n\n/**\n * Allow using `/word/` in the code snippet meta to mark highlighted words.\n */\nexport function transformerMetaWordHighlight(\n  options: TransformerMetaWordHighlightOptions = {},\n): ShikiTransformer {\n  const {\n    className = 'highlighted-word',\n  } = options\n\n  return {\n    name: '@shikijs/transformers:meta-word-highlight',\n    preprocess(code, options) {\n      if (!this.options.meta?.__raw)\n        return\n\n      const words = parseMetaHighlightWords(this.options.meta.__raw)\n      options.decorations ||= []\n      for (const word of words) {\n        const indexes = findAllSubstringIndexes(code, word)\n        for (const index of indexes) {\n          options.decorations.push({\n            start: index,\n            end: index + word.length,\n            properties: {\n              class: className,\n            },\n          })\n        }\n      }\n    },\n  }\n}\n\nfunction findAllSubstringIndexes(str: string, substr: string): number[] {\n  const indexes = []\n  let i = -1\n  // eslint-disable-next-line no-cond-assign\n  while ((i = str.indexOf(substr, i + 1)) !== -1)\n    indexes.push(i)\n  return indexes\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "low",
+        "location": {
+          "file": "packages/transformers/src/transformers/meta-highlight-word.ts",
+          "line_start": 58,
+          "line_end": 63
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/shikijs/shiki/pull/909",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:shikijs__shiki-909@6efc8979e1be",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/shikijs/shiki/pull/909",
+    "source_date": "2025-01-27"
+  }
+}

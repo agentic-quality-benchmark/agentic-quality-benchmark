@@ -1,0 +1,42 @@
+{
+  "id": "defects-logic-error-359",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "rust",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "fluent/src/lib.rs",
+      "content": "//! Fluent is a modern localization system designed to improve how software is translated.\n//!\n//! The Rust implementation provides the low level components for syntax operations, like parser\n//! and AST, and the core localization struct - [`FluentBundle`].\n//!\n//! [`FluentBundle`] is the low level container for storing and formatting localization messages\n//! in a single locale.\n//!\n//! This crate provides also a number of structures needed for a localization API such as [`FluentResource`],\n//! [`FluentMessage`], [`FluentArgs`], and [`FluentValue`].\n//!\n//! Together, they allow implementations to build higher-level APIs that use [`FluentBundle`]\n//! and add user friendly helpers, framework bindings, error fallbacking,\n//! language negotiation between user requested languages and available resources,\n//! and I/O for loading selected resources.\n//!\n//! # Example\n//!\n//! ```\n//! use fluent::{FluentBundle, FluentValue, FluentResource, FluentArgs};\n//!\n//! // Used to provide a locale for the bundle.\n//! use unic_langid::LanguageIdentifier;\n//!\n//! let ftl_string = String::from(\"\n//! hello-world = Hello, world!\n//! intro = Welcome, { $name }.\n//! \");\n//! let res = FluentResource::try_new(ftl_string)\n//!     .expect(\"Failed to parse an FTL string.\");\n//!\n//! let langid_en: LanguageIdentifier = \"en-US\".parse().expect(\"Parsing failed\");\n//! let mut bundle = FluentBundle::new(vec![langid_en]);\n//!\n//! bundle\n//!     .add_resource(res)\n//!     .expect(\"Failed to add FTL resources to the bundle.\");\n//!\n//! let msg = bundle.get_message(\"hello-world\")\n//!     .expect(\"Message doesn't exist.\");\n//! let mut errors = vec![];\n//! let pattern = msg.value()\n//!     .expect(\"Message has no value.\");\n//! let value = bundle.format_pattern(&pattern, None, &mut errors);\n//!\n//! assert_eq!(&value, \"Hello, world!\");\n//!\n//! let mut args = FluentArgs::new();\n//! args.set(\"name\", FluentValue::from(\"John\"));\n//!\n//! let msg = bundle.get_message(\"intro\")\n//!     .expect(\"Message doesn't exist.\");\n//! let mut errors = vec![];\n//! let pattern = msg.value().expect(\"Message has no value.\");\n//! let value = bundle.format_pattern(&pattern, Some(&args), &mut errors);\n//!\n//! // The FSI/PDI isolation marks ensure that the direction of\n//! // the text from the variable is not affected by the translation.\n//! assert_eq!(value, \"Welcome, \\u{2068}John\\u{2069}.\");\n//! ```\n//!\n//! # Ergonomics & Higher Level APIs\n//!\n//! Reading the example, you may notice how verbose it feels.\n//! Many core methods are fallible, others accumulate errors, and there\n//! are intermediate structures used in operations.\n//!\n//! This is intentional as it serves as building blocks for variety of different\n//! scenarios allowing implementations to handle errors, cache and\n//! optimize results.\n//!\n//! At the moment it is expected that users will use\n//! the [`fluent-bundle`](fluent_bundle) crate directly, while the ecosystem\n//! matures and higher level APIs are being developed.\n//!\n//! [`FluentBundle`]: bundle::FluentBundle\n\npub use fluent_bundle::*;\n\n/// A helper macro to simplify creation of FluentArgs.\n///\n/// # Example\n///\n/// ```\n/// use fluent::fluent_args;\n///\n/// let mut args = fluent_args![\n///     \"name\" => \"John\",\n///     \"emailCount\" => 5\n/// ];\n///\n/// ```\n#[macro_export]\nmacro_rules! fluent_args {\n    ( $($key:expr => $value:expr),* ) => {\n        {\n            let mut args: $crate::FluentArgs = $crate::FluentArgs::new();\n            $(\n                args.set($key, $value);\n            )*\n            args\n        }\n    };\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "low",
+        "location": {
+          "file": "fluent/src/lib.rs",
+          "line_start": 89,
+          "line_end": 95
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/projectfluent/fluent-rs/pull/267",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:projectfluent__fluent-rs-267@df81ab8bd772",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "Apache-2.0",
+    "source_url": "https://github.com/projectfluent/fluent-rs/pull/267",
+    "source_date": "2022-08-01"
+  }
+}

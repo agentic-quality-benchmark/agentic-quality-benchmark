@@ -1,0 +1,42 @@
+{
+  "id": "defects-logic-error-517",
+  "domain": "defects",
+  "category": "logic-error",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/components/form/form-subscribe.tsx",
+      "content": "import React, { FC, memo, useContext } from 'react'\nimport { FieldContext, useWatch } from 'rc-field-form'\nimport { useUpdate } from 'ahooks'\nimport type { FormInstance } from 'rc-field-form'\nimport type { NamePath } from 'rc-field-form/es/interface'\nimport { useIsomorphicUpdateLayoutEffect } from '../../utils/use-isomorphic-update-layout-effect'\n\ntype RenderChildren<Values = any> = (\n  changedValues: Record<string, any>,\n  form: FormInstance<Values>\n) => React.ReactNode\ntype ChildrenType<Values = any> = RenderChildren<Values>\n\nexport interface FormSubscribeProps {\n  to: NamePath[]\n  children: ChildrenType\n}\n\nexport const FormSubscribe: FC<FormSubscribeProps> = props => {\n  const update = useUpdate()\n  const form = useContext(FieldContext)\n  return (\n    <>\n      {props.children(form.getFieldsValue(props.to), form)}\n      {props.to.map(namePath => (\n        <Watcher\n          key={namePath.toString()}\n          form={form}\n          namePath={namePath}\n          onChange={update}\n        />\n      ))}\n    </>\n  )\n}\n\nexport const Watcher = memo<{\n  form: FormInstance\n  namePath: NamePath\n  onChange: () => void\n}>(props => {\n  const value = useWatch(props.namePath, props.form)\n  useIsomorphicUpdateLayoutEffect(() => {\n    props.onChange()\n  }, [value])\n  return null\n})\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "logic-error",
+        "severity": "medium",
+        "location": {
+          "file": "src/components/form/form-subscribe.tsx",
+          "line_start": 21,
+          "line_end": 24
+        },
+        "description": "Wrong behaviour corrected upstream by https://github.com/ant-design/ant-design-mobile/pull/6113",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "swe-rebench-v2:ant-design__ant-design-mobile-6113@0ea2a592d9f4",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:swe-rebench-v2",
+      "importer:swe-tasks-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/ant-design/ant-design-mobile/pull/6113",
+    "source_date": "2023-04-20"
+  }
+}
