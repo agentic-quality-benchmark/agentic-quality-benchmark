@@ -8,6 +8,8 @@
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import type { Scorecard } from '../types.js';
+import { compareConditions } from '../conditions.js';
+import type { RunConditions } from '../conditions.js';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -22,6 +24,7 @@ export interface LeaderboardEntry {
   fabrication_rate: number;
   severity_weighted_recall: number;
   sample_count: number;
+  conditions?: RunConditions;
   rank?: number;
 }
 
@@ -75,6 +78,28 @@ export function rankEntries(entries: LeaderboardEntry[]): LeaderboardEntry[] {
     ...entry,
     rank: index + 1,
   }));
+}
+
+/** How an entry's run conditions compare with the top entry's. */
+export function conditionsLabel(entry: LeaderboardEntry, top: LeaderboardEntry): string {
+  if (entry === top) return entry.conditions ? 'reference' : 'not recorded';
+  const { status } = compareConditions(top.conditions, entry.conditions);
+  return status === 'unequal' ? 'UNEQUAL' : status;
+}
+
+/**
+ * One warning per entry whose run was not, or cannot be shown to be, under the
+ * same conditions as the top entry's. Ranks between them are not comparisons.
+ */
+export function conditionWarnings(entries: LeaderboardEntry[]): string[] {
+  const [first, ...rest] = entries;
+  return rest.flatMap((entry) => {
+    const { status, differences, unverified } = compareConditions(first.conditions, entry.conditions);
+    if (status === 'equal') return [];
+    const what = status === 'unequal' ? 'unequal conditions' : 'conditions not verified';
+    const why = [...differences.map((d) => d.split(':')[0]), ...unverified].join('; ');
+    return [`Warning: ${entry.tool_name} vs ${first.tool_name}: ${what} (${why})`];
+  });
 }
 
 // ─── Load / Save ────────────────────────────────────────────────────────────
@@ -134,6 +159,7 @@ export function addToLeaderboard(
     fabrication_rate: scorecard.aggregate.fabrication_rate,
     severity_weighted_recall: scorecard.aggregate.severity_weighted_recall,
     sample_count: scorecard.sample_count,
+    conditions: scorecard.conditions,
   };
 
   // Remove existing entry for the same tool + version (dedup)

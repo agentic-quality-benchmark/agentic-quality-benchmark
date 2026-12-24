@@ -72,6 +72,9 @@ export default class MyToolAdapter implements AQBToolAdapter {
 - **Optional hooks:** `getUsage()` reports tokens and cost; `resetMemory()` lets the
   learning-transfer protocol test a tool that remembers; `verifyClaim()` is what the receipt
   check calls.
+- **Declare what your tool gets:** `declareResources()` records tools, network access, token budget
+  and model with each result. `compare --input a.json --against b.json` refuses to compare runs made
+  under unequal conditions.
 
 ## How scoring works
 

@@ -11,6 +11,7 @@
  */
 
 import { toAdapterSample } from '../redact.js';
+import { describeConditions } from '../conditions.js';
 import type {
   AQBToolAdapter,
   CorpusSample,
@@ -234,6 +235,7 @@ function buildScorecardFromResults(
   adapter: AQBToolAdapter,
   samples: CorpusSample[],
   results: SampleEvalResult[],
+  timeout: number,
 ): Scorecard {
   const allTP: MatchedFinding[] = [];
   const allFP: UnmatchedFinding[] = [];
@@ -251,6 +253,7 @@ function buildScorecardFromResults(
     tool_name: adapter.name,
     tool_version: adapter.version,
     corpus_version: 'v0.1',
+    conditions: describeConditions({ adapter, selected: samples, timeout_ms: timeout, concurrency: 1 }),
     true_positives: allTP,
     false_positives: allFP,
     false_negatives: allFN,
@@ -366,6 +369,7 @@ export async function runPhase2(config: Phase2Config): Promise<Phase2Result> {
   const countingCold: AQBToolAdapter = {
     name: coldBase.name,
     version: coldBase.version,
+    ...(coldBase.declareResources && { declareResources: () => coldBase.declareResources!() }),
     analyze: async (sample) => {
       const findings = await coldBase.analyze(sample);
       coldFindingCount += findings.length;
@@ -390,7 +394,7 @@ export async function runPhase2(config: Phase2Config): Promise<Phase2Result> {
   const warmupResults = await evaluateSamples(adapter, warmupSamples, timeout);
   const warmTestResults = await evaluateSamples(adapter, testSamples, timeout);
   const warmPerSample = warmTestResults.map((r) => computePerSampleScore(r));
-  const warmScorecard = buildScorecardFromResults(adapter, testSamples, warmTestResults);
+  const warmScorecard = buildScorecardFromResults(adapter, testSamples, warmTestResults, timeout);
 
   const warmStart: WarmStartResult = {
     scorecard: warmScorecard,

@@ -17,6 +17,8 @@ export interface ParsedArgs {
   help: boolean;
   version: boolean;
   input?: string;
+  against?: string;
+  allowUnequal?: boolean;
   domain?: string;
   limit?: number;
 }

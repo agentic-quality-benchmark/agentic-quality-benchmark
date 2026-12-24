@@ -48,7 +48,7 @@ function buildDefaultAliases(): Record<string, string[]> {
   return aliases;
 }
 
-const DEFAULT_CONFIG: MatcherConfig = {
+export const DEFAULT_MATCHER_CONFIG: MatcherConfig = {
   lineProximity: 5,
   overlapThreshold: 0.5,
   partialMatchWeight: 0.5,
@@ -70,7 +70,7 @@ export function matchFindings(
   false_positives: UnmatchedFinding[];
   false_negatives: MissedIssue[];
 } {
-  const cfg = { ...DEFAULT_CONFIG, ...config };
+  const cfg = { ...DEFAULT_MATCHER_CONFIG, ...config };
   const groundTruth = sample.ground_truth.issues;
   const fpMarkers = sample.ground_truth.false_positives;
 

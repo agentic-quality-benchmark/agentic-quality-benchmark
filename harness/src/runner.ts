@@ -10,6 +10,7 @@
  */
 
 import { toAdapterSample } from './redact.js';
+import { describeConditions } from './conditions.js';
 import type {
   AQBToolAdapter,
   CorpusSample,
@@ -370,6 +371,13 @@ export async function runEvaluation(config: RunnerConfig): Promise<RunResult> {
     tool_name: adapter.name,
     tool_version: adapter.version,
     corpus_version: 'v0.1',
+    conditions: describeConditions({
+      adapter,
+      selected: samples,
+      scored: processedSamples,
+      timeout_ms: config.timeout,
+      concurrency: config.concurrency,
+    }),
     true_positives: allTP,
     false_positives: allFP,
     false_negatives: allFN,

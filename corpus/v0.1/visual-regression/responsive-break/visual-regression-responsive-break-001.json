@@ -7,7 +7,7 @@
   "files": [
     {
       "path": "src/styles/navigation.css",
-      "content": ".navbar {\n  display: flex;\n  justify-content: space-between;\n  align-items: center;\n  padding: 0 24px;\n  height: 64px;\n  background: #ffffff;\n  border-bottom: 1px solid #e5e7eb;\n}\n\n.nav-logo {\n  font-size: 20px;\n  font-weight: bold;\n  white-space: nowrap;\n}\n\n.nav-links {\n  display: flex;\n  gap: 24px;\n  list-style: none;\n  margin: 0;\n  padding: 0;\n}\n\n.nav-links a {\n  font-size: 14px;\n  color: #374151;\n  text-decoration: none;\n  white-space: nowrap;\n}\n\n.nav-actions {\n  display: flex;\n  gap: 12px;\n  align-items: center;\n}\n\n/* Small screens */\n@media (max-width: 480px) {\n  .nav-links {\n    display: none;\n  }\n\n  .hamburger-menu {\n    display: block;\n  }\n}\n\n/* Missing breakpoint: 481px-768px has no responsive handling */\n/* Nav items overflow on tablets, causing horizontal scroll */\n"
+      "content": ".navbar {\n  display: flex;\n  justify-content: space-between;\n  align-items: center;\n  padding: 0 24px;\n  height: 64px;\n  background: #ffffff;\n  border-bottom: 1px solid #e5e7eb;\n}\n\n.nav-logo {\n  font-size: 20px;\n  font-weight: bold;\n  white-space: nowrap;\n}\n\n.nav-links {\n  display: flex;\n  gap: 24px;\n  list-style: none;\n  margin: 0;\n  padding: 0;\n}\n\n.nav-links a {\n  font-size: 14px;\n  color: #374151;\n  text-decoration: none;\n  white-space: nowrap;\n}\n\n.nav-actions {\n  display: flex;\n  gap: 12px;\n  align-items: center;\n}\n\n/* Small screens */\n@media (max-width: 480px) {\n  .nav-links {\n    display: none;\n  }\n\n  .hamburger-menu {\n    display: block;\n  }\n}\n\n/* Small screens */\n/* Navigation */\n"
     },
     {
       "path": "src/components/Navigation.html",
