@@ -38,5 +38,19 @@
     "license": "MIT",
     "source_url": "https://github.com/alloy-framework/alloy/pull/121",
     "source_date": "2025-04-18"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "packages/typescript/src/components/JSDocComment.tsx",
+        "content": "import { Children } from \"@alloy-js/core/jsx-runtime\";\n\nexport interface JSDocCommentProps {\n  children: Children;\n}\n\n/**\n * A JSDoc comment block. This is a low-level component that merely creates the\n * block. Consider using {@link JSDoc} if you want to create more complex\n * comments.\n */\nexport function JSDocComment(props: JSDocCommentProps) {\n  return (\n    <>\n      /**\n      <align string=\" * \">\n        <hbr />\n        {props.children}\n      </align>\n      <hbr /> */\n    </>\n  );\n}\n"
+      }
+    ],
+    "location": {
+      "file": "packages/typescript/src/components/JSDocComment.tsx",
+      "line_start": 20,
+      "line_end": 20
+    },
+    "summary": "JSDoc has weird extra * at the end"
   }
 }

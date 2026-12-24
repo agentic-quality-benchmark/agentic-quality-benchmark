@@ -38,5 +38,19 @@
     "license": "Apache-2.0",
     "source_url": "https://github.com/rust-lang/rustfmt/pull/5731",
     "source_date": "2023-03-30"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "src/parse/macros/cfg_if.rs",
+        "content": "use std::panic::{catch_unwind, AssertUnwindSafe};\n\nuse rustc_ast::ast;\nuse rustc_ast::token::{Delimiter, TokenKind};\nuse rustc_parse::parser::ForceCollect;\nuse rustc_span::symbol::kw;\n\nuse crate::parse::macros::build_stream_parser;\nuse crate::parse::session::ParseSess;\n\npub(crate) fn parse_cfg_if<'a>(\n    sess: &'a ParseSess,\n    mac: &'a ast::MacCall,\n) -> Result<Vec<ast::Item>, &'static str> {\n    match catch_unwind(AssertUnwindSafe(|| parse_cfg_if_inner(sess, mac))) {\n        Ok(Ok(items)) => Ok(items),\n        Ok(err @ Err(_)) => err,\n        Err(..) => Err(\"failed to parse cfg_if!\"),\n    }\n}\n\nfn parse_cfg_if_inner<'a>(\n    sess: &'a ParseSess,\n    mac: &'a ast::MacCall,\n) -> Result<Vec<ast::Item>, &'static str> {\n    let ts = mac.args.tokens.clone();\n    let mut parser = build_stream_parser(sess.inner(), ts);\n\n    let mut items = vec![];\n    let mut process_if_cfg = true;\n\n    while parser.token.kind != TokenKind::Eof {\n        if process_if_cfg {\n            if !parser.eat_keyword(kw::If) {\n                return Err(\"Expected `if`\");\n            }\n            // Inner attributes are not actually syntactically permitted here, but we don't\n            // care about inner vs outer attributes in this position. Our purpose with this\n            // special case parsing of cfg_if macros is to ensure we can correctly resolve\n            // imported modules that may have a custom `path` defined.\n            //\n            // As such, we just need to advance the parser past the attribute and up to\n            // to the opening brace.\n            // See also https://github.com/rust-lang/rust/pull/79433\n            parser\n                .parse_attribute(rustc_parse::parser::attr::InnerAttrPolicy::Permitted)\n                .map_err(|e| {\n                    e.cancel();\n                    \"Failed to parse attributes\"\n                })?;\n        }\n\n        if !parser.eat(&TokenKind::OpenDelim(Delimiter::Brace)) {\n            return Err(\"Expected an opening brace\");\n        }\n\n        while parser.token != TokenKind::CloseDelim(Delimiter::Brace)\n            && parser.token.kind != TokenKind::Eof\n        {\n            let item = match parser.parse_item(ForceCollect::No) {\n                Ok(Some(item_ptr)) => item_ptr.into_inner(),\n                Ok(None) => continue,\n                Err(err) => {\n                    err.cancel();\n                    parser.sess.span_diagnostic.reset_err_count();\n                    return Err(\n                        \"Expected item inside cfg_if block, but failed to parse it as an item\",\n                    );\n                }\n            };\n            if let ast::ItemKind::Mod(..) = item.kind {\n                items.push(item);\n            }\n        }\n\n        if !parser.eat(&TokenKind::CloseDelim(Delimiter::Brace)) {\n            return Err(\"Expected a closing brace\");\n        }\n\n        if parser.eat(&TokenKind::Eof) {\n            break;\n        }\n\n        if !parser.eat_keyword(kw::Else) {\n            return Err(\"Expected `else`\");\n        }\n\n        process_if_cfg = parser.token.is_keyword(kw::If);\n    }\n\n    Ok(items)\n}\n"
+      }
+    ],
+    "location": {
+      "file": "src/parse/macros/cfg_if.rs",
+      "line_start": 47,
+      "line_end": 50
+    },
+    "summary": "ICE `error was constructed but not emitted`"
   }
 }

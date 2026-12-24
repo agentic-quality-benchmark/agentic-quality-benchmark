@@ -38,5 +38,19 @@
     "license": "MIT",
     "source_url": "https://github.com/shikijs/shiki/pull/909",
     "source_date": "2025-01-27"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "packages/transformers/src/transformers/meta-highlight-word.ts",
+        "content": "import type { ShikiTransformer } from '@shikijs/types'\n\nexport function parseMetaHighlightWords(meta: string): string[] {\n  if (!meta)\n    return []\n\n  // https://regex101.com/r/BHS5fd/1\n  const match = Array.from(meta.matchAll(/\\/((?:\\\\.|[^/])+)\\//g))\n\n  return match\n    // Escape backslashes\n    .map(v => v[1].replace(/\\\\(.)/g, '$1'))\n}\n\nexport interface TransformerMetaWordHighlightOptions {\n  /**\n   * Class for highlighted words\n   *\n   * @default 'highlighted-word'\n   */\n  className?: string\n}\n\n/**\n * Allow using `/word/` in the code snippet meta to mark highlighted words.\n */\nexport function transformerMetaWordHighlight(\n  options: TransformerMetaWordHighlightOptions = {},\n): ShikiTransformer {\n  const {\n    className = 'highlighted-word',\n  } = options\n\n  return {\n    name: '@shikijs/transformers:meta-word-highlight',\n    preprocess(code, options) {\n      if (!this.options.meta?.__raw)\n        return\n\n      const words = parseMetaHighlightWords(this.options.meta.__raw)\n      options.decorations ||= []\n      for (const word of words) {\n        const indexes = findAllSubstringIndexes(code, word)\n        for (const index of indexes) {\n          options.decorations.push({\n            start: index,\n            end: index + word.length,\n            properties: {\n              class: className,\n            },\n          })\n        }\n      }\n    },\n  }\n}\n\nexport function findAllSubstringIndexes(str: string, substr: string): number[] {\n  const indexes: number[] = []\n  let cursor = 0\n  while (true) {\n    const index = str.indexOf(substr, cursor)\n    if (index === -1 || index >= str.length)\n      break\n    if (index < cursor)\n      break\n    indexes.push(index)\n    cursor = index + substr.length\n  }\n  return indexes\n}\n"
+      }
+    ],
+    "location": {
+      "file": "packages/transformers/src/transformers/meta-highlight-word.ts",
+      "line_start": 58,
+      "line_end": 69
+    },
+    "summary": "`transformerMetaWordHighlight` fail to highlight overlapping text instances"
   }
 }

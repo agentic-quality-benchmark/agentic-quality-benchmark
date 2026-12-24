@@ -38,5 +38,19 @@
     "license": "CC0-1.0",
     "source_url": "https://github.com/casey/just/pull/2592",
     "source_date": "2025-01-22"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "src/assignment.rs",
+        "content": "use super::*;\n\n/// An assignment, e.g `foo := bar`\npub(crate) type Assignment<'src> = Binding<'src, Expression<'src>>;\n\nimpl Display for Assignment<'_> {\n  fn fmt(&self, f: &mut Formatter) -> fmt::Result {\n    if self.private {\n      writeln!(f, \"[private]\")?;\n    }\n\n    if self.export {\n      write!(f, \"export \")?;\n    }\n\n    write!(f, \"{} := {}\", self.name, self.value)\n  }\n}\n"
+      }
+    ],
+    "location": {
+      "file": "src/assignment.rs",
+      "line_start": 8,
+      "line_end": 15
+    },
+    "summary": "Formatter strips `[private]` attribute from variables"
   }
 }

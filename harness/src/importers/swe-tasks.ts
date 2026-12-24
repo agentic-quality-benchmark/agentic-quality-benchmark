@@ -33,6 +33,7 @@ import path from 'node:path';
 
 import type { CorpusSample, Difficulty, Language, Severity } from '../types.js';
 import { parsePatch } from './bugsinpy.js';
+import { applyFilePatch } from './patch-apply.js';
 import type { PatchFile, PatchHunk } from './bugsinpy.js';
 import { IMPORT_DATE, newReport, recordSample, shortHash, updateManifest, writeSample } from './common.js';
 import type { ImportReport } from './common.js';
@@ -376,6 +377,14 @@ export async function importSweTasks(options: SweTasksImportOptions): Promise<Im
         continue;
       }
 
+      // The fixed file, rebuilt from the pre-fix text and the patch, and where the fix landed in it
+      const applied = applyFilePatch(text, task.patch, target.path);
+      const landed = applied?.hunks[target.hunks.indexOf(hunk)];
+      if (!applied || !landed) {
+        reject('patch could not be applied to rebuild the fixed file');
+        continue;
+      }
+
       const pull = /-(\d+)$/.exec(task.instance_id)?.[1];
       const fixUrl = pull ? `https://github.com/${task.repo}/pull/${pull}` : `https://github.com/${task.repo}/tree/${task.base_commit}`;
       const difficulty: Difficulty = fileLines.length < 120 ? 3 : fileLines.length < 300 ? 4 : 5;
@@ -405,6 +414,11 @@ export async function importSweTasks(options: SweTasksImportOptions): Promise<Im
           license: task.license,
           source_url: fixUrl,
           source_date: task.created_at,
+        },
+        fix: {
+          files: [{ path: target.path, content: applied.text }],
+          location: { file: target.path, line_start: landed.new_start, line_end: landed.new_end },
+          ...(task.title.trim() ? { summary: task.title.trim() } : {}),
         },
       };
       accepted.push(sample);

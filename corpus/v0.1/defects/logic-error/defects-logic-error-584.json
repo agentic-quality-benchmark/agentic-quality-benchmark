@@ -38,5 +38,19 @@
     "license": "MIT",
     "source_url": "https://github.com/JoshuaKGoldberg/bingo/pull/252",
     "source_date": "2025-03-06"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "packages/bingo/src/cli/setup/createRepositoryOnGitHub.ts",
+        "content": "import { Octokit } from \"octokit\";\n\nimport { RepositoryLocator } from \"./getRepositoryLocator.js\";\n\nexport async function createRepositoryOnGitHub(\n\ttarget: RepositoryLocator,\n\toctokit: Octokit,\n\tsource?: RepositoryLocator,\n) {\n\tif (source) {\n\t\tawait octokit.rest.repos.createUsingTemplate({\n\t\t\tname: target.repository,\n\t\t\towner: target.owner,\n\t\t\ttemplate_owner: source.owner,\n\t\t\ttemplate_repo: source.repository,\n\t\t});\n\t} else {\n\t\tconst currentUser = await octokit.rest.users.getAuthenticated();\n\n\t\tif (currentUser.data.login === target.owner) {\n\t\t\tawait octokit.rest.repos.createForAuthenticatedUser({\n\t\t\t\tname: target.repository,\n\t\t\t});\n\t\t} else {\n\t\t\tawait octokit.rest.repos.createInOrg({\n\t\t\t\tname: target.repository,\n\t\t\t\torg: target.owner,\n\t\t\t});\n\t\t}\n\t}\n\n\t// GitHub asynchronously initializes default repo metadata such as labels.\n\t// There's no built-in API to determine whether initialization is done,\n\t// but we can approximate that by polling for whether labels are created.\n\t// https://github.com/JoshuaKGoldberg/bingo/issues/243\n\tlet knownLabelsLength = 0;\n\n\t// Labels aren't all created at once: GitHub populates them asynchronously.\n\t// We need to wait until the number of labels stops changing.\n\t// https://github.com/JoshuaKGoldberg/bingo/issues/251\n\tlet matchedLabelsLength = false;\n\n\t// We limit retries case of GitHub slowness or an org with no default labels.\n\t// Initial testing on a fast network found the maximum needed to be ~20-25.\n\tfor (let i = 0; i < 35; i += 1) {\n\t\tconst { data: labels } = await octokit.request(\n\t\t\t\"GET /repos/{owner}/{repo}/labels\",\n\t\t\t{\n\t\t\t\towner: target.owner,\n\t\t\t\trepo: target.repository,\n\t\t\t},\n\t\t);\n\n\t\tif (knownLabelsLength && labels.length === knownLabelsLength) {\n\t\t\tif (matchedLabelsLength) {\n\t\t\t\treturn;\n\t\t\t}\n\n\t\t\tmatchedLabelsLength = true;\n\t\t\tcontinue;\n\t\t}\n\n\t\tknownLabelsLength = labels.length;\n\t\tmatchedLabelsLength = false;\n\t}\n}\n"
+      }
+    ],
+    "location": {
+      "file": "packages/bingo/src/cli/setup/createRepositoryOnGitHub.ts",
+      "line_start": 36,
+      "line_end": 64
+    },
+    "summary": "🐛 Bug: Repositories considered created while GitHub is still populating labels"
   }
 }

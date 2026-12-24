@@ -38,5 +38,19 @@
     "license": "Apache-2.0",
     "source_url": "https://github.com/marpple/FxTS/pull/140",
     "source_date": "2022-02-07"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "src/types/Curry.ts",
+        "content": "import Length from \"./Length\";\nimport Cast from \"./Cast\";\nimport Drop from \"./Drop\";\n\ntype CleanGaps<O extends any[]> = {\n  [K in keyof O]: NonNullable<O[K]>;\n};\n\ntype Gaps<L extends any[]> = Cast<CleanGaps<{ [K in keyof L]?: L[K] }>, any[]>;\n\ntype Curry<F extends (...args: any[]) => any> = <\n  T extends any[],\n  G = Drop<Length<T>, Parameters<F>>,\n>(\n  ...args: Cast<T, Gaps<Parameters<F>>>\n) => G extends [any, ...any[]]\n  ? Curry<(...args: G) => ReturnType<F>>\n  : ReturnType<F>;\n\nexport default Curry;\n"
+      }
+    ],
+    "location": {
+      "file": "src/types/Curry.ts",
+      "line_start": 16,
+      "line_end": 18
+    },
+    "summary": "The curried function returned from the fxts/curry is incorrectly inferred."
   }
 }

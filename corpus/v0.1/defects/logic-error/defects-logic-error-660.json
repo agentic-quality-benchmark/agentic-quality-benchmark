@@ -38,5 +38,19 @@
     "license": "Apache-2.0",
     "source_url": "https://github.com/stoplightio/spectral/pull/1787",
     "source_date": "2021-08-24"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "packages/functions/src/schema/ajv.ts",
+        "content": "import { default as AjvBase } from 'ajv';\nimport type AjvCore from 'ajv/dist/core';\nimport Ajv2019 from 'ajv/dist/2019';\nimport Ajv2020 from 'ajv/dist/2020';\nimport addFormats from 'ajv-formats';\nimport ajvErrors from 'ajv-errors';\n\nimport * as draft4 from './draft4.json';\n\nconst logger = {\n  warn(...args: unknown[]): void {\n    const firstArg = args[0];\n    if (typeof firstArg === 'string') {\n      if (firstArg.startsWith('unknown format')) return;\n      // eslint-disable-next-line no-console\n      console.warn(...args);\n    }\n  },\n  // eslint-disable-next-line no-console\n  log: console.log,\n  // eslint-disable-next-line no-console\n  error: console.error,\n};\n\nfunction createAjvInstance(Ajv: typeof AjvCore, allErrors: boolean): AjvCore {\n  const ajv = new Ajv({\n    allErrors,\n    meta: true,\n    messages: true,\n    strict: false,\n    allowUnionTypes: true,\n    logger,\n    unicodeRegExp: false,\n  });\n  addFormats(ajv);\n  if (allErrors) {\n    ajvErrors(ajv);\n  }\n\n  if (Ajv === AjvBase) {\n    ajv.addSchema(draft4);\n  }\n\n  return ajv;\n}\n\nfunction createAjvInstances(Ajv: typeof AjvCore): { default: AjvCore; allErrors: AjvCore } {\n  return {\n    default: createAjvInstance(Ajv, false),\n    allErrors: createAjvInstance(Ajv, true),\n  };\n}\n\nconst ajvInstances = {\n  default: createAjvInstances(AjvBase),\n  draft2019_09: createAjvInstances(Ajv2019),\n  draft2020_12: createAjvInstances(Ajv2020),\n};\n\nexport function assignAjvInstance(dialect: string, allErrors: boolean): AjvCore {\n  const draft: keyof typeof ajvInstances =\n    dialect === 'draft2020-12' ? 'draft2020_12' : dialect === 'draft2019-10' ? 'draft2019_09' : 'default';\n\n  return ajvInstances[draft][allErrors ? 'allErrors' : 'default'];\n}\n"
+      }
+    ],
+    "location": {
+      "file": "packages/functions/src/schema/ajv.ts",
+      "line_start": 26,
+      "line_end": 34
+    },
+    "summary": "Certain valid patterns are not accepted by schema function"
   }
 }

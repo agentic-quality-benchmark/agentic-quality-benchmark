@@ -38,5 +38,19 @@
     "license": "Apache-2.0",
     "source_url": "https://github.com/oceanprotocol/market/pull/1703",
     "source_date": "2022-09-22"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "src/@utils/url.ts",
+        "content": "export function sanitizeUrl(url: string) {\n  const u = decodeURI(url).trim().toLowerCase()\n  const isAllowedUrlScheme = u.startsWith('http://') || u.startsWith('https://')\n  return isAllowedUrlScheme ? url : 'about:blank'\n}\n"
+      }
+    ],
+    "location": {
+      "file": "src/@utils/url.ts",
+      "line_start": 3,
+      "line_end": 4
+    },
+    "summary": "Cleanup the 'sanitizeUrl()' function in '/src/@utils/url.ts'"
   }
 }

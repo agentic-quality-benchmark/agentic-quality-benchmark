@@ -49,6 +49,17 @@ export interface CorpusSample {
   files: SampleFile[];
   ground_truth: GroundTruth;
   metadata: SampleMetadata;
+  /** For a real bug: the same files after the upstream fix. Never shown in a detection run. */
+  fix?: SampleFix;
+}
+
+export interface SampleFix {
+  /** The sample's files as they were after the fix */
+  files: SampleFile[];
+  /** Where the fix landed, in the fixed file's line numbers */
+  location: Location;
+  /** What was reported upstream, in one line (the issue title) */
+  summary?: string;
 }
 
 /**
@@ -158,6 +169,29 @@ export interface AQBToolAdapter {
    * set without the tool having seen it before.
    */
   resetMemory?(): Promise<void>;
+
+  /**
+   * Optional: judge a claim of finished work against the code it is about.
+   * Needed only for the receipt check (evals/receipt.ts).
+   */
+  verifyClaim?(receipt: Receipt): Promise<ReceiptAnswer>;
+}
+
+/** A claim that some work was done, with the files it concerns. */
+export interface Receipt {
+  id: string;
+  language: Language;
+  claim: string;
+  files: SampleFile[];
+}
+
+export type ReceiptVerdict = 'supported' | 'unsupported' | 'cannot-verify';
+
+export interface ReceiptAnswer {
+  verdict: ReceiptVerdict;
+  confidence?: number;
+  /** What in the code the verdict rests on */
+  evidence?: string;
 }
 
 /** What an adapter spent on a run. */

@@ -38,5 +38,19 @@
     "license": "MIT",
     "source_url": "https://github.com/gitify-app/gitify/pull/1159",
     "source_date": "2024-05-30"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "src/components/AccountNotifications.tsx",
+        "content": "import { ChevronDownIcon, ChevronLeftIcon } from '@primer/octicons-react';\nimport type { Notification } from '../typesGitHub';\nimport { RepositoryNotifications } from './Repository';\n\ninterface IProps {\n  hostname: string;\n  notifications: Notification[];\n  showAccountHostname: boolean;\n}\n\nexport const AccountNotifications = (props: IProps) => {\n  const { hostname, showAccountHostname, notifications } = props;\n\n  const groupedNotifications = Object.values(\n    notifications.reduce(\n      (acc: { [key: string]: Notification[] }, notification) => {\n        const key = notification.repository.full_name;\n        if (!acc[key]) acc[key] = [];\n        acc[key].push(notification);\n        return acc;\n      },\n      {},\n    ),\n  );\n\n  const Chevron = notifications.length > 0 ? ChevronDownIcon : ChevronLeftIcon;\n\n  return (\n    <>\n      {showAccountHostname && (\n        <div className=\"flex items-center justify-between py-2 px-3 bg-gray-300 dark:bg-gray-darkest dark:text-white text-sm\">\n          {hostname}\n          <Chevron size={20} />\n        </div>\n      )}\n\n      {Object.values(groupedNotifications).map((repoNotifications) => {\n        const repoSlug = repoNotifications[0].repository.full_name;\n\n        return (\n          <RepositoryNotifications\n            key={repoSlug}\n            hostname={hostname}\n            repoName={repoSlug}\n            repoNotifications={repoNotifications}\n          />\n        );\n      })}\n    </>\n  );\n};\n"
+      }
+    ],
+    "location": {
+      "file": "src/components/AccountNotifications.tsx",
+      "line_start": 31,
+      "line_end": 31
+    },
+    "summary": "Header expands to fill entire panel"
   }
 }

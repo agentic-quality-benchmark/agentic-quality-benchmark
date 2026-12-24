@@ -38,5 +38,19 @@
     "license": "MIT",
     "source_url": "https://github.com/ant-design/ant-design-mobile/pull/6113",
     "source_date": "2023-04-20"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "src/components/form/form-subscribe.tsx",
+        "content": "import React, { FC, memo, useContext } from 'react'\nimport { FieldContext, useWatch } from 'rc-field-form'\nimport { useUpdate } from 'ahooks'\nimport type { FormInstance } from 'rc-field-form'\nimport type { NamePath } from 'rc-field-form/es/interface'\nimport { useIsomorphicUpdateLayoutEffect } from '../../utils/use-isomorphic-update-layout-effect'\n\ntype RenderChildren<Values = any> = (\n  changedValues: Record<string, any>,\n  form: FormInstance<Values>\n) => React.ReactNode\ntype ChildrenType<Values = any> = RenderChildren<Values>\n\nexport interface FormSubscribeProps {\n  to: NamePath[]\n  children: ChildrenType\n}\n\nexport const FormSubscribe: FC<FormSubscribeProps> = props => {\n  const update = useUpdate()\n  const form = useContext(FieldContext)\n\n  const value = form.getFieldsValue(props.to)\n\n  // Memo to avoid useless render\n  const childNode = React.useMemo(\n    () => props.children(value, form),\n    [JSON.stringify(value)]\n  )\n\n  return (\n    <>\n      {childNode}\n      {props.to.map(namePath => (\n        <Watcher\n          key={namePath.toString()}\n          form={form}\n          namePath={namePath}\n          onChange={update}\n        />\n      ))}\n    </>\n  )\n}\n\nexport const Watcher = memo<{\n  form: FormInstance\n  namePath: NamePath\n  onChange: () => void\n}>(props => {\n  const value = useWatch(props.namePath, props.form)\n  useIsomorphicUpdateLayoutEffect(() => {\n    props.onChange()\n  }, [value])\n  return null\n})\n"
+      }
+    ],
+    "location": {
+      "file": "src/components/form/form-subscribe.tsx",
+      "line_start": 22,
+      "line_end": 33
+    },
+    "summary": "当form设置了initialValues时会导致Form.Subscribe 里面的方法执行两次"
   }
 }

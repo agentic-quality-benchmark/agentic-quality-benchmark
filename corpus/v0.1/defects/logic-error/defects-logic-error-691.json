@@ -38,5 +38,19 @@
     "license": "MIT",
     "source_url": "https://github.com/vazco/uniforms/pull/997",
     "source_date": "2021-08-13"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "packages/uniforms/src/changedKeys.ts",
+        "content": "import isEqual from 'lodash/isEqual';\n\nimport { joinName } from './joinName';\n\nfunction isObject(value: unknown): value is Record<string, unknown> {\n  return !!value && value === Object(value) && !(value instanceof Date);\n}\n\n// eslint-disable-next-line complexity\nexport function changedKeys(root: string, valueA?: unknown, valueB?: unknown) {\n  if (!isObject(valueA) || (valueB && typeof valueA !== typeof valueB)) {\n    return isEqual(valueA, valueB) ? [] : [root];\n  }\n\n  const changed = [root];\n  if (isObject(valueB)) {\n    for (const key in valueA) {\n      if (!(key in valueB) || !isEqual(valueA[key], valueB[key])) {\n        changed.push(joinName(root, key));\n      }\n    }\n\n    for (const key in valueB) {\n      if (!(key in valueA)) {\n        changed.push(joinName(root, key));\n      }\n    }\n\n    if (changed.length === 1) {\n      changed.pop();\n    }\n  } else {\n    // eslint-disable-next-line guard-for-in\n    for (const key in valueA) {\n      changed.push(joinName(root, key));\n    }\n  }\n\n  return changed;\n}\n"
+      }
+    ],
+    "location": {
+      "file": "packages/uniforms/src/changedKeys.ts",
+      "line_start": 5,
+      "line_end": 16
+    },
+    "summary": "[QUESTION]: Can't convert string to object"
   }
 }

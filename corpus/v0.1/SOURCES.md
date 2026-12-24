@@ -107,6 +107,10 @@ Rust files often hold their unit tests in a `#[cfg(test)]` module. Hunks inside 
 the tests added with the fix and are left out of ground truth; a task is dropped if the fix and
 the tests cannot be told apart.
 
+Each sample also holds, under `fix`, the same file after the fix (rebuilt by applying the patch to
+the pre-fix text), the lines where the fix landed, and the issue title. A detection run never
+shows any of it. The paired fix run and the receipt check use it.
+
 Each sample records the date the issue was opened in `metadata.source_date`. They run from 2017
 to July 2026: 64 are from 2025 or later, 6 from 2026.
 

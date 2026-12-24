@@ -38,5 +38,19 @@
     "license": "MIT",
     "source_url": "https://github.com/rrd108/vue-mess-detector/pull/347",
     "source_date": "2024-09-27"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "src/rules/vue-essential/singleNameComponent.ts",
+        "content": "import type { FileCheckResult, Offense } from '../../types'\nimport path from 'node:path'\nimport { createRegExp, letter } from 'magic-regexp'\nimport { IGNORE_NAME_RULES } from '../../helpers/constants'\n\nconst results: FileCheckResult[] = []\n\nconst resetResults = () => (results.length = 0)\n\nconst checkSingleNameComponent = (filePath: string) => {\n  // in the pages and layouts directory this rule does not apply\n  if (filePath.includes('pages') || filePath.includes('layouts')) {\n    return\n  }\n\n  const fileName = path.basename(filePath)\n  if (IGNORE_NAME_RULES.includes(fileName.toLowerCase())) {\n    return\n  }\n\n  // Check for filenames inside square brackets (e.g. [id].vue)\n  if (fileName.startsWith('[') && fileName.endsWith('].vue')) {\n    return\n  }\n\n  const regex = createRegExp(letter.uppercase)\n  const matches = fileName.slice(1).match(regex) // ignore the first character\n\n  if (!matches?.length) {\n    results.push({ filePath, message: `Component name is <bg_err>single word</bg_err>` })\n  }\n}\n\nconst reportSingleNameComponent = () => {\n  const offenses: Offense[] = []\n\n  if (results.length > 0) {\n    results.forEach((result) => {\n      offenses.push({\n        file: result.filePath,\n        rule: `<text_info>vue-essential ~ single name component</text_info>`,\n        description: `👉 <text_warn>Rename the component to use multi-word name.</text_warn> See: https://vue-mess-detector.webmania.cc/rules/vue-essential/single-name-component.html`,\n        message: `${result.message} 🚨`,\n      })\n    })\n  }\n  resetResults()\n\n  return offenses\n}\n\nexport { checkSingleNameComponent, reportSingleNameComponent }\n"
+      }
+    ],
+    "location": {
+      "file": "src/rules/vue-essential/singleNameComponent.ts",
+      "line_start": 11,
+      "line_end": 12
+    },
+    "summary": "Layouts folder should be skipped for single name component check"
   }
 }

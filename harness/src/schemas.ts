@@ -124,6 +124,11 @@ export const CorpusSampleSchema = z.object({
   files: z.array(SampleFileSchema).min(1, 'At least one file required'),
   ground_truth: GroundTruthSchema,
   metadata: SampleMetadataSchema,
+  fix: z.object({
+    files: z.array(SampleFileSchema).min(1),
+    location: LocationSchema,
+    summary: z.string().min(1).optional(),
+  }).optional(),
 });
 
 // ─── Finding Types ──────────────────────────────────────────────────────────

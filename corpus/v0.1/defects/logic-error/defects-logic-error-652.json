@@ -38,5 +38,19 @@
     "license": "Apache-2.0",
     "source_url": "https://github.com/Sage/carbon/pull/7068",
     "source_date": "2024-11-08"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "src/components/sidebar/__internal__/sidebar-header/sidebar-header.component.tsx",
+        "content": "import React from \"react\";\nimport { PaddingProps } from \"styled-system\";\nimport StyledSidebarHeader from \"./sidebar-header.style\";\n\nexport interface SidebarHeaderProps extends PaddingProps {\n  /** This component supports children. */\n  children?: React.ReactNode;\n  /** A custom id. */\n  id: string;\n  /** Close icon button to be rendered */\n  closeIcon?: React.ReactNode;\n}\n\nconst SidebarHeader = ({\n  children,\n  id,\n  closeIcon,\n  ...rest\n}: SidebarHeaderProps) => (\n  <StyledSidebarHeader\n    hasClose={!!closeIcon}\n    data-component=\"sidebar-header\"\n    p=\"27px 32px 32px\"\n    {...rest}\n  >\n    <div data-element=\"sidebar-heading\" id={id}>\n      {children}\n    </div>\n    {closeIcon}\n  </StyledSidebarHeader>\n);\n\nSidebarHeader.displayName = \"SidebarHeader\";\n\nexport default SidebarHeader;\n"
+      }
+    ],
+    "location": {
+      "file": "src/components/sidebar/__internal__/sidebar-header/sidebar-header.component.tsx",
+      "line_start": 26,
+      "line_end": 28
+    },
+    "summary": "Sidebars label tags incorrect element"
   }
 }

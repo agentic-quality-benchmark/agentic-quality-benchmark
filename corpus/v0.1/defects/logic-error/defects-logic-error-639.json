@@ -38,5 +38,19 @@
     "license": "MIT",
     "source_url": "https://github.com/Redocly/openapi-cli/pull/523",
     "source_date": "2022-01-21"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "packages/core/src/js-yaml/index.ts",
+        "content": "// TODO: add a type for \"types\" https://github.com/DefinitelyTyped/DefinitelyTyped/blob/master/types/js-yaml/index.d.ts\n// @ts-ignore\nimport { JSON_SCHEMA, types, LoadOptions, DumpOptions, load, dump  } from 'js-yaml';\n\nconst DEFAULT_SCHEMA_WITHOUT_TIMESTAMP = JSON_SCHEMA.extend({\n  implicit: [types.merge],\n  explicit: [\n    types.binary,\n    types.omap,\n    types.pairs,\n    types.set,\n  ],\n});\n\nexport const parseYaml = (str: string, opts?: LoadOptions): unknown =>\n  load(str, {schema: DEFAULT_SCHEMA_WITHOUT_TIMESTAMP, ...opts});\n\nexport const stringifyYaml = (obj: any, opts?: DumpOptions): string => dump(obj, opts);\n"
+      }
+    ],
+    "location": {
+      "file": "packages/core/src/js-yaml/index.ts",
+      "line_start": 18,
+      "line_end": 18
+    },
+    "summary": "Bundling converts date-time examples to OrderedMap {}"
   }
 }

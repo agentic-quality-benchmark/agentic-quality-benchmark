@@ -38,5 +38,19 @@
     "license": "MIT",
     "source_url": "https://github.com/platers/obsidian-linter/pull/1334",
     "source_date": "2025-06-11"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "src/rules/remove-consecutive-list-markers.ts",
+        "content": "import {Options, RuleType} from '../rules';\nimport RuleBuilder, {ExampleBuilder, OptionBuilderBase} from './rule-builder';\nimport dedent from 'ts-dedent';\nimport {IgnoreTypes} from '../utils/ignore-types';\n\nclass RemoveConsecutiveListMarkersOptions implements Options {}\n\n@RuleBuilder.register\nexport default class RemoveConsecutiveListMarkers extends RuleBuilder<RemoveConsecutiveListMarkersOptions> {\n  constructor() {\n    super({\n      nameKey: 'rules.remove-consecutive-list-markers.name',\n      descriptionKey: 'rules.remove-consecutive-list-markers.description',\n      type: RuleType.CONTENT,\n      ruleIgnoreTypes: [IgnoreTypes.code, IgnoreTypes.math, IgnoreTypes.yaml, IgnoreTypes.link, IgnoreTypes.wikiLink, IgnoreTypes.tag],\n    });\n  }\n  get OptionsClass(): new () => RemoveConsecutiveListMarkersOptions {\n    return RemoveConsecutiveListMarkersOptions;\n  }\n  apply(text: string, options: RemoveConsecutiveListMarkersOptions): string {\n    return text.replace(/^([ |\\t]*)- - (\\p{L})/gmu, '$1- $2');\n  }\n  get exampleBuilders(): ExampleBuilder<RemoveConsecutiveListMarkersOptions>[] {\n    return [\n      new ExampleBuilder({\n        description: 'Removing consecutive list markers.',\n        before: dedent`\n          - item 1\n          - - copypasted item A\n          - item 2\n            - indented item\n            - - copypasted item B\n        `,\n        after: dedent`\n          - item 1\n          - copypasted item A\n          - item 2\n            - indented item\n            - copypasted item B\n        `,\n      }),\n    ];\n  }\n  get optionBuilders(): OptionBuilderBase<RemoveConsecutiveListMarkersOptions>[] {\n    return [];\n  }\n}\n"
+      }
+    ],
+    "location": {
+      "file": "src/rules/remove-consecutive-list-markers.ts",
+      "line_start": 22,
+      "line_end": 22
+    },
+    "summary": "Bug: `remove-empty-list-markers` not working with non-Latin languages"
   }
 }

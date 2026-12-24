@@ -38,5 +38,19 @@
     "license": "MIT",
     "source_url": "https://github.com/Redocly/redocly-cli/pull/1270",
     "source_date": "2023-09-22"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "packages/core/src/rules/oas3/no-server-example.com.ts",
+        "content": "import { Oas3Rule } from '../../visitors';\n\nexport const NoServerExample: Oas3Rule = () => {\n  return {\n    Server(server, { report, location }) {\n      const pattern = /^(.*[\\/.])?(example\\.com|localhost)([\\/:?].*|$)/;\n      if (server.url && pattern.test(server.url)) {\n        report({\n          message: 'Server `url` should not point to example.com or localhost.',\n          location: location.child(['url']),\n        });\n      }\n    },\n  };\n};\n"
+      }
+    ],
+    "location": {
+      "file": "packages/core/src/rules/oas3/no-server-example.com.ts",
+      "line_start": 6,
+      "line_end": 9
+    },
+    "summary": "no-server-example.com"
   }
 }

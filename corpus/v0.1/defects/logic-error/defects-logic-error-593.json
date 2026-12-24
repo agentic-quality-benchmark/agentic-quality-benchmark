@@ -38,5 +38,19 @@
     "license": "MIT",
     "source_url": "https://github.com/logaretm/vee-validate/pull/4595",
     "source_date": "2023-12-14"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "packages/rules/src/email.ts",
+        "content": "/* eslint-disable no-useless-escape */\nimport { isEmpty } from './utils';\n\n// https://github.com/colinhacks/zod/blob/master/src/types.ts#L567\nconst emailRE = /^(?!\\.)(?!.*\\.\\.)([A-Z0-9_+-\\.]*)[A-Z0-9_+-]@([A-Z0-9][A-Z0-9\\-]*\\.)+[A-Z]{2,}$/i;\n\nconst emailValidator = (value: unknown) => {\n  if (isEmpty(value)) {\n    return true;\n  }\n\n  if (Array.isArray(value)) {\n    return value.every(val => emailRE.test(String(val)));\n  }\n\n  return emailRE.test(String(value));\n};\n\nexport default emailValidator;\n"
+      }
+    ],
+    "location": {
+      "file": "packages/rules/src/email.ts",
+      "line_start": 4,
+      "line_end": 16
+    },
+    "summary": "email validation rule regex is not correct"
   }
 }

@@ -38,5 +38,19 @@
     "license": "Apache-2.0",
     "source_url": "https://github.com/marpple/FxTS/pull/259",
     "source_date": "2024-03-20"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "src/types/ReturnPipeType.ts",
+        "content": "import type Awaited from \"./Awaited\";\nimport type Equals from \"./Equals\";\nimport type Head from \"./Head\";\nimport type Tail from \"./Tail\";\n\ntype HasPromise<T extends any[]> = Head<T> extends never\n  ? false\n  : Head<T> extends Promise<unknown>\n  ? true\n  : T[\"length\"] extends 0\n  ? false\n  : HasPromise<Tail<T>>;\n\ntype PossiblyHasPromise<T extends any[]> = Head<T> extends never\n  ? false\n  : Equals<Head<T> | Promise<Awaited<Head<T>>>, Head<T>> extends 1\n  ? true\n  : T[\"length\"] extends 0\n  ? false\n  : PossiblyHasPromise<Tail<T>>;\n\ntype PipeLast<T extends any[]> = T[\"length\"] extends 0\n  ? undefined\n  : T[\"length\"] extends 1\n  ? Head<T>\n  : Awaited<T[1]> extends never\n  ? never\n  : PipeLast<Tail<T>>;\n\ntype _ReturnPipeType<\n  T extends any[],\n  R = Awaited<PipeLast<T>>,\n> = HasPromise<T> extends true\n  ? Promise<R>\n  : PossiblyHasPromise<T> extends true\n  ? Promise<R> | R\n  : R;\n\ntype ReturnPipeType<\n  T extends any[],\n  R = Awaited<PipeLast<T>>,\n> = _ReturnPipeType<T, R> extends Promise<never>\n  ? never\n  : _ReturnPipeType<T, R>;\n\nexport default ReturnPipeType;\n"
+      }
+    ],
+    "location": {
+      "file": "src/types/ReturnPipeType.ts",
+      "line_start": 16,
+      "line_end": 16
+    },
+    "summary": "\"Type instantiation is excessively deep and possibly infinite\" error with large Enum values."
   }
 }

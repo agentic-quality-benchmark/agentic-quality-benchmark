@@ -38,5 +38,19 @@
     "license": "MIT",
     "source_url": "https://github.com/auth0/nextjs-auth0/pull/843",
     "source_date": "2022-10-06"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "src/helpers/get-server-side-props-wrapper.ts",
+        "content": "import { GetServerSideProps } from 'next';\nimport { ParsedUrlQuery } from 'querystring';\nimport SessionCache from '../session/cache';\n\n/**\n * If you're using >=Next 12 and {@link getSession} or {@link getAccessToken} without `withPageAuthRequired`, because\n * you don't want to require authentication on your route, you might get a warning/error: \"You should not access 'res'\n * after getServerSideProps resolves\". You can work around this by wrapping your `getServerSideProps` in\n * `getServerSidePropsWrapper`, this ensures that the code that accesses `res` will run within\n * the lifecycle of `getServerSideProps`, avoiding the warning/error eg:\n *\n * **NOTE: you do not need to do this if you're already using {@link WithPageAuthRequired}**\n *\n * ```js\n * // pages/protected-page.js\n * import { withPageAuthRequired } from '@auth0/nextjs-auth0';\n *\n * export default function ProtectedPage() {\n *   return <div>Protected content</div>;\n * }\n *\n * export const getServerSideProps = getServerSidePropsWrapper(async (ctx) => {\n *   const session = getSession(ctx.req, ctx.res);\n *   if (session) {\n *     // Use is authenticated\n *   } else {\n *     // User is not authenticated\n *   }\n * });\n * ```\n *\n * @category Server\n */\nexport type GetServerSidePropsWrapper<P = any, Q extends ParsedUrlQuery = ParsedUrlQuery> = (\n  getServerSideProps: GetServerSideProps<P, Q>\n) => GetServerSideProps<P, Q>;\n\n/**\n * @ignore\n */\nexport default function getServerSidePropsWrapperFactory(getSessionCache: () => SessionCache) {\n  return function getServerSidePropsWrapper(getServerSideProps: GetServerSideProps): GetServerSideProps {\n    return async function wrappedGetServerSideProps(...args) {\n      const sessionCache = getSessionCache();\n      const [ctx] = args;\n      sessionCache.init(ctx.req, ctx.res, false);\n      const ret = await getServerSideProps(...args);\n      sessionCache.save(ctx.req, ctx.res);\n      return ret;\n    };\n  };\n}\n"
+      }
+    ],
+    "location": {
+      "file": "src/helpers/get-server-side-props-wrapper.ts",
+      "line_start": 43,
+      "line_end": 47
+    },
+    "summary": "Modify session in getServerSideProps with getAccessToken"
   }
 }

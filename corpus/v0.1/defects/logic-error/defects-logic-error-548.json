@@ -38,5 +38,19 @@
     "license": "MIT",
     "source_url": "https://github.com/cinar/indicatorts/pull/428",
     "source_date": "2024-03-03"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "src/indicator/volume/onBalanceVolume.ts",
+        "content": "// Copyright (c) 2022 Onur Cinar. All Rights Reserved.\n// https://github.com/cinar/indicatorts\n\nimport { checkSameLength } from '../../helper/numArray';\n\n/**\n * On-Balance Volume (OBV). It is a technical trading momentum indicator that\n * uses volume flow to predict changes in stock price.\n *\n *                   volume, if Closing > Closing-Prev\n * OBV = OBV-Prev +       0, if Closing = Closing-Prev\n *                  -volume, if Closing < Closing-Prev\n *\n * @param closings closing values.\n * @param volumes volume values.\n * @return obv values.\n */\nexport function onBalanceVolume(\n  closings: number[],\n  volumes: number[]\n): number[] {\n  checkSameLength(closings, volumes);\n\n  const result = new Array<number>(closings.length);\n\n  result[0] = 0;\n\n  for (let i = 1; i < result.length; i++) {\n    result[i] = result[i - 1];\n\n    if (closings[i] > closings[i - 1]) {\n      result[i] += volumes[i];\n    } else if (closings[i] < closings[i - 1]) {\n      result[i] -= volumes[i];\n    }\n  }\n\n  return result;\n}\n"
+      }
+    ],
+    "location": {
+      "file": "src/indicator/volume/onBalanceVolume.ts",
+      "line_start": 26,
+      "line_end": 34
+    },
+    "summary": "onBalanceVolume returns only nan"
   }
 }

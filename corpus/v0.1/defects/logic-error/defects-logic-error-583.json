@@ -38,5 +38,19 @@
     "license": "MIT",
     "source_url": "https://github.com/JoshuaKGoldberg/bingo/pull/225",
     "source_date": "2025-03-02"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "packages/bingo/src/contexts/createSystemContext.ts",
+        "content": "import {\n\tBingoSystem,\n\tcreateSystemFetchers,\n\tcreateSystemFetchersOffline,\n\tcreateSystemRunner,\n\tcreateWritingFileSystem,\n} from \"bingo-systems\";\n\nimport { TakeInput } from \"../types/inputs.js\";\nimport { createDisplay, Display } from \"./createDisplay.js\";\n\nexport interface SystemContextSettings extends Partial<BingoSystem> {\n\tauth?: string;\n\tdirectory: string;\n\tdisplay?: Display;\n\toffline?: boolean;\n}\n\nexport function createSystemContext(settings: SystemContextSettings) {\n\tconst system: BingoSystem = {\n\t\tfetchers:\n\t\t\tsettings.fetchers ??\n\t\t\t(settings.offline\n\t\t\t\t? createSystemFetchersOffline()\n\t\t\t\t: createSystemFetchers(settings)),\n\t\tfs: settings.fs ?? createWritingFileSystem(),\n\t\trunner: settings.runner ?? createSystemRunner(settings.directory),\n\t};\n\n\tconst take = ((input, args) =>\n\t\tinput({ args, offline: settings.offline, take, ...system })) as TakeInput;\n\n\treturn {\n\t\t...system,\n\t\tdirectory: settings.directory,\n\t\tdisplay: settings.display ?? createDisplay(),\n\t\ttake,\n\t};\n}\n"
+      }
+    ],
+    "location": {
+      "file": "packages/bingo/src/contexts/createSystemContext.ts",
+      "line_start": 30,
+      "line_end": 31
+    },
+    "summary": "🐛 Bug: Inputs aren't told of offline mode"
   }
 }

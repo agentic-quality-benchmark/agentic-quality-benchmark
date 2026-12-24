@@ -38,5 +38,19 @@
     "license": "MIT",
     "source_url": "https://github.com/nodejs/nodejs.dev/pull/2942",
     "source_date": "2022-10-18"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "src/navigations/learn.tsx",
+        "content": "import React from 'react';\nimport classnames from 'classnames';\nimport { FontAwesomeIcon } from '@fortawesome/react-fontawesome';\nimport { faCaretDown, faCaretUp } from '@fortawesome/free-solid-svg-icons';\nimport { NavigationComponents } from '../components';\nimport { useNavigationContainer } from '../hooks/useNavigationContainer';\nimport { useNavigationSection } from '../hooks/useNavigationSection';\nimport { useReadSections } from '../hooks/useReadSections';\nimport { NavigationData, NavigationSectionData } from '../types';\nimport styles from './learn.module.scss';\n\nconst LearnNavigationSection = ({\n  title,\n  section,\n  children,\n  currentSlug,\n}: React.PropsWithChildren<NavigationSectionData>) => {\n  const { isSectionOpen, toggleSection } = useNavigationSection({\n    section,\n    currentSlug,\n  });\n\n  const titleClassNames = classnames('t-body2', styles.title);\n\n  const sectionTitle = (\n    <button\n      type=\"button\"\n      className={titleClassNames}\n      onClick={toggleSection}\n      aria-expanded={isSectionOpen}\n    >\n      <span>{title}</span>\n      <FontAwesomeIcon icon={isSectionOpen ? faCaretUp : faCaretDown} />\n    </button>\n  );\n\n  return (\n    <NavigationComponents.NavigationSection\n      label={title}\n      isOpen={isSectionOpen}\n      title={sectionTitle}\n      content={children}\n    />\n  );\n};\n\ninterface Props {\n  sections: NavigationData;\n  currentSlug: string;\n}\n\nconst LearnNavigation = ({ sections, currentSlug }: Props) => {\n  const { isRead } = useReadSections({ sections, currentSlug });\n\n  const { onClick, renderContainer, renderSections } =\n    useNavigationContainer('Learn Navigation');\n\n  const getExtraClasses = (slug: string) =>\n    classnames(styles.item, {\n      [styles.itemActive]: slug === currentSlug,\n      [styles.itemDone]: isRead(slug),\n    });\n\n  const navigationSections = renderSections(sections).map(([key, data]) => (\n    <LearnNavigationSection\n      key={key}\n      title={key}\n      section={data}\n      currentSlug={currentSlug}\n    >\n      {data.map(item => (\n        <NavigationComponents.NavigationItem\n          key={item.slug}\n          title={item.title}\n          slug={item.slug}\n          isActive={item.slug === currentSlug}\n          extraClasses={getExtraClasses(item.slug)}\n          onClick={onClick}\n        />\n      ))}\n    </LearnNavigationSection>\n  ));\n\n  return renderContainer({ children: navigationSections });\n};\n\nexport default LearnNavigation;\n"
+      }
+    ],
+    "location": {
+      "file": "src/navigations/learn.tsx",
+      "line_start": 33,
+      "line_end": 33
+    },
+    "summary": "Arrow direction in dropdowns"
   }
 }

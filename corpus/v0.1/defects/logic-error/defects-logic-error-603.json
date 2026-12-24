@@ -38,5 +38,19 @@
     "license": "MIT",
     "source_url": "https://github.com/NilsJPWerner/autoDocstring/pull/282",
     "source_date": "2024-04-02"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "src/docstring/docstring_factory.ts",
+        "content": "import { render } from \"mustache\";\nimport { DocstringParts } from \"../docstring_parts\";\nimport { TemplateData } from \"./template_data\";\nimport { dedent } from \"ts-dedent\";\nimport Mustache = require(\"mustache\");\n\n// Disable HTML-escaping behavior globally\nMustache.escape = (text: string) => text;\n\nexport class DocstringFactory {\n    private template: string;\n    private quoteStyle: string;\n\n    private startOnNewLine: boolean;\n    private includeDescription: boolean;\n    private includeName: boolean;\n    private guessTypes: boolean;\n\n    constructor(\n        template: string,\n        quoteStyle = '\"\"\"',\n        startOnNewLine = false,\n        includeDescription = true,\n        includeName = false,\n        guessTypes = true,\n    ) {\n        this.quoteStyle = quoteStyle;\n\n        this.startOnNewLine = startOnNewLine;\n        this.guessTypes = guessTypes;\n        this.includeName = includeName;\n        this.includeDescription = includeDescription;\n\n        this.template = template;\n    }\n\n    public generateDocstring(docstringParts: DocstringParts, indentation = \"\"): string {\n        const templateData = new TemplateData(\n            docstringParts,\n            this.guessTypes,\n            this.includeName,\n            this.includeDescription,\n        );\n\n        let docstring = render(this.template, templateData);\n\n        docstring = this.addSnippetPlaceholders(docstring);\n        docstring = this.condenseNewLines(docstring);\n        docstring = this.condenseTrailingNewLines(docstring);\n        docstring = this.commentText(docstring);\n        docstring = this.indentDocstring(docstring, indentation);\n\n        return docstring;\n    }\n\n    public toString(): string {\n        return dedent`\n        DocstringFactory Configuration\n        quoteStyle:\n            ${this.quoteStyle}\n        startOnNewLine:\n            ${this.startOnNewLine}\n        guessTypes:\n            ${this.guessTypes}\n        includeName:\n            ${this.includeName}\n        includeDescription:\n            ${this.includeDescription}\n        template:\n        ${this.template}\n        `;\n    }\n\n    private addSnippetPlaceholders(snippetString: string): string {\n        let placeholderNumber = 0;\n        snippetString = snippetString.replace(/@@@/g, () => {\n            return (++placeholderNumber).toString();\n        });\n\n        return snippetString;\n    }\n\n    private condenseNewLines(snippet: string): string {\n        return snippet.replace(/\\n{3,}/gm, \"\\n\\n\");\n    }\n\n    private condenseTrailingNewLines(snippet: string): string {\n        return snippet.replace(/\\n+$/g, \"\\n\");\n    }\n\n    private commentText(snippet: string): string {\n        if (this.startOnNewLine) {\n            snippet = \"\\n\" + snippet;\n        }\n\n        return this.quoteStyle + snippet + this.quoteStyle;\n    }\n\n    private indentDocstring(snippet: string, indentation: string): string {\n        const snippetLines = snippet.split(\"\\n\");\n\n        snippetLines.forEach((line, index) => {\n            if (line !== \"\") {\n                snippetLines[index] = indentation + line;\n            }\n        });\n\n        return snippetLines.join(\"\\n\");\n    }\n}\n"
+      }
+    ],
+    "location": {
+      "file": "src/docstring/docstring_factory.ts",
+      "line_start": 5,
+      "line_end": 8
+    },
+    "summary": "Argument with Literal strings type hint badly formatted"
   }
 }

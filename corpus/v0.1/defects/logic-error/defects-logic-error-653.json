@@ -38,5 +38,19 @@
     "license": "Apache-2.0",
     "source_url": "https://github.com/Sage/carbon/pull/7174",
     "source_date": "2025-01-22"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "src/components/form/form.style.ts",
+        "content": "import styled, { css } from \"styled-components\";\n\nimport { space, padding } from \"styled-system\";\nimport StyledFormField from \"../../__internal__/form-field/form-field.style\";\n\nimport baseTheme from \"../../style/themes/base\";\nimport { FormButtonAlignment } from \"./form.config\";\nimport StyledSearch from \"../search/search.style\";\nimport StyledTextarea from \"../textarea/textarea.style\";\n\ninterface StyledFormContentProps {\n  stickyFooter?: boolean;\n  isInModal?: boolean;\n}\n\nexport const StyledFormContent = styled.div<StyledFormContentProps>(\n  ({ stickyFooter, isInModal }) =>\n    stickyFooter &&\n    isInModal &&\n    css`\n      flex-grow: 1;\n      min-height: 0;\n      overflow-y: auto;\n    `,\n);\n\ninterface StyledFormFooterProps {\n  stickyFooter?: boolean;\n  fullWidthButtons?: boolean;\n  buttonAlignment?: FormButtonAlignment;\n}\n\nexport const StyledFormFooter = styled.div<StyledFormFooterProps>`\n  align-items: center;\n  display: flex;\n  flex-wrap: wrap;\n  gap: var(--sizing200);\n\n  ${({ buttonAlignment }) =>\n    buttonAlignment === \"right\" &&\n    css`\n      justify-content: flex-end;\n    `}\n\n  ${({ stickyFooter, fullWidthButtons }) => css`\n    ${!stickyFooter &&\n    css`\n      margin-top: 48px;\n    `}\n\n    ${stickyFooter &&\n    css`\n      background-color: var(--colorsUtilityYang100);\n      box-shadow: 0 -4px 12px 0 rgba(0, 0, 0, 0.05);\n      box-sizing: border-box;\n      padding: 16px 32px;\n      width: 100%;\n      z-index: 1000;\n      position: sticky;\n      bottom: 0;\n    `}\n\n    ${fullWidthButtons &&\n    css`\n      flex-direction: column;\n      align-items: stretch;\n    `}\n  `}\n\n  ${padding}\n`;\n\nStyledFormFooter.defaultProps = {\n  theme: baseTheme,\n};\n\ninterface StyledFormProps extends StyledFormContentProps {\n  height?: string;\n  fieldSpacing: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;\n}\n\nexport const StyledForm = styled.form<StyledFormProps>`\n  ${space}\n\n  ${({ height }) =>\n    height &&\n    css`\n      height: ${height};\n    `}\n\n  // field spacing is also applied to form field here so we need to override\n  ${StyledSearch} ${StyledFormField}, ${StyledTextarea} ${StyledFormField}, [data-component=\"time\"] ${StyledFormField} {\n    margin-bottom: var(--spacing000);\n  }\n\n  ${({ stickyFooter, isInModal }) =>\n    stickyFooter &&\n    css`\n      display: flex;\n      flex-direction: column;\n      position: relative;\n\n      ${isInModal &&\n      css`\n        flex-grow: 1;\n        min-height: 0;\n        height: 100%;\n      `}\n    `}\n`;\n\nexport const StyledRightButtons = styled.div<{\n  buttonAlignment?: FormButtonAlignment;\n}>`\n  display: flex;\n  gap: var(--sizing200);\n\n  ${({ buttonAlignment }) => buttonAlignment === \"left\" && \"flex-grow: 1;\"}\n`;\n\nexport const StyledLeftButtons = styled.div<{\n  buttonAlignment?: FormButtonAlignment;\n}>`\n  display: flex;\n  justify-content: flex-end;\n  gap: var(--sizing200);\n\n  ${({ buttonAlignment }) => buttonAlignment === \"right\" && \"flex-grow: 1;\"}\n`;\n\nStyledForm.defaultProps = {\n  theme: baseTheme,\n};\n"
+      }
+    ],
+    "location": {
+      "file": "src/components/form/form.style.ts",
+      "line_start": 92,
+      "line_end": 92
+    },
+    "summary": "Time component's colon not positioned correctly"
   }
 }

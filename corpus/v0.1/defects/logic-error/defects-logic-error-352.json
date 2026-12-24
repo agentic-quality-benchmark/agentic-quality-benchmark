@@ -38,5 +38,19 @@
     "license": "CC0-1.0",
     "source_url": "https://github.com/ordinals/ord/pull/3656",
     "source_date": "2024-04-22"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "src/subcommand/wallet/cardinals.rs",
+        "content": "use super::*;\n\n#[derive(Serialize, Deserialize)]\npub struct CardinalUtxo {\n  pub output: OutPoint,\n  pub amount: u64,\n}\n\npub(crate) fn run(wallet: Wallet) -> SubcommandResult {\n  let unspent_outputs = wallet.utxos();\n\n  let inscribed_utxos = wallet\n    .inscriptions()\n    .keys()\n    .map(|satpoint| satpoint.outpoint)\n    .collect::<BTreeSet<OutPoint>>();\n\n  let runic_utxos = wallet.get_runic_outputs()?;\n\n  let cardinal_utxos = unspent_outputs\n    .iter()\n    .filter_map(|(output, txout)| {\n      if inscribed_utxos.contains(output) || runic_utxos.contains(output) {\n        None\n      } else {\n        Some(CardinalUtxo {\n          output: *output,\n          amount: txout.value,\n        })\n      }\n    })\n    .collect::<Vec<CardinalUtxo>>();\n\n  Ok(Some(Box::new(cardinal_utxos)))\n}\n"
+      }
+    ],
+    "location": {
+      "file": "src/subcommand/wallet/cardinals.rs",
+      "line_start": 18,
+      "line_end": 23
+    },
+    "summary": "`wallet cardinals` should not return runic utxos"
   }
 }

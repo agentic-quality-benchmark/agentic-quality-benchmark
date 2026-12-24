@@ -38,5 +38,19 @@
     "license": "Apache-2.0",
     "source_url": "https://github.com/marpple/FxTS/pull/324",
     "source_date": "2025-06-13"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "src/isArray.ts",
+        "content": "/**\n * Returns true if `a` is an Array.\n *\n * @example\n * ```ts\n * isArray([1, 2, 3]); // true\n * isArray(2); // false\n * ```\n */\nconst isArray = <T>(\n  input: T,\n): input is Extract<T, unknown[] | Readonly<unknown[]>> => Array.isArray(input);\n\nexport default isArray;\n"
+      }
+    ],
+    "location": {
+      "file": "src/isArray.ts",
+      "line_start": 10,
+      "line_end": 12
+    },
+    "summary": "Type Inference issue `isArray`?"
   }
 }

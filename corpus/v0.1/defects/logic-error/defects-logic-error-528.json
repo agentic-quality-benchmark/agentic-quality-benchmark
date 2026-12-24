@@ -38,5 +38,19 @@
     "license": "MIT",
     "source_url": "https://github.com/auth0/nextjs-auth0/pull/571",
     "source_date": "2022-01-06"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "src/auth0-session/handlers/login.ts",
+        "content": "import { IncomingMessage, ServerResponse } from 'http';\nimport urlJoin from 'url-join';\nimport { strict as assert } from 'assert';\nimport { Config, LoginOptions } from '../config';\nimport TransientStore, { StoreOptions } from '../transient-store';\nimport { encodeState } from '../hooks/get-login-state';\nimport { ClientFactory } from '../client';\nimport createDebug from '../utils/debug';\nimport { htmlSafe } from '../../utils/errors';\n\nconst debug = createDebug('handlers');\n\nfunction getRedirectUri(config: Config): string {\n  return urlJoin(config.baseURL, config.routes.callback);\n}\n\nexport type HandleLogin = (req: IncomingMessage, res: ServerResponse, options?: LoginOptions) => Promise<void>;\n\nexport default function loginHandlerFactory(\n  config: Config,\n  getClient: ClientFactory,\n  transientHandler: TransientStore\n): HandleLogin {\n  return async (req, res, options = {}) => {\n    const client = await getClient();\n\n    const returnTo = options.returnTo || config.baseURL;\n\n    const opts = {\n      returnTo,\n      getLoginState: config.getLoginState,\n      ...options\n    };\n\n    // Ensure a redirect_uri, merge in configuration options, then passed-in options.\n    opts.authorizationParams = {\n      redirect_uri: getRedirectUri(config),\n      ...config.authorizationParams,\n      ...(opts.authorizationParams || {})\n    };\n\n    const transientOpts: StoreOptions = {\n      sameSite: opts.authorizationParams.response_mode === 'form_post' ? 'none' : config.session.cookie.sameSite\n    };\n\n    const stateValue = await opts.getLoginState(req as any, opts);\n    if (typeof stateValue !== 'object') {\n      throw new Error('Custom state value must be an object.');\n    }\n    stateValue.nonce = transientHandler.generateNonce();\n    stateValue.returnTo = stateValue.returnTo || opts.returnTo;\n\n    const usePKCE = (opts.authorizationParams.response_type as string).includes('code');\n    if (usePKCE) {\n      debug('response_type includes code, the authorization request will use PKCE');\n      stateValue.code_verifier = transientHandler.generateCodeVerifier();\n    }\n\n    const authParams = {\n      ...opts.authorizationParams,\n      nonce: transientHandler.save('nonce', req, res, transientOpts),\n      state: transientHandler.save('state', req, res, {\n        ...transientOpts,\n        value: encodeState(stateValue)\n      }),\n      ...(usePKCE\n        ? {\n            code_challenge: transientHandler.calculateCodeChallenge(\n              transientHandler.save('code_verifier', req, res, transientOpts)\n            ),\n            code_challenge_method: 'S256'\n          }\n        : undefined)\n    };\n\n    const validResponseTypes = ['id_token', 'code id_token', 'code'];\n    assert(\n      validResponseTypes.includes(authParams.response_type as string),\n      `response_type should be one of ${validResponseTypes.join(', ')}`\n    );\n    assert(/\\bopenid\\b/.test(authParams.scope as string), 'scope should contain \"openid\"');\n\n    if (authParams.max_age) {\n      transientHandler.save('max_age', req, res, {\n        ...transientOpts,\n        value: authParams.max_age.toString()\n      });\n    }\n\n    const authorizationUrl = client.authorizationUrl(authParams);\n    debug('redirecting to %s', authorizationUrl);\n\n    res.writeHead(302, {\n      Location: authorizationUrl\n    });\n    res.end(htmlSafe(authorizationUrl));\n  };\n}\n"
+      }
+    ],
+    "location": {
+      "file": "src/auth0-session/handlers/login.ts",
+      "line_start": 43,
+      "line_end": 43
+    },
+    "summary": "Checks.state argument is missing when trying to sign in inside an IFrame"
   }
 }

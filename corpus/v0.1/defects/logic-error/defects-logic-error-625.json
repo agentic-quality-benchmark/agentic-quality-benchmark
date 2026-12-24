@@ -38,5 +38,19 @@
     "license": "MIT",
     "source_url": "https://github.com/platers/obsidian-linter/pull/1157",
     "source_date": "2024-08-31"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "src/rules/format-tags-in-yaml.ts",
+        "content": "import {Options, RuleType} from '../rules';\nimport RuleBuilder, {ExampleBuilder, OptionBuilderBase} from './rule-builder';\nimport dedent from 'ts-dedent';\nimport {formatYAML, OBSIDIAN_TAG_KEY_SINGULAR, OBSIDIAN_TAG_KEY_PLURAL} from '../utils/yaml';\n\nclass FormatTagsInYamlOptions implements Options {}\n\n@RuleBuilder.register\nexport default class FormatTagsInYaml extends RuleBuilder<FormatTagsInYamlOptions> {\n  constructor() {\n    super({\n      nameKey: 'rules.format-tags-in-yaml.name',\n      descriptionKey: 'rules.format-tags-in-yaml.description',\n      type: RuleType.YAML,\n      hasSpecialExecutionOrder: true, // runs before other rules to help cleanup the YAML before other rules try to have it parsed and hit errors\n    });\n  }\n  get OptionsClass(): new () => FormatTagsInYamlOptions {\n    return FormatTagsInYamlOptions;\n  }\n  apply(text: string, options: FormatTagsInYamlOptions): string {\n    return formatYAML(text, (text) => {\n      return text.replace(\n          new RegExp(`^(${OBSIDIAN_TAG_KEY_PLURAL}|${OBSIDIAN_TAG_KEY_SINGULAR}):[ \\\\t]*(\\\\S.*|(?:(?:\\\\n *- \\\\S.*)|((?:\\\\n *- *))*|(\\\\n([ \\\\t]+[^\\\\n]*))*)*)\\\\n`, 'm'),\n          function(tagsYAML) {\n            return tagsYAML.replaceAll('#', '');\n          },\n      );\n    });\n  }\n  get exampleBuilders(): ExampleBuilder<FormatTagsInYamlOptions>[] {\n    return [\n      new ExampleBuilder({\n        description: 'Format Tags in YAML frontmatter',\n        before: dedent`\n          ---\n          tags: #one #two #three #nested/four/five\n          ---\n        `,\n        after: dedent`\n          ---\n          tags: one two three nested/four/five\n          ---\n        `,\n      }),\n      new ExampleBuilder({\n        description: 'Format tags in array',\n        before: dedent`\n          ---\n          tags: [#one #two #three]\n          ---\n        `,\n        after: dedent`\n          ---\n          tags: [one two three]\n          ---\n        `,\n      }),\n      new ExampleBuilder({ // relates to https://github.com/platers/obsidian-linter/issues/441\n        description: 'Format tags in array with `tag` as the tags key',\n        before: dedent`\n          ---\n          tag: [#one #two #three]\n          ---\n        `,\n        after: dedent`\n          ---\n          tag: [one two three]\n          ---\n        `,\n      }),\n      new ExampleBuilder({\n        description: 'Format tags in list',\n        before: dedent`\n          ---\n          tags:\n          - #tag1\n          - #tag2\n          ---\n        `,\n        after: dedent`\n          ---\n          tags:\n          - tag1\n          - tag2\n          ---\n        `,\n      }),\n    ];\n  }\n  get optionBuilders(): OptionBuilderBase<FormatTagsInYamlOptions>[] {\n    return [];\n  }\n}\n"
+      }
+    ],
+    "location": {
+      "file": "src/rules/format-tags-in-yaml.ts",
+      "line_start": 24,
+      "line_end": 24
+    },
+    "summary": "Bug: Linter setting breaks 'Share Note' plugin"
   }
 }

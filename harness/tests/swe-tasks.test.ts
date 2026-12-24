@@ -256,6 +256,15 @@ describe('importSweTasks', () => {
       source_url: 'https://github.com/acme/clamp/pull/12',
       source_date: '2025-08-01',
     });
+
+    // the fixed file is rebuilt from the patch, unit test and all, with the place the fix landed
+    const fixed = sample.fix!.files[0].content.split('\n');
+    expect(sample.fix!.files[0].path).toBe('src/clamp.rs');
+    expect(fixed.slice(1, 3)).toEqual(['    if index >= len {', '        len - 1']);
+    expect(fixed).toContain('    fn clamps_at_len() {');
+    expect(fixed).toHaveLength(RUST_FILE.split('\n').length + 5);
+    expect(sample.fix!.location).toEqual({ file: 'src/clamp.rs', line_start: 2, line_end: 3 });
+    expect(sample.fix!.summary).toBe('clamp_index returns len for index == len');
   });
 
   it('makes a TypeScript sample for a fix that only adds lines, at the lines it went between', async () => {
@@ -267,6 +276,8 @@ describe('importSweTasks', () => {
     expect(sample.id).toBe('defects-logic-error-501');
     expect(sample.language).toBe('typescript');
     expect(sample.ground_truth.issues[0].location).toEqual({ file: 'packages/core/src/port.ts', line_start: 2, line_end: 3 });
+    expect(sample.fix!.location).toEqual({ file: 'packages/core/src/port.ts', line_start: 3, line_end: 5 });
+    expect(sample.fix!.files[0].content.split('\n')[3]).toBe("    throw new RangeError('invalid port');");
     expect(sample.metadata).toMatchObject({ license: 'MIT', source_date: '2026-03-02', verified_by: ['upstream:swe-bench-live-multilang', 'importer:swe-tasks-v1'] });
   });
 
