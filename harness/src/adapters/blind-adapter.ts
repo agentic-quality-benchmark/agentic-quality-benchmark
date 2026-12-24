@@ -10,7 +10,7 @@
 
 import { blindGuess, seededRng, DEFAULT_GUESS_SEED } from '../guess-score.js';
 import type { GuessStrategy } from '../guess-score.js';
-import type { AdapterSample, AQBToolAdapter, Finding } from '../types.js';
+import type { AdapterSample, AQBToolAdapter, DeclaredResources, Finding } from '../types.js';
 
 export class BlindGuessAdapter implements AQBToolAdapter {
   name = 'blind';
@@ -20,6 +20,10 @@ export class BlindGuessAdapter implements AQBToolAdapter {
     private readonly seed: number = DEFAULT_GUESS_SEED,
     private readonly strategy: GuessStrategy = 'whole-file',
   ) {}
+
+  declareResources(): DeclaredResources {
+    return { tools: [], network: false, token_budget_per_sample: 0 };
+  }
 
   async analyze(sample: AdapterSample): Promise<Finding[]> {
     // Seeded from what the sample holds, not its id, so ids may change freely.

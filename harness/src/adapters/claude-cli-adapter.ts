@@ -23,7 +23,10 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { issueTypesFor } from '../issue-types.js';
-import type { AdapterSample, AdapterUsage, AQBToolAdapter, Finding, Receipt, ReceiptAnswer, SampleFile } from '../types.js';
+import type {
+  AdapterSample, AdapterUsage, AQBToolAdapter, DeclaredResources, Finding, Receipt, ReceiptAnswer,
+  SampleFile,
+} from '../types.js';
 import { extractJsonFromResponse } from './llm-raw-adapter.js';
 import { normalizeGenericJson } from './normalizer.js';
 
@@ -144,6 +147,11 @@ export class ClaudeCliAdapter implements AQBToolAdapter {
   constructor(private readonly options: ClaudeCliOptions = {}) {
     this.name = `claude-cli-${options.model ?? 'haiku'}`;
     this.call = options.call;
+  }
+
+  /** The model gets the prompt and nothing else: the CLI runs with no tools. */
+  declareResources(): DeclaredResources {
+    return { tools: [], network: true, model: this.options.model ?? 'haiku' };
   }
 
   async setup(): Promise<void> {

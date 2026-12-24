@@ -6,6 +6,8 @@
 import * as fs from 'node:fs';
 import { compareConditions } from '../conditions.js';
 import type { AQBResult } from '../types.js';
+import { CliError } from './shared.js';
+import type { ParsedArgs } from './shared.js';
 
 export interface CompareOutcome {
   /** False when the comparison was refused */
@@ -59,4 +61,24 @@ export function compareResults(a: AQBResult, b: AQBResult, allowUnequal: boolean
     lines.push(`| ${label} | ${a.metrics[key].toFixed(3)} | ${b.metrics[key].toFixed(3)} |`);
   }
   return { compared: true, text: lines.join('\n') };
+}
+
+/**
+ * Compare command.
+ *
+ * Exit codes: 0 = compared, 2 = config error, 5 = refused, unequal conditions
+ */
+export function compareCommand(args: ParsedArgs): string {
+  if (!args.input || !args.against) {
+    throw new CliError('Missing required flags: --input <path> --against <path>', 2);
+  }
+  let outcome;
+  try {
+    outcome = compareResults(
+      readResult(args.input), readResult(args.against), args.allowUnequal === true);
+  } catch (err) {
+    throw new CliError(err instanceof Error ? err.message : String(err), 2);
+  }
+  if (!outcome.compared) throw new CliError(outcome.text, 5);
+  return outcome.text;
 }

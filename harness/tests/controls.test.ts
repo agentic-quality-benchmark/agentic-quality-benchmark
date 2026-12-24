@@ -99,9 +99,10 @@ describe('control adapters on corpus v0.1', () => {
     const offenders: string[] = [];
     for (const sample of loadCorpusFromDirectory(corpusDir)) {
       if (sample.ground_truth.issues.length === 0) continue;
-      // BugsInPy is real project code: its comments are the upstream authors'
-      // own, and rewriting them would break a deterministic re-import.
-      if (sample.metadata.source.startsWith('bugsinpy:')) continue;
+      // Imported project history (BugsInPy, SWE-rebench V2, SWE-bench-Live) is
+      // real code: its comments are the upstream authors' own, and rewriting
+      // them would break a deterministic re-import.
+      if (sample.metadata.sourcing_method === 'historical_bugfix') continue;
       for (const file of sample.files) {
         file.content.split('\n').forEach((line, i) => {
           if (tell.test(line)) offenders.push(`${sample.id}:${i + 1} ${line.trim()}`);

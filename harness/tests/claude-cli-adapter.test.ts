@@ -95,6 +95,11 @@ describe('ClaudeCliAdapter', () => {
     await unpriced.analyze(sample);
     expect(unpriced.getUsage()).toEqual({ total_tokens: 100, cost_usd: null });
   });
+
+  it('declares no tools, network access and the model it was asked for', () => {
+    expect(new ClaudeCliAdapter().declareResources()).toEqual({ tools: [], network: true, model: 'haiku' });
+    expect(new ClaudeCliAdapter({ model: 'sonnet' }).declareResources().model).toBe('sonnet');
+  });
 });
 
 describe('claudeCliCall', () => {
