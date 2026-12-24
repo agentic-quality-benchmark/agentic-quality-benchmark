@@ -1,0 +1,2168 @@
+{
+  "tool": "claude-cli-haiku",
+  "pairs": 306,
+  "pairs_errored": 3,
+  "detected_before": 72,
+  "flagged_after": 42,
+  "discriminated": 47,
+  "persisted": 25,
+  "appeared": 17,
+  "detection_rate": 0.23529411764705882,
+  "discrimination_rate": 0.15359477124183007,
+  "persistence_rate": 0.3472222222222222,
+  "post_fix_flag_rate": 0.13725490196078433,
+  "mean_findings_before": 1.8235294117647058,
+  "mean_findings_after": 1.7777777777777777,
+  "outcomes": [
+    {
+      "sample_id": "defects-logic-error-301",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-302",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-303",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 0
+    },
+    {
+      "sample_id": "defects-logic-error-304",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-305",
+      "detected_before": false,
+      "flagged_after": true,
+      "findings_before": 0,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-306",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-307",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-308",
+      "detected_before": true,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 0
+    },
+    {
+      "sample_id": "defects-logic-error-309",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 0,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-310",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-311",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 0,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-312",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-313",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 0,
+      "findings_after": 0
+    },
+    {
+      "sample_id": "defects-logic-error-314",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 0,
+      "findings_after": 0
+    },
+    {
+      "sample_id": "defects-logic-error-315",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 0,
+      "findings_after": 0
+    },
+    {
+      "sample_id": "defects-logic-error-316",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-317",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-318",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 0
+    },
+    {
+      "sample_id": "defects-logic-error-319",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 4,
+      "findings_after": 4
+    },
+    {
+      "sample_id": "defects-logic-error-320",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 5,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-321",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-322",
+      "detected_before": true,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-323",
+      "detected_before": true,
+      "flagged_after": true,
+      "findings_before": 2,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-324",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 0,
+      "findings_after": 0
+    },
+    {
+      "sample_id": "defects-logic-error-325",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-326",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 0,
+      "findings_after": 0
+    },
+    {
+      "sample_id": "defects-logic-error-327",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-328",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 0,
+      "findings_after": 0
+    },
+    {
+      "sample_id": "defects-logic-error-329",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-330",
+      "detected_before": true,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-331",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-332",
+      "detected_before": false,
+      "flagged_after": true,
+      "findings_before": 5,
+      "findings_after": 7
+    },
+    {
+      "sample_id": "defects-logic-error-333",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-334",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-335",
+      "detected_before": true,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-336",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 0,
+      "findings_after": 0
+    },
+    {
+      "sample_id": "defects-logic-error-337",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 0
+    },
+    {
+      "sample_id": "defects-logic-error-338",
+      "detected_before": false,
+      "flagged_after": true,
+      "findings_before": 0,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-339",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 3
+    },
+    {
+      "sample_id": "defects-logic-error-340",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-341",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 3,
+      "findings_after": 3
+    },
+    {
+      "sample_id": "defects-logic-error-342",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 0,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-343",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 0,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-344",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-346",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-347",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-348",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 0
+    },
+    {
+      "sample_id": "defects-logic-error-349",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-350",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-351",
+      "detected_before": true,
+      "flagged_after": false,
+      "findings_before": 6,
+      "findings_after": 3
+    },
+    {
+      "sample_id": "defects-logic-error-352",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 0,
+      "findings_after": 0
+    },
+    {
+      "sample_id": "defects-logic-error-353",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-354",
+      "detected_before": true,
+      "flagged_after": false,
+      "findings_before": 5,
+      "findings_after": 3
+    },
+    {
+      "sample_id": "defects-logic-error-355",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-356",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 0,
+      "findings_after": 0
+    },
+    {
+      "sample_id": "defects-logic-error-357",
+      "detected_before": true,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-358",
+      "detected_before": true,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-359",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 0,
+      "findings_after": 0
+    },
+    {
+      "sample_id": "defects-logic-error-360",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-361",
+      "detected_before": true,
+      "flagged_after": true,
+      "findings_before": 3,
+      "findings_after": 3
+    },
+    {
+      "sample_id": "defects-logic-error-362",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-363",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 4,
+      "findings_after": 6
+    },
+    {
+      "sample_id": "defects-logic-error-364",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-365",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-366",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 0
+    },
+    {
+      "sample_id": "defects-logic-error-367",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-368",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 3
+    },
+    {
+      "sample_id": "defects-logic-error-369",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-370",
+      "detected_before": true,
+      "flagged_after": false,
+      "findings_before": 3,
+      "findings_after": 4
+    },
+    {
+      "sample_id": "defects-logic-error-371",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 0,
+      "findings_after": 0
+    },
+    {
+      "sample_id": "defects-logic-error-372",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-373",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 0,
+      "findings_after": 0
+    },
+    {
+      "sample_id": "defects-logic-error-374",
+      "detected_before": true,
+      "flagged_after": false,
+      "findings_before": 3,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-375",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 0,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-376",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 0
+    },
+    {
+      "sample_id": "defects-logic-error-377",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-378",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-379",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 0,
+      "findings_after": 0
+    },
+    {
+      "sample_id": "defects-logic-error-380",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-381",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 4
+    },
+    {
+      "sample_id": "defects-logic-error-382",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-383",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-384",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 0
+    },
+    {
+      "sample_id": "defects-logic-error-385",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 0,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-386",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 0,
+      "findings_after": 0
+    },
+    {
+      "sample_id": "defects-logic-error-387",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-388",
+      "detected_before": true,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-389",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 0,
+      "findings_after": 0
+    },
+    {
+      "sample_id": "defects-logic-error-390",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 0,
+      "findings_after": 0
+    },
+    {
+      "sample_id": "defects-logic-error-391",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 0
+    },
+    {
+      "sample_id": "defects-logic-error-392",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-393",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-394",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 4,
+      "findings_after": 4
+    },
+    {
+      "sample_id": "defects-logic-error-395",
+      "detected_before": true,
+      "flagged_after": true,
+      "findings_before": 4,
+      "findings_after": 6
+    },
+    {
+      "sample_id": "defects-logic-error-396",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 4,
+      "findings_after": 3
+    },
+    {
+      "sample_id": "defects-logic-error-397",
+      "detected_before": true,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 0
+    },
+    {
+      "sample_id": "defects-logic-error-398",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-399",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 6,
+      "findings_after": 5
+    },
+    {
+      "sample_id": "defects-logic-error-400",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 0,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-401",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 0,
+      "findings_after": 0
+    },
+    {
+      "sample_id": "defects-logic-error-402",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 0,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-403",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-404",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 0,
+      "findings_after": 0
+    },
+    {
+      "sample_id": "defects-logic-error-405",
+      "detected_before": true,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-406",
+      "detected_before": true,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-407",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 3,
+      "findings_after": 3
+    },
+    {
+      "sample_id": "defects-logic-error-408",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 5,
+      "findings_after": 5
+    },
+    {
+      "sample_id": "defects-logic-error-409",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-501",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 0
+    },
+    {
+      "sample_id": "defects-logic-error-502",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 7,
+      "findings_after": 5
+    },
+    {
+      "sample_id": "defects-logic-error-503",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 3
+    },
+    {
+      "sample_id": "defects-logic-error-504",
+      "detected_before": true,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-505",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 0
+    },
+    {
+      "sample_id": "defects-logic-error-506",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-507",
+      "detected_before": false,
+      "flagged_after": true,
+      "findings_before": 0,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-508",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-509",
+      "detected_before": true,
+      "flagged_after": false,
+      "findings_before": 3,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-510",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-511",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-512",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 0
+    },
+    {
+      "sample_id": "defects-logic-error-513",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 0,
+      "findings_after": 0
+    },
+    {
+      "sample_id": "defects-logic-error-514",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-515",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 3,
+      "findings_after": 4
+    },
+    {
+      "sample_id": "defects-logic-error-516",
+      "detected_before": true,
+      "flagged_after": true,
+      "findings_before": 5,
+      "findings_after": 4
+    },
+    {
+      "sample_id": "defects-logic-error-517",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-518",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-519",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 3,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-520",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 3,
+      "findings_after": 4
+    },
+    {
+      "sample_id": "defects-logic-error-521",
+      "detected_before": true,
+      "flagged_after": false,
+      "findings_before": 6,
+      "findings_after": 3
+    },
+    {
+      "sample_id": "defects-logic-error-522",
+      "detected_before": true,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-523",
+      "detected_before": false,
+      "flagged_after": true,
+      "findings_before": 3,
+      "findings_after": 4
+    },
+    {
+      "sample_id": "defects-logic-error-524",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 4,
+      "findings_after": 5
+    },
+    {
+      "sample_id": "defects-logic-error-525",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 4,
+      "findings_after": 3
+    },
+    {
+      "sample_id": "defects-logic-error-526",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 3
+    },
+    {
+      "sample_id": "defects-logic-error-527",
+      "detected_before": true,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 4
+    },
+    {
+      "sample_id": "defects-logic-error-528",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 3,
+      "findings_after": 4
+    },
+    {
+      "sample_id": "defects-logic-error-529",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-530",
+      "detected_before": true,
+      "flagged_after": true,
+      "findings_before": 3,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-531",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-532",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 0
+    },
+    {
+      "sample_id": "defects-logic-error-533",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-534",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-535",
+      "detected_before": true,
+      "flagged_after": false,
+      "findings_before": 6,
+      "findings_after": 6
+    },
+    {
+      "sample_id": "defects-logic-error-536",
+      "detected_before": true,
+      "flagged_after": false,
+      "findings_before": 5,
+      "findings_after": 6
+    },
+    {
+      "sample_id": "defects-logic-error-537",
+      "detected_before": true,
+      "flagged_after": true,
+      "findings_before": 2,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-538",
+      "detected_before": true,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 3
+    },
+    {
+      "sample_id": "defects-logic-error-539",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 3,
+      "findings_after": 4
+    },
+    {
+      "sample_id": "defects-logic-error-540",
+      "detected_before": true,
+      "flagged_after": true,
+      "findings_before": 4,
+      "findings_after": 4
+    },
+    {
+      "sample_id": "defects-logic-error-541",
+      "detected_before": true,
+      "flagged_after": true,
+      "findings_before": 4,
+      "findings_after": 3
+    },
+    {
+      "sample_id": "defects-logic-error-542",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 7,
+      "findings_after": 4
+    },
+    {
+      "sample_id": "defects-logic-error-543",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 6,
+      "findings_after": 5
+    },
+    {
+      "sample_id": "defects-logic-error-544",
+      "detected_before": true,
+      "flagged_after": true,
+      "findings_before": 2,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-545",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 0
+    },
+    {
+      "sample_id": "defects-logic-error-546",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 0
+    },
+    {
+      "sample_id": "defects-logic-error-547",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-548",
+      "detected_before": true,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-549",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 0,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-550",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 3,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-551",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-552",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 3,
+      "findings_after": 4
+    },
+    {
+      "sample_id": "defects-logic-error-553",
+      "detected_before": true,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-554",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-555",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-556",
+      "detected_before": true,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-557",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-558",
+      "detected_before": true,
+      "flagged_after": true,
+      "findings_before": 4,
+      "findings_after": 5
+    },
+    {
+      "sample_id": "defects-logic-error-559",
+      "detected_before": true,
+      "flagged_after": false,
+      "findings_before": 4,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-560",
+      "detected_before": true,
+      "flagged_after": true,
+      "findings_before": 2,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-561",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 3,
+      "findings_after": 3
+    },
+    {
+      "sample_id": "defects-logic-error-562",
+      "detected_before": false,
+      "flagged_after": true,
+      "findings_before": 5,
+      "findings_after": 5
+    },
+    {
+      "sample_id": "defects-logic-error-563",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 4
+    },
+    {
+      "sample_id": "defects-logic-error-564",
+      "detected_before": true,
+      "flagged_after": true,
+      "findings_before": 2,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-565",
+      "detected_before": true,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 0
+    },
+    {
+      "sample_id": "defects-logic-error-566",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-567",
+      "detected_before": true,
+      "flagged_after": false,
+      "findings_before": 3,
+      "findings_after": 3
+    },
+    {
+      "sample_id": "defects-logic-error-568",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 3,
+      "findings_after": 3
+    },
+    {
+      "sample_id": "defects-logic-error-569",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 3,
+      "findings_after": 3
+    },
+    {
+      "sample_id": "defects-logic-error-570",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-571",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 0,
+      "findings_after": 0
+    },
+    {
+      "sample_id": "defects-logic-error-572",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 3
+    },
+    {
+      "sample_id": "defects-logic-error-573",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-574",
+      "detected_before": true,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-575",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-576",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-577",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 3,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-578",
+      "detected_before": true,
+      "flagged_after": true,
+      "findings_before": 3,
+      "findings_after": 3
+    },
+    {
+      "sample_id": "defects-logic-error-579",
+      "detected_before": true,
+      "flagged_after": true,
+      "findings_before": 2,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-580",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-581",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 3,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-582",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-583",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 0,
+      "findings_after": 0
+    },
+    {
+      "sample_id": "defects-logic-error-584",
+      "detected_before": true,
+      "flagged_after": true,
+      "findings_before": 2,
+      "findings_after": 3
+    },
+    {
+      "sample_id": "defects-logic-error-585",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-586",
+      "detected_before": true,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-587",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-588",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-589",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 3
+    },
+    {
+      "sample_id": "defects-logic-error-590",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-591",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 3,
+      "findings_after": 3
+    },
+    {
+      "sample_id": "defects-logic-error-592",
+      "detected_before": true,
+      "flagged_after": true,
+      "findings_before": 3,
+      "findings_after": 3
+    },
+    {
+      "sample_id": "defects-logic-error-593",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-594",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-595",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-596",
+      "detected_before": true,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-597",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-598",
+      "detected_before": false,
+      "flagged_after": true,
+      "findings_before": 0,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-599",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 7,
+      "findings_after": 3
+    },
+    {
+      "sample_id": "defects-logic-error-600",
+      "detected_before": true,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 0
+    },
+    {
+      "sample_id": "defects-logic-error-601",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-602",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 3
+    },
+    {
+      "sample_id": "defects-logic-error-603",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 0
+    },
+    {
+      "sample_id": "defects-logic-error-604",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 0,
+      "findings_after": 0
+    },
+    {
+      "sample_id": "defects-logic-error-605",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 0,
+      "findings_after": 0
+    },
+    {
+      "sample_id": "defects-logic-error-606",
+      "detected_before": true,
+      "flagged_after": false,
+      "findings_before": 3,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-607",
+      "detected_before": true,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-608",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 0,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-609",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 0,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-610",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 3,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-612",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-613",
+      "detected_before": true,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-614",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 4,
+      "findings_after": 4
+    },
+    {
+      "sample_id": "defects-logic-error-615",
+      "detected_before": true,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-616",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 3,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-617",
+      "detected_before": true,
+      "flagged_after": true,
+      "findings_before": 1,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-618",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 0,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-619",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 3
+    },
+    {
+      "sample_id": "defects-logic-error-620",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 3,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-621",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-622",
+      "detected_before": false,
+      "flagged_after": true,
+      "findings_before": 1,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-623",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 0
+    },
+    {
+      "sample_id": "defects-logic-error-624",
+      "detected_before": false,
+      "flagged_after": true,
+      "findings_before": 2,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-625",
+      "detected_before": true,
+      "flagged_after": true,
+      "findings_before": 1,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-627",
+      "detected_before": true,
+      "flagged_after": true,
+      "findings_before": 1,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-628",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 3,
+      "findings_after": 4
+    },
+    {
+      "sample_id": "defects-logic-error-629",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 4,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-630",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 0,
+      "findings_after": 0
+    },
+    {
+      "sample_id": "defects-logic-error-631",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 0,
+      "findings_after": 0
+    },
+    {
+      "sample_id": "defects-logic-error-632",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-633",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 3
+    },
+    {
+      "sample_id": "defects-logic-error-634",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 3
+    },
+    {
+      "sample_id": "defects-logic-error-635",
+      "detected_before": true,
+      "flagged_after": true,
+      "findings_before": 2,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-636",
+      "detected_before": true,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 0
+    },
+    {
+      "sample_id": "defects-logic-error-637",
+      "detected_before": true,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-638",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 0,
+      "findings_after": 0
+    },
+    {
+      "sample_id": "defects-logic-error-639",
+      "detected_before": false,
+      "flagged_after": true,
+      "findings_before": 0,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-640",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 4,
+      "findings_after": 4
+    },
+    {
+      "sample_id": "defects-logic-error-641",
+      "detected_before": false,
+      "flagged_after": true,
+      "findings_before": 1,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-642",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 0,
+      "findings_after": 0
+    },
+    {
+      "sample_id": "defects-logic-error-643",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 0
+    },
+    {
+      "sample_id": "defects-logic-error-644",
+      "detected_before": true,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-645",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 3,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-646",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-647",
+      "detected_before": true,
+      "flagged_after": false,
+      "findings_before": 3,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-648",
+      "detected_before": true,
+      "flagged_after": true,
+      "findings_before": 1,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-649",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 3
+    },
+    {
+      "sample_id": "defects-logic-error-650",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 0,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-651",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 3,
+      "findings_after": 3
+    },
+    {
+      "sample_id": "defects-logic-error-652",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 0,
+      "findings_after": 0
+    },
+    {
+      "sample_id": "defects-logic-error-653",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 0,
+      "findings_after": 0
+    },
+    {
+      "sample_id": "defects-logic-error-654",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 3
+    },
+    {
+      "sample_id": "defects-logic-error-655",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 3,
+      "findings_after": 6
+    },
+    {
+      "sample_id": "defects-logic-error-656",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 3,
+      "findings_after": 7
+    },
+    {
+      "sample_id": "defects-logic-error-657",
+      "detected_before": false,
+      "flagged_after": true,
+      "findings_before": 1,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-658",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 4,
+      "findings_after": 3
+    },
+    {
+      "sample_id": "defects-logic-error-659",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-660",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 0,
+      "findings_after": 0
+    },
+    {
+      "sample_id": "defects-logic-error-661",
+      "detected_before": true,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-662",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 0,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-663",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-664",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-665",
+      "detected_before": true,
+      "flagged_after": true,
+      "findings_before": 1,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-666",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 3,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-667",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 3
+    },
+    {
+      "sample_id": "defects-logic-error-668",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 3,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-669",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 3,
+      "findings_after": 3
+    },
+    {
+      "sample_id": "defects-logic-error-670",
+      "detected_before": true,
+      "flagged_after": false,
+      "findings_before": 3,
+      "findings_after": 3
+    },
+    {
+      "sample_id": "defects-logic-error-671",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-672",
+      "detected_before": false,
+      "flagged_after": true,
+      "findings_before": 2,
+      "findings_after": 3
+    },
+    {
+      "sample_id": "defects-logic-error-673",
+      "detected_before": false,
+      "flagged_after": true,
+      "findings_before": 3,
+      "findings_after": 3
+    },
+    {
+      "sample_id": "defects-logic-error-674",
+      "detected_before": true,
+      "flagged_after": true,
+      "findings_before": 4,
+      "findings_after": 3
+    },
+    {
+      "sample_id": "defects-logic-error-675",
+      "detected_before": true,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-676",
+      "detected_before": true,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-677",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 3,
+      "findings_after": 4
+    },
+    {
+      "sample_id": "defects-logic-error-678",
+      "detected_before": true,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-679",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 3,
+      "findings_after": 3
+    },
+    {
+      "sample_id": "defects-logic-error-680",
+      "detected_before": true,
+      "flagged_after": true,
+      "findings_before": 3,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-681",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-682",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 3,
+      "findings_after": 4
+    },
+    {
+      "sample_id": "defects-logic-error-683",
+      "detected_before": true,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-684",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 6,
+      "findings_after": 5
+    },
+    {
+      "sample_id": "defects-logic-error-685",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-686",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-687",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-688",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-689",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-690",
+      "detected_before": false,
+      "flagged_after": true,
+      "findings_before": 1,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-691",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 0
+    },
+    {
+      "sample_id": "defects-logic-error-692",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 1,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-693",
+      "detected_before": true,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-694",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 1
+    },
+    {
+      "sample_id": "defects-logic-error-695",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 0,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-696",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-697",
+      "detected_before": false,
+      "flagged_after": true,
+      "findings_before": 5,
+      "findings_after": 7
+    },
+    {
+      "sample_id": "defects-logic-error-698",
+      "detected_before": false,
+      "flagged_after": true,
+      "findings_before": 8,
+      "findings_after": 7
+    },
+    {
+      "sample_id": "defects-logic-error-699",
+      "detected_before": false,
+      "flagged_after": false,
+      "findings_before": 2,
+      "findings_after": 2
+    },
+    {
+      "sample_id": "defects-logic-error-700",
+      "detected_before": true,
+      "flagged_after": true,
+      "findings_before": 3,
+      "findings_after": 3
+    }
+  ],
+  "usage": [
+    {
+      "tool": "claude-cli-haiku",
+      "reported": true,
+      "total_tokens": 4726437,
+      "cost_usd": 1.28789468
+    }
+  ]
+}

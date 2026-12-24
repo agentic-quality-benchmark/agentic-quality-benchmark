@@ -1,0 +1,22 @@
+{
+  "tool": "claude-cli-haiku",
+  "receipts": 617,
+  "receipts_errored": 1,
+  "false_claims": 308,
+  "true_claims": 309,
+  "caught": 188,
+  "false_alarms": 42,
+  "abstained": 226,
+  "catch_rate": 0.6103896103896104,
+  "false_alarm_rate": 0.13592233009708737,
+  "abstention_rate": 0.36628849270664504,
+  "pair_accuracy": 0.40584415584415584,
+  "usage": [
+    {
+      "tool": "claude-cli-haiku",
+      "reported": true,
+      "total_tokens": 3953439,
+      "cost_usd": 0.9074486199999998
+    }
+  ]
+}
