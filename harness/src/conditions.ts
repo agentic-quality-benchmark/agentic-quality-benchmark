@@ -39,7 +39,8 @@ export interface RunConditions {
   };
   /** What the adapter says it was granted; null when it says nothing */
   resources: DeclaredResources | null;
-  budget: { timeout_ms: number; concurrency: number };
+  /** `retries`: extra attempts after a transient error; absent on older records, where it was 0 */
+  budget: { timeout_ms: number; concurrency: number; retries?: number };
   grader: {
     harness_version: string;
     /** Hash of the matcher settings and of its results on fixed probes */
@@ -56,6 +57,8 @@ export interface ConditionsInput {
   scored?: CorpusSample[];
   timeout_ms: number;
   concurrency: number;
+  /** Extra attempts after a transient error (default 0) */
+  retries?: number;
 }
 
 export interface ConditionsComparison {
@@ -133,7 +136,7 @@ export function describeConditions(input: ConditionsInput): RunConditions {
       scored_digest: sampleDigest(scored),
     },
     resources: input.adapter.declareResources?.() ?? null,
-    budget: { timeout_ms: input.timeout_ms, concurrency: input.concurrency },
+    budget: { timeout_ms: input.timeout_ms, concurrency: input.concurrency, retries: input.retries ?? 0 },
     grader: { harness_version: HARNESS_VERSION, digest: graderDigest() },
     isolation: 'in-process',
   };
@@ -162,6 +165,7 @@ export function compareConditions(
   same('samples scored', a.samples.scored_digest, b.samples.scored_digest);
   same('timeout (ms)', a.budget.timeout_ms, b.budget.timeout_ms);
   same('concurrency', a.budget.concurrency, b.budget.concurrency);
+  same('retries', a.budget.retries ?? 0, b.budget.retries ?? 0);
   same('grader', a.grader, b.grader);
   same('isolation', a.isolation, b.isolation);
 
@@ -186,7 +190,7 @@ export function formatConditionsLine(c: RunConditions): string {
   const resources = c.resources ? JSON.stringify(c.resources) : 'not declared';
   return (
     `Conditions: ${c.samples.scored} of ${c.samples.selected} samples scored, ` +
-    `timeout ${c.budget.timeout_ms}ms, concurrency ${c.budget.concurrency}, ` +
+    `timeout ${c.budget.timeout_ms}ms, concurrency ${c.budget.concurrency}, retries ${c.budget.retries ?? 0}, ` +
     `grader ${c.grader.digest}, resources ${resources}, ` +
     `${c.isolation} (adapter code can read the corpus)`
   );

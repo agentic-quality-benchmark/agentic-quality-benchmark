@@ -3,28 +3,53 @@
  */
 
 import { normalizeCategory } from '../category-normalizer.js';
+import { NO_RETRY, withRetry } from '../retry.js';
+import type { RetryPolicy } from '../retry.js';
 import type { AdapterSample, AQBToolAdapter, Finding } from '../types.js';
+
+/**
+ * Run one call. Null when it throws or takes longer than the limit. A
+ * transient error is retried under `retry`; the limit covers all attempts.
+ */
+export async function callSafely<T>(
+  work: () => Promise<T>,
+  timeoutMs: number,
+  retry: RetryPolicy = NO_RETRY,
+): Promise<T | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let gaveUp = false;
+  try {
+    return await Promise.race([
+      withRetry(work, retry, undefined, () => gaveUp),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error('timeout')), timeoutMs);
+      }),
+    ]);
+  } catch {
+    return null;
+  } finally {
+    gaveUp = true;
+    if (timer) clearTimeout(timer);
+  }
+}
 
 /** Run an adapter on one sample. Null when it throws or takes longer than the limit. */
 export async function analyzeSafely(
   adapter: Pick<AQBToolAdapter, 'analyze'>,
   sample: AdapterSample,
   timeoutMs: number,
+  retry: RetryPolicy = NO_RETRY,
 ): Promise<Finding[] | null> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  try {
-    const result = await Promise.race([
-      adapter.analyze(sample),
-      new Promise<never>((_, reject) => {
-        timer = setTimeout(() => reject(new Error('timeout')), timeoutMs);
-      }),
-    ]);
-    return Array.isArray(result) ? result : null;
-  } catch {
-    return null;
-  } finally {
-    if (timer) clearTimeout(timer);
-  }
+  const result = await callSafely(() => adapter.analyze(sample), timeoutMs, retry);
+  return Array.isArray(result) ? result : null;
+}
+
+/** Settings every eval takes for a call that fails with a transient error. */
+export interface RetrySettings {
+  /** Extra attempts after a transient error such as a rate limit (default 2) */
+  retries?: number;
+  /** Pause before the first retry in ms, doubled each time (default 1000) */
+  retryDelayMs?: number;
 }
 
 /** Deterministic shuffle (mulberry32), so a run order is reproducible but not the corpus order. */

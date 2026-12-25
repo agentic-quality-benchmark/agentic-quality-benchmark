@@ -45,11 +45,10 @@ describe('AQEAdapter', () => {
     expect(adapter.version).toBe('3.0.0');
   });
 
-  it('should return empty findings in mock mode', async () => {
+  it('should fail, not report "no findings", in mock mode', async () => {
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
     await adapter.setup();
-    const findings = await adapter.analyze(makeSample());
-    expect(findings).toEqual([]);
+    await expect(adapter.analyze(makeSample())).rejects.toThrow('it reviewed nothing');
     expect(adapter.isMockMode()).toBe(true);
     warnSpy.mockRestore();
   });
@@ -61,8 +60,8 @@ describe('AQEAdapter', () => {
     warnSpy.mockRestore();
   });
 
-  it('should work without calling setup first', async () => {
-    expect(await adapter.analyze(makeSample())).toEqual([]);
+  it('should fail the same way without calling setup first', async () => {
+    await expect(adapter.analyze(makeSample())).rejects.toThrow('it reviewed nothing');
   });
 });
 
