@@ -10,11 +10,14 @@ export {
   addToLeaderboard,
   rankEntries,
   compositeScore,
+  coverageLabel,
+  coverageWarnings,
 } from './store.js';
 
 export type {
   LeaderboardEntry,
   Leaderboard,
+  EntryCoverage,
 } from './store.js';
 
 export {

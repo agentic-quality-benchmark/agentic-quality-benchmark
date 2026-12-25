@@ -169,6 +169,16 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   });
 }
 
+/** Every ground-truth issue of a sample the tool gave no answer for. */
+export function missedByError(sample: CorpusSample): MissedIssue[] {
+  return sample.ground_truth.issues.map((issue) => ({
+    ground_truth: issue,
+    sample_id: sample.id,
+    domain: sample.domain,
+    reason: 'sample_errored' as const,
+  }));
+}
+
 // ─── Main Runner ───────────────────────────────────────────────────────────
 
 /**
@@ -358,6 +368,13 @@ export async function runEvaluation(config: RunnerConfig): Promise<RunResult> {
     }
   }
 
+  // A sample the tool gave no answer for is not left out of the score: every
+  // issue in it was missed. A clean one earns no true negative either.
+  const erroredIds = new Set(errors.map((e) => e.sample_id));
+  const erroredSamples = samples.filter((s) => erroredIds.has(s.id));
+  const erroredMisses = erroredSamples.flatMap(missedByError);
+  allFN.push(...erroredMisses);
+
   // Cost: only what the adapter itself reports. An adapter that reports
   // nothing has an unknown cost, which is recorded as such.
   const reportedUsage = adapter.getUsage?.();
@@ -392,11 +409,17 @@ export async function runEvaluation(config: RunnerConfig): Promise<RunResult> {
     coverage: {
       corpus,
       manifest: loadCorpusManifest(config.corpusDir),
-      failed: samples.filter((s) => errors.some((e) => e.sample_id === s.id)),
+      failed: erroredSamples,
     },
   };
 
   const scorecard = generateScorecard(evaluationData);
+  if (erroredSamples.length > 0) {
+    scorecard.errored = {
+      samples: erroredSamples.length,
+      issues_counted_as_missed: erroredMisses.length,
+    };
+  }
   scorecard.usage = usage;
   scorecard.guess_neutral = computeGuessNeutral(samples, results, blindRates);
 

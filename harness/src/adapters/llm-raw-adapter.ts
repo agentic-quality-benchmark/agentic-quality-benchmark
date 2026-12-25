@@ -355,9 +355,18 @@ export class LLMRawAdapter extends BaseAdapter {
         content = await this.callLLMAPI(userPrompt, systemPrompt);
       }
     } catch (error) {
+      // A failed call is not "no findings": the runner must see the failure.
       const message = error instanceof Error ? error.message : String(error);
-      console.error(`[LLMRawAdapter] API call failed: ${message}`);
-      return { tool: 'llm-raw', raw: { findings: [] }, format: 'custom' };
+      throw new Error(`LLM call failed: ${message}`);
+    }
+
+    // Nor is an answer with no findings JSON in it: only an explicit list,
+    // empty or not, says what the model found.
+    const json = extractJsonFromResponse(content);
+    const answered = Array.isArray(json)
+      || (json !== null && typeof json === 'object' && Array.isArray((json as { findings?: unknown }).findings));
+    if (!answered) {
+      throw new Error('LLM answer held no "findings" JSON');
     }
 
     const parsed = parseLLMResponse(content);

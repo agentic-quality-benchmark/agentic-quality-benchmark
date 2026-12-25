@@ -839,7 +839,9 @@ describe('Evaluation Runner', () => {
       expect(result.errors).toHaveLength(2);
       expect(result.raw.true_positives).toHaveLength(0);
       expect(result.raw.false_positives).toHaveLength(0);
-      expect(result.raw.false_negatives).toHaveLength(0);
+      // Each failed sample's one issue is a miss, not an absence
+      expect(result.raw.false_negatives).toHaveLength(2);
+      expect(result.scorecard.aggregate.recall).toBe(0);
     });
   });
 });

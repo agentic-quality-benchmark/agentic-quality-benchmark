@@ -41,7 +41,9 @@ timed out; a corpus sample was not selected; the corpus or the manifest was not 
 manifest domain is below its sample target; a manifest category has no sample; a language is
 below its manifest share.
 
-A sample that failed is listed as failed and is not counted as evaluated.
+A sample that failed is listed as failed and is not counted as evaluated. Its issues are counted
+as missed in precision, recall and every breakdown, so a tool cannot raise its score by failing on
+hard samples. A leaderboard entry carries the verdict and the failed and not-selected counts.
 
 ## The manifest is the yardstick
 

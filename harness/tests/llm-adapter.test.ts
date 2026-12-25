@@ -302,19 +302,31 @@ describe('LLMRawAdapter', () => {
     expect(mockCall).toHaveBeenCalledOnce();
   });
 
-  it('should return empty findings when LLM returns malformed response', async () => {
-    const mockCall: LLMCallFn = vi.fn().mockResolvedValue({ content: 'I cannot analyze this code properly.' });
-    const adapter = new LLMRawAdapter(makeLLMConfig(), mockCall);
-    expect(await adapter.analyze(makeSample())).toEqual([]);
+  it('should fail, not report "no findings", when the answer holds no findings JSON', async () => {
+    for (const content of ['I cannot analyze this code properly.', '{"note": "nothing here"}', '']) {
+      const mockCall: LLMCallFn = vi.fn().mockResolvedValue({ content });
+      const adapter = new LLMRawAdapter(makeLLMConfig(), mockCall);
+      await expect(adapter.analyze(makeSample())).rejects.toThrow('no "findings" JSON');
+    }
   });
 
-  it('should return empty findings when LLM call throws', async () => {
-    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+  it('should accept an explicit empty list as "no findings"', async () => {
+    for (const content of ['{"findings": []}', '[]']) {
+      const mockCall: LLMCallFn = vi.fn().mockResolvedValue({ content });
+      const adapter = new LLMRawAdapter(makeLLMConfig(), mockCall);
+      expect(await adapter.analyze(makeSample())).toEqual([]);
+    }
+  });
+
+  it('should fail, not report "no findings", when the LLM call throws', async () => {
     const mockCall: LLMCallFn = vi.fn().mockRejectedValue(new Error('Rate limited'));
     const adapter = new LLMRawAdapter(makeLLMConfig(), mockCall);
-    expect(await adapter.analyze(makeSample())).toEqual([]);
-    expect(errSpy).toHaveBeenCalledWith(expect.stringContaining('Rate limited'));
-    errSpy.mockRestore();
+    await expect(adapter.analyze(makeSample())).rejects.toThrow('LLM call failed: Rate limited');
+  });
+
+  it('should fail when no call function is injected and the API is not implemented', async () => {
+    const adapter = new LLMRawAdapter(makeLLMConfig());
+    await expect(adapter.analyze(makeSample())).rejects.toThrow('LLM call failed');
   });
 
   it('should track token usage across multiple calls', async () => {

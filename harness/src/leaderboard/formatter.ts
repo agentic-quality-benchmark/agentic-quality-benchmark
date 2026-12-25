@@ -4,7 +4,7 @@
  * Provides table, markdown, and JSON output for leaderboard data.
  */
 
-import { conditionWarnings, conditionsLabel } from './store.js';
+import { conditionWarnings, conditionsLabel, coverageLabel, coverageWarnings } from './store.js';
 import type { Leaderboard, LeaderboardEntry } from './store.js';
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
@@ -54,6 +54,8 @@ export function formatLeaderboardTable(leaderboard: Leaderboard): string {
   if (entries.some((e) => e.conditions)) {
     columns.push({ header: 'Conditions', extract: (e) => conditionsLabel(e, entries[0]) });
   }
+  // A rank from a run that lost or skipped samples is not a full-corpus rank
+  columns.push({ header: 'Coverage', extract: coverageLabel });
 
   // Compute column widths (max of header and all values)
   const widths = columns.map((col) => {
@@ -109,20 +111,21 @@ export function formatLeaderboardMarkdown(leaderboard: Leaderboard): string {
   }
 
   lines.push(
-    '| Rank | Tool | Version | Precision | Recall | F1 | SWR | Fabrication Rate | Samples |',
+    '| Rank | Tool | Version | Precision | Recall | F1 | SWR | Fabrication Rate | Samples | Coverage |',
   );
   lines.push(
-    '|------|------|---------|-----------|--------|----|-----|------------------|---------|',
+    '|------|------|---------|-----------|--------|----|-----|------------------|---------|----------|',
   );
 
   for (const entry of leaderboard.entries) {
     lines.push(
-      `| ${entry.rank ?? '-'} | ${entry.tool_name} | ${entry.tool_version} | ${fmtNum(entry.precision)} | ${fmtNum(entry.recall)} | ${fmtNum(entry.f1)} | ${fmtNum(entry.severity_weighted_recall)} | ${fmtNum(entry.fabrication_rate)} | ${entry.sample_count} |`,
+      `| ${entry.rank ?? '-'} | ${entry.tool_name} | ${entry.tool_version} | ${fmtNum(entry.precision)} | ${fmtNum(entry.recall)} | ${fmtNum(entry.f1)} | ${fmtNum(entry.severity_weighted_recall)} | ${fmtNum(entry.fabrication_rate)} | ${entry.sample_count} | ${coverageLabel(entry)} |`,
     );
   }
 
   lines.push('');
   lines.push(...conditionWarnings(leaderboard.entries).map((w) => `> ${w}`));
+  lines.push(...coverageWarnings(leaderboard.entries).map((w) => `> ${w}`));
   return lines.join('\n');
 }
 

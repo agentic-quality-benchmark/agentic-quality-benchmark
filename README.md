@@ -95,6 +95,9 @@ outside the defect classes does not.
 
 Every scorecard also states which samples, domains, categories and languages it covered, and is
 marked incomplete, with reasons, when it falls short of the manifest or samples were skipped or failed.
+A sample the tool gave no answer for (an error or a timeout) is not left out of the score: every
+issue in it counts as missed, and a clean one earns no true negative. `llm-raw` raises an error on
+a failed call or an answer with no findings list, so neither can pass as "nothing found".
 
 `harness/tests/controls.test.ts` pins what the numbers mean by running four control adapters over
 the real corpus. One that returns the ground truth scores 1.0. One that returns nothing, one that
