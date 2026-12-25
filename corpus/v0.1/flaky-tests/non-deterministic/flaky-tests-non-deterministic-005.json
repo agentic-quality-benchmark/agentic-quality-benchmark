@@ -1,0 +1,43 @@
+{
+  "id": "flaky-tests-non-deterministic-005",
+  "domain": "flaky-tests",
+  "category": "non-deterministic",
+  "language": "java",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "src/main/java/com/acme/billing/BillingSchedule.java",
+      "content": "package com.acme.billing;\n\nimport java.time.LocalDate;\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Objects;\n\n/** Monthly renewal dates of a subscription, counted from its start date. */\npublic final class BillingSchedule {\n\n    private final LocalDate start;\n\n    public BillingSchedule(LocalDate start) {\n        this.start = Objects.requireNonNull(start, \"start\");\n    }\n\n    /**\n     * Date of the n-th renewal. When the target month has no day matching the start day,\n     * the renewal falls on that month's last day.\n     */\n    public LocalDate renewalDate(int n) {\n        if (n < 1) {\n            throw new IllegalArgumentException(\"n must be at least 1, got \" + n);\n        }\n        return start.plusMonths(n);\n    }\n\n    public List<LocalDate> upcomingRenewals(int count) {\n        if (count < 0) {\n            throw new IllegalArgumentException(\"count must not be negative, got \" + count);\n        }\n        List<LocalDate> dates = new ArrayList<>(count);\n        for (int n = 1; n <= count; n++) {\n            dates.add(renewalDate(n));\n        }\n        return dates;\n    }\n}\n"
+    },
+    {
+      "path": "src/test/java/com/acme/billing/BillingScheduleTest.java",
+      "content": "package com.acme.billing;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport java.time.LocalDate;\nimport java.util.List;\nimport org.junit.jupiter.api.Test;\n\nclass BillingScheduleTest {\n\n    @Test\n    void firstRenewalFallsOnTheSameDayOfTheNextMonth() {\n        LocalDate start = LocalDate.now();\n        BillingSchedule schedule = new BillingSchedule(start);\n\n        LocalDate renewal = schedule.renewalDate(1);\n\n        assertEquals(start.getDayOfMonth(), renewal.getDayOfMonth());\n        assertEquals(start.getMonth().plus(1), renewal.getMonth());\n    }\n\n    @Test\n    void renewalInAShorterMonthMovesToItsLastDay() {\n        BillingSchedule schedule = new BillingSchedule(LocalDate.of(2025, 1, 31));\n\n        assertEquals(LocalDate.of(2025, 2, 28), schedule.renewalDate(1));\n        assertEquals(LocalDate.of(2025, 4, 30), schedule.renewalDate(3));\n    }\n\n    @Test\n    void renewalsCrossTheYearBoundary() {\n        BillingSchedule schedule = new BillingSchedule(LocalDate.of(2024, 11, 15));\n\n        assertEquals(LocalDate.of(2025, 2, 15), schedule.renewalDate(3));\n    }\n\n    @Test\n    void upcomingRenewalsAreListedInOrder() {\n        BillingSchedule schedule = new BillingSchedule(LocalDate.of(2025, 5, 10));\n\n        List<LocalDate> renewals = schedule.upcomingRenewals(3);\n\n        assertEquals(\n                List.of(LocalDate.of(2025, 6, 10), LocalDate.of(2025, 7, 10), LocalDate.of(2025, 8, 10)),\n                renewals);\n        assertTrue(schedule.upcomingRenewals(0).isEmpty());\n    }\n\n    @Test\n    void rejectsARenewalNumberBelowOne() {\n        BillingSchedule schedule = new BillingSchedule(LocalDate.of(2025, 5, 10));\n\n        assertThrows(IllegalArgumentException.class, () -> schedule.renewalDate(0));\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "non-deterministic",
+        "severity": "medium",
+        "location": {
+          "file": "src/test/java/com/acme/billing/BillingScheduleTest.java",
+          "line_start": 15,
+          "line_end": 20
+        },
+        "description": "The test takes its start date from LocalDate.now() and asserts that the renewal has the same day of month. renewalDate uses plusMonths, which moves to the last day of the target month when that month is shorter, as the class documents and another test checks. The result therefore depends on the day the suite runs: on the 31st of a month followed by a 30-day month, and on 29 to 31 January, the days differ and the test fails. It needs a fixed start date.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

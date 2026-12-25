@@ -123,6 +123,8 @@ export interface SampleMetadata {
    * into samples older and newer than a model's training cutoff.
    */
   source_date?: string;
+  /** For real code with no known defect: the date up to which the file is known unchanged */
+  unchanged_until?: string;
 }
 
 // ─── Findings ───────────────────────────────────────────────────────────────

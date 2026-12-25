@@ -17,6 +17,7 @@ import {
   validateMetadata,
   validateIdFormat,
 } from './rules.js';
+import { verdictWordWarnings } from './tells.js';
 
 // ─── Validation Result Types ────────────────────────────────────────────────
 
@@ -178,6 +179,9 @@ export function validateSample(
 
   // Rule 10: ID format validation
   validateIdFormat(sampleId, sample, errors);
+
+  // Rule 11: a sample written for AQB must not announce its own verdict
+  warnings.push(...verdictWordWarnings(sample));
 
   return { errors, warnings };
 }

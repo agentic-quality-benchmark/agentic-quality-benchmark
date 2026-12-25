@@ -1,0 +1,58 @@
+{
+  "id": "visual-regression-screenshot-mismatch-004",
+  "domain": "visual-regression",
+  "category": "screenshot-mismatch",
+  "language": "typescript",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "src/components/Sparkline.tsx",
+      "content": "interface SparklineProps {\n  values: number[];\n  label: string;\n  width?: number;\n  height?: number;\n}\n\nconst INSET = 2;\n\nexport function Sparkline({ values, label, width = 160, height = 40 }: SparklineProps) {\n  if (values.length < 2) {\n    return <span className=\"sparkline sparkline--empty\">{label}: not enough data</span>;\n  }\n\n  const min = Math.min(...values);\n  const max = Math.max(...values);\n  const range = max - min;\n  const step = (width - 2 * INSET) / (values.length - 1);\n  const drawable = height - 2 * INSET;\n\n  const points = values\n    .map((value, index) => {\n      const ratio = range === 0 ? 0.5 : (value - min) / range;\n      const x = INSET + index * step;\n      const y = INSET + (1 - ratio) * drawable;\n      return `${x.toFixed(1)},${y.toFixed(1)}`;\n    })\n    .join(' ');\n\n  return (\n    <svg\n      className=\"sparkline\"\n      role=\"img\"\n      aria-label={label}\n      width={width}\n      height={height}\n      viewBox={`0 0 ${width} ${height}`}\n    >\n      <polyline points={points} fill=\"none\" stroke=\"currentColor\" strokeWidth={1.5} strokeLinejoin=\"round\" />\n    </svg>\n  );\n}\n"
+    },
+    {
+      "path": "src/components/Sparkline.stories.tsx",
+      "content": "import type { Meta, StoryObj } from '@storybook/react';\nimport { faker } from '@faker-js/faker';\nimport { Sparkline } from './Sparkline';\n\nconst meta = {\n  title: 'Charts/Sparkline',\n  component: Sparkline,\n  parameters: { layout: 'centered' },\n} satisfies Meta<typeof Sparkline>;\n\nexport default meta;\ntype Story = StoryObj<typeof meta>;\n\nfunction sampleSeries(length: number): number[] {\n  return Array.from({ length }, () => faker.number.int({ min: 20, max: 95 }));\n}\n\nexport const Default: Story = {\n  args: {\n    label: 'Weekly signups',\n    values: [42, 48, 45, 52, 61, 58, 66, 71, 69, 77, 74, 82],\n  },\n};\n\nexport const LongSeries: Story = {\n  args: {\n    label: 'Latency, last 48 hours',\n    values: sampleSeries(48),\n    width: 320,\n  },\n};\n\nexport const Flat: Story = {\n  args: {\n    label: 'No change',\n    values: [50, 50, 50, 50, 50, 50],\n  },\n};\n\nexport const SinglePoint: Story = {\n  args: {\n    label: 'New project',\n    values: [12],\n  },\n};\n"
+    },
+    {
+      "path": ".storybook/test-runner.ts",
+      "content": "import path from 'node:path';\nimport { waitForPageReady, type TestRunnerConfig } from '@storybook/test-runner';\nimport { toMatchImageSnapshot } from 'jest-image-snapshot';\n\nconst snapshotsDir = path.join(process.cwd(), '__image_snapshots__');\n\nconst config: TestRunnerConfig = {\n  setup() {\n    expect.extend({ toMatchImageSnapshot });\n  },\n\n  async postVisit(page, context) {\n    await waitForPageReady(page);\n\n    const image = await page.locator('#storybook-root').screenshot();\n    expect(image).toMatchImageSnapshot({\n      customSnapshotsDir: snapshotsDir,\n      customSnapshotIdentifier: context.id,\n    });\n  },\n};\n\nexport default config;\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "screenshot-mismatch",
+        "severity": "high",
+        "location": {
+          "file": "src/components/Sparkline.stories.tsx",
+          "line_start": 14,
+          "line_end": 15
+        },
+        "description": "The LongSeries story builds its 48 values with faker and no `faker.seed()` call, so the series is different every time the stories module is loaded. The test runner takes an image snapshot of every story in postVisit, so the LongSeries snapshot draws a different line on each run and never matches the stored image, although Sparkline has not changed. Seed faker before generating (for example `faker.seed(48)`) or use a literal array as the other stories do.",
+        "fix_available": true
+      },
+      {
+        "type": "screenshot-mismatch",
+        "severity": "high",
+        "location": {
+          "file": "src/components/Sparkline.stories.tsx",
+          "line_start": 28,
+          "line_end": 28
+        },
+        "description": "The other end of the same defect as the unseeded sampleSeries helper: this is where the LongSeries story takes its values from it. The 48 values come from faker with no seed, so they differ on every load of the stories module, and the image snapshot that the test runner takes of this story in postVisit draws a different line each run and never matches the stored image, although Sparkline has not changed. The story should use a literal array like the other stories, or the helper must seed faker.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

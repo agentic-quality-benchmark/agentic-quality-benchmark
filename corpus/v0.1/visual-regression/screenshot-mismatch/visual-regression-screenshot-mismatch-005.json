@@ -1,0 +1,58 @@
+{
+  "id": "visual-regression-screenshot-mismatch-005",
+  "domain": "visual-regression",
+  "category": "screenshot-mismatch",
+  "language": "typescript",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "src/pages/OrderConfirmation.tsx",
+      "content": "import { useEffect, useState } from 'react';\nimport { formatDistanceToNow } from 'date-fns';\nimport { useParams } from 'react-router-dom';\n\ninterface OrderLine {\n  sku: string;\n  name: string;\n  quantity: number;\n  lineTotalCents: number;\n}\n\ninterface Order {\n  id: string;\n  placedAt: string;\n  email: string;\n  lines: OrderLine[];\n  totalCents: number;\n}\n\nconst gbp = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP' });\n\nexport function OrderConfirmation() {\n  const { orderId } = useParams<{ orderId: string }>();\n  const [order, setOrder] = useState<Order | null>(null);\n  const [failed, setFailed] = useState(false);\n\n  useEffect(() => {\n    if (!orderId) {\n      return;\n    }\n    const controller = new AbortController();\n\n    fetch(`/api/orders/${encodeURIComponent(orderId)}`, { signal: controller.signal })\n      .then((res) => {\n        if (!res.ok) {\n          throw new Error(`order request returned ${res.status}`);\n        }\n        return res.json() as Promise<Order>;\n      })\n      .then(setOrder)\n      .catch(() => {\n        if (!controller.signal.aborted) {\n          setFailed(true);\n        }\n      });\n\n    return () => controller.abort();\n  }, [orderId]);\n\n  if (failed) {\n    return <p role=\"alert\">We could not load this order.</p>;\n  }\n  if (!order) {\n    return <p role=\"status\">Loading your order…</p>;\n  }\n\n  return (\n    <main className=\"confirmation\">\n      <h1>Thanks for your order</h1>\n      <section className=\"confirmation__summary\" data-cy=\"order-summary\">\n        <p className=\"confirmation__meta\">\n          Order {order.id}, placed {formatDistanceToNow(new Date(order.placedAt), { addSuffix: true })}\n        </p>\n        <p>A receipt has been sent to {order.email}.</p>\n        <ul className=\"confirmation__lines\">\n          {order.lines.map((line) => (\n            <li key={line.sku} data-cy=\"order-line\">\n              <span>\n                {line.quantity} × {line.name}\n              </span>\n              <span>{gbp.format(line.lineTotalCents / 100)}</span>\n            </li>\n          ))}\n        </ul>\n        <p className=\"confirmation__total\">\n          Total <strong>{gbp.format(order.totalCents / 100)}</strong>\n        </p>\n      </section>\n    </main>\n  );\n}\n"
+    },
+    {
+      "path": "cypress/fixtures/order-1042.json",
+      "content": "{\n  \"id\": \"ORD-1042\",\n  \"placedAt\": \"2026-03-02T10:15:00Z\",\n  \"email\": \"dana.whitfield@example.com\",\n  \"lines\": [\n    { \"sku\": \"TEA-EG-250\", \"name\": \"Earl Grey, 250g tin\", \"quantity\": 2, \"lineTotalCents\": 1900 },\n    { \"sku\": \"POT-CI-08\", \"name\": \"Cast iron teapot, 0.8l\", \"quantity\": 1, \"lineTotalCents\": 3450 },\n    { \"sku\": \"FLT-PPR-100\", \"name\": \"Paper filters, pack of 100\", \"quantity\": 1, \"lineTotalCents\": 395 }\n  ],\n  \"totalCents\": 5745\n}\n"
+    },
+    {
+      "path": "cypress/e2e/order-confirmation.cy.ts",
+      "content": "describe('order confirmation', () => {\n  beforeEach(() => {\n    cy.viewport(1280, 800);\n    cy.intercept('GET', '/api/orders/ORD-1042', { fixture: 'order-1042.json' }).as('getOrder');\n    cy.visit('/orders/ORD-1042/confirmation');\n    cy.wait('@getOrder');\n    cy.contains('h1', 'Thanks for your order').should('be.visible');\n  });\n\n  it('lists every purchased item with its line total', () => {\n    cy.get('[data-cy=order-line]').should('have.length', 3);\n    cy.contains('[data-cy=order-line]', 'Cast iron teapot').should('contain.text', '£34.50');\n    cy.contains('.confirmation__total', '£57.45').should('be.visible');\n  });\n\n  it('tells the customer where the receipt went', () => {\n    cy.get('[data-cy=order-summary]').should('contain.text', 'dana.whitfield@example.com');\n  });\n\n  it('matches the approved summary screenshot', () => {\n    cy.get('[data-cy=order-line]').should('have.length', 3);\n    cy.get('[data-cy=order-summary]').matchImageSnapshot('order-summary');\n  });\n});\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "screenshot-mismatch",
+        "severity": "high",
+        "location": {
+          "file": "cypress/e2e/order-confirmation.cy.ts",
+          "line_start": 20,
+          "line_end": 22
+        },
+        "description": "The order comes from a fixture with a fixed `placedAt`, but the summary renders it with `formatDistanceToNow`, which measures the distance to the real current time. The spec never freezes the clock (no `cy.clock()` before `cy.visit`), so the text inside the snapshotted element reads \"3 months ago\", then \"4 months ago\", \"about 1 year ago\" and so on as the calendar moves, and the snapshot stops matching the approved image without any UI change. Call `cy.clock(Date.UTC(2026, 2, 2, 10, 20), ['Date'])` before visiting, or exclude the meta line from the snapshot.",
+        "fix_available": true
+      },
+      {
+        "type": "screenshot-mismatch",
+        "severity": "high",
+        "location": {
+          "file": "src/pages/OrderConfirmation.tsx",
+          "line_start": 62,
+          "line_end": 62
+        },
+        "description": "The other end of the same defect as the screenshot test that does not freeze the clock: the meta line inside the snapshotted order-summary section renders `placedAt` with formatDistanceToNow, which measures against the real current time. With the fixed fixture date the text reads \"3 months ago\", later \"4 months ago\", \"about 1 year ago\" and so on, so the summary snapshot stops matching the approved image as the calendar moves, with no UI change. Either the spec has to fix the clock before visiting, or this line must be kept out of the snapshot.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

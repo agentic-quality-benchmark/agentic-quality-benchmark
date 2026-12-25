@@ -1,0 +1,31 @@
+{
+  "id": "defects-adversarial-negatives-263",
+  "domain": "defects",
+  "category": "adversarial-negatives",
+  "language": "rust",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "crates/vfs/src/anchored_path.rs",
+      "content": "//! Analysis-level representation of file-system paths.\n//!\n//! The primary goal of this is to losslessly represent paths like\n//!\n//! ```\n//! #[path = \"./bar.rs\"]\n//! mod foo;\n//! ```\n//!\n//! The first approach one might reach for is to use `PathBuf`. The problem here\n//! is that `PathBuf` depends on host target (windows or linux), but\n//! rust-analyzer should be capable to process `#[path = r\"C:\\bar.rs\"]` on Unix.\n//!\n//! The second try is to use a `String`. This also fails, however. Consider a\n//! hypothetical scenario, where rust-analyzer operates in a\n//! networked/distributed mode. There's one global instance of rust-analyzer,\n//! which processes requests from different machines. Now, the semantics of\n//! `#[path = \"/abs/path.rs\"]` actually depends on which file-system we are at!\n//! That is, even absolute paths exist relative to a file system!\n//!\n//! A more realistic scenario here is virtual VFS paths we use for testing. More\n//! generally, there can be separate \"universes\" of VFS paths.\n//!\n//! That's why we use anchored representation -- each path carries an info about\n//! a file this path originates from. We can fetch fs/\"universe\" information\n//! from the anchor than.\nuse crate::FileId;\n\n/// Path relative to a file.\n///\n/// Owned version of [`AnchoredPath`].\n#[derive(Clone, PartialEq, Eq, Debug)]\npub struct AnchoredPathBuf {\n    /// File that this path is relative to.\n    pub anchor: FileId,\n    /// Path relative to `anchor`'s containing directory.\n    pub path: String,\n}\n\n/// Path relative to a file.\n///\n/// Borrowed version of [`AnchoredPathBuf`].\n#[derive(Clone, Copy, PartialEq, Eq, Debug)]\npub struct AnchoredPath<'a> {\n    /// File that this path is relative to.\n    pub anchor: FileId,\n    /// Path relative to `anchor`'s containing directory.\n    pub path: &'a str,\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "stable-file:rust-analyzer/rust-analyzer:crates/vfs/src/anchored_path.rs@5be653d426e3",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:project-history",
+      "importer:stable-files-v1"
+    ],
+    "license": "Apache-2.0",
+    "source_url": "https://github.com/rust-analyzer/rust-analyzer/blob/5be653d426e3e3fd253f41f85e7d280a82037da9/crates/vfs/src/anchored_path.rs",
+    "source_date": "2021-06-02",
+    "unchanged_until": "2023-07-01"
+  }
+}

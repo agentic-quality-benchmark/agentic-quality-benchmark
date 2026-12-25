@@ -1,0 +1,54 @@
+{
+  "id": "contracts-breaking-change-007",
+  "domain": "contracts",
+  "category": "breaking-change",
+  "language": "java",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/main/java/com/clinic/api/v1/AppointmentController.java",
+      "content": "package com.clinic.api.v1;\n\nimport java.time.Clock;\nimport java.time.LocalDate;\nimport java.time.OffsetDateTime;\nimport java.util.List;\n\nimport org.springframework.format.annotation.DateTimeFormat;\nimport org.springframework.http.ResponseEntity;\nimport org.springframework.web.bind.annotation.GetMapping;\nimport org.springframework.web.bind.annotation.PathVariable;\nimport org.springframework.web.bind.annotation.RequestMapping;\nimport org.springframework.web.bind.annotation.RequestParam;\nimport org.springframework.web.bind.annotation.RestController;\n\nimport com.clinic.scheduling.Appointment;\nimport com.clinic.scheduling.AppointmentService;\n\n@RestController\n@RequestMapping(\"/api/v1/appointments\")\npublic class AppointmentController {\n\n    public record AppointmentView(\n            String id,\n            String practitionerId,\n            OffsetDateTime startTime,\n            int durationMinutes,\n            String status) {\n\n        static AppointmentView from(Appointment appointment) {\n            return new AppointmentView(\n                    appointment.id(),\n                    appointment.practitionerId(),\n                    appointment.startTime(),\n                    appointment.durationMinutes(),\n                    appointment.status().name());\n        }\n    }\n\n    private final AppointmentService service;\n    private final Clock clock;\n\n    public AppointmentController(AppointmentService service, Clock clock) {\n        this.service = service;\n        this.clock = clock;\n    }\n\n    @GetMapping\n    public List<AppointmentView> list(\n            @RequestParam String practitionerId,\n            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from) {\n        LocalDate start = from != null ? from : LocalDate.now(clock);\n        return service.findBetween(practitionerId, start, null).stream().map(AppointmentView::from).toList();\n    }\n\n    @GetMapping(\"/{id}\")\n    public ResponseEntity<AppointmentView> get(@PathVariable String id) {\n        return service.findById(id)\n                .map(AppointmentView::from)\n                .map(ResponseEntity::ok)\n                .orElseGet(() -> ResponseEntity.notFound().build());\n    }\n}\n"
+    },
+    {
+      "path": "src/main/java/com/clinic/api/v2/AppointmentController.java",
+      "content": "package com.clinic.api.v2;\n\nimport java.time.LocalDate;\nimport java.time.OffsetDateTime;\nimport java.util.List;\n\nimport org.springframework.format.annotation.DateTimeFormat;\nimport org.springframework.http.ResponseEntity;\nimport org.springframework.web.bind.annotation.GetMapping;\nimport org.springframework.web.bind.annotation.PathVariable;\nimport org.springframework.web.bind.annotation.RequestMapping;\nimport org.springframework.web.bind.annotation.RequestParam;\nimport org.springframework.web.bind.annotation.RestController;\n\nimport com.clinic.scheduling.Appointment;\nimport com.clinic.scheduling.AppointmentService;\nimport com.fasterxml.jackson.annotation.JsonInclude;\nimport com.fasterxml.jackson.annotation.JsonProperty;\n\n@RestController\n@RequestMapping(\"/api/v2/appointments\")\npublic class AppointmentController {\n\n    public record AppointmentView(\n            String id,\n            String practitionerId,\n            @JsonProperty(\"start_time\") OffsetDateTime startTime,\n            int durationMinutes,\n            String status,\n            @JsonInclude(JsonInclude.Include.NON_NULL) String room) {\n\n        static AppointmentView from(Appointment appointment) {\n            return new AppointmentView(\n                    appointment.id(),\n                    appointment.practitionerId(),\n                    appointment.startTime(),\n                    appointment.durationMinutes(),\n                    appointment.status().name(),\n                    appointment.room());\n        }\n    }\n\n    private final AppointmentService service;\n\n    public AppointmentController(AppointmentService service) {\n        this.service = service;\n    }\n\n    @GetMapping\n    public List<AppointmentView> list(\n            @RequestParam String practitionerId,\n            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,\n            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {\n        return service.findBetween(practitionerId, from, to).stream().map(AppointmentView::from).toList();\n    }\n\n    @GetMapping(\"/{id}\")\n    public ResponseEntity<AppointmentView> get(@PathVariable String id) {\n        return service.findById(id)\n                .map(AppointmentView::from)\n                .map(ResponseEntity::ok)\n                .orElseGet(() -> ResponseEntity.notFound().build());\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "breaking-change",
+        "severity": "high",
+        "location": {
+          "file": "src/main/java/com/clinic/api/v2/AppointmentController.java",
+          "line_start": 27,
+          "line_end": 27
+        },
+        "description": "The JSON name of the appointment start changed from startTime (the record component name used by v1) to start_time through @JsonProperty, while every other field stays camelCase. Consumers reading startTime from the list and detail responses get no value, so appointments show without a time or fail deserialization in strict clients.",
+        "fix_available": true
+      },
+      {
+        "type": "breaking-change",
+        "severity": "high",
+        "location": {
+          "file": "src/main/java/com/clinic/api/v2/AppointmentController.java",
+          "line_start": 52,
+          "line_end": 52
+        },
+        "description": "The from query parameter was optional in v1 (required = false, defaulting to today) and is required in v2. A request that only passes practitionerId, which v1 answers with upcoming appointments, is rejected by Spring with 400 Bad Request for the missing parameter.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "id": "quality-adversarial-negatives-005",
+  "domain": "quality",
+  "category": "adversarial-negatives",
+  "language": "go",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "internal/shipment/lifecycle.go",
+      "content": "// Package shipment tracks a parcel from label creation to its final state.\npackage shipment\n\nimport \"fmt\"\n\n// State is a stage in the life of a shipment.\ntype State int\n\nconst (\n\tCreated State = iota\n\tPickedUp\n\tInTransit\n\tOutForDelivery\n\tDelivered\n\tReturned\n\tLost\n)\n\nvar stateNames = [...]string{\n\t\"created\", \"picked_up\", \"in_transit\", \"out_for_delivery\", \"delivered\", \"returned\", \"lost\",\n}\n\nfunc (s State) String() string {\n\tif s < 0 || int(s) >= len(stateNames) {\n\t\treturn fmt.Sprintf(\"State(%d)\", int(s))\n\t}\n\treturn stateNames[s]\n}\n\n// Final reports whether no event can change the state any more.\nfunc (s State) Final() bool {\n\treturn s == Delivered || s == Returned || s == Lost\n}\n\n// Event is a carrier scan or an operator action reported for a shipment.\ntype Event int\n\nconst (\n\tCollect Event = iota\n\tHubScan\n\tLoadOnVan\n\tHandOver\n\tDeliveryFailed\n\tReturnToSender\n\tDeclareLost\n)\n\nvar eventNames = [...]string{\n\t\"collect\", \"hub_scan\", \"load_on_van\", \"hand_over\", \"delivery_failed\", \"return_to_sender\", \"declare_lost\",\n}\n\nfunc (e Event) String() string {\n\tif e < 0 || int(e) >= len(eventNames) {\n\t\treturn fmt.Sprintf(\"Event(%d)\", int(e))\n\t}\n\treturn eventNames[e]\n}\n\n// TransitionError reports an event that is not allowed in a state.\ntype TransitionError struct {\n\tState State\n\tEvent Event\n}\n\nfunc (e *TransitionError) Error() string {\n\treturn fmt.Sprintf(\"shipment: event %s is not allowed in state %s\", e.Event, e.State)\n}\n\n// transitions lists, for each state that is not final, the events it accepts and the state each one leads to.\nvar transitions = map[State]map[Event]State{\n\tCreated: {\n\t\tCollect:     PickedUp,\n\t\tDeclareLost: Lost,\n\t},\n\tPickedUp: {\n\t\tHubScan:     InTransit,\n\t\tDeclareLost: Lost,\n\t},\n\tInTransit: {\n\t\tHubScan:        InTransit,\n\t\tLoadOnVan:      OutForDelivery,\n\t\tReturnToSender: Returned,\n\t\tDeclareLost:    Lost,\n\t},\n\tOutForDelivery: {\n\t\tHandOver:       Delivered,\n\t\tDeliveryFailed: InTransit,\n\t\tDeclareLost:    Lost,\n\t},\n}\n\n// Next returns the state that follows when event is applied in state.\nfunc Next(state State, event Event) (State, error) {\n\tif next, ok := transitions[state][event]; ok {\n\t\treturn next, nil\n\t}\n\treturn state, &TransitionError{State: state, Event: event}\n}\n\n// Replay applies events in order, starting from Created, and stops at the first one that is not allowed.\nfunc Replay(events []Event) (State, error) {\n\tstate := Created\n\tfor i, event := range events {\n\t\tnext, err := Next(state, event)\n\t\tif err != nil {\n\t\t\treturn state, fmt.Errorf(\"event %d: %w\", i, err)\n\t\t}\n\t\tstate = next\n\t}\n\treturn state, nil\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "internal/shipment/lifecycle.go",
+          "line_start": 70,
+          "line_end": 97
+        },
+        "reason": "The lifecycle has twelve transitions, but they are held as rows of a lookup table and Next is a single map lookup with one branch (cyclomatic complexity 2). The length of the table reflects the number of transitions in the domain, not tangled control flow; no function in the file has more than three decision points."
+      },
+      {
+        "location": {
+          "file": "internal/shipment/lifecycle.go",
+          "line_start": 85,
+          "line_end": 88
+        },
+        "reason": "The DeclareLost row that appears under four states is one line per state and states a fact about each state (a shipment can be lost from it). Folding the four rows into a shared check in Next would save three lines and hide which states allow the event, so this repetition is not duplication worth removing."
+      },
+      {
+        "location": {
+          "file": "internal/shipment/lifecycle.go",
+          "line_start": 52,
+          "line_end": 56
+        },
+        "reason": "State.String and Event.String have the same five-line shape, but they belong to two distinct types, index two different name tables and print two different fallback labels. This is the standard Stringer form for an enumeration in Go and extracting a helper for it would add a generic function with no reduction in logic."
+      },
+      {
+        "location": {
+          "file": "internal/shipment/lifecycle.go",
+          "line_start": 70,
+          "line_end": 70
+        },
+        "reason": "The package-level map is unexported, filled once by its literal and only read afterwards, so it is a lookup table and not shared mutable state; concurrent calls of Next only read it."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "mimics": "complexity",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

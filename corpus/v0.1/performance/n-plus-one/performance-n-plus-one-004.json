@@ -1,0 +1,39 @@
+{
+  "id": "performance-n-plus-one-004",
+  "domain": "performance",
+  "category": "n-plus-one",
+  "language": "go",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "internal/inventory/stock_report.go",
+      "content": "package inventory\n\nimport (\n\t\"context\"\n\t\"database/sql\"\n\t\"errors\"\n\t\"fmt\"\n)\n\ntype StockLine struct {\n\tSKU           string\n\tWarehouseID   int64\n\tWarehouseName string\n\tOnHand        int\n\tReserved      int\n}\n\ntype ReportStore struct {\n\tdb *sql.DB\n}\n\nfunc NewReportStore(db *sql.DB) *ReportStore {\n\treturn &ReportStore{db: db}\n}\n\n// LowStock lists every SKU and warehouse whose available quantity is below\n// the threshold, for the replenishment report.\nfunc (s *ReportStore) LowStock(ctx context.Context, threshold int) ([]StockLine, error) {\n\tlines, err := s.lowStockLines(ctx, threshold)\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\tfor i := range lines {\n\t\tname, err := s.warehouseName(ctx, lines[i].WarehouseID)\n\t\tif err != nil {\n\t\t\treturn nil, err\n\t\t}\n\t\tlines[i].WarehouseName = name\n\t}\n\treturn lines, nil\n}\n\nfunc (s *ReportStore) lowStockLines(ctx context.Context, threshold int) ([]StockLine, error) {\n\trows, err := s.db.QueryContext(ctx,\n\t\t`SELECT sku, warehouse_id, on_hand, reserved\n\t\t   FROM stock_levels\n\t\t  WHERE on_hand - reserved < $1\n\t\t  ORDER BY sku, warehouse_id`, threshold)\n\tif err != nil {\n\t\treturn nil, fmt.Errorf(\"inventory: query low stock: %w\", err)\n\t}\n\tdefer rows.Close()\n\n\tvar lines []StockLine\n\tfor rows.Next() {\n\t\tvar line StockLine\n\t\tif err := rows.Scan(&line.SKU, &line.WarehouseID, &line.OnHand, &line.Reserved); err != nil {\n\t\t\treturn nil, fmt.Errorf(\"inventory: scan low stock: %w\", err)\n\t\t}\n\t\tlines = append(lines, line)\n\t}\n\tif err := rows.Err(); err != nil {\n\t\treturn nil, fmt.Errorf(\"inventory: read low stock: %w\", err)\n\t}\n\treturn lines, nil\n}\n\nfunc (s *ReportStore) warehouseName(ctx context.Context, id int64) (string, error) {\n\tvar name string\n\terr := s.db.QueryRowContext(ctx, `SELECT name FROM warehouses WHERE id = $1`, id).Scan(&name)\n\tif errors.Is(err, sql.ErrNoRows) {\n\t\treturn \"\", fmt.Errorf(\"inventory: warehouse %d not found\", id)\n\t}\n\tif err != nil {\n\t\treturn \"\", fmt.Errorf(\"inventory: query warehouse %d: %w\", id, err)\n\t}\n\treturn name, nil\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "n-plus-one",
+        "severity": "high",
+        "location": {
+          "file": "internal/inventory/stock_report.go",
+          "line_start": 33,
+          "line_end": 34
+        },
+        "description": "LowStock loads the low-stock lines with one query and then calls warehouseName for each line, and warehouseName runs its own SELECT against warehouses. A report with N lines makes N+1 round trips to the database, most of them repeating the same lookup because many SKUs share a warehouse. The report slows down in proportion to the number of low-stock lines. The name belongs in the first query as a JOIN on warehouses, or the distinct warehouse ids should be resolved with one query.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

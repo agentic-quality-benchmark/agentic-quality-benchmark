@@ -1,0 +1,43 @@
+{
+  "id": "enterprise-integration-schema-mismatch-007",
+  "domain": "enterprise-integration",
+  "category": "schema-mismatch",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/payments/payment-events.ts",
+      "content": "import { ConfirmChannel } from 'amqplib';\n\nexport const PAYMENTS_EXCHANGE = 'payments.events';\n\nexport type PaymentStatus = 'authorized' | 'captured' | 'refunded' | 'partially_refunded' | 'failed';\n\nexport interface PaymentEvent {\n  paymentId: string;\n  orderId: string;\n  status: PaymentStatus;\n  amountMinor: number;\n  currency: string;\n  occurredAt: string;\n}\n\nexport async function declarePaymentsExchange(channel: ConfirmChannel): Promise<void> {\n  await channel.assertExchange(PAYMENTS_EXCHANGE, 'topic', { durable: true });\n}\n\n/** Publishes one payment state change with routing key `payment.<status>`. */\nexport async function publishPaymentEvent(channel: ConfirmChannel, event: PaymentEvent): Promise<void> {\n  channel.publish(PAYMENTS_EXCHANGE, `payment.${event.status}`, Buffer.from(JSON.stringify(event)), {\n    contentType: 'application/json',\n    persistent: true,\n    messageId: `${event.paymentId}:${event.status}:${event.occurredAt}`,\n  });\n  await channel.waitForConfirms();\n}\n"
+    },
+    {
+      "path": "src/ledger/payment-event-consumer.ts",
+      "content": "import Ajv, { JSONSchemaType } from 'ajv';\nimport { Channel, ConsumeMessage } from 'amqplib';\nimport { PAYMENTS_EXCHANGE } from '../payments/payment-events';\n\nconst QUEUE = 'ledger.payment-events';\nconst DEAD_LETTER_EXCHANGE = 'ledger.dlx';\nconst LEDGER_STATUSES = ['authorized', 'captured', 'refunded', 'failed'] as const;\n\nexport interface LedgerPaymentEvent {\n  paymentId: string;\n  orderId: string;\n  status: (typeof LEDGER_STATUSES)[number];\n  amountMinor: number;\n  currency: string;\n  occurredAt: string;\n}\n\nexport interface Ledger {\n  record(event: LedgerPaymentEvent): Promise<void>;\n}\n\nconst schema: JSONSchemaType<LedgerPaymentEvent> = {\n  type: 'object',\n  properties: {\n    paymentId: { type: 'string' },\n    orderId: { type: 'string' },\n    status: { type: 'string', enum: LEDGER_STATUSES },\n    amountMinor: { type: 'integer' },\n    currency: { type: 'string' },\n    occurredAt: { type: 'string' },\n  },\n  required: ['paymentId', 'orderId', 'status', 'amountMinor', 'currency', 'occurredAt'],\n  additionalProperties: false,\n};\n\nconst ajv = new Ajv();\nconst validate = ajv.compile(schema);\n\nasync function handle(channel: Channel, ledger: Ledger, message: ConsumeMessage): Promise<void> {\n  let event: unknown;\n  try {\n    event = JSON.parse(message.content.toString('utf8'));\n  } catch {\n    channel.nack(message, false, false);\n    return;\n  }\n  if (!validate(event)) {\n    console.warn('dead-lettering payment event %s: %s', message.properties.messageId, ajv.errorsText(validate.errors));\n    channel.nack(message, false, false);\n    return;\n  }\n  try {\n    await ledger.record(event);\n    channel.ack(message);\n  } catch (error) {\n    console.error('ledger rejected payment %s', event.paymentId, error);\n    channel.nack(message, false, !message.fields.redelivered);\n  }\n}\n\nexport async function consumePaymentEvents(channel: Channel, ledger: Ledger): Promise<void> {\n  await channel.assertQueue(QUEUE, { durable: true, deadLetterExchange: DEAD_LETTER_EXCHANGE });\n  await channel.bindQueue(QUEUE, PAYMENTS_EXCHANGE, 'payment.*');\n  await channel.prefetch(10);\n  await channel.consume(QUEUE, (message) => {\n    if (message !== null) {\n      handle(channel, ledger, message).catch((error) => {\n        console.error('payment event %s could not be settled', message.properties.messageId, error);\n      });\n    }\n  });\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "schema-mismatch",
+        "severity": "high",
+        "location": {
+          "file": "src/ledger/payment-event-consumer.ts",
+          "line_start": 7,
+          "line_end": 7
+        },
+        "description": "The publisher's PaymentStatus includes 'partially_refunded' and publishes it with routing key payment.partially_refunded, which the consumer's payment.* binding delivers to the ledger queue. The consumer's status enum lists only authorized, captured, refunded and failed, so schema validation fails for partial refunds and they are dead-lettered. The ledger never records them and its balances drift from the payment system.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "id": "defects-adversarial-negatives-201",
+  "domain": "defects",
+  "category": "adversarial-negatives",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/app/dim-api/basic-actions.ts",
+      "content": "import {\n  GlobalSettings,\n  ProfileResponse,\n  ProfileUpdateResult,\n} from '@destinyitemmanager/dim-api-types';\nimport { DestinyAccount } from 'app/accounts/destiny-account';\nimport { createAction } from 'typesafe-actions';\nimport type { DimApiState } from './reducer';\n\n/**\n * These are all the \"basic\" actions for the API - stuff that gets reacted to in the reducer.\n *\n * Thunk actions that coordinate more complex workflows are in ./actions.\n */\n\n/** Bulk update global settings after they've been loaded. */\nexport const globalSettingsLoaded = createAction('dim-api/GLOBAL_SETTINGS_LOADED')<\n  Partial<GlobalSettings>\n>();\n\nexport const profileLoaded = createAction('dim-api/PROFILE_LOADED')<{\n  profileResponse: ProfileResponse;\n  account?: DestinyAccount;\n}>();\n\nexport const profileLoadError = createAction('dim-api/PROFILE_ERROR')<Error>();\n\nexport type ProfileIndexedDBState = Pick<\n  DimApiState,\n  'settings' | 'profiles' | 'itemHashTags' | 'searches' | 'updateQueue'\n>;\nexport const profileLoadedFromIDB = createAction('dim-api/LOADED_PROFILE_FROM_IDB')<\n  ProfileIndexedDBState | undefined\n>();\n\n/** Track or untrack a Triumph */\nexport const trackTriumph = createAction('dim-api/TRACK_TRIUMPH')<{\n  recordHash: number;\n  tracked: boolean;\n}>();\n\n/** Record that a search was used */\nexport const searchUsed = createAction('dim-api/SEARCH_USED')<string>();\n\n/** Save or un-save a search */\nexport const saveSearch = createAction('dim-api/SAVE_SEARCH')<{\n  query: string;\n  saved: boolean;\n}>();\n\n/** Delete a saved search */\nexport const searchDeleted = createAction('dim-api/DELETE_SEARCH')<string>();\n\n/**\n * This signals that we are about to flush the update queue.\n */\nexport const prepareToFlushUpdates = createAction('dim-api/PREPARE_UPDATES')();\n\nexport const flushUpdatesFailed = createAction('dim-api/UPDATES_FAILED')();\n\nexport const finishedUpdates = createAction('dim-api/FINISHED_UPDATES')<ProfileUpdateResult[]>();\n\nexport const setApiPermissionGranted = createAction('dim-api/SET_API_PERMISSION')<boolean>();\n\nexport const allDataDeleted = createAction('dim-api/ALL_DATA_DELETED')();\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "stable-file:DestinyItemManager/DIM:src/app/dim-api/basic-actions.ts@df6607c18666",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:project-history",
+      "importer:stable-files-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/DestinyItemManager/DIM/blob/df6607c18666fd0d74237f0a4d6e8abc1c9e9efd/src/app/dim-api/basic-actions.ts",
+    "source_date": "2022-02-11",
+    "unchanged_until": "2024-03-11"
+  }
+}

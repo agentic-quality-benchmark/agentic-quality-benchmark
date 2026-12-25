@@ -1,0 +1,69 @@
+{
+  "id": "visual-regression-adversarial-negatives-005",
+  "domain": "visual-regression",
+  "category": "adversarial-negatives",
+  "language": "other",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "CHANGELOG.md",
+      "content": "# notice.css\n\n## v2\n\n- Notice padding is increased from 12px 16px to 16px 20px.\n- Stylesheet tidied: lower-case hex colours, shortest equivalent shorthands,\n  variant rules moved next to the base rule. No rendering change apart from\n  the padding.\n\n## v1\n\n- Info, warning and error notices with an optional dismiss button.\n"
+    },
+    {
+      "path": "src/styles/notice-v1.css",
+      "content": ".notice {\n  display: flex;\n  align-items: flex-start;\n  gap: 12px;\n  margin: 0 0 16px 0;\n  padding: 12px 16px 12px 16px;\n  border: 1px solid #BFDBFE;\n  border-left: 4px solid #2563EB;\n  border-radius: 6px;\n  background: #EFF6FF;\n  color: rgb(30, 58, 138);\n  font-size: 14px;\n  line-height: 1.5;\n}\n\n.notice__icon {\n  flex: 0 0 auto;\n  width: 20px;\n  height: 20px;\n  margin-top: 1px;\n}\n\n.notice__title {\n  margin: 0 0 4px 0;\n  font-weight: bold;\n}\n\n.notice__text {\n  margin: 0;\n}\n\n.notice--warning {\n  border-color: #FDE68A;\n  border-left-color: #D97706;\n  background: #FFFBEB;\n  color: rgb(120, 53, 15);\n}\n\n.notice--error {\n  border-color: #FECACA;\n  border-left-color: #DC2626;\n  background: #FEF2F2;\n  color: rgb(127, 29, 29);\n}\n\n.notice__dismiss {\n  flex: 0 0 auto;\n  margin-left: auto;\n  padding: 0;\n  border: none;\n  background: transparent;\n  color: inherit;\n  font-size: 18px;\n  line-height: 20px;\n  cursor: pointer;\n  opacity: 0.7;\n}\n\n.notice__dismiss:hover {\n  opacity: 1;\n}\n"
+    },
+    {
+      "path": "src/styles/notice-v2.css",
+      "content": ".notice {\n  display: flex;\n  align-items: flex-start;\n  gap: 12px;\n  margin: 0 0 16px;\n  padding: 16px 20px;\n  border: 1px solid #bfdbfe;\n  border-left-width: 4px;\n  border-left-color: #2563eb;\n  border-radius: 6px;\n  background-color: #eff6ff;\n  color: #1e3a8a;\n  font-size: 14px;\n  line-height: 1.5;\n}\n\n.notice--warning {\n  border-color: #fde68a;\n  border-left-color: #d97706;\n  background-color: #fffbeb;\n  color: #78350f;\n}\n\n.notice--error {\n  border-color: #fecaca;\n  border-left-color: #dc2626;\n  background-color: #fef2f2;\n  color: #7f1d1d;\n}\n\n.notice__icon {\n  flex: none;\n  width: 20px;\n  height: 20px;\n  margin-top: 1px;\n}\n\n.notice__title {\n  margin: 0 0 4px;\n  font-weight: 700;\n}\n\n.notice__text {\n  margin: 0;\n}\n\n.notice__dismiss {\n  flex: none;\n  margin-left: auto;\n  padding: 0;\n  border: 0;\n  background: none;\n  color: inherit;\n  font-size: 18px;\n  line-height: 20px;\n  cursor: pointer;\n  opacity: 0.7;\n}\n\n.notice__dismiss:hover {\n  opacity: 1;\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "src/styles/notice-v2.css",
+          "line_start": 8,
+          "line_end": 9
+        },
+        "reason": "v1 set the accent with `border-left: 4px solid #2563EB`; v2 sets only the left width and colour. The left border style is still `solid` from the `border: 1px solid` shorthand on the line above, so the computed left border is the same 4px solid #2563eb."
+      },
+      {
+        "location": {
+          "file": "src/styles/notice-v2.css",
+          "line_start": 11,
+          "line_end": 12
+        },
+        "reason": "The colours are written differently but are the same values: #eff6ff is #EFF6FF in lower case and #1e3a8a is rgb(30, 58, 138). Replacing the `background` shorthand with `background-color` changes nothing here because no rule sets a background image or any other background longhand on the notice."
+      },
+      {
+        "location": {
+          "file": "src/styles/notice-v2.css",
+          "line_start": 17,
+          "line_end": 21
+        },
+        "reason": "The variant rules moved above the element rules and look as if the cascade order changed. They have the same order relative to `.notice`, which is the only rule they override, and they do not share a selector target with the element rules, so the result of the cascade is identical; #78350f is rgb(120, 53, 15)."
+      },
+      {
+        "location": {
+          "file": "src/styles/notice-v2.css",
+          "line_start": 51,
+          "line_end": 52
+        },
+        "reason": "`border: 0` and `border: none` both compute to no border, and `background: none` and `background: transparent` both leave a button with no image and a transparent colour. `flex: none` is the keyword for `0 0 auto`. The dismiss button renders as in v1."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "mimics": "visual-diff",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

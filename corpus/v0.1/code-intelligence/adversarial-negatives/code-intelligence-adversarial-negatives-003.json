@@ -1,0 +1,53 @@
+{
+  "id": "code-intelligence-adversarial-negatives-003",
+  "domain": "code-intelligence",
+  "category": "adversarial-negatives",
+  "language": "python",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "scheduling/rules.py",
+      "content": "\"\"\"Working-time rules applied when shifts are assigned.\"\"\"\nfrom dataclasses import dataclass\n\n\n@dataclass(frozen=True)\nclass ShiftRules:\n    max_hours: int = 8\n    min_rest_hours: int = 11\n    allowed_roles: tuple[str, ...] = (\"nurse\", \"aide\")\n\n\nDEFAULT_RULES = ShiftRules()\n"
+    },
+    {
+      "path": "scheduling/night_shift.py",
+      "content": "\"\"\"Rules for the night rota, which runs longer shifts with a longer rest between them.\"\"\"\nfrom dataclasses import replace\n\nfrom scheduling.rules import DEFAULT_RULES, ShiftRules\n\n\ndef night_rules(include_on_call_doctor: bool = False) -> ShiftRules:\n    rules = DEFAULT_RULES\n    rules = replace(rules, max_hours=10, min_rest_hours=12)\n    if include_on_call_doctor:\n        rules = replace(rules, allowed_roles=rules.allowed_roles + (\"doctor\",))\n    return rules\n"
+    },
+    {
+      "path": "scheduling/planner.py",
+      "content": "\"\"\"Checks a proposed shift against a person's previous shift and the working-time rules.\"\"\"\nfrom dataclasses import dataclass\nfrom datetime import datetime, timedelta\n\nfrom scheduling.rules import DEFAULT_RULES, ShiftRules\n\n\n@dataclass(frozen=True)\nclass Shift:\n    employee_id: str\n    role: str\n    start: datetime\n    end: datetime\n\n    @property\n    def hours(self) -> float:\n        return (self.end - self.start) / timedelta(hours=1)\n\n\ndef violations(shift: Shift, previous: Shift | None, rules: ShiftRules = DEFAULT_RULES) -> list[str]:\n    \"\"\"Return the reasons the shift may not be assigned; an empty list means it may.\"\"\"\n    if shift.end <= shift.start:\n        return [\"shift ends before it starts\"]\n\n    problems = []\n    if shift.role not in rules.allowed_roles:\n        problems.append(f\"role {shift.role} is not rostered on this rota\")\n    if shift.hours > rules.max_hours:\n        problems.append(f\"shift is {shift.hours:.1f} h, the limit is {rules.max_hours} h\")\n    if previous is not None:\n        rest = (shift.start - previous.end) / timedelta(hours=1)\n        if rest < rules.min_rest_hours:\n            problems.append(f\"only {rest:.1f} h rest since the previous shift, {rules.min_rest_hours} h required\")\n    return problems\n\n\ndef assignable(candidates: list[Shift], last_shift_by_employee: dict[str, Shift],\n               rules: ShiftRules = DEFAULT_RULES) -> list[Shift]:\n    \"\"\"The candidate shifts that satisfy the rules, earliest start first.\"\"\"\n    accepted = [\n        shift for shift in candidates\n        if not violations(shift, last_shift_by_employee.get(shift.employee_id), rules)\n    ]\n    return sorted(accepted, key=lambda shift: shift.start)\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "scheduling/night_shift.py",
+          "line_start": 8,
+          "line_end": 11
+        },
+        "reason": "night_rules binds the shared DEFAULT_RULES and then appears to change it, which would alter the rules for every other rota. It does not: ShiftRules is a frozen dataclass, dataclasses.replace returns a new instance each time, and allowed_roles is a tuple, so the concatenation builds a new tuple. DEFAULT_RULES is never modified and the day planner is unaffected."
+      },
+      {
+        "location": {
+          "file": "scheduling/planner.py",
+          "line_start": 20,
+          "line_end": 20
+        },
+        "reason": "A module-level object used as a default argument is shared by all calls, which is a hazard for mutable defaults. Here the default is an immutable frozen dataclass whose only collection field is a tuple, and the function only reads it, so one call cannot influence another."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "mimics": "high-impact-change",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

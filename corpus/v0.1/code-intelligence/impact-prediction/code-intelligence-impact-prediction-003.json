@@ -1,0 +1,47 @@
+{
+  "id": "code-intelligence-impact-prediction-003",
+  "domain": "code-intelligence",
+  "category": "impact-prediction",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/http/retry-policy.ts",
+      "content": "export interface RetryPolicy {\n  attempts: number;\n  baseDelayMs: number;\n  retryOnStatus: readonly number[];\n}\n\nexport const DEFAULT_RETRY: Readonly<RetryPolicy> = {\n  attempts: 3,\n  baseDelayMs: 200,\n  retryOnStatus: [502, 503, 504],\n};\n\nexport class HttpStatusError extends Error {\n  constructor(\n    readonly status: number,\n    url: string,\n  ) {\n    super(`request to ${url} failed with status ${status}`);\n    this.name = 'HttpStatusError';\n  }\n}\n\nconst sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));\n\nexport async function withRetry<T>(operation: () => Promise<T>, policy: RetryPolicy = DEFAULT_RETRY): Promise<T> {\n  for (let attempt = 1; ; attempt += 1) {\n    try {\n      return await operation();\n    } catch (error) {\n      const retryable = error instanceof HttpStatusError && policy.retryOnStatus.includes(error.status);\n      if (!retryable || attempt >= policy.attempts) {\n        throw error;\n      }\n      await sleep(policy.baseDelayMs * 2 ** (attempt - 1));\n    }\n  }\n}\n"
+    },
+    {
+      "path": "src/clients/inventory-client.ts",
+      "content": "import { HttpStatusError, withRetry } from '../http/retry-policy';\n\nexport interface StockLevel {\n  sku: string;\n  available: number;\n  warehouse: string;\n}\n\nexport class InventoryClient {\n  constructor(private readonly baseUrl: string) {}\n\n  async getStock(sku: string): Promise<StockLevel> {\n    const url = `${this.baseUrl}/stock/${encodeURIComponent(sku)}`;\n    return withRetry(async () => {\n      const response = await fetch(url);\n      if (!response.ok) {\n        throw new HttpStatusError(response.status, url);\n      }\n      return (await response.json()) as StockLevel;\n    });\n  }\n}\n"
+    },
+    {
+      "path": "src/clients/payment-client.ts",
+      "content": "import { DEFAULT_RETRY, HttpStatusError, RetryPolicy, withRetry } from '../http/retry-policy';\n\nexport interface ChargeRequest {\n  orderId: string;\n  amountCents: number;\n  currency: string;\n}\n\nexport interface Charge {\n  chargeId: string;\n  orderId: string;\n  status: 'captured' | 'declined';\n}\n\n// A charge is submitted once; lookups use the standard policy.\nfunction chargePolicy(): RetryPolicy {\n  return Object.assign(DEFAULT_RETRY, { attempts: 1, retryOnStatus: [] });\n}\n\nexport class PaymentClient {\n  constructor(\n    private readonly baseUrl: string,\n    private readonly apiKey: string,\n  ) {}\n\n  async charge(request: ChargeRequest): Promise<Charge> {\n    const url = `${this.baseUrl}/charges`;\n    return withRetry(async () => {\n      const response = await fetch(url, {\n        method: 'POST',\n        headers: { ...this.authHeaders(), 'Content-Type': 'application/json' },\n        body: JSON.stringify(request),\n      });\n      if (!response.ok) {\n        throw new HttpStatusError(response.status, url);\n      }\n      return (await response.json()) as Charge;\n    }, chargePolicy());\n  }\n\n  async getCharge(chargeId: string): Promise<Charge> {\n    const url = `${this.baseUrl}/charges/${encodeURIComponent(chargeId)}`;\n    return withRetry(async () => {\n      const response = await fetch(url, { headers: this.authHeaders() });\n      if (!response.ok) {\n        throw new HttpStatusError(response.status, url);\n      }\n      return (await response.json()) as Charge;\n    });\n  }\n\n  private authHeaders(): Record<string, string> {\n    return { Authorization: `Bearer ${this.apiKey}` };\n  }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "high-impact-change",
+        "severity": "high",
+        "location": {
+          "file": "src/clients/payment-client.ts",
+          "line_start": 17,
+          "line_end": 17
+        },
+        "description": "chargePolicy() passes the shared DEFAULT_RETRY object as the target of Object.assign, so it does not build a one-off policy: it overwrites attempts and retryOnStatus on the module-level default itself (Readonly<> is a compile-time annotation that Object.assign does not honour). After the first charge() call every caller of withRetry that relies on the default policy is changed for the rest of the process: InventoryClient.getStock and PaymentClient.getCharge silently stop retrying 502/503/504 responses. A change meant for one call site alters the behaviour of every dependent of retry-policy.ts. The copy should be Object.assign({}, DEFAULT_RETRY, ...) or a spread.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

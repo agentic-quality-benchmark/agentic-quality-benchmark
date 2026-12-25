@@ -1,0 +1,53 @@
+{
+  "id": "performance-adversarial-negatives-003",
+  "domain": "performance",
+  "category": "adversarial-negatives",
+  "language": "python",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "app/telemetry/stream_hub.py",
+      "content": "import asyncio\nimport contextlib\nfrom collections import deque\nfrom collections.abc import AsyncIterator\nfrom dataclasses import dataclass\nfrom typing import Any\n\n\n@dataclass(frozen=True)\nclass Event:\n    topic: str\n    sequence: int\n    payload: dict[str, Any]\n\n\nclass StreamHub:\n    \"\"\"Fans device telemetry out to the dashboard connections of one process.\"\"\"\n\n    def __init__(self, queue_size: int = 100, history_size: int = 1000) -> None:\n        if queue_size < 1 or history_size < 1:\n            raise ValueError(\"queue_size and history_size must be positive\")\n        self._queue_size = queue_size\n        self._subscribers: dict[str, set[asyncio.Queue[Event]]] = {}\n        self._history: deque[Event] = deque(maxlen=history_size)\n        self._sequence = 0\n\n    def publish(self, topic: str, payload: dict[str, Any]) -> Event:\n        self._sequence += 1\n        event = Event(topic=topic, sequence=self._sequence, payload=payload)\n        self._history.append(event)\n        for queue in self._subscribers.get(topic, ()):\n            if queue.full():\n                # A slow dashboard loses its oldest pending event.\n                queue.get_nowait()\n            queue.put_nowait(event)\n        return event\n\n    @contextlib.asynccontextmanager\n    async def subscribe(self, topic: str) -> AsyncIterator[asyncio.Queue[Event]]:\n        queue: asyncio.Queue[Event] = asyncio.Queue(maxsize=self._queue_size)\n        self._subscribers.setdefault(topic, set()).add(queue)\n        try:\n            yield queue\n        finally:\n            listeners = self._subscribers[topic]\n            listeners.discard(queue)\n            if not listeners:\n                del self._subscribers[topic]\n\n    def replay(self, topic: str, after_sequence: int) -> list[Event]:\n        \"\"\"Returns the retained events of a topic that are newer than the given sequence.\"\"\"\n        return [event for event in self._history if event.topic == topic and event.sequence > after_sequence]\n\n    def subscriber_count(self, topic: str) -> int:\n        return len(self._subscribers.get(topic, ()))\n\n\nasync def stream_topic(hub: StreamHub, topic: str, last_seen: int) -> AsyncIterator[Event]:\n    \"\"\"Yields missed events first, then live ones, until the consumer stops iterating.\"\"\"\n    async with hub.subscribe(topic) as queue:\n        for event in hub.replay(topic, last_seen):\n            last_seen = event.sequence\n            yield event\n        while True:\n            event = await queue.get()\n            if event.sequence > last_seen:\n                last_seen = event.sequence\n                yield event\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "app/telemetry/stream_hub.py",
+          "line_start": 41,
+          "line_end": 41
+        },
+        "reason": "Subscriber queues are registered inside an async context manager whose finally block removes the queue and deletes the topic key when its set becomes empty. The registry holds only the queues of live subscriptions and returns to empty when they end."
+      },
+      {
+        "location": {
+          "file": "app/telemetry/stream_hub.py",
+          "line_start": 30,
+          "line_end": 30
+        },
+        "reason": "The history is a deque created with maxlen=history_size, so each append beyond that size drops the oldest event. It is appended to on every publish but never holds more than history_size events."
+      },
+      {
+        "location": {
+          "file": "app/telemetry/stream_hub.py",
+          "line_start": 35,
+          "line_end": 35
+        },
+        "reason": "Each subscriber queue is created with maxsize=queue_size, and publish removes the oldest pending event before adding to a full queue. A consumer that stops reading cannot make its queue grow."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "mimics": "memory-leak",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

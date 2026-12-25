@@ -1,0 +1,31 @@
+{
+  "id": "defects-adversarial-negatives-274",
+  "domain": "defects",
+  "category": "adversarial-negatives",
+  "language": "rust",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "crates/toml_edit/src/de/spanned.rs",
+      "content": "use serde::de::value::BorrowedStrDeserializer;\nuse serde::de::IntoDeserializer as _;\n\nuse super::Error;\n\npub(crate) struct SpannedDeserializer<'de, T: serde::de::IntoDeserializer<'de, Error>> {\n    phantom_data: std::marker::PhantomData<&'de ()>,\n    start: Option<usize>,\n    end: Option<usize>,\n    value: Option<T>,\n}\n\nimpl<'de, T> SpannedDeserializer<'de, T>\nwhere\n    T: serde::de::IntoDeserializer<'de, Error>,\n{\n    pub(crate) fn new(value: T, span: std::ops::Range<usize>) -> Self {\n        Self {\n            phantom_data: Default::default(),\n            start: Some(span.start),\n            end: Some(span.end),\n            value: Some(value),\n        }\n    }\n}\n\nimpl<'de, T> serde::de::MapAccess<'de> for SpannedDeserializer<'de, T>\nwhere\n    T: serde::de::IntoDeserializer<'de, Error>,\n{\n    type Error = Error;\n    fn next_key_seed<K>(&mut self, seed: K) -> Result<Option<K::Value>, Error>\n    where\n        K: serde::de::DeserializeSeed<'de>,\n    {\n        if self.start.is_some() {\n            seed.deserialize(BorrowedStrDeserializer::new(\n                serde_spanned::__unstable::START_FIELD,\n            ))\n            .map(Some)\n        } else if self.end.is_some() {\n            seed.deserialize(BorrowedStrDeserializer::new(\n                serde_spanned::__unstable::END_FIELD,\n            ))\n            .map(Some)\n        } else if self.value.is_some() {\n            seed.deserialize(BorrowedStrDeserializer::new(\n                serde_spanned::__unstable::VALUE_FIELD,\n            ))\n            .map(Some)\n        } else {\n            Ok(None)\n        }\n    }\n\n    fn next_value_seed<V>(&mut self, seed: V) -> Result<V::Value, Error>\n    where\n        V: serde::de::DeserializeSeed<'de>,\n    {\n        if let Some(start) = self.start.take() {\n            seed.deserialize(start.into_deserializer())\n        } else if let Some(end) = self.end.take() {\n            seed.deserialize(end.into_deserializer())\n        } else if let Some(value) = self.value.take() {\n            seed.deserialize(value.into_deserializer())\n        } else {\n            panic!(\"next_value_seed called before next_key_seed\")\n        }\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "stable-file:toml-rs/toml:crates/toml_edit/src/de/spanned.rs@09459439ad2e",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:project-history",
+      "importer:stable-files-v1"
+    ],
+    "license": "Apache-2.0",
+    "source_url": "https://github.com/toml-rs/toml/blob/09459439ad2ef3b15259c6c78ba4fa2671ff60be/crates/toml_edit/src/de/spanned.rs",
+    "source_date": "2023-05-18",
+    "unchanged_until": "2025-06-12"
+  }
+}

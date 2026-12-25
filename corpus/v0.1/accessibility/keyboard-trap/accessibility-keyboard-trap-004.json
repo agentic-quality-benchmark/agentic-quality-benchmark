@@ -1,0 +1,50 @@
+{
+  "id": "accessibility-keyboard-trap-004",
+  "domain": "accessibility",
+  "category": "keyboard-trap",
+  "language": "typescript",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "src/grid/ColumnPanel.tsx",
+      "content": "import React, { useEffect, useRef } from 'react';\n\nexport interface ColumnOption {\n  key: string;\n  title: string;\n}\n\ninterface ColumnPanelProps {\n  columns: ColumnOption[];\n  hiddenKeys: ReadonlySet<string>;\n  onToggle: (key: string, visible: boolean) => void;\n  onShowAll: () => void;\n  onClose: () => void;\n}\n\nexport function ColumnPanel({ columns, hiddenKeys, onToggle, onShowAll, onClose }: ColumnPanelProps) {\n  const panelRef = useRef<HTMLDivElement>(null);\n\n  useEffect(() => {\n    panelRef.current?.querySelector<HTMLElement>('input, button')?.focus();\n  }, []);\n\n  useEffect(() => {\n    function handlePointerDown(event: MouseEvent) {\n      if (panelRef.current && !panelRef.current.contains(event.target as Node)) {\n        onClose();\n      }\n    }\n    document.addEventListener('mousedown', handlePointerDown);\n    return () => document.removeEventListener('mousedown', handlePointerDown);\n  }, [onClose]);\n\n  function handleKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {\n    if (event.key !== 'Tab' || !panelRef.current) {\n      return;\n    }\n    const focusable = panelRef.current.querySelectorAll<HTMLElement>('input, button');\n    const first = focusable[0];\n    const last = focusable[focusable.length - 1];\n    if (event.shiftKey && document.activeElement === first) {\n      event.preventDefault();\n      last.focus();\n    } else if (!event.shiftKey && document.activeElement === last) {\n      event.preventDefault();\n      first.focus();\n    }\n  }\n\n  return (\n    <div ref={panelRef} className=\"column-panel\" role=\"dialog\" aria-labelledby=\"column-panel-title\" onKeyDown={handleKeyDown}>\n      <h2 id=\"column-panel-title\">Visible columns</h2>\n      <ul className=\"column-panel-list\">\n        {columns.map((column) => (\n          <li key={column.key}>\n            <label>\n              <input\n                type=\"checkbox\"\n                checked={!hiddenKeys.has(column.key)}\n                onChange={(event) => onToggle(column.key, event.target.checked)}\n              />\n              {column.title}\n            </label>\n          </li>\n        ))}\n      </ul>\n      <button type=\"button\" onClick={onShowAll}>\n        Show all columns\n      </button>\n    </div>\n  );\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "WCAG-2.1.2",
+        "severity": "critical",
+        "location": {
+          "file": "src/grid/ColumnPanel.tsx",
+          "line_start": 33,
+          "line_end": 45
+        },
+        "description": "The panel moves focus into itself on mount and its keydown handler wraps Tab from the last control to the first and Shift+Tab from the first to the last, so focus cannot leave the panel. Nothing lets a keyboard user end that state: the handler ignores Escape, there is no close button among the controls, and onClose is called only from the document mousedown listener. Once the panel opens, a keyboard user cycles through the checkboxes and the Show all button and can never return to the grid behind it. WCAG 2.1.2 requires a keyboard way out of any component that takes focus.",
+        "fix_available": true
+      },
+      {
+        "type": "WCAG-2.1.1",
+        "severity": "high",
+        "location": {
+          "file": "src/grid/ColumnPanel.tsx",
+          "line_start": 24,
+          "line_end": 29
+        },
+        "description": "Closing the panel is available only through a pointer: onClose is invoked solely by the document mousedown listener when the user clicks outside the panel. There is no keyboard equivalent (no Escape handling and no close button), so the dismiss function cannot be operated from the keyboard, which WCAG 2.1.1 requires for all functionality.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

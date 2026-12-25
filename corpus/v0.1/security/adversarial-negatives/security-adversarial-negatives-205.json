@@ -1,0 +1,31 @@
+{
+  "id": "security-adversarial-negatives-205",
+  "domain": "security",
+  "category": "adversarial-negatives",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/@utils/cookies.ts",
+      "content": "import Cookies from 'js-cookie'\n\nexport enum SAME_SITE_OPTIONS {\n  STRICT = 'strict',\n  LAX = 'lax',\n  NONE = 'none'\n}\n\nexport const DEFAULT_COOKIE_OPTIONS = {\n  expires: 365,\n  sameSite: SAME_SITE_OPTIONS.STRICT\n}\n\nexport function getLegacyCookieName(cookieName: string): string {\n  return `${cookieName}-legacy`\n}\n\n// Cookie legacy system adopted from react-cookie-consent\n// SEE: https://github.com/Mastermindzh/react-cookie-consent\nexport function getCookieValue(cookieName: string): string {\n  let cookieValue = Cookies.get(cookieName)\n\n  // if the cookieValue is undefined check for the legacy cookie\n  if (cookieValue === undefined) {\n    cookieValue = Cookies.get(getLegacyCookieName(cookieName))\n  }\n  return cookieValue\n}\n\nexport function setCookie(\n  cookieName: string,\n  cookieValue: string | boolean,\n  cookieOptions = DEFAULT_COOKIE_OPTIONS\n): void {\n  const cookieSecurity = location ? location.protocol === 'https:' : true\n\n  const options = { ...cookieOptions, security: cookieSecurity }\n\n  // Fallback for older browsers where can not set SameSite=None\n  // SEE: https://web.dev/samesite-cookie-recipes/#handling-incompatible-clients\n  if (cookieOptions.sameSite === SAME_SITE_OPTIONS.NONE)\n    Cookies.set(getLegacyCookieName(cookieName), cookieValue.toString(), {\n      ...options,\n      sameSite: null\n    })\n\n  // set the regular cookie\n  Cookies.set(cookieName, cookieValue.toString(), options)\n}\n\nexport function deleteCookie(cookieName: string): void {\n  const cookiesWithLegacy = [cookieName, getLegacyCookieName(cookieName)]\n\n  cookiesWithLegacy.forEach((cookie) => {\n    Cookies.remove(cookie)\n  })\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "stable-file:oceanprotocol/market:src/@utils/cookies.ts@92b7063b3d5f",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:project-history",
+      "importer:stable-files-v1"
+    ],
+    "license": "Apache-2.0",
+    "source_url": "https://github.com/oceanprotocol/market/blob/92b7063b3d5f1ed94505a77575e5ead9f129e4e7/src/@utils/cookies.ts",
+    "source_date": "2022-09-22",
+    "unchanged_until": "2026-01-07"
+  }
+}

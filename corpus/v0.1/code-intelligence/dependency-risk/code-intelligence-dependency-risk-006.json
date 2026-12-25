@@ -1,0 +1,47 @@
+{
+  "id": "code-intelligence-dependency-risk-006",
+  "domain": "code-intelligence",
+  "category": "dependency-risk",
+  "language": "rust",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "Cargo.toml",
+      "content": "[package]\nname = \"rate-fetcher\"\nversion = \"0.3.0\"\nedition = \"2021\"\n\n[dependencies]\nanyhow = \"1\"\nreqwest = { version = \"0.11\", default-features = false, features = [\"json\"] }\nserde = { version = \"1\", features = [\"derive\"] }\ntokio = { version = \"1\", features = [\"macros\", \"rt-multi-thread\"] }\n"
+    },
+    {
+      "path": "src/carrier.rs",
+      "content": "use std::time::Duration;\n\nuse anyhow::{Context, Result};\nuse serde::Deserialize;\n\nconst RATES_URL: &str = \"https://api.carrier-hub.example/v2/rates\";\n\n/// One shipping option offered by the carrier for a parcel.\n#[derive(Debug, Deserialize)]\npub struct Rate {\n    pub service: String,\n    pub amount_cents: u64,\n    pub transit_days: u8,\n}\n\npub struct CarrierClient {\n    http: reqwest::Client,\n    api_key: String,\n}\n\nimpl CarrierClient {\n    pub fn new(api_key: String) -> Result<Self> {\n        let http = reqwest::Client::builder()\n            .timeout(Duration::from_secs(10))\n            .build()\n            .context(\"building the HTTP client\")?;\n        Ok(Self { http, api_key })\n    }\n\n    /// Fetches the rates for a parcel between two postal codes.\n    pub async fn rates(&self, origin: &str, destination: &str, grams: u32) -> Result<Vec<Rate>> {\n        let grams = grams.to_string();\n        let response = self\n            .http\n            .get(RATES_URL)\n            .bearer_auth(&self.api_key)\n            .query(&[\n                (\"origin\", origin),\n                (\"destination\", destination),\n                (\"grams\", grams.as_str()),\n            ])\n            .send()\n            .await\n            .context(\"requesting rates\")?\n            .error_for_status()\n            .context(\"the carrier answered with an error status\")?;\n        response.json::<Vec<Rate>>().await.context(\"decoding rates\")\n    }\n}\n"
+    },
+    {
+      "path": "src/main.rs",
+      "content": "mod carrier;\n\nuse anyhow::{bail, Context, Result};\n\nuse crate::carrier::CarrierClient;\n\n#[tokio::main]\nasync fn main() -> Result<()> {\n    let args: Vec<String> = std::env::args().skip(1).collect();\n    let [origin, destination, grams] = args.as_slice() else {\n        bail!(\"usage: rate-fetcher <origin> <destination> <grams>\");\n    };\n    let grams: u32 = grams.parse().context(\"grams must be a whole number\")?;\n    let api_key = std::env::var(\"CARRIER_API_KEY\").context(\"CARRIER_API_KEY is not set\")?;\n\n    let client = CarrierClient::new(api_key)?;\n    let mut rates = client.rates(origin, destination, grams).await?;\n    rates.sort_by_key(|rate| rate.amount_cents);\n\n    for rate in &rates {\n        println!(\n            \"{:<16} {:>4}.{:02}  {} days\",\n            rate.service,\n            rate.amount_cents / 100,\n            rate.amount_cents % 100,\n            rate.transit_days\n        );\n    }\n    Ok(())\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "dependency-risk",
+        "severity": "high",
+        "location": {
+          "file": "Cargo.toml",
+          "line_start": 8,
+          "line_end": 8
+        },
+        "description": "reqwest is built with default-features = false and only the json feature, which removes the default TLS backend and enables no other (neither native-tls nor rustls-tls). The crate still compiles, because the client API does not depend on a TLS feature, but src/carrier.rs sends every request to an https:// URL. Without a TLS backend reqwest cannot connect to an https scheme, so CarrierClient::rates fails at run time on every call with a request error and the tool never returns a rate. The dependency needs a TLS feature, for example features = [\"json\", \"rustls-tls\"].",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

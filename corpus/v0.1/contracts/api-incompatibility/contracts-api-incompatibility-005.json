@@ -1,0 +1,43 @@
+{
+  "id": "contracts-api-incompatibility-005",
+  "domain": "contracts",
+  "category": "api-incompatibility",
+  "language": "java",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "openapi/fulfilment.yaml",
+      "content": "openapi: 3.0.3\ninfo:\n  title: Fulfilment API\n  version: 3.1.0\npaths:\n  /orders/{orderId}:\n    get:\n      operationId: getOrder\n      parameters:\n        - name: orderId\n          in: path\n          required: true\n          schema:\n            type: string\n            format: uuid\n      responses:\n        '200':\n          description: The order and its fulfilment progress\n          content:\n            application/json:\n              schema:\n                $ref: '#/components/schemas/Order'\n        '404':\n          description: No order with this id\ncomponents:\n  schemas:\n    Order:\n      type: object\n      required: [id, state, lines, updatedAt]\n      properties:\n        id:\n          type: string\n          format: uuid\n        state:\n          $ref: '#/components/schemas/OrderState'\n        lines:\n          type: array\n          items:\n            $ref: '#/components/schemas/OrderLine'\n        updatedAt:\n          type: string\n          format: date-time\n        carrier:\n          type: string\n    OrderState:\n      type: string\n      enum: [PENDING, PICKING, PARTIALLY_SHIPPED, SHIPPED, CANCELLED]\n    OrderLine:\n      type: object\n      required: [sku, ordered, shipped]\n      properties:\n        sku:\n          type: string\n        ordered:\n          type: integer\n          minimum: 1\n        shipped:\n          type: integer\n          minimum: 0\n"
+    },
+    {
+      "path": "src/main/java/com/depot/client/FulfilmentClient.java",
+      "content": "package com.depot.client;\n\nimport java.io.IOException;\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.time.Duration;\nimport java.time.Instant;\nimport java.util.List;\nimport java.util.Optional;\nimport java.util.UUID;\n\nimport com.fasterxml.jackson.annotation.JsonIgnoreProperties;\nimport com.fasterxml.jackson.databind.ObjectMapper;\nimport com.fasterxml.jackson.databind.json.JsonMapper;\nimport com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;\n\npublic final class FulfilmentClient {\n\n    public enum OrderState { PENDING, PICKING, SHIPPED, CANCELLED }\n\n    @JsonIgnoreProperties(ignoreUnknown = true)\n    public record OrderLine(String sku, int ordered, int shipped) { }\n\n    @JsonIgnoreProperties(ignoreUnknown = true)\n    public record Order(UUID id, OrderState state, List<OrderLine> lines, Instant updatedAt) {\n\n        public boolean fullyShipped() {\n            return state == OrderState.SHIPPED;\n        }\n    }\n\n    private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(10);\n\n    private final HttpClient http;\n    private final URI baseUri;\n    private final ObjectMapper mapper = JsonMapper.builder().addModule(new JavaTimeModule()).build();\n\n    public FulfilmentClient(HttpClient http, URI baseUri) {\n        this.http = http;\n        this.baseUri = baseUri;\n    }\n\n    public Optional<Order> fetchOrder(UUID orderId) throws IOException, InterruptedException {\n        HttpRequest request = HttpRequest.newBuilder(baseUri.resolve(\"/orders/\" + orderId))\n                .header(\"Accept\", \"application/json\")\n                .timeout(REQUEST_TIMEOUT)\n                .GET()\n                .build();\n        HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());\n        if (response.statusCode() == 404) {\n            return Optional.empty();\n        }\n        if (response.statusCode() != 200) {\n            throw new IOException(\"Unexpected status \" + response.statusCode() + \" for order \" + orderId);\n        }\n        return Optional.of(mapper.readValue(response.body(), Order.class));\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "api-incompatibility",
+        "severity": "high",
+        "location": {
+          "file": "src/main/java/com/depot/client/FulfilmentClient.java",
+          "line_start": 21,
+          "line_end": 21
+        },
+        "description": "The client's OrderState enum has no PARTIALLY_SHIPPED constant, although the API's OrderState schema lists it among the values the provider returns. With Jackson's default settings an unknown enum value makes readValue throw InvalidFormatException, so fetchOrder fails with an IOException for every order that is partially shipped instead of returning it.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "id": "accessibility-wcag-violation-003",
+  "domain": "accessibility",
+  "category": "wcag-violation",
+  "language": "other",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "public/usage-report.html",
+      "content": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>Electricity usage report - Northgate Energy</title>\n  <link rel=\"stylesheet\" href=\"/css/report.css\">\n</head>\n<body>\n  <header class=\"site-header\">\n    <a href=\"/\">\n      <img src=\"/img/northgate-logo.svg\" alt=\"Northgate Energy home\" width=\"160\" height=\"40\">\n    </a>\n    <nav aria-label=\"Account\">\n      <ul>\n        <li><a href=\"/account/bills\">Bills</a></li>\n        <li><a href=\"/account/usage\" aria-current=\"page\">Usage</a></li>\n        <li><a href=\"/account/tariff\">Tariff</a></li>\n      </ul>\n    </nav>\n  </header>\n\n  <main>\n    <h1>Electricity usage report</h1>\n    <p>Account 4471-209, 12 Mill Lane. Meter readings are taken on the last day of each month.</p>\n\n    <section aria-labelledby=\"history-heading\">\n      <h2 id=\"history-heading\">Monthly consumption</h2>\n      <p>The chart shows how much electricity you used in each of the last six months.</p>\n      <svg class=\"usage-chart\" viewBox=\"0 0 360 170\" width=\"360\" height=\"170\">\n        <line x1=\"20\" y1=\"140\" x2=\"350\" y2=\"140\" stroke=\"#1f2937\" stroke-width=\"1\"/>\n        <rect x=\"30\" y=\"52\" width=\"36\" height=\"88\" fill=\"#1d4ed8\"/>\n        <rect x=\"84\" y=\"71\" width=\"36\" height=\"69\" fill=\"#1d4ed8\"/>\n        <rect x=\"138\" y=\"96\" width=\"36\" height=\"44\" fill=\"#1d4ed8\"/>\n        <rect x=\"192\" y=\"104\" width=\"36\" height=\"36\" fill=\"#1d4ed8\"/>\n        <rect x=\"246\" y=\"99\" width=\"36\" height=\"41\" fill=\"#1d4ed8\"/>\n        <rect x=\"300\" y=\"64\" width=\"36\" height=\"76\" fill=\"#1d4ed8\"/>\n        <g font-size=\"12\" text-anchor=\"middle\" fill=\"#1f2937\">\n          <text x=\"48\" y=\"158\">Apr</text>\n          <text x=\"102\" y=\"158\">May</text>\n          <text x=\"156\" y=\"158\">Jun</text>\n          <text x=\"210\" y=\"158\">Jul</text>\n          <text x=\"264\" y=\"158\">Aug</text>\n          <text x=\"318\" y=\"158\">Sep</text>\n        </g>\n      </svg>\n    </section>\n\n    <section aria-labelledby=\"tips-heading\">\n      <h2 id=\"tips-heading\">Ways to use less</h2>\n      <img src=\"/img/leaf-divider.svg\" alt=\"\" width=\"360\" height=\"12\">\n      <ul>\n        <li>Run the dishwasher and washing machine on their eco programmes.</li>\n        <li>Switch appliances off at the wall instead of leaving them on standby.</li>\n        <li><a href=\"/advice/heating-controls\">Read our guide to heating controls</a>.</li>\n      </ul>\n    </section>\n  </main>\n\n  <footer>\n    <p>Questions about this report? <a href=\"/contact\">Contact customer services</a>.</p>\n  </footer>\n</body>\n</html>\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "WCAG-1.1.1",
+        "severity": "high",
+        "location": {
+          "file": "public/usage-report.html",
+          "line_start": 30,
+          "line_end": 46
+        },
+        "description": "The monthly consumption bar chart is an inline SVG with no text alternative: no role=\"img\" with an accessible name, no <title> or <desc>, and no table or text on the page that gives the monthly figures. The amount used each month is encoded only in the bar heights, so a screen reader user hears at most the six month labels and cannot get the data the chart exists to convey. WCAG 1.1.1 requires a text alternative for non-text content that presents information.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

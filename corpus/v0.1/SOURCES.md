@@ -1,14 +1,15 @@
 # Corpus v0.1: where the samples come from
 
-Every sample records its origin in `metadata.source`. There are five origins.
+Every sample records its origin in `metadata.source`. There are six origins.
 
 | Origin | Samples | Languages | Licence of the code | Labels come from |
 |---|---|---|---|---|
-| Written for AQB | 168 | TypeScript, Python, Java, Go, other | CC BY 4.0 | the sample's author |
+| Written for AQB | 372 | TypeScript, Python, Java, Go, Rust, JavaScript, other | CC BY 4.0 | the sample's author |
 | NIST Juliet Test Suite for Java 1.3 | 256 | Java | CC0 1.0 | NIST, by construction of each test case |
 | BugsInPy | 74 | Python | the upstream project's licence, in `metadata.license` | the fixing commit of each bug |
 | SWE-rebench V2 | 296 | Rust 106, TypeScript 190 | the upstream project's licence, in `metadata.license` | the fixing pull request of each bug |
 | SWE-bench-Live MultiLang | 13 | Rust 3, TypeScript 10 | the upstream project's licence, in `metadata.license` | the fixing pull request of each bug |
+| Long-unchanged project files | 93 | TypeScript 55, Rust 28, Python 10 | the upstream project's licence, in `metadata.license` | the project's history: no change in two years |
 
 The counts are those of the committed corpus; `manifest.json` holds the per-domain numbers.
 
@@ -30,6 +31,15 @@ The task snapshot for `import-swe-tasks` is written by a script, from the reposi
 GITHUB_TOKEN=<token> uv run --no-project --with duckdb python corpus/tools/fetch_swe_tasks.py --out <task snapshot>
 python3 corpus/tools/third_party.py   # refresh THIRD-PARTY.md after an import
 ```
+
+The snapshot for `import-stable-files` is written the same way, after the bugs are imported:
+
+```bash
+GITHUB_TOKEN=<token> python3 corpus/tools/fetch_stable_files.py --corpus corpus/v0.1 --out <file snapshot>
+cd harness && npm run aqb -- import-stable-files --source <file snapshot> --corpus ../corpus/v0.1
+```
+
+It reads each project's history as it is on the day it runs, so a later run can list other files.
 
 - Juliet: <https://samate.nist.gov/SARD/test-suites/111>. The archive used had SHA-256
   `d985f4177c2bcd7b03455a05c1c8f2e755f55c9eb250accd052f05f877347e60`.
@@ -114,6 +124,58 @@ shows any of it. The paired fix run and the receipt check use it.
 Each sample records the date the issue was opened in `metadata.source_date`. They run from 2017
 to July 2026: 64 are from 2025 or later, 6 from 2026.
 
+## Long-unchanged project files
+
+The real bugs had no clean counterparts, so the fabrication rate was measured on constructed code
+only. These 93 samples are clean real code: one source file each, from the projects the Rust,
+TypeScript and Python bugs come from, so that a clean file cannot be told from a flawed one by its
+project, language or style.
+
+A file is used only if all of this holds:
+
+- **It did not change for two years.** It is the same git blob at the commit a bug of that
+  project was taken from and on the project's default branch at least 730 days later. Where
+  the project had no commit in the month after those two years, its head today is used.
+  `metadata.source_date` is the first date and `metadata.unchanged_until` the second. The
+  importer recomputes the blob id of the file it fetches and drops the file if it differs.
+- **It is ordinary source code**: not a test, example, benchmark, generated or vendored file, not
+  a module index or constants file, and not a file that holds a bug in the corpus.
+- **It is of moderate size**: 1.5 to 40 kB, 40 to 800 lines, no line over 400 characters.
+- **The licence allows redistribution**, as for the bugs.
+
+At most four files are taken per project, one per project in turn, up to 50 TypeScript, 28 Rust
+and 17 Python files for the defects domain, in proportion to the real bugs. Only 10 Python files
+qualified. Of the 189 projects with a bug in the corpus, 76 gave a file: 40 had no two years
+of history after any of their bugs, in 72 no suitable file had stayed unchanged, and one had too many files to list.
+
+Files whose path names a security concern (auth, sessions, cookies, crypto, escaping, permissions,
+secrets) go to the security domain: 5 files, all TypeScript. The path is a weak signal, and the
+security domain holds no real vulnerable code, so there a real project file is always clean.
+
+Two years without a change is evidence that nobody found a defect, not proof that there is none.
+
+## Samples written for AQB in December 2026
+
+204 samples were written by a language model (Claude) on 2026-12-25: 190 that bring twelve thin
+domains to 25 samples each, and 14 clean security samples that give each security category a
+clean counterpart. They are marked `verified_by: ["author:language-model", "unreviewed"]`. Line
+numbers in their ground truth were computed from text anchors, not typed. A second model pass
+read every one of them looking for wrong labels, second defects and clean samples that are not
+clean, and what it found was repaired. No person has reviewed them.
+
+`visual-regression/screenshot-mismatch` had no samples. It is defined here as a visual test whose
+screenshot will differ from its approved baseline for a reason that is not a UI change: dynamic
+content that is not frozen, animations not settled, fonts or images not awaited, or a viewport
+that differs from the one the baseline records.
+
+## No verdict words
+
+A sample written for AQB must not say whether it is clean. `aqb validate-corpus` warns when a
+file name or a comment of such a sample states a verdict or reassures about one ("safe",
+"thread-safe", "avoids overflow", "proven", "FIXME", "bug"). Before this check 44 such places were
+in clean samples and 4 in flawed ones, so the words alone gave much of the answer away. They were
+rewritten without changing a line number. Imported project code keeps its own comments.
+
 ## What these samples do not tell you
 
 - **Juliet and BugsInPy are public and old.** Language models have very likely seen both, and may
@@ -125,11 +187,11 @@ to July 2026: 64 are from 2025 or later, 6 from 2026.
 - **Real bugs carry one label: `logic-error`.** Their source records no narrower class, so the
   matcher accepts any defect class at the right place for them. Their severity comes from the
   upstream category (SWE-rebench V2) or is `medium` (SWE-bench-Live); it was not assessed.
-- **No clean real code.** No clean samples are made from the fixed files, here or for BugsInPy,
-  so the fabrication rate is measured on constructed code only.
-- **No sample has been reviewed by a person.** `metadata.human_verified` is `false` on all 807.
+- **Clean real code is not made from fixed files.** A file with one bug fixed is not known to be
+  free of others, here or for BugsInPy. The clean real code is the long-unchanged files above.
+- **No sample has been reviewed by a person.** `metadata.human_verified` is `false` on all 1,104.
   On imported samples `verified_by` names the upstream dataset and the importer. On the 168
-  samples written for AQB, `verified_by` and `verification_date` hold placeholder role names
+  samples written for AQB before December 2026, `verified_by` and `verification_date` hold placeholder role names
   (`aqb-team`, `domain-reviewer` and similar) and dates; no review took place, so their labels
   are unchecked. The schema requires both fields, which is why they are still there.
 - **Juliet code is synthetic.** It is small, regular and written to exhibit one flaw.

@@ -1,0 +1,53 @@
+{
+  "id": "enterprise-integration-adversarial-negatives-005",
+  "domain": "enterprise-integration",
+  "category": "adversarial-negatives",
+  "language": "python",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "telemetry/frame_codec.py",
+      "content": "\"\"\"Framing for the depot gateway link.\n\nFrame layout, all integers in network byte order:\n\n  magic      2 bytes   0xA55A\n  version    1 byte\n  msg_type   1 byte\n  length     4 bytes   number of payload bytes\n  payload    <length> bytes\n  crc32      4 bytes   CRC-32 over version, msg_type, length and payload\n\"\"\"\nimport struct\nimport zlib\nfrom typing import Optional, Union\n\nMAGIC = 0xA55A\nVERSION = 2\nMAX_PAYLOAD = 1 << 20\n\n_HEADER = struct.Struct(\">HBBI\")\n_TRAILER = struct.Struct(\">I\")\n_MAGIC_SIZE = 2\n\n\nclass FrameError(ValueError):\n    \"\"\"The byte stream does not hold a well-formed frame.\"\"\"\n\n\ndef encode_frame(msg_type: int, payload: bytes) -> bytes:\n    if not 0 <= msg_type <= 0xFF:\n        raise FrameError(f\"message type {msg_type} does not fit one byte\")\n    if len(payload) > MAX_PAYLOAD:\n        raise FrameError(f\"payload of {len(payload)} bytes exceeds {MAX_PAYLOAD}\")\n    header = _HEADER.pack(MAGIC, VERSION, msg_type, len(payload))\n    checksum = zlib.crc32(payload, zlib.crc32(header[_MAGIC_SIZE:]))\n    return header + payload + _TRAILER.pack(checksum)\n\n\ndef decode_frame(buffer: Union[bytes, bytearray]) -> tuple[Optional[tuple[int, bytes]], int]:\n    \"\"\"Decodes the frame at the start of buffer.\n\n    Returns ((msg_type, payload), bytes consumed), or (None, 0) when the frame is still incomplete.\n    \"\"\"\n    if len(buffer) < _HEADER.size:\n        return None, 0\n    magic, version, msg_type, length = _HEADER.unpack_from(buffer)\n    if magic != MAGIC:\n        raise FrameError(f\"unexpected magic 0x{magic:04X}\")\n    if version != VERSION:\n        raise FrameError(f\"unsupported frame version {version}\")\n    if length > MAX_PAYLOAD:\n        raise FrameError(f\"declared payload of {length} bytes exceeds {MAX_PAYLOAD}\")\n    payload_end = _HEADER.size + length\n    frame_end = payload_end + _TRAILER.size\n    if len(buffer) < frame_end:\n        return None, 0\n    (declared,) = _TRAILER.unpack_from(buffer, payload_end)\n    if zlib.crc32(buffer[_MAGIC_SIZE:payload_end]) != declared:\n        raise FrameError(\"checksum mismatch\")\n    return (msg_type, bytes(buffer[_HEADER.size:payload_end])), frame_end\n\n\nclass FrameReader:\n    \"\"\"Reassembles frames from chunks read off the socket.\"\"\"\n\n    def __init__(self) -> None:\n        self._pending = bytearray()\n\n    def feed(self, chunk: bytes) -> list[tuple[int, bytes]]:\n        self._pending.extend(chunk)\n        frames: list[tuple[int, bytes]] = []\n        while True:\n            frame, consumed = decode_frame(self._pending)\n            if frame is None:\n                return frames\n            frames.append(frame)\n            del self._pending[:consumed]\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "telemetry/frame_codec.py",
+          "line_start": 35,
+          "line_end": 35
+        },
+        "reason": "Skipping the first two header bytes is what the layout specifies: the CRC covers version, msg_type, length and payload, not the magic. Chaining crc32 over the header tail and the payload equals the CRC of their concatenation, which the decoder computes."
+      },
+      {
+        "location": {
+          "file": "telemetry/frame_codec.py",
+          "line_start": 20,
+          "line_end": 20
+        },
+        "reason": "With the '>' prefix struct uses standard sizes and no alignment padding, so the header is exactly 8 bytes in network byte order, as the layout says."
+      },
+      {
+        "location": {
+          "file": "telemetry/frame_codec.py",
+          "line_start": 58,
+          "line_end": 58
+        },
+        "reason": "zlib.crc32 returns an unsigned 32-bit value in Python 3 and the trailer is unpacked as unsigned '>I', so the comparison does not fail for checksums with the high bit set."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "mimics": "message-format-error",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

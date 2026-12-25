@@ -1,0 +1,43 @@
+{
+  "id": "enterprise-integration-schema-mismatch-006",
+  "domain": "enterprise-integration",
+  "category": "schema-mismatch",
+  "language": "rust",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "schemas/inventory-adjusted.schema.json",
+      "content": "{\n  \"$schema\": \"https://json-schema.org/draft/2020-12/schema\",\n  \"$id\": \"https://schemas.tallyworks.example/inventory/inventory-adjusted.v2.json\",\n  \"title\": \"InventoryAdjusted\",\n  \"type\": \"object\",\n  \"required\": [\"event_id\", \"sku\", \"warehouse\", \"quantity_delta\", \"reason\", \"adjusted_at\"],\n  \"additionalProperties\": true,\n  \"properties\": {\n    \"event_id\": {\"type\": \"string\", \"format\": \"uuid\"},\n    \"sku\": {\"type\": \"string\", \"minLength\": 1},\n    \"warehouse\": {\"type\": \"string\", \"pattern\": \"^[A-Z]{3}[0-9]{2}$\"},\n    \"quantity_delta\": {\"type\": \"integer\", \"minimum\": -100000, \"maximum\": 100000},\n    \"reason\": {\"enum\": [\"receipt\", \"shrinkage\", \"cycle_count\", \"return\"]},\n    \"adjusted_at\": {\"type\": \"string\", \"format\": \"date-time\"},\n    \"operator\": {\"type\": \"string\"}\n  }\n}\n"
+    },
+    {
+      "path": "src/inventory_events.rs",
+      "content": "//! Decodes `InventoryAdjusted` events (schemas/inventory-adjusted.schema.json) and applies them to stock levels.\n\nuse chrono::{DateTime, Utc};\nuse serde::Deserialize;\nuse thiserror::Error;\nuse uuid::Uuid;\n\n#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]\n#[serde(rename_all = \"snake_case\")]\npub enum Reason {\n    Receipt,\n    Shrinkage,\n    CycleCount,\n    Return,\n}\n\n#[derive(Debug, Clone, Deserialize)]\npub struct InventoryAdjusted {\n    pub event_id: Uuid,\n    pub sku: String,\n    pub warehouse: String,\n    pub quantity_delta: u32,\n    pub reason: Reason,\n    pub adjusted_at: DateTime<Utc>,\n    #[serde(default)]\n    pub operator: Option<String>,\n}\n\n#[derive(Debug, Error)]\npub enum HandleError {\n    #[error(\"payload is not an InventoryAdjusted event: {0}\")]\n    Malformed(#[from] serde_json::Error),\n    #[error(\"stock level update failed: {0}\")]\n    Store(#[source] Box<dyn std::error::Error + Send + Sync>),\n}\n\n/// Running stock level per warehouse and SKU.\npub trait StockLevels {\n    fn apply(\n        &mut self,\n        event_id: Uuid,\n        warehouse: &str,\n        sku: &str,\n        delta: i64,\n    ) -> Result<(), Box<dyn std::error::Error + Send + Sync>>;\n}\n\npub fn decode(payload: &[u8]) -> Result<InventoryAdjusted, serde_json::Error> {\n    serde_json::from_slice(payload)\n}\n\npub fn handle(payload: &[u8], levels: &mut impl StockLevels) -> Result<InventoryAdjusted, HandleError> {\n    let event = decode(payload)?;\n    levels\n        .apply(event.event_id, &event.warehouse, &event.sku, i64::from(event.quantity_delta))\n        .map_err(HandleError::Store)?;\n    Ok(event)\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "schema-mismatch",
+        "severity": "high",
+        "location": {
+          "file": "src/inventory_events.rs",
+          "line_start": 22,
+          "line_end": 22
+        },
+        "description": "The schema defines quantity_delta as an integer from -100000 to 100000, and reasons such as shrinkage reduce stock, but the consumer declares the field as u32. serde_json fails on any negative number, so every event that lowers stock is rejected as malformed and stock levels only ever increase. The field must be a signed type such as i32.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

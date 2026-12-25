@@ -1,0 +1,39 @@
+{
+  "id": "quality-duplication-004",
+  "domain": "quality",
+  "category": "duplication",
+  "language": "typescript",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "src/scheduling/availability.ts",
+      "content": "export interface Booking {\n  roomId: string;\n  staffId: string;\n  /** Minutes from midnight. */\n  start: number;\n  end: number;\n}\n\nexport interface Interval {\n  start: number;\n  end: number;\n}\n\nconst DAY_START = 8 * 60;\nconst DAY_END = 18 * 60;\n\n/** Free intervals of a room within the working day, in ascending order. */\nexport function freeIntervalsForRoom(bookings: readonly Booking[], roomId: string): Interval[] {\n  const busy = bookings\n    .filter((booking) => booking.roomId === roomId)\n    .map((booking) => ({ start: Math.max(booking.start, DAY_START), end: Math.min(booking.end, DAY_END) }))\n    .filter((interval) => interval.start < interval.end)\n    .sort((a, b) => a.start - b.start);\n  const free: Interval[] = [];\n  let cursor = DAY_START;\n  for (const interval of busy) {\n    if (interval.start > cursor) {\n      free.push({ start: cursor, end: interval.start });\n    }\n    cursor = Math.max(cursor, interval.end);\n  }\n  if (cursor < DAY_END) {\n    free.push({ start: cursor, end: DAY_END });\n  }\n  return free;\n}\n\n/** Free intervals of a staff member within the working day, in ascending order. */\nexport function freeIntervalsForStaff(bookings: readonly Booking[], staffId: string): Interval[] {\n  const taken = bookings\n    .filter((booking) => booking.staffId === staffId)\n    .map((booking) => ({ start: Math.max(booking.start, DAY_START), end: Math.min(booking.end, DAY_END) }))\n    .filter((slot) => slot.start < slot.end)\n    .sort((a, b) => a.start - b.start);\n  const gaps: Interval[] = [];\n  let position = DAY_START;\n  for (const slot of taken) {\n    if (slot.start > position) {\n      gaps.push({ start: position, end: slot.start });\n    }\n    position = Math.max(position, slot.end);\n  }\n  if (position < DAY_END) {\n    gaps.push({ start: position, end: DAY_END });\n  }\n  return gaps;\n}\n\n/** Intervals in which both lists are free. Both inputs must be in ascending order. */\nexport function intersect(first: readonly Interval[], second: readonly Interval[]): Interval[] {\n  const shared: Interval[] = [];\n  let i = 0;\n  let j = 0;\n  while (i < first.length && j < second.length) {\n    const start = Math.max(first[i].start, second[j].start);\n    const end = Math.min(first[i].end, second[j].end);\n    if (start < end) {\n      shared.push({ start, end });\n    }\n    if (first[i].end < second[j].end) {\n      i += 1;\n    } else {\n      j += 1;\n    }\n  }\n  return shared;\n}\n\n/** Earliest start at which the room and the staff member are both free for `duration` minutes. */\nexport function earliestSlot(\n  bookings: readonly Booking[],\n  roomId: string,\n  staffId: string,\n  duration: number,\n): number | undefined {\n  const shared = intersect(freeIntervalsForRoom(bookings, roomId), freeIntervalsForStaff(bookings, staffId));\n  return shared.find((interval) => interval.end - interval.start >= duration)?.start;\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "duplication",
+        "severity": "medium",
+        "location": {
+          "file": "src/scheduling/availability.ts",
+          "line_start": 18,
+          "line_end": 56
+        },
+        "description": "freeIntervalsForRoom and freeIntervalsForStaff are the same function copied and renamed: both filter the bookings, clip them to the working day, sort them by start and sweep a cursor from DAY_START to DAY_END collecting the gaps. They differ only in the field compared in the filter (roomId or staffId) and in the names of the local variables. Any change to the sweep, for example a buffer between bookings, has to be made twice and the copies can drift apart. One function that takes the bookings to treat as busy, or a predicate, would serve both.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

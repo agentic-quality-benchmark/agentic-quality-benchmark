@@ -1,0 +1,31 @@
+{
+  "id": "security-adversarial-negatives-204",
+  "domain": "security",
+  "category": "adversarial-negatives",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/@context/CookieConsent.tsx",
+      "content": "import React, {\n  useContext,\n  useState,\n  createContext,\n  useEffect,\n  ReactNode,\n  ReactElement\n} from 'react'\nimport { deleteCookie, getCookieValue, setCookie } from '@utils/cookies'\nimport { UseGdprMetadata, useGdprMetadata } from '@hooks/useGdprMetadata'\nimport { useMarketMetadata } from './MarketMetadata'\n\nexport enum CookieConsentStatus {\n  NOT_AVAILABLE = -1,\n  APPROVED = 0,\n  REJECTED = 1\n}\n\nexport interface ConsentStatus {\n  [name: string]: CookieConsentStatus\n}\n\ninterface ConsentProviderValue {\n  cookies: UseGdprMetadata['optionalCookies']\n  cookieConsentStatus: ConsentStatus\n  setConsentStatus: (cookieName: string, status: CookieConsentStatus) => void\n  resetConsentStatus: (status?: CookieConsentStatus) => void\n}\n\nconst ConsentContext = createContext({} as ConsentProviderValue)\n\nfunction ConsentProvider({ children }: { children: ReactNode }): ReactElement {\n  const cookies = useGdprMetadata()\n\n  const { appConfig } = useMarketMetadata()\n\n  const [consentStatus, setConsentStatus] = useState({} as ConsentStatus)\n\n  function resetConsentStatus(status = CookieConsentStatus.NOT_AVAILABLE) {\n    const resetCookieConsent = {} as ConsentStatus\n    cookies.optionalCookies?.map((cookie) => {\n      deleteCookie(cookie.cookieName)\n      resetCookieConsent[cookie.cookieName] = status\n      return status\n    })\n    setConsentStatus(resetCookieConsent)\n  }\n\n  function setCookieConsentStatus(\n    cookieName: string,\n    status: CookieConsentStatus\n  ) {\n    setConsentStatus({ ...consentStatus, [cookieName]: status })\n  }\n\n  function handleAccept(cookieName: string) {\n    setCookie(cookieName, true)\n    switch (cookieName) {\n      case 'AnalyticsCookieConsent':\n        break\n      default:\n        break\n      // Add your specific logic here\n      // e.g.\n      /* function handleAnalytics() {\n          ReactGA.initialize(analyticsId)\n          ReactGA.pageview(window.location.pathname + window.location.search)\n        } */\n    }\n  }\n\n  function handleReject(cookieName: string) {\n    setCookie(cookieName, false)\n    switch (cookieName) {\n      case 'AnalyticsCookieConsent':\n        break\n      default:\n        break\n      // Add your specific logic here\n    }\n  }\n\n  useEffect(() => {\n    if (appConfig?.privacyPreferenceCenter !== 'true') return\n\n    const initialValues = {} as ConsentStatus\n    cookies.optionalCookies?.map((cookie) => {\n      const cookieValue = getCookieValue(cookie.cookieName)\n\n      switch (cookieValue) {\n        case 'true':\n          initialValues[cookie.cookieName] = CookieConsentStatus.APPROVED\n          break\n        case 'false':\n          initialValues[cookie.cookieName] = CookieConsentStatus.REJECTED\n          break\n        default:\n          initialValues[cookie.cookieName] = CookieConsentStatus.NOT_AVAILABLE\n          break\n      }\n\n      return initialValues\n    })\n\n    setConsentStatus(initialValues)\n  }, [cookies.optionalCookies, appConfig])\n\n  useEffect(() => {\n    // eslint-disable-next-line array-callback-return\n    Object.keys(consentStatus).map((cookieName) => {\n      switch (consentStatus[cookieName]) {\n        case CookieConsentStatus.APPROVED:\n          handleAccept(cookieName)\n          break\n        case CookieConsentStatus.REJECTED:\n          handleReject(cookieName)\n          break\n      }\n    })\n  }, [consentStatus])\n\n  return (\n    <ConsentContext.Provider\n      value={\n        {\n          cookies: cookies.optionalCookies || [],\n          cookieConsentStatus: consentStatus,\n          setConsentStatus: setCookieConsentStatus,\n          resetConsentStatus\n        } as ConsentProviderValue\n      }\n    >\n      {children}\n    </ConsentContext.Provider>\n  )\n}\n\nconst useConsent = (): ConsentProviderValue => useContext(ConsentContext)\n\nexport { ConsentProvider, useConsent, ConsentContext }\nexport default ConsentProvider\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "stable-file:oceanprotocol/market:src/@context/CookieConsent.tsx@92b7063b3d5f",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:project-history",
+      "importer:stable-files-v1"
+    ],
+    "license": "Apache-2.0",
+    "source_url": "https://github.com/oceanprotocol/market/blob/92b7063b3d5f1ed94505a77575e5ead9f129e4e7/src/@context/CookieConsent.tsx",
+    "source_date": "2022-09-22",
+    "unchanged_until": "2026-01-07"
+  }
+}

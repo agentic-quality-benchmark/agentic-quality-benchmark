@@ -1,0 +1,31 @@
+{
+  "id": "defects-adversarial-negatives-254",
+  "domain": "defects",
+  "category": "adversarial-negatives",
+  "language": "rust",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "bpaf_cauwugo/src/add.rs",
+      "content": "use crate::shared::parse_package;\nuse bpaf::*;\nuse std::{path::PathBuf, process::Command};\n\n#[derive(Debug, Clone, Bpaf)]\n#[bpaf(command, generate(parse_add))]\n/// Add dependencies to a Cargo.toml manifest file\npub struct Add {\n    #[bpaf(external)]\n    pub package: Option<&'static str>,\n\n    #[bpaf(external)]\n    pub dest: Dest,\n\n    /// Don't actually write the manifest\n    pub dry_run: bool,\n\n    #[bpaf(external)]\n    pub source: Source,\n}\n\n#[derive(Debug, Clone, Bpaf)]\n#[bpaf(fallback(Dest::Normal))]\npub enum Dest {\n    /// Add as dev dependency\n    Dev,\n\n    /// Add as build dependency\n    Build,\n\n    #[bpaf(hide)]\n    Normal,\n}\n\n#[derive(Debug, Clone, Bpaf)]\npub enum Source {\n    Git {\n        #[bpaf(long, argument(\"URI\"))]\n        /// Git repository location\n        git: String,\n\n        #[bpaf(long, argument(\"BRANCH\"))]\n        /// Git branch to download the crate from\n        branch: Option<String>,\n\n        #[bpaf(long, argument(\"TAG\"))]\n        /// Git tag to download the crate from\n        tag: Option<String>,\n\n        #[bpaf(long, argument(\"REV\"))]\n        /// Git reference to download the crate from\n        rev: Option<String>,\n\n        /// Package name\n        #[bpaf(positional(\"DEP\"))]\n        // we can go to the URL and check what the names are available there...\n        name: Option<String>,\n    },\n    Local {\n        /// Filesystem path to local crate to add\n        path: PathBuf,\n\n        /// Package name\n        #[bpaf(positional(\"DEP\"))]\n        // and ask cargo for names available there...\n        name: Option<String>,\n    },\n    Crates {\n        /// Package registry to use instead of crates.io\n        registry: Option<String>,\n\n        /// Package name\n        #[bpaf(positional(\"DEP\"), complete(complete_available_package))]\n        name: String,\n    },\n}\n\n/// ask cargo search for all the available packages matching the name\n///\n/// TODO: do some filtering - squatted names and such don't belong here\nfn complete_available_package(name: &String) -> Vec<(String, Option<String>)> {\n    if name.is_empty() {\n        return vec![(\"<PACKAGE>\".to_string(), None)];\n    }\n    let mut cmd = Command::new(\"cargo\");\n    cmd.args([\"search\", \"--limit\", \"100\"]); // greedy cargo will print only 100 or so at most :(\n    cmd.arg(name);\n    let output = cmd.output().expect(\"Couldn't run cargo search?\");\n\n    if output.status.code() == Some(0) {\n        String::from_utf8_lossy(&output.stdout)\n            .lines()\n            .filter_map(|line| {\n                if !line.starts_with(name) {\n                    return None;\n                }\n                let (full_package, descr) = line.split_once(\" # \")?;\n                let package = full_package.split(' ').next()?;\n                Some((package.to_owned(), Some(descr.to_owned())))\n            })\n            .collect::<Vec<_>>()\n    } else {\n        panic!(\"{:?}\", output);\n    }\n}\n\nimpl Add {\n    pub fn pass_to_cmd(&self, cmd: &mut Command) {\n        cmd.arg(\"add\");\n        pass_arg!(cmd, self.package, \"--package\");\n        match self.dest {\n            Dest::Dev => {\n                cmd.arg(\"--dev\");\n            }\n            Dest::Build => {\n                cmd.arg(\"--build\");\n            }\n            Dest::Normal => {}\n        }\n        pass_flag!(cmd, self.dry_run, \"--dry-run\");\n        match &self.source {\n            Source::Git {\n                git,\n                branch,\n                tag,\n                rev,\n                name,\n            } => {\n                pass_req_arg!(cmd, git, \"--git\");\n                pass_arg!(cmd, branch, \"--branch\");\n                pass_arg!(cmd, tag, \"--tag\");\n                pass_arg!(cmd, rev, \"--rev\");\n                pass_pos!(cmd, name);\n            }\n            Source::Local { path, name } => {\n                pass_req_arg!(cmd, path, \"--path\");\n                pass_pos!(cmd, name);\n            }\n            Source::Crates { registry, name } => {\n                cmd.arg(name);\n                pass_arg!(cmd, registry, \"--registry\");\n            }\n        }\n    }\n}\n\nfn package() -> impl Parser<Option<&'static str>> {\n    parse_package(\"Package to add a new dependency to\")\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "stable-file:pacak/bpaf:bpaf_cauwugo/src/add.rs@5fc442439a6d",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:project-history",
+      "importer:stable-files-v1"
+    ],
+    "license": "Apache-2.0",
+    "source_url": "https://github.com/pacak/bpaf/blob/5fc442439a6de9b042f718660f0cc7cdb75b3e3e/bpaf_cauwugo/src/add.rs",
+    "source_date": "2023-08-11",
+    "unchanged_until": "2026-11-12"
+  }
+}

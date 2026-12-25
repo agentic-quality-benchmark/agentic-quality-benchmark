@@ -1,0 +1,53 @@
+{
+  "id": "security-adversarial-negatives-301",
+  "domain": "security",
+  "category": "adversarial-negatives",
+  "language": "java",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/main/java/com/docvault/preview/PagePreviewRenderer.java",
+      "content": "package com.docvault.preview;\n\nimport java.io.IOException;\nimport java.nio.file.Files;\nimport java.nio.file.NoSuchFileException;\nimport java.nio.file.Path;\nimport java.nio.file.StandardCopyOption;\nimport java.util.List;\nimport java.util.Set;\nimport java.util.UUID;\nimport java.util.concurrent.Semaphore;\nimport java.util.concurrent.TimeUnit;\n\n/** Renders single pages of stored PDF documents to PNG previews with pdftoppm. */\npublic final class PagePreviewRenderer {\n\n    private static final String RENDERER = \"/usr/bin/pdftoppm\";\n    private static final Set<Integer> RESOLUTIONS = Set.of(72, 96, 150);\n    private static final int MAX_PAGE = 5000;\n    private static final long TIMEOUT_SECONDS = 20;\n\n    private final Path documentDir;\n    private final Path previewDir;\n    private final Semaphore slots = new Semaphore(4);\n\n    public PagePreviewRenderer(Path documentDir, Path previewDir) {\n        this.documentDir = documentDir.toAbsolutePath().normalize();\n        this.previewDir = previewDir.toAbsolutePath().normalize();\n    }\n\n    /**\n     * Returns the preview image for one page, rendering it on first use.\n     * All three arguments are taken from the preview request; the caller has\n     * already checked that the user may read the document.\n     */\n    public Path render(String documentId, int page, int dpi) throws IOException, InterruptedException {\n        if (documentId == null) {\n            throw new IllegalArgumentException(\"document id is required\");\n        }\n        UUID id = UUID.fromString(documentId);\n        if (page < 1 || page > MAX_PAGE) {\n            throw new IllegalArgumentException(\"page out of range\");\n        }\n        if (!RESOLUTIONS.contains(dpi)) {\n            throw new IllegalArgumentException(\"unsupported resolution\");\n        }\n\n        Path source = documentDir.resolve(id + \".pdf\");\n        if (!Files.isRegularFile(source)) {\n            throw new NoSuchFileException(id.toString());\n        }\n        Path target = previewDir.resolve(id + \"-\" + page + \"-\" + dpi + \".png\");\n        if (Files.isRegularFile(target)) {\n            return target;\n        }\n\n        // pdftoppm appends \".png\" to the output prefix when -singlefile is given.\n        Path scratchPrefix = previewDir.resolve(\"render-\" + UUID.randomUUID());\n        Path scratch = Path.of(scratchPrefix + \".png\");\n        List<String> command = List.of(\n                RENDERER, \"-png\", \"-singlefile\",\n                \"-r\", Integer.toString(dpi),\n                \"-f\", Integer.toString(page),\n                \"-l\", Integer.toString(page),\n                source.toString(), scratchPrefix.toString());\n\n        slots.acquire();\n        try {\n            run(command);\n            Files.move(scratch, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);\n            return target;\n        } finally {\n            Files.deleteIfExists(scratch);\n            slots.release();\n        }\n    }\n\n    private static void run(List<String> command) throws IOException, InterruptedException {\n        Process process = new ProcessBuilder(command)\n                .redirectInput(ProcessBuilder.Redirect.from(Path.of(\"/dev/null\").toFile()))\n                .redirectOutput(ProcessBuilder.Redirect.DISCARD)\n                .redirectError(ProcessBuilder.Redirect.DISCARD)\n                .start();\n        try {\n            if (!process.waitFor(TIMEOUT_SECONDS, TimeUnit.SECONDS)) {\n                throw new IOException(\"renderer timed out\");\n            }\n            if (process.exitValue() != 0) {\n                throw new IOException(\"renderer exited with status \" + process.exitValue());\n            }\n        } finally {\n            process.destroyForcibly();\n        }\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "src/main/java/com/docvault/preview/PagePreviewRenderer.java",
+          "line_start": 60,
+          "line_end": 65
+        },
+        "reason": "The command is an argument vector handed to ProcessBuilder, so no shell parses it. The request values that reach it are an int in 1..5000, an int from a fixed set of three, and a UUID that was parsed and printed again; none can hold a metacharacter or start with a dash, and the program path is a constant."
+      },
+      {
+        "location": {
+          "file": "src/main/java/com/docvault/preview/PagePreviewRenderer.java",
+          "line_start": 48,
+          "line_end": 48
+        },
+        "reason": "The file name is built from the canonical text of a parsed java.util.UUID (hex digits and hyphens only), not from the raw request string, so it cannot contain a separator or a dot-dot segment and the path stays inside the document directory."
+      },
+      {
+        "location": {
+          "file": "src/main/java/com/docvault/preview/PagePreviewRenderer.java",
+          "line_start": 79,
+          "line_end": 83
+        },
+        "reason": "Starting an external process is not a defect here: standard streams are redirected so the child cannot block on a pipe, the wait is bounded at 20 seconds, the process is destroyed in the finally block, and a semaphore caps concurrent renders at four."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "mimics": "command-injection",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

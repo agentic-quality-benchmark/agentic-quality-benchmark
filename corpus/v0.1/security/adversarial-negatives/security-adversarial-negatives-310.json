@@ -1,0 +1,61 @@
+{
+  "id": "security-adversarial-negatives-310",
+  "domain": "security",
+  "category": "adversarial-negatives",
+  "language": "python",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "themes/bundle_unpack.py",
+      "content": "\"\"\"Unpacks an uploaded theme bundle (a zip archive) into a new staging directory.\"\"\"\nimport os\nimport re\nimport shutil\nimport stat\nimport tempfile\nimport zipfile\nimport zlib\nfrom pathlib import Path, PurePosixPath\n\nMAX_ARCHIVE_BYTES = 5 * 1024 * 1024\nMAX_MEMBERS = 400\nMAX_MEMBER_BYTES = 4 * 1024 * 1024\nMAX_TOTAL_BYTES = 24 * 1024 * 1024\nMAX_NAME_LENGTH = 180\nMAX_DEPTH = 6\nCHUNK_BYTES = 64 * 1024\nSUFFIXES = {\".css\", \".json\", \".png\", \".txt\", \".woff2\"}\nSEGMENT = re.compile(r\"[A-Za-z0-9][A-Za-z0-9._-]*\")\nCOMPRESSION = {zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED}\nENCRYPTED_FLAG = 0x1\n\n\nclass BundleRejected(Exception):\n    \"\"\"The archive does not follow the bundle rules.\"\"\"\n\n\ndef _segments(name: str) -> tuple[str, ...]:\n    if len(name) > MAX_NAME_LENGTH or \"\\\\\" in name:\n        raise BundleRejected(\"member name not accepted\")\n    path = PurePosixPath(name)\n    parts = path.parts\n    if path.is_absolute() or not 1 <= len(parts) <= MAX_DEPTH:\n        raise BundleRejected(\"member name not accepted\")\n    if not all(SEGMENT.fullmatch(part) for part in parts):\n        raise BundleRejected(\"member name not accepted\")\n    if PurePosixPath(parts[-1]).suffix.lower() not in SUFFIXES:\n        raise BundleRejected(\"file type not accepted\")\n    return parts\n\n\ndef _check_member(info: zipfile.ZipInfo) -> None:\n    file_type = stat.S_IFMT(info.external_attr >> 16)\n    if file_type not in (0, stat.S_IFREG):\n        raise BundleRejected(\"only regular files are accepted\")\n    if info.flag_bits & ENCRYPTED_FLAG or info.compress_type not in COMPRESSION:\n        raise BundleRejected(\"member encoding not accepted\")\n    if info.file_size > MAX_MEMBER_BYTES:\n        raise BundleRejected(\"member too large\")\n\n\ndef _write_member(archive: zipfile.ZipFile, info: zipfile.ZipInfo, target: Path) -> None:\n    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW\n    fd = os.open(target, flags, 0o640)\n    written = 0\n    with os.fdopen(fd, \"wb\") as out, archive.open(info) as source:\n        while chunk := source.read(CHUNK_BYTES):\n            written += len(chunk)\n            if written > info.file_size:\n                raise BundleRejected(\"member larger than declared\")\n            out.write(chunk)\n\n\ndef _unpack_into(archive: zipfile.ZipFile, destination: Path) -> None:\n    entries = archive.infolist()\n    if len(entries) > MAX_MEMBERS:\n        raise BundleRejected(\"too many members\")\n    files = [info for info in entries if not info.is_dir()]\n    if sum(info.file_size for info in files) > MAX_TOTAL_BYTES:\n        raise BundleRejected(\"bundle too large\")\n    for info in files:\n        _check_member(info)\n        parts = _segments(info.filename)\n        parent = destination.joinpath(*parts[:-1])\n        parent.mkdir(mode=0o750, parents=True, exist_ok=True)\n        _write_member(archive, info, parent / parts[-1])\n\n\ndef unpack_bundle(archive_path: Path, staging_root: Path) -> Path:\n    \"\"\"Unpack the archive into a new directory under staging_root and return that directory.\"\"\"\n    destination = Path(tempfile.mkdtemp(prefix=\"bundle-\", dir=staging_root))\n    try:\n        with open(archive_path, \"rb\") as handle:\n            if os.fstat(handle.fileno()).st_size > MAX_ARCHIVE_BYTES:\n                raise BundleRejected(\"archive too large\")\n            with zipfile.ZipFile(handle) as archive:\n                _unpack_into(archive, destination)\n    except (zipfile.BadZipFile, zlib.error, EOFError, FileExistsError, NotADirectoryError) as exc:\n        shutil.rmtree(destination, ignore_errors=True)\n        raise BundleRejected(\"archive could not be unpacked\") from exc\n    except BaseException:\n        shutil.rmtree(destination, ignore_errors=True)\n        raise\n    return destination\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "themes/bundle_unpack.py",
+          "line_start": 74,
+          "line_end": 76
+        },
+        "reason": "The joined segments come from _segments, which rejects backslashes and absolute names and requires every segment to match [A-Za-z0-9][A-Za-z0-9._-]*, so '..', '.', empty and drive-style segments never reach the join. The result always lies under the destination, which mkdtemp created empty and owner-only for this call."
+      },
+      {
+        "location": {
+          "file": "themes/bundle_unpack.py",
+          "line_start": 54,
+          "line_end": 54
+        },
+        "reason": "A member cannot be written through a symbolic link: entries whose mode is not a regular file are refused, the code never creates links (it writes bytes itself instead of calling extract), the destination tree is new, and the file is opened with O_EXCL and O_NOFOLLOW, so an existing name or a link at the final component fails."
+      },
+      {
+        "location": {
+          "file": "themes/bundle_unpack.py",
+          "line_start": 57,
+          "line_end": 61
+        },
+        "reason": "Decompression is bounded, so this is not a zip-bomb path: the archive file is at most 5 MB, there are at most 400 entries, each declared size is at most 4 MB and their sum at most 24 MB (checked before any write), and the loop stops if a member yields more than its declared size."
+      },
+      {
+        "location": {
+          "file": "themes/bundle_unpack.py",
+          "line_start": 90,
+          "line_end": 90
+        },
+        "reason": "The message is a fixed string with no member name, path or library error text; the original exception is only chained for server-side logging, and the partly filled directory is removed before the error leaves the function."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "mimics": "path-traversal",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

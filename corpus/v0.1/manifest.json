@@ -21,7 +21,7 @@
         "unsafe-reflection"
       ],
       "target_samples": 200,
-      "current_samples": 182,
+      "current_samples": 201,
       "status": "in-progress"
     },
     "defects": {
@@ -39,7 +39,7 @@
         "logic-error"
       ],
       "target_samples": 150,
-      "current_samples": 495,
+      "current_samples": 583,
       "status": "in-progress"
     },
     "test-generation": {
@@ -51,7 +51,7 @@
         "adversarial-negatives"
       ],
       "target_samples": 120,
-      "current_samples": 20,
+      "current_samples": 25,
       "status": "in-progress"
     },
     "coverage-analysis": {
@@ -63,7 +63,7 @@
         "adversarial-negatives"
       ],
       "target_samples": 100,
-      "current_samples": 15,
+      "current_samples": 25,
       "status": "in-progress"
     },
     "quality": {
@@ -75,7 +75,7 @@
         "adversarial-negatives"
       ],
       "target_samples": 100,
-      "current_samples": 20,
+      "current_samples": 25,
       "status": "in-progress"
     },
     "requirements": {
@@ -87,7 +87,7 @@
         "adversarial-negatives"
       ],
       "target_samples": 100,
-      "current_samples": 15,
+      "current_samples": 25,
       "status": "in-progress"
     },
     "code-intelligence": {
@@ -98,7 +98,7 @@
         "adversarial-negatives"
       ],
       "target_samples": 100,
-      "current_samples": 5,
+      "current_samples": 25,
       "status": "in-progress"
     },
     "contracts": {
@@ -109,7 +109,7 @@
         "adversarial-negatives"
       ],
       "target_samples": 100,
-      "current_samples": 5,
+      "current_samples": 25,
       "status": "in-progress"
     },
     "accessibility": {
@@ -121,7 +121,7 @@
         "adversarial-negatives"
       ],
       "target_samples": 100,
-      "current_samples": 5,
+      "current_samples": 25,
       "status": "in-progress"
     },
     "performance": {
@@ -132,7 +132,7 @@
         "adversarial-negatives"
       ],
       "target_samples": 100,
-      "current_samples": 5,
+      "current_samples": 25,
       "status": "in-progress"
     },
     "chaos-resilience": {
@@ -143,7 +143,7 @@
         "adversarial-negatives"
       ],
       "target_samples": 80,
-      "current_samples": 5,
+      "current_samples": 25,
       "status": "in-progress"
     },
     "enterprise-integration": {
@@ -154,7 +154,7 @@
         "adversarial-negatives"
       ],
       "target_samples": 80,
-      "current_samples": 5,
+      "current_samples": 25,
       "status": "in-progress"
     },
     "flaky-tests": {
@@ -165,7 +165,7 @@
         "adversarial-negatives"
       ],
       "target_samples": 80,
-      "current_samples": 5,
+      "current_samples": 25,
       "status": "in-progress"
     },
     "visual-regression": {
@@ -177,7 +177,7 @@
         "adversarial-negatives"
       ],
       "target_samples": 70,
-      "current_samples": 5,
+      "current_samples": 25,
       "status": "in-progress"
     },
     "fabrication-stress-test": {
@@ -200,6 +200,6 @@
     "rust": "10%"
   },
   "total_target_samples": 1680,
-  "total_current_samples": 807,
+  "total_current_samples": 1104,
   "held_out_percentage": 30
 }

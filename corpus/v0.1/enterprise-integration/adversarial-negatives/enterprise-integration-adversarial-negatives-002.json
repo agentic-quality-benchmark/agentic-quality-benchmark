@@ -1,0 +1,53 @@
+{
+  "id": "enterprise-integration-adversarial-negatives-002",
+  "domain": "enterprise-integration",
+  "category": "adversarial-negatives",
+  "language": "typescript",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "src/streams/order-enricher.ts",
+      "content": "import { Consumer, EachBatchPayload, Kafka, Message, Producer } from 'kafkajs';\n\nconst SOURCE_TOPIC = 'orders.placed.v1';\nconst TARGET_TOPIC = 'orders.enriched.v1';\nconst REJECTED_TOPIC = 'orders.placed.v1.rejected';\nconst GROUP_ID = 'order-enricher';\n\nexport interface CustomerProfile {\n  segment: string;\n  region: string;\n}\n\nexport interface CustomerDirectory {\n  lookup(customerId: string): Promise<CustomerProfile | null>;\n}\n\ninterface Routed {\n  topic: string;\n  messages: Message[];\n}\n\nexport class OrderEnricher {\n  private readonly consumer: Consumer;\n  private readonly producer: Producer;\n\n  constructor(kafka: Kafka, private readonly customers: CustomerDirectory, instanceId: string) {\n    this.consumer = kafka.consumer({ groupId: GROUP_ID, readUncommitted: false });\n    this.producer = kafka.producer({\n      transactionalId: `${GROUP_ID}-${instanceId}`,\n      idempotent: true,\n      maxInFlightRequests: 1,\n    });\n  }\n\n  async start(): Promise<void> {\n    await this.producer.connect();\n    await this.consumer.connect();\n    await this.consumer.subscribe({ topic: SOURCE_TOPIC, fromBeginning: true });\n    await this.consumer.run({\n      autoCommit: false,\n      eachBatchAutoResolve: false,\n      eachBatch: (payload) => this.handleBatch(payload),\n    });\n  }\n\n  async stop(): Promise<void> {\n    await this.consumer.disconnect();\n    await this.producer.disconnect();\n  }\n\n  private async handleBatch({ batch, resolveOffset, heartbeat, isStale }: EachBatchPayload): Promise<void> {\n    if (batch.messages.length === 0 || isStale()) {\n      return;\n    }\n    const last = batch.messages[batch.messages.length - 1];\n    const transaction = await this.producer.transaction();\n    try {\n      for (const message of batch.messages) {\n        const routed = await this.route(message.key, message.value);\n        if (routed !== null) {\n          await transaction.send(routed);\n        }\n        await heartbeat();\n      }\n      await transaction.sendOffsets({\n        consumerGroupId: GROUP_ID,\n        topics: [\n          {\n            topic: batch.topic,\n            partitions: [{ partition: batch.partition, offset: (BigInt(last.offset) + 1n).toString() }],\n          },\n        ],\n      });\n      await transaction.commit();\n    } catch (error) {\n      await transaction.abort();\n      throw error;\n    }\n    resolveOffset(last.offset);\n  }\n\n  private async route(key: Buffer | null, value: Buffer | null): Promise<Routed | null> {\n    if (value === null) {\n      return null;\n    }\n    let order: unknown;\n    try {\n      order = JSON.parse(value.toString('utf8'));\n    } catch {\n      return { topic: REJECTED_TOPIC, messages: [{ key, value }] };\n    }\n    if (typeof order !== 'object' || order === null || Array.isArray(order)) {\n      return { topic: REJECTED_TOPIC, messages: [{ key, value }] };\n    }\n    const customerId = (order as Record<string, unknown>).customerId;\n    if (typeof customerId !== 'string' || customerId === '') {\n      return { topic: REJECTED_TOPIC, messages: [{ key, value }] };\n    }\n    const profile = await this.customers.lookup(customerId);\n    const enriched = { ...order, customerSegment: profile?.segment ?? null, customerRegion: profile?.region ?? null };\n    return { topic: TARGET_TOPIC, messages: [{ key, value: JSON.stringify(enriched) }] };\n  }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "src/streams/order-enricher.ts",
+          "line_start": 40,
+          "line_end": 41
+        },
+        "reason": "Offsets are not lost although autoCommit is off and consumer.commitOffsets is never called: the consumed position is committed through transaction.sendOffsets, in the same transaction as the produced records, which is the consume-transform-produce pattern."
+      },
+      {
+        "location": {
+          "file": "src/streams/order-enricher.ts",
+          "line_start": 70,
+          "line_end": 70
+        },
+        "reason": "Adding one does not skip a message. A committed Kafka offset is the position of the next message to read, so last.offset + 1 is the value that has to be committed."
+      },
+      {
+        "location": {
+          "file": "src/streams/order-enricher.ts",
+          "line_start": 79,
+          "line_end": 79
+        },
+        "reason": "resolveOffset takes the offset of the last processed message as it is; kafkajs derives the next fetch position itself, so no + 1 belongs here, and calling it after the commit is the intended order."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "mimics": "protocol-violation",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

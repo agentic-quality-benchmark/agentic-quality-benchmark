@@ -1,0 +1,54 @@
+{
+  "id": "contracts-api-incompatibility-002",
+  "domain": "contracts",
+  "category": "api-incompatibility",
+  "language": "typescript",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "openapi/catalog-search.yaml",
+      "content": "openapi: 3.0.3\ninfo:\n  title: Catalog Search API\n  version: 2.3.0\nservers:\n  - url: https://search.example.com\nsecurity:\n  - bearerAuth: []\npaths:\n  /v1/search:\n    get:\n      operationId: searchCatalog\n      parameters:\n        - name: q\n          in: query\n          required: true\n          schema:\n            type: string\n            minLength: 1\n        - name: limit\n          in: query\n          description: Maximum number of hits to return.\n          schema:\n            type: integer\n            minimum: 1\n            maximum: 100\n            default: 20\n        - name: cursor\n          in: query\n          description: Value of nextCursor from the previous page.\n          schema:\n            type: string\n      responses:\n        '200':\n          description: One page of hits, best match first\n          content:\n            application/json:\n              schema:\n                $ref: '#/components/schemas/SearchPage'\n        '400':\n          description: A query parameter is missing or out of range\n        '401':\n          description: Missing or expired access token\ncomponents:\n  securitySchemes:\n    bearerAuth:\n      type: http\n      scheme: bearer\n  schemas:\n    SearchPage:\n      type: object\n      required: [results, totalCount, nextCursor]\n      properties:\n        results:\n          type: array\n          items:\n            $ref: '#/components/schemas/SearchHit'\n        totalCount:\n          type: integer\n          minimum: 0\n        nextCursor:\n          type: string\n          nullable: true\n    SearchHit:\n      type: object\n      required: [sku, title, score]\n      properties:\n        sku:\n          type: string\n        title:\n          type: string\n        score:\n          type: number\n"
+    },
+    {
+      "path": "src/clients/catalog-search-client.ts",
+      "content": "export interface SearchHit {\n  sku: string;\n  title: string;\n  score: number;\n}\n\nexport interface SearchPage {\n  results: SearchHit[];\n  total: number;\n  nextCursor: string | null;\n}\n\nexport class CatalogSearchError extends Error {\n  constructor(readonly status: number) {\n    super(`catalog search failed with status ${status}`);\n    this.name = 'CatalogSearchError';\n  }\n}\n\nexport class CatalogSearchClient {\n  constructor(\n    private readonly baseUrl: string,\n    private readonly accessToken: () => Promise<string>,\n    private readonly fetchImpl: typeof fetch = (input, init) => fetch(input, init),\n  ) {}\n\n  /** Fetches one page of hits; pass the previous page's nextCursor to continue. */\n  async search(query: string, pageSize = 50, cursor?: string): Promise<SearchPage> {\n    const url = new URL('/v1/search', this.baseUrl);\n    url.searchParams.set('q', query);\n    url.searchParams.set('page_size', String(pageSize));\n    if (cursor !== undefined) {\n      url.searchParams.set('cursor', cursor);\n    }\n\n    const response = await this.fetchImpl(url, {\n      headers: {\n        Accept: 'application/json',\n        Authorization: `Bearer ${await this.accessToken()}`,\n      },\n    });\n    if (!response.ok) {\n      throw new CatalogSearchError(response.status);\n    }\n    return (await response.json()) as SearchPage;\n  }\n\n  /** Collects every hit for a query by following cursors. */\n  async searchAll(query: string): Promise<SearchHit[]> {\n    const hits: SearchHit[] = [];\n    let cursor: string | undefined;\n    do {\n      const page = await this.search(query, 100, cursor);\n      hits.push(...page.results);\n      cursor = page.nextCursor ?? undefined;\n    } while (cursor !== undefined);\n    return hits;\n  }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "api-incompatibility",
+        "severity": "medium",
+        "location": {
+          "file": "src/clients/catalog-search-client.ts",
+          "line_start": 31,
+          "line_end": 31
+        },
+        "description": "The client sends the page size as the query parameter page_size, but the API defines the parameter as limit and has no page_size. The requested size never reaches the provider, so every call returns the default of 20 hits (or is rejected if the provider is strict about unknown parameters) regardless of the pageSize argument.",
+        "fix_available": true
+      },
+      {
+        "type": "api-incompatibility",
+        "severity": "medium",
+        "location": {
+          "file": "src/clients/catalog-search-client.ts",
+          "line_start": 9,
+          "line_end": 9
+        },
+        "description": "The client's SearchPage type reads the hit count from a property named total, while the API's SearchPage schema names it totalCount and has no total. The cast hides the mismatch at compile time, so callers always see total as undefined at run time and cannot show or use the number of matches.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

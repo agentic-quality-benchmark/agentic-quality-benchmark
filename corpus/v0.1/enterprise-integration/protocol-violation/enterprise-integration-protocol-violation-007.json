@@ -1,0 +1,39 @@
+{
+  "id": "enterprise-integration-protocol-violation-007",
+  "domain": "enterprise-integration",
+  "category": "protocol-violation",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/webhooks/carrier-webhook.ts",
+      "content": "import { createHmac, timingSafeEqual } from 'node:crypto';\nimport express, { Request, Response, Router } from 'express';\n\n/*\n * Tracking events from the carrier.\n *\n * Each delivery carries `X-Carrier-Signature: t=<unix seconds>,v1=<hex>`. The hex\n * value is HMAC-SHA256, keyed with the endpoint secret, of `<t>.<request body>`.\n * Deliveries whose timestamp is more than five minutes off are refused.\n */\n\nconst TOLERANCE_SECONDS = 300;\n\nexport interface TrackingEventSink {\n  record(eventId: string, event: unknown): Promise<void>;\n}\n\ninterface SignatureHeader {\n  timestamp: string;\n  digest: Buffer;\n}\n\nfunction parseSignatureHeader(header: string | undefined): SignatureHeader | null {\n  if (header === undefined) {\n    return null;\n  }\n  const parts = new Map<string, string>();\n  for (const part of header.split(',')) {\n    const separator = part.indexOf('=');\n    if (separator > 0) {\n      parts.set(part.slice(0, separator).trim(), part.slice(separator + 1).trim());\n    }\n  }\n  const timestamp = parts.get('t');\n  const digest = parts.get('v1');\n  if (timestamp === undefined || !/^\\d{1,12}$/.test(timestamp)) {\n    return null;\n  }\n  if (digest === undefined || !/^[0-9a-f]{64}$/.test(digest)) {\n    return null;\n  }\n  return { timestamp, digest: Buffer.from(digest, 'hex') };\n}\n\nexport function carrierWebhookRouter(secret: string, sink: TrackingEventSink): Router {\n  const router = Router();\n\n  router.post('/webhooks/carrier', express.json({ limit: '256kb' }), async (req: Request, res: Response) => {\n    const signature = parseSignatureHeader(req.header('x-carrier-signature'));\n    if (signature === null) {\n      res.status(400).json({ error: 'missing or malformed signature header' });\n      return;\n    }\n    if (Math.abs(Date.now() / 1000 - Number(signature.timestamp)) > TOLERANCE_SECONDS) {\n      res.status(401).json({ error: 'signature timestamp outside tolerance' });\n      return;\n    }\n\n    const expected = createHmac('sha256', secret)\n      .update(`${signature.timestamp}.${JSON.stringify(req.body)}`)\n      .digest();\n    if (expected.length !== signature.digest.length || !timingSafeEqual(expected, signature.digest)) {\n      res.status(401).json({ error: 'signature mismatch' });\n      return;\n    }\n\n    const eventId: unknown = req.body?.id;\n    if (typeof eventId !== 'string' || eventId === '') {\n      res.status(422).json({ error: 'event has no id' });\n      return;\n    }\n    try {\n      await sink.record(eventId, req.body);\n      res.status(204).end();\n    } catch (error) {\n      console.error('carrier event %s could not be recorded', eventId, error);\n      res.status(503).json({ error: 'temporarily unavailable' });\n    }\n  });\n\n  return router;\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "protocol-violation",
+        "severity": "high",
+        "location": {
+          "file": "src/webhooks/carrier-webhook.ts",
+          "line_start": 60,
+          "line_end": 60
+        },
+        "description": "The carrier signs `<t>.<request body>` as transmitted, but the handler computes the HMAC over JSON.stringify(req.body), a re-serialisation of the body that express.json() has already parsed. Whitespace, key order, number formatting and escaped characters are not preserved by parse and stringify, so the digest differs for any delivery that is not byte-identical to Node's compact output. Genuine events are refused with 401 and the carrier retries and eventually gives up. The signature has to be checked against the raw request bytes.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

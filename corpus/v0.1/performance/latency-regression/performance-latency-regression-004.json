@@ -1,0 +1,43 @@
+{
+  "id": "performance-latency-regression-004",
+  "domain": "performance",
+  "category": "latency-regression",
+  "language": "java",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "src/main/java/com/acme/fx/ExchangeRateCache.java",
+      "content": "package com.acme.fx;\n\nimport java.math.BigDecimal;\nimport java.time.Clock;\nimport java.time.Duration;\nimport java.time.Instant;\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Objects;\n\n/** Keeps the rates returned by the provider for a fixed time. Shared by all checkout threads. */\npublic final class ExchangeRateCache {\n\n    private record Entry(BigDecimal rate, Instant expiresAt) {}\n\n    private final RateProvider provider;\n    private final Clock clock;\n    private final Duration ttl;\n    private final Map<CurrencyPair, Entry> entries = new HashMap<>();\n\n    public ExchangeRateCache(RateProvider provider, Clock clock, Duration ttl) {\n        this.provider = Objects.requireNonNull(provider, \"provider\");\n        this.clock = Objects.requireNonNull(clock, \"clock\");\n        this.ttl = Objects.requireNonNull(ttl, \"ttl\");\n        if (ttl.isZero() || ttl.isNegative()) {\n            throw new IllegalArgumentException(\"ttl must be positive\");\n        }\n    }\n\n    public synchronized BigDecimal rate(CurrencyPair pair) throws RateUnavailableException {\n        Objects.requireNonNull(pair, \"pair\");\n        Instant now = clock.instant();\n        Entry cached = entries.get(pair);\n        if (cached != null && cached.expiresAt().isAfter(now)) {\n            return cached.rate();\n        }\n        BigDecimal fresh = provider.fetch(pair);\n        entries.put(pair, new Entry(fresh, now.plus(ttl)));\n        return fresh;\n    }\n\n    public synchronized void invalidate(CurrencyPair pair) {\n        entries.remove(pair);\n    }\n}\n"
+    },
+    {
+      "path": "src/main/java/com/acme/fx/HttpRateProvider.java",
+      "content": "package com.acme.fx;\n\nimport java.io.IOException;\nimport java.math.BigDecimal;\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.time.Duration;\nimport java.util.Objects;\n\n/** Reads spot rates from the treasury rates API. */\npublic final class HttpRateProvider implements RateProvider {\n\n    private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(3);\n\n    private final HttpClient client;\n    private final URI baseUri;\n\n    public HttpRateProvider(HttpClient client, URI baseUri) {\n        this.client = Objects.requireNonNull(client, \"client\");\n        this.baseUri = Objects.requireNonNull(baseUri, \"baseUri\");\n    }\n\n    @Override\n    public BigDecimal fetch(CurrencyPair pair) throws RateUnavailableException {\n        String path = \"/v1/rates/\" + pair.base().getCurrencyCode() + \"/\" + pair.quote().getCurrencyCode();\n        HttpRequest request = HttpRequest.newBuilder(baseUri.resolve(path))\n                .timeout(REQUEST_TIMEOUT)\n                .header(\"Accept\", \"text/plain\")\n                .GET()\n                .build();\n        HttpResponse<String> response;\n        try {\n            response = client.send(request, HttpResponse.BodyHandlers.ofString());\n        } catch (IOException e) {\n            throw new RateUnavailableException(\"could not fetch rate for \" + pair, e);\n        } catch (InterruptedException e) {\n            Thread.currentThread().interrupt();\n            throw new RateUnavailableException(\"interrupted while fetching rate for \" + pair, e);\n        }\n        if (response.statusCode() != 200) {\n            throw new RateUnavailableException(\"rates API returned \" + response.statusCode() + \" for \" + pair);\n        }\n        try {\n            return new BigDecimal(response.body().trim());\n        } catch (NumberFormatException e) {\n            throw new RateUnavailableException(\"rates API returned a malformed rate for \" + pair, e);\n        }\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "latency-regression",
+        "severity": "high",
+        "location": {
+          "file": "src/main/java/com/acme/fx/ExchangeRateCache.java",
+          "line_start": 30,
+          "line_end": 37
+        },
+        "description": "rate() is synchronized on the cache instance and calls provider.fetch(pair) while it holds that monitor. The provider makes an HTTP request with a 3 second timeout, so whenever any currency pair is missing or expired, every other thread calling rate() is blocked until the request finishes, including threads that only need a fresh entry for a different pair. Threads waiting for the same expired pair then fetch it again one after another when the upstream call fails. Under load a slow rates API turns every checkout thread into a queue behind one remote call. The remote call should run outside the shared lock, for example with a ConcurrentHashMap and a per-key load.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

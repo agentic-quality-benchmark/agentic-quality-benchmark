@@ -1,0 +1,61 @@
+{
+  "id": "security-adversarial-negatives-312",
+  "domain": "security",
+  "category": "adversarial-negatives",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/comments/comment-list.ts",
+      "content": "export interface CommentRecord {\n  id: string;\n  authorName: string;\n  authorUrl: string | null;\n  body: string;\n  postedAt: string;\n}\n\nconst MAX_COMMENTS = 200;\nconst MAX_NAME_CODE_POINTS = 80;\nconst MAX_BODY_CODE_POINTS = 4000;\nconst LINK_PATTERN = /https?:\\/\\/[^\\s<>\"']+/gi;\n\nfunction clip(text: string, maxCodePoints: number): string {\n  let out = '';\n  let count = 0;\n  for (const ch of text) {\n    if (count === maxCodePoints) {\n      return out + '\\u2026';\n    }\n    out += ch;\n    count += 1;\n  }\n  return out;\n}\n\n/** Returns the normalised address for an absolute http(s) URL without credentials, otherwise null. */\nfunction webAddress(raw: string): string | null {\n  let url: URL;\n  try {\n    url = new URL(raw);\n  } catch {\n    return null;\n  }\n  if (url.protocol !== 'http:' && url.protocol !== 'https:') {\n    return null;\n  }\n  if (url.username !== '' || url.password !== '') {\n    return null;\n  }\n  return url.href;\n}\n\nfunction externalLink(address: string, label: string): HTMLAnchorElement {\n  const link = document.createElement('a');\n  link.href = address;\n  link.rel = 'nofollow ugc noopener noreferrer';\n  link.target = '_blank';\n  link.textContent = label;\n  return link;\n}\n\nfunction appendBody(parent: HTMLElement, body: string): void {\n  const text = clip(body, MAX_BODY_CODE_POINTS);\n  let cursor = 0;\n  for (const match of text.matchAll(LINK_PATTERN)) {\n    const start = match.index ?? 0;\n    const address = webAddress(match[0]);\n    if (address === null) {\n      continue;\n    }\n    parent.append(text.slice(cursor, start), externalLink(address, match[0]));\n    cursor = start + match[0].length;\n  }\n  parent.append(text.slice(cursor));\n}\n\nfunction renderComment(comment: CommentRecord): HTMLElement {\n  const item = document.createElement('article');\n  item.className = 'comment';\n  item.dataset.commentId = comment.id;\n\n  const header = document.createElement('header');\n  const name = clip(comment.authorName, MAX_NAME_CODE_POINTS);\n  const address = comment.authorUrl === null ? null : webAddress(comment.authorUrl);\n  if (address === null) {\n    const author = document.createElement('span');\n    author.textContent = name;\n    header.append(author);\n  } else {\n    header.append(externalLink(address, name));\n  }\n\n  const posted = new Date(comment.postedAt);\n  if (!Number.isNaN(posted.getTime())) {\n    const stamp = document.createElement('time');\n    stamp.dateTime = posted.toISOString();\n    stamp.textContent = posted.toLocaleDateString();\n    header.append(' ', stamp);\n  }\n\n  const body = document.createElement('p');\n  body.className = 'comment-body';\n  appendBody(body, comment.body);\n\n  item.append(header, body);\n  return item;\n}\n\nexport function renderComments(container: HTMLElement, comments: readonly CommentRecord[]): void {\n  const fragment = document.createDocumentFragment();\n  for (const comment of comments.slice(0, MAX_COMMENTS)) {\n    fragment.append(renderComment(comment));\n  }\n  container.replaceChildren(fragment);\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "src/comments/comment-list.ts",
+          "line_start": 46,
+          "line_end": 46
+        },
+        "reason": "Every value assigned to href has passed webAddress, which parses it with the URL constructor and accepts only the http: and https: protocols, then returns the parser's serialised form. A javascript:, data: or vbscript: address, or a relative string, returns null and no link is made."
+      },
+      {
+        "location": {
+          "file": "src/comments/comment-list.ts",
+          "line_start": 62,
+          "line_end": 62
+        },
+        "reason": "Strings passed to append() become text nodes and are never parsed as markup, and the link label is set through textContent, so comment text containing tags or event-handler attributes is shown literally."
+      },
+      {
+        "location": {
+          "file": "src/comments/comment-list.ts",
+          "line_start": 71,
+          "line_end": 71
+        },
+        "reason": "dataset writes a data-comment-id attribute value through the DOM, which cannot break out of the attribute, and a data-* attribute is neither executed nor registered as a named property on document or window the way id and name are."
+      },
+      {
+        "location": {
+          "file": "src/comments/comment-list.ts",
+          "line_start": 48,
+          "line_end": 48
+        },
+        "reason": "The new tab gets no handle on the opener because rel includes noopener and noreferrer on the same element."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "mimics": "xss",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

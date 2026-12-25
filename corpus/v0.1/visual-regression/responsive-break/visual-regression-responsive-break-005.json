@@ -1,0 +1,43 @@
+{
+  "id": "visual-regression-responsive-break-005",
+  "domain": "visual-regression",
+  "category": "responsive-break",
+  "language": "other",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "src/inbox/inbox-list.html",
+      "content": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>Inbox | Relay Support</title>\n  <link rel=\"stylesheet\" href=\"inbox-list.css\">\n</head>\n<body>\n  <main class=\"inbox\">\n    <h1 class=\"inbox__heading\">Inbox</h1>\n    <ul class=\"inbox__list\">\n      <li class=\"message message--unread\">\n        <img class=\"message__avatar\" src=\"/avatars/priya-raman.png\" alt=\"\" width=\"40\" height=\"40\">\n        <div class=\"message__body\">\n          <p class=\"message__subject\">Refund for order 48213 has not arrived after ten working days</p>\n          <p class=\"message__preview\">Hello, I returned the standing desk frame on the 3rd and the tracking page shows it was received.</p>\n        </div>\n        <time class=\"message__time\" datetime=\"2026-11-18T09:42\">09:42</time>\n      </li>\n      <li class=\"message\">\n        <img class=\"message__avatar\" src=\"/avatars/tomasz-wrona.png\" alt=\"\" width=\"40\" height=\"40\">\n        <div class=\"message__body\">\n          <p class=\"message__subject\">Invoice address change</p>\n          <p class=\"message__preview\">Could you update the billing address on our account before the next invoice run?</p>\n        </div>\n        <time class=\"message__time\" datetime=\"2026-11-18T08:15\">08:15</time>\n      </li>\n      <li class=\"message\">\n        <img class=\"message__avatar\" src=\"/avatars/lucia-ferrer.png\" alt=\"\" width=\"40\" height=\"40\">\n        <div class=\"message__body\">\n          <p class=\"message__subject\">Re: Delivery window for the conference chairs</p>\n          <p class=\"message__preview\">Thursday morning works. The loading bay is on the north side of the building.</p>\n        </div>\n        <time class=\"message__time\" datetime=\"2026-11-17T17:03\">Yesterday</time>\n      </li>\n    </ul>\n  </main>\n</body>\n</html>\n"
+    },
+    {
+      "path": "src/inbox/inbox-list.css",
+      "content": "body {\n  margin: 0;\n  font-family: system-ui, -apple-system, \"Segoe UI\", sans-serif;\n  color: #1f2937;\n}\n\n.inbox {\n  max-width: 760px;\n  margin: 0 auto;\n  padding: 16px;\n}\n\n.inbox__heading {\n  margin: 0 0 12px;\n  font-size: 1.5rem;\n}\n\n.inbox__list {\n  margin: 0;\n  padding: 0;\n  list-style: none;\n  border: 1px solid #e5e7eb;\n  border-radius: 8px;\n}\n\n.message {\n  display: flex;\n  align-items: center;\n  gap: 12px;\n  padding: 12px 16px;\n}\n\n.message + .message {\n  border-top: 1px solid #e5e7eb;\n}\n\n.message__avatar {\n  flex: none;\n  width: 40px;\n  height: 40px;\n  border-radius: 50%;\n}\n\n.message__body {\n  flex: 1;\n}\n\n.message__subject,\n.message__preview {\n  margin: 0;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n\n.message__subject {\n  font-weight: 500;\n}\n\n.message--unread .message__subject {\n  font-weight: 700;\n}\n\n.message__preview {\n  font-size: 0.875rem;\n  color: #6b7280;\n}\n\n.message__time {\n  flex: none;\n  font-size: 0.8125rem;\n  color: #6b7280;\n}\n\n@media (max-width: 480px) {\n  .inbox {\n    padding: 8px;\n  }\n\n  .message {\n    padding: 10px 12px;\n  }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "responsive-break",
+        "severity": "high",
+        "location": {
+          "file": "src/inbox/inbox-list.css",
+          "line_start": 44,
+          "line_end": 45
+        },
+        "description": "`.message__body` is a flex item with the default `min-width: auto`, so it cannot shrink below the min-content width of its children, and the subject and preview lines are `white-space: nowrap`. The row is therefore as wide as the longest unwrapped line: on any viewport narrower than that text (every phone, for the first message) the row overflows the list, the timestamp is pushed off screen, the page scrolls sideways, and the `text-overflow: ellipsis` on the lines never takes effect. Adding `min-width: 0` to `.message__body` lets it shrink so the lines truncate.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

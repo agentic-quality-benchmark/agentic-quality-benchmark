@@ -1,0 +1,53 @@
+{
+  "id": "performance-adversarial-negatives-004",
+  "domain": "performance",
+  "category": "adversarial-negatives",
+  "language": "typescript",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "src/sync/contact-export.ts",
+      "content": "import { once } from 'node:events';\nimport type { Writable } from 'node:stream';\n\nconst CHANNELS = ['email', 'sms', 'push'] as const;\nexport type Channel = (typeof CHANNELS)[number];\n\nexport interface Contact {\n  id: string;\n  email: string;\n  displayName: string;\n  consents: Partial<Record<Channel, boolean>>;\n}\n\nexport interface ContactPage {\n  contacts: Contact[];\n  nextCursor: string | null;\n}\n\nexport interface CrmClient {\n  listContacts(params: { cursor: string | null; limit: number; updatedSince: string }): Promise<ContactPage>;\n}\n\nexport interface ExportStats {\n  contacts: number;\n  optIns: Record<Channel, number>;\n}\n\nconst PAGE_LIMIT = 200;\n\n/** Writes every contact changed since the given time to `out` as newline-delimited JSON. */\nexport async function exportContacts(crm: CrmClient, out: Writable, updatedSince: Date): Promise<ExportStats> {\n  const stats: ExportStats = { contacts: 0, optIns: { email: 0, sms: 0, push: 0 } };\n  const since = updatedSince.toISOString();\n  let cursor: string | null = null;\n\n  do {\n    const page: ContactPage = await crm.listContacts({ cursor, limit: PAGE_LIMIT, updatedSince: since });\n\n    for (const contact of page.contacts) {\n      const channels: Channel[] = [];\n      for (const channel of CHANNELS) {\n        if (contact.consents[channel] === true) {\n          channels.push(channel);\n          stats.optIns[channel] += 1;\n        }\n      }\n\n      const line = JSON.stringify({ id: contact.id, email: contact.email, name: contact.displayName, channels });\n      if (!out.write(`${line}\\n`)) {\n        await once(out, 'drain');\n      }\n      stats.contacts += 1;\n    }\n\n    cursor = page.nextCursor;\n  } while (cursor !== null);\n\n  return stats;\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "src/sync/contact-export.ts",
+          "line_start": 37,
+          "line_end": 37
+        },
+        "reason": "The pages cannot be requested concurrently: each request needs the cursor returned by the previous page. Awaiting one page per iteration is the only way to walk a cursor-paginated API, and it uses the page limit of 200."
+      },
+      {
+        "location": {
+          "file": "src/sync/contact-export.ts",
+          "line_start": 41,
+          "line_end": 41
+        },
+        "reason": "The inner loop runs over a constant tuple of three channels, so the nested loops are linear in the number of contacts and not quadratic."
+      },
+      {
+        "location": {
+          "file": "src/sync/contact-export.ts",
+          "line_start": 50,
+          "line_end": 50
+        },
+        "reason": "The await runs only when write() reports a full buffer. It is the standard backpressure handling for a Writable; without it a fast source would buffer the whole export in memory. It does not add a wait per row."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "mimics": "latency-regression",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

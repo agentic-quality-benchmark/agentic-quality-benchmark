@@ -1,0 +1,43 @@
+{
+  "id": "flaky-tests-timing-dependent-004",
+  "domain": "flaky-tests",
+  "category": "timing-dependent",
+  "language": "java",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "src/main/java/com/acme/support/Ticket.java",
+      "content": "package com.acme.support;\n\nimport java.time.Clock;\nimport java.time.Instant;\nimport java.util.Objects;\n\n/** A support ticket and the times it was opened and last changed. */\npublic final class Ticket {\n\n    public enum Status { OPEN, IN_PROGRESS, RESOLVED }\n\n    private final String id;\n    private final Clock clock;\n    private final Instant openedAt;\n    private Instant updatedAt;\n    private Status status;\n\n    public Ticket(String id, Clock clock) {\n        this.id = Objects.requireNonNull(id, \"id\");\n        this.clock = Objects.requireNonNull(clock, \"clock\");\n        this.openedAt = clock.instant();\n        this.updatedAt = openedAt;\n        this.status = Status.OPEN;\n    }\n\n    /** Moves the ticket to another status and records the time of the change. */\n    public void transitionTo(Status next) {\n        Objects.requireNonNull(next, \"next\");\n        if (status == Status.RESOLVED) {\n            throw new IllegalStateException(\"ticket \" + id + \" is already resolved\");\n        }\n        if (next == status) {\n            return;\n        }\n        status = next;\n        updatedAt = clock.instant();\n    }\n\n    public String id() {\n        return id;\n    }\n\n    public Status status() {\n        return status;\n    }\n\n    public Instant openedAt() {\n        return openedAt;\n    }\n\n    public Instant updatedAt() {\n        return updatedAt;\n    }\n}\n"
+    },
+    {
+      "path": "src/test/java/com/acme/support/TicketTest.java",
+      "content": "package com.acme.support;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport java.time.Clock;\nimport java.time.Instant;\nimport java.time.ZoneOffset;\nimport org.junit.jupiter.api.Test;\n\nclass TicketTest {\n\n    private static final Instant NOON = Instant.parse(\"2025-02-03T12:00:00Z\");\n\n    @Test\n    void newTicketIsOpenAndUnchanged() {\n        Ticket ticket = new Ticket(\"T-100\", Clock.fixed(NOON, ZoneOffset.UTC));\n\n        assertEquals(Ticket.Status.OPEN, ticket.status());\n        assertEquals(NOON, ticket.openedAt());\n        assertEquals(NOON, ticket.updatedAt());\n    }\n\n    @Test\n    void transitionRecordsALaterUpdateTime() {\n        Ticket ticket = new Ticket(\"T-101\", Clock.systemUTC());\n\n        ticket.transitionTo(Ticket.Status.IN_PROGRESS);\n\n        assertEquals(Ticket.Status.IN_PROGRESS, ticket.status());\n        assertTrue(ticket.updatedAt().isAfter(ticket.openedAt()));\n    }\n\n    @Test\n    void transitionToTheCurrentStatusChangesNothing() {\n        Ticket ticket = new Ticket(\"T-102\", Clock.fixed(NOON, ZoneOffset.UTC));\n\n        ticket.transitionTo(Ticket.Status.OPEN);\n\n        assertEquals(Ticket.Status.OPEN, ticket.status());\n        assertEquals(ticket.openedAt(), ticket.updatedAt());\n    }\n\n    @Test\n    void resolvedTicketCannotBeReopened() {\n        Ticket ticket = new Ticket(\"T-103\", Clock.fixed(NOON, ZoneOffset.UTC));\n        ticket.transitionTo(Ticket.Status.RESOLVED);\n\n        IllegalStateException error =\n                assertThrows(IllegalStateException.class, () -> ticket.transitionTo(Ticket.Status.OPEN));\n\n        assertTrue(error.getMessage().contains(\"T-103\"));\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "timing-dependent",
+        "severity": "medium",
+        "location": {
+          "file": "src/test/java/com/acme/support/TicketTest.java",
+          "line_start": 27,
+          "line_end": 32
+        },
+        "description": "The test uses the system clock and asserts that updatedAt is strictly after openedAt, although the two instants are read only a few instructions apart. When both reads fall within one tick of the clock (a millisecond on Java 8, and coarser timer resolution on some platforms and virtual machines) the instants are equal, isAfter is false and the test fails. The outcome depends on clock resolution and execution speed; a clock the test advances is needed.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

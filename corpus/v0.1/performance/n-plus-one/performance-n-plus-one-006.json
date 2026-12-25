@@ -1,0 +1,39 @@
+{
+  "id": "performance-n-plus-one-006",
+  "domain": "performance",
+  "category": "n-plus-one",
+  "language": "rust",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "src/handlers/teams.rs",
+      "content": "use serde::Serialize;\nuse sqlx::PgPool;\nuse uuid::Uuid;\n\n#[derive(Debug, sqlx::FromRow)]\nstruct TeamRow {\n    id: Uuid,\n    name: String,\n}\n\n#[derive(Debug, Serialize)]\npub struct TeamSummary {\n    pub id: Uuid,\n    pub name: String,\n    pub member_count: i64,\n    pub open_ticket_count: i64,\n}\n\n/// Lists the teams of an organisation for the admin overview page.\npub async fn list_team_summaries(pool: &PgPool, org_id: Uuid) -> Result<Vec<TeamSummary>, sqlx::Error> {\n    let teams: Vec<TeamRow> = sqlx::query_as(\"SELECT id, name FROM teams WHERE org_id = $1 ORDER BY name\")\n        .bind(org_id)\n        .fetch_all(pool)\n        .await?;\n\n    let mut summaries = Vec::with_capacity(teams.len());\n    for team in teams {\n        let member_count: i64 = sqlx::query_scalar(\"SELECT COUNT(*) FROM team_members WHERE team_id = $1\")\n            .bind(team.id)\n            .fetch_one(pool)\n            .await?;\n        let open_ticket_count: i64 =\n            sqlx::query_scalar(\"SELECT COUNT(*) FROM tickets WHERE team_id = $1 AND status = 'open'\")\n                .bind(team.id)\n                .fetch_one(pool)\n                .await?;\n\n        summaries.push(TeamSummary {\n            id: team.id,\n            name: team.name,\n            member_count,\n            open_ticket_count,\n        });\n    }\n    Ok(summaries)\n}\n\n/// Renames a team; returns false when the team does not belong to the organisation.\npub async fn rename_team(pool: &PgPool, org_id: Uuid, team_id: Uuid, name: &str) -> Result<bool, sqlx::Error> {\n    let result = sqlx::query(\"UPDATE teams SET name = $1 WHERE id = $2 AND org_id = $3\")\n        .bind(name)\n        .bind(team_id)\n        .bind(org_id)\n        .execute(pool)\n        .await?;\n    Ok(result.rows_affected() == 1)\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "n-plus-one",
+        "severity": "high",
+        "location": {
+          "file": "src/handlers/teams.rs",
+          "line_start": 27,
+          "line_end": 33
+        },
+        "description": "For every team returned by the first query the loop awaits two more queries, one counting team_members and one counting open tickets. An organisation with N teams costs 1 + 2N sequential round trips to the database for one page load, so the response time grows linearly with the number of teams. Both counts can be computed for all teams at once, with GROUP BY team_id queries filtered by the organisation or with joins in the first query.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

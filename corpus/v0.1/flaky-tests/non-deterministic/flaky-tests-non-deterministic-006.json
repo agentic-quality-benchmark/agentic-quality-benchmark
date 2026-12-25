@@ -1,0 +1,43 @@
+{
+  "id": "flaky-tests-non-deterministic-006",
+  "domain": "flaky-tests",
+  "category": "non-deterministic",
+  "language": "go",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "internal/feed/merge.go",
+      "content": "package feed\n\nimport (\n\t\"context\"\n\t\"errors\"\n)\n\n// ErrClosed is returned when a quote stream has been closed by its producer.\nvar ErrClosed = errors.New(\"feed: stream closed\")\n\n// Quote is one price update from a venue.\ntype Quote struct {\n\tVenue      string\n\tSymbol     string\n\tPriceCents int64\n}\n\n// Next returns the next quote available on either stream. It returns ctx.Err() when the\n// context ends before a quote arrives and ErrClosed when it reads from a closed stream.\nfunc Next(ctx context.Context, primary, backup <-chan Quote) (Quote, error) {\n\tselect {\n\tcase q, ok := <-primary:\n\t\tif !ok {\n\t\t\treturn Quote{}, ErrClosed\n\t\t}\n\t\treturn q, nil\n\tcase q, ok := <-backup:\n\t\tif !ok {\n\t\t\treturn Quote{}, ErrClosed\n\t\t}\n\t\treturn q, nil\n\tcase <-ctx.Done():\n\t\treturn Quote{}, ctx.Err()\n\t}\n}\n"
+    },
+    {
+      "path": "internal/feed/merge_test.go",
+      "content": "package feed\n\nimport (\n\t\"context\"\n\t\"errors\"\n\t\"testing\"\n)\n\nfunc TestNextReadsFromBackupWhenPrimaryIsIdle(t *testing.T) {\n\tprimary := make(chan Quote, 1)\n\tbackup := make(chan Quote, 1)\n\tbackup <- Quote{Venue: \"backup\", Symbol: \"ACME\", PriceCents: 10150}\n\n\tgot, err := Next(context.Background(), primary, backup)\n\tif err != nil {\n\t\tt.Fatalf(\"Next returned error: %v\", err)\n\t}\n\tif got.Venue != \"backup\" || got.PriceCents != 10150 {\n\t\tt.Errorf(\"got %+v, want the backup quote at 10150\", got)\n\t}\n}\n\nfunc TestNextTakesPrimaryQuoteFirst(t *testing.T) {\n\tprimary := make(chan Quote, 1)\n\tbackup := make(chan Quote, 1)\n\tprimary <- Quote{Venue: \"primary\", Symbol: \"ACME\", PriceCents: 10125}\n\tbackup <- Quote{Venue: \"backup\", Symbol: \"ACME\", PriceCents: 10150}\n\n\tgot, err := Next(context.Background(), primary, backup)\n\tif err != nil {\n\t\tt.Fatalf(\"Next returned error: %v\", err)\n\t}\n\tif got.Venue != \"primary\" {\n\t\tt.Errorf(\"got quote from %q, want primary\", got.Venue)\n\t}\n}\n\nfunc TestNextReportsClosedStream(t *testing.T) {\n\tprimary := make(chan Quote)\n\tbackup := make(chan Quote)\n\tclose(primary)\n\n\t_, err := Next(context.Background(), primary, backup)\n\tif !errors.Is(err, ErrClosed) {\n\t\tt.Errorf(\"got error %v, want ErrClosed\", err)\n\t}\n}\n\nfunc TestNextStopsWhenContextIsCancelled(t *testing.T) {\n\tprimary := make(chan Quote)\n\tbackup := make(chan Quote)\n\tctx, cancel := context.WithCancel(context.Background())\n\tcancel()\n\n\t_, err := Next(ctx, primary, backup)\n\tif !errors.Is(err, context.Canceled) {\n\t\tt.Errorf(\"got error %v, want context.Canceled\", err)\n\t}\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "non-deterministic",
+        "severity": "high",
+        "location": {
+          "file": "internal/feed/merge_test.go",
+          "line_start": 26,
+          "line_end": 34
+        },
+        "description": "The test puts a quote on both buffered channels and then expects Next to return the primary one. Next reads both channels in a single select, and when several cases are ready Go picks one of them uniformly at random, so the backup quote is returned in about half of the runs and the test fails. Nothing in Next gives the primary stream priority; the test asserts an ordering the code does not provide.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

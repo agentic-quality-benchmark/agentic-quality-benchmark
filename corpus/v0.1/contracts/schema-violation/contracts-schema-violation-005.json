@@ -1,0 +1,54 @@
+{
+  "id": "contracts-schema-violation-005",
+  "domain": "contracts",
+  "category": "schema-violation",
+  "language": "java",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "schemas/payment-captured.schema.json",
+      "content": "{\n  \"$schema\": \"https://json-schema.org/draft/2020-12/schema\",\n  \"$id\": \"https://schemas.example.com/billing/payment-captured.schema.json\",\n  \"title\": \"PaymentCaptured\",\n  \"type\": \"object\",\n  \"additionalProperties\": false,\n  \"required\": [\"eventId\", \"paymentId\", \"amount\", \"currency\", \"capturedAt\", \"method\"],\n  \"properties\": {\n    \"eventId\": { \"type\": \"string\", \"format\": \"uuid\" },\n    \"paymentId\": { \"type\": \"string\", \"minLength\": 1 },\n    \"amount\": {\n      \"type\": \"integer\",\n      \"minimum\": 1,\n      \"description\": \"Captured amount in the currency's minor unit (for example cents).\"\n    },\n    \"currency\": { \"type\": \"string\", \"pattern\": \"^[A-Z]{3}$\" },\n    \"capturedAt\": { \"type\": \"string\", \"format\": \"date-time\" },\n    \"method\": { \"enum\": [\"card\", \"bank_transfer\", \"wallet\"] }\n  }\n}\n"
+    },
+    {
+      "path": "src/main/java/com/acme/billing/events/PaymentCapturedPublisher.java",
+      "content": "package com.acme.billing.events;\n\nimport java.math.BigDecimal;\nimport java.time.Instant;\nimport java.util.Currency;\nimport java.util.LinkedHashMap;\nimport java.util.Map;\nimport java.util.Objects;\nimport java.util.UUID;\n\nimport com.fasterxml.jackson.core.JsonProcessingException;\nimport com.fasterxml.jackson.databind.ObjectMapper;\n\npublic final class PaymentCapturedPublisher {\n\n    public enum Method { CARD, BANK_TRANSFER, WALLET }\n\n    /** A captured payment; {@code amount} is in the currency's major unit, for example 12.50 for EUR. */\n    public record Payment(String id, BigDecimal amount, Currency currency, Instant capturedAt, Method method) {\n        public Payment {\n            Objects.requireNonNull(id, \"id\");\n            Objects.requireNonNull(amount, \"amount\");\n            Objects.requireNonNull(currency, \"currency\");\n            Objects.requireNonNull(capturedAt, \"capturedAt\");\n            Objects.requireNonNull(method, \"method\");\n            if (id.isEmpty()) {\n                throw new IllegalArgumentException(\"id must not be empty\");\n            }\n            if (amount.signum() <= 0) {\n                throw new IllegalArgumentException(\"amount must be positive\");\n            }\n        }\n    }\n\n    public interface EventSink {\n        void send(String topic, String key, String body);\n    }\n\n    private static final String TOPIC = \"billing.payment-captured\";\n\n    private final ObjectMapper mapper;\n    private final EventSink sink;\n\n    public PaymentCapturedPublisher(ObjectMapper mapper, EventSink sink) {\n        this.mapper = Objects.requireNonNull(mapper, \"mapper\");\n        this.sink = Objects.requireNonNull(sink, \"sink\");\n    }\n\n    public void publish(Payment payment) throws JsonProcessingException {\n        Map<String, Object> event = new LinkedHashMap<>();\n        event.put(\"eventId\", UUID.randomUUID().toString());\n        event.put(\"paymentId\", payment.id());\n        event.put(\"amount\", payment.amount());\n        event.put(\"currency\", payment.currency().getCurrencyCode());\n        event.put(\"capturedAt\", payment.capturedAt().toString());\n        event.put(\"method\", payment.method().name());\n        sink.send(TOPIC, payment.id(), mapper.writeValueAsString(event));\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "schema-violation",
+        "severity": "critical",
+        "location": {
+          "file": "src/main/java/com/acme/billing/events/PaymentCapturedPublisher.java",
+          "line_start": 53,
+          "line_end": 53
+        },
+        "description": "The schema defines amount as an integer in the currency's minor unit, but the publisher writes the BigDecimal major-unit amount unchanged. A payment of 12.50 is serialized as 12.50, which is not an integer and fails validation; a whole amount such as 40 passes validation but is read by consumers as 40 cents, a hundredfold understatement of the captured sum.",
+        "fix_available": true
+      },
+      {
+        "type": "schema-violation",
+        "severity": "high",
+        "location": {
+          "file": "src/main/java/com/acme/billing/events/PaymentCapturedPublisher.java",
+          "line_start": 56,
+          "line_end": 56
+        },
+        "description": "method is written with Enum.name(), producing \"CARD\", \"BANK_TRANSFER\" or \"WALLET\". The schema enum only permits the lower-case values \"card\", \"bank_transfer\" and \"wallet\", so every published event fails validation on this property.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

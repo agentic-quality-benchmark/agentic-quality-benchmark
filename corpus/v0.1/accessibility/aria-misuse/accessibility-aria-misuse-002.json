@@ -1,0 +1,39 @@
+{
+  "id": "accessibility-aria-misuse-002",
+  "domain": "accessibility",
+  "category": "aria-misuse",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/billing/PlanSelector.tsx",
+      "content": "import React, { useRef } from 'react';\n\nexport interface Plan {\n  id: string;\n  name: string;\n  monthlyPrice: number;\n  seats: number;\n}\n\ninterface PlanSelectorProps {\n  plans: Plan[];\n  value: string | null;\n  onChange: (planId: string) => void;\n}\n\nconst price = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });\n\nexport function PlanSelector({ plans, value, onChange }: PlanSelectorProps) {\n  const optionRefs = useRef<Array<HTMLDivElement | null>>([]);\n  const checkedIndex = plans.findIndex((plan) => plan.id === value);\n  // With nothing chosen yet, the first option is the one reachable with Tab.\n  const tabStopIndex = checkedIndex === -1 ? 0 : checkedIndex;\n\n  function select(index: number) {\n    onChange(plans[index].id);\n    optionRefs.current[index]?.focus();\n  }\n\n  function handleKeyDown(event: React.KeyboardEvent<HTMLDivElement>, index: number) {\n    switch (event.key) {\n      case 'ArrowRight':\n      case 'ArrowDown':\n        event.preventDefault();\n        select((index + 1) % plans.length);\n        break;\n      case 'ArrowLeft':\n      case 'ArrowUp':\n        event.preventDefault();\n        select((index - 1 + plans.length) % plans.length);\n        break;\n      case ' ':\n        event.preventDefault();\n        select(index);\n        break;\n    }\n  }\n\n  return (\n    <div className=\"plan-selector\">\n      <h3 id=\"plan-selector-label\">Billing plan</h3>\n      <div role=\"radiogroup\" aria-labelledby=\"plan-selector-label\" className=\"plan-options\">\n        {plans.map((plan, index) => (\n          <div\n            key={plan.id}\n            ref={(node) => {\n              optionRefs.current[index] = node;\n            }}\n            role=\"radio\"\n            tabIndex={index === tabStopIndex ? 0 : -1}\n            className={index === checkedIndex ? 'plan-option plan-option-checked' : 'plan-option'}\n            onClick={() => select(index)}\n            onKeyDown={(event) => handleKeyDown(event, index)}\n          >\n            <span className=\"plan-name\">{plan.name}</span>\n            <span className=\"plan-price\">{price.format(plan.monthlyPrice)} per month</span>\n            <span className=\"plan-seats\">Up to {plan.seats} seats</span>\n          </div>\n        ))}\n      </div>\n    </div>\n  );\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "WCAG-4.1.2",
+        "severity": "high",
+        "location": {
+          "file": "src/billing/PlanSelector.tsx",
+          "line_start": 58,
+          "line_end": 60
+        },
+        "description": "Each plan option has role=\"radio\" but never sets aria-checked, which is a required state for that role. Which plan is chosen is expressed only through the plan-option-checked class name, so assistive technology cannot report the selected plan: a screen reader announces every option as an unchecked radio button (or with no state), before and after the user makes a choice. WCAG 4.1.2 requires the state of a custom control to be programmatically determinable; add aria-checked={index === checkedIndex}.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

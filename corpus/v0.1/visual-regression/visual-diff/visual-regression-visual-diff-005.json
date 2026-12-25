@@ -1,0 +1,47 @@
+{
+  "id": "visual-regression-visual-diff-005",
+  "domain": "visual-regression",
+  "category": "visual-diff",
+  "language": "other",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "CHANGELOG.md",
+      "content": "# typography.css\n\n## v2\n\n- Section titles are enlarged from 1.5rem to 1.75rem.\n- Heading rules use the `font` shorthand instead of separate font-family,\n  font-size and font-weight declarations. Apart from the section title size,\n  text renders as in v1.\n\n## v1\n\n- Body, page title, section title, lede and caption styles.\n"
+    },
+    {
+      "path": "src/styles/typography-v1.css",
+      "content": ":root {\n  --font-body: \"Inter\", system-ui, sans-serif;\n  --font-heading: \"Source Serif 4\", Georgia, serif;\n}\n\nbody {\n  font-family: var(--font-body);\n  font-size: 1rem;\n  line-height: 1.6;\n  color: #1f2937;\n}\n\n.page-title {\n  margin: 0 0 0.5em;\n  font-family: var(--font-heading);\n  font-size: 2rem;\n  font-weight: 700;\n  line-height: 1.2;\n  letter-spacing: -0.01em;\n}\n\n.section-title {\n  margin: 2em 0 0.5em;\n  line-height: 1.25;\n  font-family: var(--font-heading);\n  font-size: 1.5rem;\n  font-weight: 600;\n}\n\n.lede {\n  margin: 0 0 1.5em;\n  font-size: 1.125rem;\n  line-height: 1.5;\n  color: #4b5563;\n}\n\n.caption {\n  margin: 0.5em 0 0;\n  font-size: 0.8125rem;\n  line-height: 1.4;\n  color: #6b7280;\n}\n"
+    },
+    {
+      "path": "src/styles/typography-v2.css",
+      "content": ":root {\n  --font-body: \"Inter\", system-ui, sans-serif;\n  --font-heading: \"Source Serif 4\", Georgia, serif;\n}\n\nbody {\n  font-family: var(--font-body);\n  font-size: 1rem;\n  line-height: 1.6;\n  color: #1f2937;\n}\n\n.page-title {\n  margin: 0 0 0.5em;\n  font: 700 2rem/1.2 var(--font-heading);\n  letter-spacing: -0.01em;\n}\n\n.section-title {\n  margin: 2em 0 0.5em;\n  line-height: 1.25;\n  font: 600 1.75rem var(--font-heading);\n}\n\n.lede {\n  margin: 0 0 1.5em;\n  font-size: 1.125rem;\n  line-height: 1.5;\n  color: #4b5563;\n}\n\n.caption {\n  margin: 0.5em 0 0;\n  font-size: 0.8125rem;\n  line-height: 1.4;\n  color: #6b7280;\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "visual-diff",
+        "severity": "medium",
+        "location": {
+          "file": "src/styles/typography-v2.css",
+          "line_start": 21,
+          "line_end": 22
+        },
+        "description": "The `font` shorthand resets every font sub-property it does not mention, including line-height, to its initial value. In `.section-title` the shorthand carries no line-height and follows the `line-height: 1.25` declaration, so the computed line-height becomes `normal` instead of 1.25. Section titles that wrap get different line spacing and a different block height than in v1, which the changelog does not intend (only the size changes). `.page-title` is fine because its shorthand includes `/1.2`. Write `font: 600 1.75rem/1.25 var(--font-heading)`.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

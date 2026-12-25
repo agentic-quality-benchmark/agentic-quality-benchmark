@@ -1,0 +1,54 @@
+{
+  "id": "enterprise-integration-schema-mismatch-003",
+  "domain": "enterprise-integration",
+  "category": "schema-mismatch",
+  "language": "typescript",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "src/billing/invoice-webhook-sender.ts",
+      "content": "export interface InvoiceLine {\n  description: string;\n  quantity: number;\n  unitPriceMinor: number;\n}\n\nexport interface Invoice {\n  id: string;\n  number: string;\n  customer: { id: string; name: string; vatNumber?: string };\n  currency: string;\n  totalMinor: number;\n  issuedOn: Date;\n  dueOn: Date;\n  lines: InvoiceLine[];\n}\n\nfunction toIsoDate(value: Date): string {\n  return value.toISOString().slice(0, 10);\n}\n\nexport function toWebhookPayload(invoice: Invoice) {\n  return {\n    event: 'invoice.finalized' as const,\n    invoice_id: invoice.id,\n    invoice_number: invoice.number,\n    customer: {\n      id: invoice.customer.id,\n      name: invoice.customer.name,\n      vat_number: invoice.customer.vatNumber,\n    },\n    currency: invoice.currency,\n    total_minor: invoice.totalMinor,\n    issued_on: toIsoDate(invoice.issuedOn),\n    due_on: toIsoDate(invoice.dueOn),\n    lines: invoice.lines.map((line) => ({\n      description: line.description,\n      quantity: line.quantity,\n      unit_price_minor: line.unitPriceMinor,\n    })),\n  };\n}\n\nexport async function sendInvoiceWebhook(endpoint: string, token: string, invoice: Invoice): Promise<void> {\n  const response = await fetch(endpoint, {\n    method: 'POST',\n    headers: {\n      'content-type': 'application/json',\n      authorization: `Bearer ${token}`,\n      'idempotency-key': `invoice.finalized:${invoice.id}`,\n    },\n    body: JSON.stringify(toWebhookPayload(invoice)),\n    signal: AbortSignal.timeout(10_000),\n  });\n  if (!response.ok) {\n    throw new Error(`invoice webhook for ${invoice.number} returned HTTP ${response.status}`);\n  }\n}\n"
+    },
+    {
+      "path": "src/erp/invoice-webhook-schema.ts",
+      "content": "import { z } from 'zod';\n\nconst isoDate = z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/);\n\nconst lineSchema = z.object({\n  description: z.string(),\n  quantity: z.number(),\n  unit_price_minor: z.number().int(),\n});\n\nexport const invoiceFinalizedSchema = z.object({\n  event: z.literal('invoice.finalized'),\n  invoice_id: z.string(),\n  invoice_number: z.string(),\n  customer: z.object({\n    id: z.string(),\n    name: z.string(),\n    vat_number: z.string().nullable(),\n  }),\n  currency: z.string(),\n  total_minor: z.number().int(),\n  issued_on: isoDate,\n  due_on: isoDate,\n  lines: z.array(lineSchema),\n});\n\nexport type InvoiceFinalized = z.infer<typeof invoiceFinalizedSchema>;\n\nexport class InvalidInvoicePayload extends Error {\n  constructor(readonly issues: z.ZodIssue[]) {\n    super(`invoice webhook payload rejected: ${issues.map((issue) => issue.path.join('.')).join(', ')}`);\n    this.name = 'InvalidInvoicePayload';\n  }\n}\n\nexport function parseInvoiceFinalized(body: unknown): InvoiceFinalized {\n  const result = invoiceFinalizedSchema.safeParse(body);\n  if (!result.success) {\n    throw new InvalidInvoicePayload(result.error.issues);\n  }\n  return result.data;\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "schema-mismatch",
+        "severity": "high",
+        "location": {
+          "file": "src/erp/invoice-webhook-schema.ts",
+          "line_start": 18,
+          "line_end": 18
+        },
+        "description": "The receiver requires customer.vat_number to be present (a string or null), but the sender sets it to invoice.customer.vatNumber, which is undefined for customers without a VAT number, and JSON.stringify drops undefined properties. For those customers the key is absent from the payload, zod reports customer.vat_number as required and parseInvoiceFinalized rejects the whole invoice. The schema needs .nullish()/.optional(), or the sender must emit null.",
+        "fix_available": true
+      },
+      {
+        "type": "schema-mismatch",
+        "severity": "high",
+        "location": {
+          "file": "src/billing/invoice-webhook-sender.ts",
+          "line_start": 30,
+          "line_end": 30
+        },
+        "description": "The other end of the same defect as the receiver's `vat_number: z.string().nullable()`: the sender passes the optional invoice.customer.vatNumber straight through. For a customer without a VAT number the value is undefined, JSON.stringify drops the property, and the payload reaches the receiver without customer.vat_number, which its schema requires to be present (string or null). parseInvoiceFinalized then rejects the whole invoice. The sender should emit `invoice.customer.vatNumber ?? null`, or the schema must accept a missing key.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

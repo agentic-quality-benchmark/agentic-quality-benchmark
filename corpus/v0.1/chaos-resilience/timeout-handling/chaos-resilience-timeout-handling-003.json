@@ -1,0 +1,39 @@
+{
+  "id": "chaos-resilience-timeout-handling-003",
+  "domain": "chaos-resilience",
+  "category": "timeout-handling",
+  "language": "typescript",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "src/alerts/webhook-dispatcher.ts",
+      "content": "import { createHmac } from 'node:crypto';\nimport https from 'node:https';\n\nexport interface Alert {\n  id: string;\n  rule: string;\n  severity: 'info' | 'warning' | 'critical';\n  firedAt: string;\n  summary: string;\n}\n\nexport interface Subscription {\n  endpoint: URL;\n  signingSecret: string;\n}\n\nexport interface DeliveryReceipt {\n  alertId: string;\n  status: number;\n  deliveredAt: Date;\n}\n\nexport class DeliveryError extends Error {\n  constructor(\n    message: string,\n    readonly status?: number,\n  ) {\n    super(message);\n    this.name = 'DeliveryError';\n  }\n}\n\nconst REQUEST_TIMEOUT_MS = 5_000;\n\n/** Posts fired alerts to the HTTPS endpoint a customer registered for them. */\nexport class WebhookDispatcher {\n  dispatch(alert: Alert, subscription: Subscription): Promise<DeliveryReceipt> {\n    if (subscription.endpoint.protocol !== 'https:') {\n      return Promise.reject(new DeliveryError('webhook endpoints must use https'));\n    }\n\n    const body = JSON.stringify(alert);\n    const signature = createHmac('sha256', subscription.signingSecret).update(body).digest('hex');\n\n    return new Promise<DeliveryReceipt>((resolve, reject) => {\n      const request = https.request(\n        subscription.endpoint,\n        {\n          method: 'POST',\n          timeout: REQUEST_TIMEOUT_MS,\n          headers: {\n            'content-type': 'application/json',\n            'content-length': Buffer.byteLength(body),\n            'x-alert-signature': `sha256=${signature}`,\n          },\n        },\n        (response) => {\n          const status = response.statusCode ?? 0;\n          response.on('error', (error) => reject(new DeliveryError(`response aborted: ${error.message}`, status)));\n          response.on('end', () => {\n            if (status >= 200 && status < 300) {\n              resolve({ alertId: alert.id, status, deliveredAt: new Date() });\n            } else {\n              reject(new DeliveryError(`endpoint answered ${status}`, status));\n            }\n          });\n          response.resume();\n        },\n      );\n\n      request.on('error', (error) => reject(new DeliveryError(`request failed: ${error.message}`)));\n      request.end(body);\n    });\n  }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "timeout-handling",
+        "severity": "high",
+        "location": {
+          "file": "src/alerts/webhook-dispatcher.ts",
+          "line_start": 46,
+          "line_end": 50
+        },
+        "description": "The timeout option of https.request only makes the request emit a 'timeout' event when the socket has been idle for that long; Node does not abort the request. No 'timeout' listener is registered, so when a customer endpoint accepts the connection and never answers, nothing happens: the socket stays open and the returned promise is never settled. Dispatches to such endpoints hang forever and pile up. A request.on('timeout') handler has to destroy the request with an error so that the promise rejects.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

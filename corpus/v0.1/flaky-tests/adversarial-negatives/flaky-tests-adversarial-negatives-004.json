@@ -1,0 +1,65 @@
+{
+  "id": "flaky-tests-adversarial-negatives-004",
+  "domain": "flaky-tests",
+  "category": "adversarial-negatives",
+  "language": "typescript",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "src/reports/export.ts",
+      "content": "import { appendFile, readFile, writeFile } from 'node:fs/promises';\nimport { join } from 'node:path';\n\nexport const REPORT_FILE = 'report.csv';\nconst HEADER = 'sku,quantity,location';\n\nexport interface StockRow {\n  sku: string;\n  quantity: number;\n  location: string;\n}\n\nfunction toLine(row: StockRow): string {\n  for (const field of [row.sku, row.location]) {\n    if (/[\",\\r\\n]/.test(field)) {\n      throw new Error(`field needs quoting, which this export does not support: ${field}`);\n    }\n  }\n  return `${row.sku},${row.quantity},${row.location}`;\n}\n\n/** Writes the stock report into `dir`, replacing a report that is already there. */\nexport async function writeReport(dir: string, rows: StockRow[]): Promise<string> {\n  const path = join(dir, REPORT_FILE);\n  const lines = [HEADER, ...rows.map(toLine)];\n  await writeFile(path, lines.join('\\n') + '\\n', 'utf8');\n  return path;\n}\n\n/** Adds one row to the end of the report in `dir`. */\nexport async function appendRow(dir: string, row: StockRow): Promise<void> {\n  await appendFile(join(dir, REPORT_FILE), toLine(row) + '\\n', 'utf8');\n}\n\nexport async function readRows(dir: string): Promise<StockRow[]> {\n  const text = await readFile(join(dir, REPORT_FILE), 'utf8');\n  return text\n    .split('\\n')\n    .slice(1)\n    .filter((line) => line.length > 0)\n    .map((line) => {\n      const [sku, quantity, location] = line.split(',');\n      return { sku, quantity: Number(quantity), location };\n    });\n}\n"
+    },
+    {
+      "path": "tests/reports/export.test.ts",
+      "content": "import { mkdtemp, readFile, rm } from 'node:fs/promises';\nimport { tmpdir } from 'node:os';\nimport { join } from 'node:path';\nimport { afterEach, beforeEach, describe, expect, it } from 'vitest';\nimport { appendRow, readRows, REPORT_FILE, writeReport } from '../../src/reports/export';\n\nconst bolts = { sku: 'BOLT-M8', quantity: 1200, location: 'A-03' };\nconst washers = { sku: 'WASH-M8', quantity: 5400, location: 'A-04' };\n\ndescribe('stock report export', () => {\n  let dir: string;\n\n  beforeEach(async () => {\n    dir = await mkdtemp(join(tmpdir(), 'stock-report-'));\n  });\n\n  afterEach(async () => {\n    await rm(dir, { recursive: true, force: true });\n  });\n\n  it('writes a header and one line per row', async () => {\n    const path = await writeReport(dir, [bolts, washers]);\n\n    expect(path).toBe(join(dir, REPORT_FILE));\n    expect(await readFile(path, 'utf8')).toBe(\n      'sku,quantity,location\\nBOLT-M8,1200,A-03\\nWASH-M8,5400,A-04\\n',\n    );\n  });\n\n  it('appends a row to an existing report', async () => {\n    await writeReport(dir, [bolts]);\n    await appendRow(dir, washers);\n\n    expect(await readRows(dir)).toEqual([bolts, washers]);\n  });\n\n  it('replaces the previous report when written again', async () => {\n    await writeReport(dir, [bolts, washers]);\n    await writeReport(dir, [washers]);\n\n    expect(await readRows(dir)).toEqual([washers]);\n  });\n\n  it('reads back an empty report as no rows', async () => {\n    await writeReport(dir, []);\n\n    expect(await readRows(dir)).toEqual([]);\n  });\n\n  it('fails to read when no report has been written', async () => {\n    await expect(readRows(dir)).rejects.toMatchObject({ code: 'ENOENT' });\n  });\n\n  it('refuses a field that would need quoting', async () => {\n    await expect(writeReport(dir, [{ ...bolts, location: 'A-03, upper' }])).rejects.toThrow(/quoting/);\n  });\n});\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "tests/reports/export.test.ts",
+          "line_start": 11,
+          "line_end": 14
+        },
+        "reason": "The describe-level variable is not state carried between tests: beforeEach assigns it a newly created temporary directory for every test and afterEach removes that directory."
+      },
+      {
+        "location": {
+          "file": "tests/reports/export.test.ts",
+          "line_start": 31,
+          "line_end": 34
+        },
+        "reason": "The append test does not rely on a report left by an earlier test: it writes its own report into its own directory before appending to it."
+      },
+      {
+        "location": {
+          "file": "tests/reports/export.test.ts",
+          "line_start": 51,
+          "line_end": 51
+        },
+        "reason": "The test does not depend on running before the tests that write report.csv: every test gets an empty directory of its own, so the file is absent whatever ran earlier."
+      },
+      {
+        "location": {
+          "file": "tests/reports/export.test.ts",
+          "line_start": 7,
+          "line_end": 8
+        },
+        "reason": "The shared row objects are only read; the one test that needs a different value builds a copy with spread syntax, so no test can change what another one sees."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "mimics": "order-dependent",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

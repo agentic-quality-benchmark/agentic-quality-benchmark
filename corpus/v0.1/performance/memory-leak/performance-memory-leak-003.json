@@ -1,0 +1,39 @@
+{
+  "id": "performance-memory-leak-003",
+  "domain": "performance",
+  "category": "memory-leak",
+  "language": "typescript",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "src/middleware/rate-limiter.ts",
+      "content": "import type { NextFunction, Request, RequestHandler, Response } from 'express';\n\nexport interface LimiterOptions {\n  /** Requests allowed per client inside one window. */\n  limit: number;\n  windowMs: number;\n  now?: () => number;\n}\n\nexport class SlidingWindowLimiter {\n  private readonly hits = new Map<string, number[]>();\n  private readonly limit: number;\n  private readonly windowMs: number;\n  private readonly now: () => number;\n\n  constructor(options: LimiterOptions) {\n    if (!Number.isInteger(options.limit) || options.limit < 1) {\n      throw new RangeError('limit must be a positive integer');\n    }\n    if (!Number.isFinite(options.windowMs) || options.windowMs <= 0) {\n      throw new RangeError('windowMs must be a positive number');\n    }\n    this.limit = options.limit;\n    this.windowMs = options.windowMs;\n    this.now = options.now ?? Date.now;\n  }\n\n  /** Records a request for the client and reports whether it is within the limit. */\n  tryAcquire(clientKey: string): { allowed: boolean; retryAfterMs: number } {\n    const now = this.now();\n    const cutoff = now - this.windowMs;\n    const recent = (this.hits.get(clientKey) ?? []).filter((timestamp) => timestamp > cutoff);\n\n    if (recent.length >= this.limit) {\n      this.hits.set(clientKey, recent);\n      return { allowed: false, retryAfterMs: recent[0] + this.windowMs - now };\n    }\n\n    recent.push(now);\n    this.hits.set(clientKey, recent);\n    return { allowed: true, retryAfterMs: 0 };\n  }\n}\n\nexport function rateLimit(limiter: SlidingWindowLimiter): RequestHandler {\n  return (req: Request, res: Response, next: NextFunction): void => {\n    const clientKey = req.ip ?? req.socket.remoteAddress ?? 'unknown';\n    const decision = limiter.tryAcquire(clientKey);\n    if (decision.allowed) {\n      next();\n      return;\n    }\n    res.set('Retry-After', String(Math.ceil(decision.retryAfterMs / 1000)));\n    res.status(429).json({ error: 'rate_limited' });\n  };\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "memory-leak",
+        "severity": "medium",
+        "location": {
+          "file": "src/middleware/rate-limiter.ts",
+          "line_start": 32,
+          "line_end": 41
+        },
+        "description": "The limiter trims the timestamps of a client only when that same client calls again, and it always stores the array back under the client key; no code path ever deletes a key from the hits map. Every distinct client address that has ever sent a request therefore keeps an entry (with the timestamps of its last window) for the life of the process. The middleware keys by IP address, so on a public service the map grows without bound, and a client that varies its source address can grow it deliberately. Entries need to be removed once their window has passed, by a periodic sweep or by expiring keys.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

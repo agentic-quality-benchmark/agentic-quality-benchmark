@@ -1,0 +1,39 @@
+{
+  "id": "chaos-resilience-timeout-handling-005",
+  "domain": "chaos-resilience",
+  "category": "timeout-handling",
+  "language": "go",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "internal/weighbridge/client.go",
+      "content": "package weighbridge\n\nimport (\n\t\"bufio\"\n\t\"context\"\n\t\"fmt\"\n\t\"io\"\n\t\"net\"\n\t\"strconv\"\n\t\"strings\"\n\t\"time\"\n)\n\nconst maxReplyBytes = 128\n\n// Reading is one weight reported by a weighbridge indicator.\ntype Reading struct {\n\tStable    bool\n\tKilograms float64\n\tTakenAt   time.Time\n}\n\n// Client queries a weighbridge indicator over its line-based TCP protocol.\ntype Client struct {\n\taddr        string\n\tdialTimeout time.Duration\n}\n\nfunc NewClient(addr string, dialTimeout time.Duration) *Client {\n\treturn &Client{addr: addr, dialTimeout: dialTimeout}\n}\n\n// ReadWeight asks the indicator for the current gross weight. It is called by\n// the gate controller while a truck is standing on the platform.\nfunc (c *Client) ReadWeight(ctx context.Context) (Reading, error) {\n\tdialer := net.Dialer{Timeout: c.dialTimeout}\n\tconn, err := dialer.DialContext(ctx, \"tcp\", c.addr)\n\tif err != nil {\n\t\treturn Reading{}, fmt.Errorf(\"dial weighbridge %s: %w\", c.addr, err)\n\t}\n\tdefer conn.Close()\n\n\tif _, err := conn.Write([]byte(\"SI\\r\\n\")); err != nil {\n\t\treturn Reading{}, fmt.Errorf(\"send weight request to %s: %w\", c.addr, err)\n\t}\n\n\tline, err := bufio.NewReader(io.LimitReader(conn, maxReplyBytes)).ReadString('\\n')\n\tif err != nil {\n\t\treturn Reading{}, fmt.Errorf(\"read weight reply from %s: %w\", c.addr, err)\n\t}\n\treturn parseReply(line)\n}\n\n// parseReply decodes replies of the form \"S S 18240.5 kg\" (stable) or \"S D 18240.5 kg\" (in motion).\nfunc parseReply(line string) (Reading, error) {\n\tfields := strings.Fields(line)\n\tif len(fields) != 4 || fields[0] != \"S\" || fields[3] != \"kg\" {\n\t\treturn Reading{}, fmt.Errorf(\"unexpected weighbridge reply %q\", strings.TrimSpace(line))\n\t}\n\n\tvar stable bool\n\tswitch fields[1] {\n\tcase \"S\":\n\t\tstable = true\n\tcase \"D\":\n\t\tstable = false\n\tdefault:\n\t\treturn Reading{}, fmt.Errorf(\"unknown weighbridge status %q\", fields[1])\n\t}\n\n\tkilograms, err := strconv.ParseFloat(fields[2], 64)\n\tif err != nil {\n\t\treturn Reading{}, fmt.Errorf(\"parse weight %q: %w\", fields[2], err)\n\t}\n\treturn Reading{Stable: stable, Kilograms: kilograms, TakenAt: time.Now()}, nil\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "timeout-handling",
+        "severity": "high",
+        "location": {
+          "file": "internal/weighbridge/client.go",
+          "line_start": 43,
+          "line_end": 47
+        },
+        "description": "Only the dial is bounded: dialTimeout and ctx apply to DialContext, and no deadline is set on the connection afterwards. conn.Write and the ReadString on the connection block without limit, and cancelling ctx does not interrupt them. If the indicator accepts the connection but never sends its reply line (or stops reading), ReadWeight never returns and the gate controller hangs with a truck on the platform. conn.SetDeadline has to be set from a read/write timeout and the deadline of ctx before the exchange.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

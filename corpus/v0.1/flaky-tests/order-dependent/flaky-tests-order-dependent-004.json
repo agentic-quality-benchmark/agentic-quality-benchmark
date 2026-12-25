@@ -1,0 +1,43 @@
+{
+  "id": "flaky-tests-order-dependent-004",
+  "domain": "flaky-tests",
+  "category": "order-dependent",
+  "language": "java",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/main/java/com/acme/logistics/CarrierRegistry.java",
+      "content": "package com.acme.logistics;\n\nimport java.util.List;\nimport java.util.Objects;\nimport java.util.Optional;\nimport java.util.concurrent.ConcurrentSkipListMap;\n\n/** Process-wide directory of the carriers that shipments can be booked with. */\npublic final class CarrierRegistry {\n\n    public record Carrier(String name, int transitDays) {\n        public Carrier {\n            Objects.requireNonNull(name, \"name\");\n            if (transitDays < 0) {\n                throw new IllegalArgumentException(\"transitDays must not be negative\");\n            }\n        }\n    }\n\n    private static final CarrierRegistry INSTANCE = new CarrierRegistry();\n\n    private final ConcurrentSkipListMap<String, Carrier> carriers = new ConcurrentSkipListMap<>();\n\n    private CarrierRegistry() {\n    }\n\n    public static CarrierRegistry getInstance() {\n        return INSTANCE;\n    }\n\n    public void register(String code, Carrier carrier) {\n        Objects.requireNonNull(code, \"code\");\n        Objects.requireNonNull(carrier, \"carrier\");\n        if (carriers.putIfAbsent(code, carrier) != null) {\n            throw new IllegalStateException(\"carrier code already registered: \" + code);\n        }\n    }\n\n    public Optional<Carrier> find(String code) {\n        return Optional.ofNullable(carriers.get(code));\n    }\n\n    /** Registered carrier codes in alphabetical order. */\n    public List<String> codes() {\n        return List.copyOf(carriers.keySet());\n    }\n}\n"
+    },
+    {
+      "path": "src/test/java/com/acme/logistics/CarrierRegistryTest.java",
+      "content": "package com.acme.logistics;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport com.acme.logistics.CarrierRegistry.Carrier;\nimport java.util.List;\nimport org.junit.jupiter.api.Test;\n\nclass CarrierRegistryTest {\n\n    private final CarrierRegistry registry = CarrierRegistry.getInstance();\n\n    @Test\n    void findsARegisteredCarrier() {\n        registry.register(\"UPS\", new Carrier(\"United Parcel Service\", 3));\n\n        assertEquals(3, registry.find(\"UPS\").orElseThrow().transitDays());\n    }\n\n    @Test\n    void unknownCodeIsNotFound() {\n        assertTrue(registry.find(\"ZZZ\").isEmpty());\n    }\n\n    @Test\n    void listsCodesAlphabetically() {\n        registry.register(\"GLS\", new Carrier(\"General Logistics Systems\", 4));\n        registry.register(\"DHL\", new Carrier(\"DHL Express\", 2));\n\n        assertEquals(List.of(\"DHL\", \"GLS\"), registry.codes());\n    }\n\n    @Test\n    void rejectsASecondCarrierForTheSameCode() {\n        registry.register(\"FDX\", new Carrier(\"FedEx Ground\", 5));\n\n        assertThrows(\n                IllegalStateException.class,\n                () -> registry.register(\"FDX\", new Carrier(\"FedEx Express\", 1)));\n    }\n\n    @Test\n    void rejectsANegativeTransitTime() {\n        assertThrows(IllegalArgumentException.class, () -> new Carrier(\"Slow Boat\", -1));\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "order-dependent",
+        "severity": "medium",
+        "location": {
+          "file": "src/test/java/com/acme/logistics/CarrierRegistryTest.java",
+          "line_start": 29,
+          "line_end": 32
+        },
+        "description": "CarrierRegistry.getInstance() returns one process-wide instance, so the carriers registered by the other tests (UPS, FDX) stay in it; the per-test field only holds a reference to that shared object. listsCodesAlphabetically expects codes() to contain just DHL and GLS, which is true only if it runs before every test that registers a carrier. JUnit 5 does not promise a method order, so the test fails whenever one of those tests runs first.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

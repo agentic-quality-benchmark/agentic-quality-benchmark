@@ -1,0 +1,31 @@
+{
+  "id": "defects-adversarial-negatives-282",
+  "domain": "defects",
+  "category": "adversarial-negatives",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "packages/uniforms-antd/src/wrapField.tsx",
+      "content": "import QuestionCircleOutlined from '@ant-design/icons/QuestionCircleOutlined';\nimport Form, { FormItemProps } from 'antd/lib/form';\nimport Tooltip from 'antd/lib/tooltip';\nimport React, { ReactNode } from 'react';\nimport { filterDOMProps, Override } from 'uniforms';\n\ntype WrapperProps = Override<\n  FormItemProps,\n  {\n    error?: unknown;\n    errorMessage?: string;\n    info?: string;\n    showInlineError?: boolean;\n    wrapperStyle?: object;\n  }\n>;\n\nconst defaultWrapperStyle = { marginBottom: '12px' };\n\nexport default function wrapField(\n  {\n    colon,\n    error,\n    errorMessage,\n    extra,\n    help,\n    id,\n    info,\n    label,\n    labelCol,\n    required,\n    showInlineError,\n    validateStatus,\n    wrapperCol,\n    wrapperStyle = defaultWrapperStyle,\n  }: WrapperProps,\n  children: ReactNode,\n) {\n  const labelNode = !!label && (\n    <span>\n      {label}\n      {!!info && (\n        <span>\n          &nbsp;\n          <Tooltip title={info}>\n            <QuestionCircleOutlined />\n          </Tooltip>\n        </span>\n      )}\n    </span>\n  );\n\n  return (\n    <Form.Item\n      colon={colon}\n      hasFeedback\n      help={help || (showInlineError && !!error && errorMessage)}\n      extra={extra}\n      htmlFor={id}\n      label={labelNode}\n      labelCol={labelCol}\n      required={required}\n      style={wrapperStyle}\n      validateStatus={error ? 'error' : validateStatus}\n      wrapperCol={wrapperCol}\n    >\n      {children}\n    </Form.Item>\n  );\n}\n\ndeclare module 'uniforms' {\n  interface FilterDOMProps {\n    checkboxes: never;\n    colon: never;\n    disableItem: never;\n    labelCol: never;\n    validateStatus: never;\n    wrapperCol: never;\n    wrapperStyle: never;\n  }\n}\n\nfilterDOMProps.register(\n  'checkboxes',\n  'colon',\n  'disableItem',\n  'labelCol',\n  'validateStatus',\n  'wrapperCol',\n  'wrapperStyle',\n);\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "stable-file:vazco/uniforms:packages/uniforms-antd/src/wrapField.tsx@8dd2d7435d4a",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:project-history",
+      "importer:stable-files-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/vazco/uniforms/blob/8dd2d7435d4a19c695af6e06fe0d27f97eeb7c0b/packages/uniforms-antd/src/wrapField.tsx",
+    "source_date": "2021-08-13",
+    "unchanged_until": "2026-01-12"
+  }
+}

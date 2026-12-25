@@ -1,0 +1,50 @@
+{
+  "id": "requirements-incompleteness-005",
+  "domain": "requirements",
+  "category": "incompleteness",
+  "language": "other",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "specs/clinic-appointments.md",
+      "content": "# Clinic Appointment Lifecycle\n\n## Scope\n\nStatuses and status changes of outpatient appointments booked through the patient portal.\nBilling of treatments and the content of the visit record are out of scope.\n\n## Requirements\n\n### REQ-APT-001: Statuses\n\nAn appointment shall at any time have exactly one of these statuses:\nRequested, Confirmed, Checked-in, Completed, Cancelled, No-show.\nCompleted, Cancelled and No-show are final: an appointment with one of these statuses shall not change status again.\n\n### REQ-APT-002: Booking\n\nA patient shall be able to book a free 20-minute slot on a working day (Monday to Friday) at most 90 days ahead.\nSlots start on the hour, 20 minutes past and 40 minutes past the hour, the first at 08:00 and the last at 16:40.\nA new appointment shall have the status Requested. The slot of an appointment shall not be offered to other patients\nunless the appointment is Cancelled.\n\n### REQ-APT-003: Confirmation\n\nA receptionist shall be able to accept or decline a Requested appointment.\nAccepting shall change the status to Confirmed. Declining shall change the status to Cancelled.\nA Requested appointment that has been neither accepted nor declined 24 hours after it was created shall be changed\nto Cancelled by the system.\nIn each of the three cases the patient shall receive an SMS stating the new status within 5 minutes of the change.\n\n### REQ-APT-004: Check-in\n\nA receptionist shall be able to record the arrival of the patient for a Confirmed appointment.\nRecording the arrival shall change the status to Checked-in.\nCheck-in shall be possible from 30 minutes before the start time until 10 minutes after the start time.\n\n### REQ-APT-005: Completion\n\nA Checked-in appointment shall change to Completed when the clinician closes the visit record.\nA Checked-in appointment whose visit record is still open at 20:00 on the same day shall be listed in the daily\nreport under \"Open visits\" and shall stay Checked-in until the clinician closes the visit record.\n\n### REQ-APT-006: Cancellation\n\nA patient or a receptionist shall be able to cancel a Requested or Confirmed appointment until its start time.\nCancelling shall change the status to Cancelled and shall make the slot bookable again within 1 minute.\nA cancellation made by the patient less than 24 hours before the start time shall incur the late-cancellation fee\ndefined in REQ-APT-009.\n\n### REQ-APT-007: Reminders\n\nFor a Confirmed appointment the patient shall receive an SMS reminder 48 hours and 2 hours before the start time.\nA reminder whose time has already passed when the appointment becomes Confirmed shall not be sent.\nNo reminder shall be sent for an appointment in any other status.\n\n### REQ-APT-008: Daily Report\n\nAt 20:00 on each working day the system shall produce a report that shows, for each clinician, the number of that\nday's appointments in each status.\nNo-show appointments shall in addition be listed one by one with the patient ID, so that reception can call the patient.\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "incompleteness",
+        "severity": "high",
+        "location": {
+          "file": "specs/clinic-appointments.md",
+          "line_start": 35,
+          "line_end": 35
+        },
+        "description": "REQ-APT-004 ends the check-in window 10 minutes after the start time but no requirement says what happens to a Confirmed appointment when the window passes without a check-in. The status No-show is declared in REQ-APT-001 and reported in REQ-APT-008, yet no requirement ever sets it, so such appointments stay Confirmed for good and the No-show list in the daily report is always empty.",
+        "fix_available": true
+      },
+      {
+        "type": "incompleteness",
+        "severity": "medium",
+        "location": {
+          "file": "specs/clinic-appointments.md",
+          "line_start": 47,
+          "line_end": 48
+        },
+        "description": "REQ-APT-006 refers to a late-cancellation fee 'defined in REQ-APT-009', but the specification ends at REQ-APT-008 and states the fee nowhere. The amount, and how and when it is charged, are therefore undefined and the late-cancellation rule cannot be implemented.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "id": "code-intelligence-impact-prediction-006",
+  "domain": "code-intelligence",
+  "category": "impact-prediction",
+  "language": "java",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/main/java/com/acme/ledger/money/Money.java",
+      "content": "package com.acme.ledger.money;\n\nimport java.math.BigDecimal;\nimport java.math.RoundingMode;\nimport java.util.Currency;\nimport java.util.Objects;\n\n/** An amount in one currency. Instances do not change after construction. */\npublic final class Money {\n\n    private final BigDecimal amount;\n    private final Currency currency;\n\n    private Money(BigDecimal amount, Currency currency) {\n        this.amount = Objects.requireNonNull(amount, \"amount\");\n        this.currency = Objects.requireNonNull(currency, \"currency\");\n    }\n\n    /** Parses a decimal amount such as \"1250.50\" in the given ISO 4217 currency. */\n    public static Money of(String amount, String currencyCode) {\n        return new Money(new BigDecimal(amount), Currency.getInstance(currencyCode));\n    }\n\n    public Money plus(Money other) {\n        requireSameCurrency(other);\n        return new Money(amount.add(other.amount), currency);\n    }\n\n    /** Multiplies and rounds to the currency's minor unit. */\n    public Money times(BigDecimal factor) {\n        BigDecimal product = amount.multiply(factor);\n        return new Money(product.setScale(currency.getDefaultFractionDigits(), RoundingMode.HALF_EVEN), currency);\n    }\n\n    public BigDecimal amount() {\n        return amount;\n    }\n\n    public Currency currency() {\n        return currency;\n    }\n\n    private void requireSameCurrency(Money other) {\n        if (!currency.equals(other.currency)) {\n            throw new IllegalArgumentException(\"currency mismatch: \" + currency + \" and \" + other.currency);\n        }\n    }\n\n    @Override\n    public boolean equals(Object o) {\n        if (this == o) {\n            return true;\n        }\n        if (!(o instanceof Money)) {\n            return false;\n        }\n        Money other = (Money) o;\n        return amount.equals(other.amount) && currency.equals(other.currency);\n    }\n\n    @Override\n    public int hashCode() {\n        return Objects.hash(amount, currency);\n    }\n\n    @Override\n    public String toString() {\n        return amount.toPlainString() + \" \" + currency.getCurrencyCode();\n    }\n}\n"
+    },
+    {
+      "path": "src/main/java/com/acme/ledger/reconcile/ReconciliationService.java",
+      "content": "package com.acme.ledger.reconcile;\n\nimport com.acme.ledger.money.Money;\nimport java.math.BigDecimal;\nimport java.util.ArrayList;\nimport java.util.List;\nimport java.util.Map;\n\n/** Matches incoming bank payments against the gross amount of the invoices they reference. */\npublic final class ReconciliationService {\n\n    private static final BigDecimal VAT_RATE = new BigDecimal(\"0.19\");\n\n    /** A bank statement row. The bank prints amounts without trailing zeros, for example \"1250.5\". */\n    public record StatementRow(String reference, String amountText, String currencyCode) {}\n\n    private final Map<String, Money> netByReference;\n\n    public ReconciliationService(Map<String, Money> netByReference) {\n        this.netByReference = Map.copyOf(netByReference);\n    }\n\n    /** Returns the references whose payment is unknown or differs from the invoiced gross amount. */\n    public List<String> findMismatches(List<StatementRow> rows) {\n        List<String> mismatches = new ArrayList<>();\n        for (StatementRow row : rows) {\n            Money net = netByReference.get(row.reference());\n            if (net == null) {\n                mismatches.add(row.reference());\n                continue;\n            }\n            Money expected = net.plus(net.times(VAT_RATE));\n            Money paid = Money.of(row.amountText(), row.currencyCode());\n            if (!expected.equals(paid)) {\n                mismatches.add(row.reference());\n            }\n        }\n        return mismatches;\n    }\n}\n"
+    },
+    {
+      "path": "src/main/java/com/acme/ledger/fees/FeeSchedule.java",
+      "content": "package com.acme.ledger.fees;\n\nimport com.acme.ledger.money.Money;\nimport java.util.HashMap;\nimport java.util.Map;\nimport java.util.Optional;\n\n/** Flat fees for wallet top-ups of the fixed denominations. */\npublic final class FeeSchedule {\n\n    private final Map<Money, Money> feeByDenomination = new HashMap<>();\n\n    public FeeSchedule() {\n        feeByDenomination.put(Money.of(\"50.00\", \"EUR\"), Money.of(\"1.50\", \"EUR\"));\n        feeByDenomination.put(Money.of(\"100.00\", \"EUR\"), Money.of(\"2.50\", \"EUR\"));\n        feeByDenomination.put(Money.of(\"250.00\", \"EUR\"), Money.of(\"5.00\", \"EUR\"));\n    }\n\n    /**\n     * Looks up the fee for a top-up request. The amount is the text the customer typed,\n     * for example \"100\" or \"100.00\"; an amount that is not a fixed denomination has no fee entry.\n     */\n    public Optional<Money> feeFor(String amountText, String currencyCode) {\n        return Optional.ofNullable(feeByDenomination.get(Money.of(amountText, currencyCode)));\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "high-impact-change",
+        "severity": "high",
+        "location": {
+          "file": "src/main/java/com/acme/ledger/money/Money.java",
+          "line_start": 58,
+          "line_end": 58
+        },
+        "description": "Money.equals and hashCode delegate to BigDecimal.equals and hashCode, which include the scale: 1250.5 and 1250.50 are different values and hash differently. Money.of keeps whatever scale the text has, so equality of two Money objects depends on how each was written. Both dependents rely on value equality. ReconciliationService compares an expected amount whose scale is at least 2 with a bank amount parsed from text such as \"1250.5\", so correct payments are reported as mismatches. FeeSchedule keys a HashMap by Money built from \"100.00\" and looks it up with the customer's text \"100\", so the fee is not found. hashCode a few lines below hashes the same unnormalised amount. The shared value type should compare with compareTo or normalise the scale on construction, and hash the normalised amount.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

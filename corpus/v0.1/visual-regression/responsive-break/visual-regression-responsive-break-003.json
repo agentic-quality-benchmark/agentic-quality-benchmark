@@ -1,0 +1,47 @@
+{
+  "id": "visual-regression-responsive-break-003",
+  "domain": "visual-regression",
+  "category": "responsive-break",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/hooks/useMediaQuery.ts",
+      "content": "import { useEffect, useState } from 'react';\n\n/** Returns whether the document matches the given CSS media query. */\nexport function useMediaQuery(query: string): boolean {\n  const [matches, setMatches] = useState(() => window.matchMedia(query).matches);\n\n  useEffect(() => {\n    setMatches(window.matchMedia(query).matches);\n  }, [query]);\n\n  return matches;\n}\n"
+    },
+    {
+      "path": "src/features/shipments/ShipmentList.tsx",
+      "content": "import { useMediaQuery } from '../../hooks/useMediaQuery';\nimport './shipments.css';\n\nexport type ShipmentStatus = 'in_transit' | 'delivered' | 'delayed';\n\nexport interface Shipment {\n  id: string;\n  reference: string;\n  destination: string;\n  carrier: string;\n  status: ShipmentStatus;\n  etaLabel: string;\n  parcels: number;\n}\n\nconst STATUS_LABEL: Record<ShipmentStatus, string> = {\n  in_transit: 'In transit',\n  delivered: 'Delivered',\n  delayed: 'Delayed',\n};\n\ninterface ShipmentListProps {\n  shipments: Shipment[];\n}\n\nexport function ShipmentList({ shipments }: ShipmentListProps) {\n  const compact = useMediaQuery('(max-width: 720px)');\n\n  if (shipments.length === 0) {\n    return <p className=\"shipments__empty\">No shipments match the current filters.</p>;\n  }\n\n  if (compact) {\n    return (\n      <ul className=\"shipments__cards\">\n        {shipments.map((shipment) => (\n          <li key={shipment.id} className=\"shipments__card\">\n            <span className=\"shipments__reference\">{shipment.reference}</span>\n            <span className={`shipments__status shipments__status--${shipment.status}`}>\n              {STATUS_LABEL[shipment.status]}\n            </span>\n            <span className=\"shipments__destination\">{shipment.destination}</span>\n            <span className=\"shipments__eta\">ETA {shipment.etaLabel}</span>\n          </li>\n        ))}\n      </ul>\n    );\n  }\n\n  return (\n    <table className=\"shipments__table\">\n      <thead>\n        <tr>\n          <th scope=\"col\">Reference</th>\n          <th scope=\"col\">Destination</th>\n          <th scope=\"col\">Carrier</th>\n          <th scope=\"col\">Parcels</th>\n          <th scope=\"col\">Status</th>\n          <th scope=\"col\">ETA</th>\n        </tr>\n      </thead>\n      <tbody>\n        {shipments.map((shipment) => (\n          <tr key={shipment.id}>\n            <th scope=\"row\">{shipment.reference}</th>\n            <td>{shipment.destination}</td>\n            <td>{shipment.carrier}</td>\n            <td>{shipment.parcels}</td>\n            <td>\n              <span className={`shipments__status shipments__status--${shipment.status}`}>\n                {STATUS_LABEL[shipment.status]}\n              </span>\n            </td>\n            <td>{shipment.etaLabel}</td>\n          </tr>\n        ))}\n      </tbody>\n    </table>\n  );\n}\n"
+    },
+    {
+      "path": "src/features/shipments/shipments.css",
+      "content": ".shipments__table {\n  width: 100%;\n  border-collapse: collapse;\n  font-size: 0.875rem;\n}\n\n.shipments__table th,\n.shipments__table td {\n  padding: 10px 12px;\n  text-align: left;\n  border-bottom: 1px solid #e5e7eb;\n}\n\n.shipments__cards {\n  display: grid;\n  gap: 8px;\n  margin: 0;\n  padding: 0;\n  list-style: none;\n}\n\n.shipments__card {\n  display: grid;\n  grid-template-columns: minmax(0, 1fr) auto;\n  gap: 4px 12px;\n  padding: 12px;\n  border: 1px solid #e5e7eb;\n  border-radius: 8px;\n}\n\n.shipments__reference {\n  font-weight: 600;\n}\n\n.shipments__destination,\n.shipments__eta {\n  grid-column: 1 / -1;\n  font-size: 0.875rem;\n  color: #4b5563;\n}\n\n.shipments__status {\n  padding: 2px 8px;\n  border-radius: 999px;\n  font-size: 0.75rem;\n  font-weight: 600;\n}\n\n.shipments__status--in_transit {\n  background-color: #dbeafe;\n  color: #1e40af;\n}\n\n.shipments__status--delivered {\n  background-color: #dcfce7;\n  color: #166534;\n}\n\n.shipments__status--delayed {\n  background-color: #fee2e2;\n  color: #991b1b;\n}\n\n.shipments__empty {\n  padding: 24px;\n  text-align: center;\n  color: #6b7280;\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "responsive-break",
+        "severity": "high",
+        "location": {
+          "file": "src/hooks/useMediaQuery.ts",
+          "line_start": 8,
+          "line_end": 8
+        },
+        "description": "The hook reads `matchMedia(query).matches` on mount and when the query string changes, but never subscribes to the MediaQueryList `change` event, so the value is frozen at whatever the viewport was when the component mounted. ShipmentList therefore does not switch between the table and the card list when a phone or tablet is rotated or a window is resized: a view mounted in landscape keeps the six-column table squeezed into a portrait phone instead of the card layout, and one mounted narrow keeps the cards on a wide screen. The effect needs to add a `change` listener that calls setMatches and remove it on cleanup.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

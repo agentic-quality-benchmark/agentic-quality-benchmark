@@ -1,0 +1,43 @@
+{
+  "id": "chaos-resilience-timeout-handling-007",
+  "domain": "chaos-resilience",
+  "category": "timeout-handling",
+  "language": "python",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "config/settings.py",
+      "content": "\"\"\"Runtime configuration, read once from the environment at start-up.\"\"\"\nfrom __future__ import annotations\n\nimport os\nfrom dataclasses import dataclass\n\n\ndef _int(name: str, default: int) -> int:\n    raw = os.environ.get(name)\n    if raw is None or raw.strip() == \"\":\n        return default\n    value = int(raw)\n    if value <= 0:\n        raise ValueError(f\"{name} must be a positive integer, got {raw!r}\")\n    return value\n\n\n@dataclass(frozen=True)\nclass Settings:\n    calendar_base_url: str\n    calendar_api_token: str\n    availability_timeout_ms: int\n    booking_slot_minutes: int\n    max_lookahead_days: int\n\n\ndef load() -> Settings:\n    return Settings(\n        calendar_base_url=os.environ[\"CALENDAR_BASE_URL\"].rstrip(\"/\"),\n        calendar_api_token=os.environ[\"CALENDAR_API_TOKEN\"],\n        availability_timeout_ms=_int(\"AVAILABILITY_TIMEOUT_MS\", 2500),\n        booking_slot_minutes=_int(\"BOOKING_SLOT_MINUTES\", 30),\n        max_lookahead_days=_int(\"MAX_LOOKAHEAD_DAYS\", 60),\n    )\n"
+    },
+    {
+      "path": "scheduling/availability_client.py",
+      "content": "\"\"\"Looks up practitioners' busy intervals in the external calendar service.\"\"\"\nfrom __future__ import annotations\n\nfrom dataclasses import dataclass\nfrom datetime import date, datetime, timedelta\nfrom urllib.parse import quote\n\nimport requests\n\nfrom config.settings import Settings\n\n\nclass AvailabilityError(Exception):\n    \"\"\"The calendar service could not be queried.\"\"\"\n\n\n@dataclass(frozen=True)\nclass BusyInterval:\n    start: datetime\n    end: datetime\n\n\nclass AvailabilityClient:\n    def __init__(self, settings: Settings, session: requests.Session) -> None:\n        self._settings = settings\n        self._session = session\n        self._session.headers[\"Authorization\"] = f\"Bearer {settings.calendar_api_token}\"\n\n    def busy_intervals(self, practitioner_id: str, day: date) -> list[BusyInterval]:\n        \"\"\"Busy intervals of one practitioner on one day, ordered by start time.\"\"\"\n        today = date.today()\n        if not today <= day <= today + timedelta(days=self._settings.max_lookahead_days):\n            raise ValueError(f\"{day.isoformat()} is outside the bookable window\")\n\n        path = f\"/v1/practitioners/{quote(practitioner_id, '')}/busy\"\n        try:\n            response = self._session.get(\n                self._settings.calendar_base_url + path,\n                params={\"date\": day.isoformat()},\n                timeout=self._settings.availability_timeout_ms,\n            )\n            response.raise_for_status()\n            intervals = [\n                BusyInterval(start=datetime.fromisoformat(item[\"start\"]), end=datetime.fromisoformat(item[\"end\"]))\n                for item in response.json()[\"intervals\"]\n            ]\n        except (requests.RequestException, KeyError, TypeError, ValueError) as exc:\n            raise AvailabilityError(f\"calendar lookup for {practitioner_id} failed: {exc}\") from exc\n\n        return sorted(intervals, key=lambda interval: interval.start)\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "timeout-handling",
+        "severity": "high",
+        "location": {
+          "file": "scheduling/availability_client.py",
+          "line_start": 40,
+          "line_end": 40
+        },
+        "description": "requests interprets timeout in seconds, but the value passed is availability_timeout_ms, which is in milliseconds (default 2500). The intended 2.5 second limit becomes 2500 seconds, about 42 minutes, for both the connect and the read phase, so a stalled calendar service blocks each availability lookup, and the booking request behind it, practically without a timeout. The value has to be divided by 1000 before it is passed to requests.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

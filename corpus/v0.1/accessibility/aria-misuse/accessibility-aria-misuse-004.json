@@ -1,0 +1,39 @@
+{
+  "id": "accessibility-aria-misuse-004",
+  "domain": "accessibility",
+  "category": "aria-misuse",
+  "language": "typescript",
+  "difficulty": 1,
+  "files": [
+    {
+      "path": "src/developer/ApiKeyTable.tsx",
+      "content": "import React from 'react';\n\nexport interface ApiKey {\n  id: string;\n  label: string;\n  prefix: string;\n  createdAt: string;\n  lastUsedAt: string | null;\n}\n\ninterface ApiKeyTableProps {\n  keys: ApiKey[];\n  onCopyPrefix: (key: ApiKey) => void;\n  onRevoke: (key: ApiKey) => void;\n}\n\nconst dateFormat = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium' });\n\nfunction formatDate(iso: string | null): string {\n  return iso ? dateFormat.format(new Date(iso)) : 'Never';\n}\n\nfunction CopyIcon() {\n  return (\n    <svg aria-hidden=\"true\" focusable=\"false\" width=\"16\" height=\"16\" viewBox=\"0 0 16 16\">\n      <path d=\"M5 2h7a1 1 0 0 1 1 1v8h-1V3H5V2zm-2 3h7a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z\" />\n    </svg>\n  );\n}\n\nfunction TrashIcon() {\n  return (\n    <svg aria-hidden=\"true\" focusable=\"false\" width=\"16\" height=\"16\" viewBox=\"0 0 16 16\">\n      <path d=\"M6 1h4l1 1h3v2H2V2h3l1-1zM3 5h10l-1 9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1L3 5z\" />\n    </svg>\n  );\n}\n\nexport function ApiKeyTable({ keys, onCopyPrefix, onRevoke }: ApiKeyTableProps) {\n  if (keys.length === 0) {\n    return <p>You have not created any API keys yet.</p>;\n  }\n\n  return (\n    <table className=\"api-keys\">\n      <caption>API keys</caption>\n      <thead>\n        <tr>\n          <th scope=\"col\">Label</th>\n          <th scope=\"col\">Key prefix</th>\n          <th scope=\"col\">Created</th>\n          <th scope=\"col\">Last used</th>\n          <th scope=\"col\">Actions</th>\n        </tr>\n      </thead>\n      <tbody>\n        {keys.map((key) => (\n          <tr key={key.id}>\n            <th scope=\"row\">{key.label}</th>\n            <td>\n              <code>{key.prefix}</code>\n            </td>\n            <td>{formatDate(key.createdAt)}</td>\n            <td>{formatDate(key.lastUsedAt)}</td>\n            <td className=\"api-key-actions\">\n              <button type=\"button\" aria-label={`Copy prefix of ${key.label}`} onClick={() => onCopyPrefix(key)}>\n                <CopyIcon />\n              </button>\n              <button type=\"button\" className=\"danger\" onClick={() => onRevoke(key)}>\n                <TrashIcon />\n              </button>\n            </td>\n          </tr>\n        ))}\n      </tbody>\n    </table>\n  );\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "WCAG-4.1.2",
+        "severity": "high",
+        "location": {
+          "file": "src/developer/ApiKeyTable.tsx",
+          "line_start": 69,
+          "line_end": 70
+        },
+        "description": "The revoke button contains only the TrashIcon SVG, which is marked aria-hidden, and has no aria-label, aria-labelledby, title or text content, so its accessible name is empty. A screen reader announces just \"button\" for a destructive action, in every row, with nothing to say what it does or which key it affects; the copy button beside it shows the intended pattern. WCAG 4.1.2 requires every user interface component to have a programmatically determinable name.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

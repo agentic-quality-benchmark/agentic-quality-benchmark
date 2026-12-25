@@ -1,0 +1,43 @@
+{
+  "id": "enterprise-integration-schema-mismatch-004",
+  "domain": "enterprise-integration",
+  "category": "schema-mismatch",
+  "language": "java",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "src/main/resources/xsd/claim-submission.xsd",
+      "content": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\"\n           xmlns:tns=\"urn:harbor:claims:v3\"\n           targetNamespace=\"urn:harbor:claims:v3\"\n           elementFormDefault=\"qualified\">\n\n  <xs:element name=\"ClaimSubmission\" type=\"tns:ClaimSubmissionType\"/>\n\n  <xs:complexType name=\"ClaimSubmissionType\">\n    <xs:sequence>\n      <xs:element name=\"PolicyNumber\" type=\"tns:PolicyNumberType\"/>\n      <xs:element name=\"IncidentDate\" type=\"xs:date\"/>\n      <xs:element name=\"ClaimedAmount\" type=\"tns:MoneyType\"/>\n      <xs:element name=\"Description\" type=\"xs:string\" minOccurs=\"0\"/>\n      <xs:element name=\"DocumentReference\" type=\"xs:string\" minOccurs=\"0\" maxOccurs=\"10\"/>\n    </xs:sequence>\n    <xs:attribute name=\"channel\" type=\"tns:ChannelType\" use=\"required\"/>\n  </xs:complexType>\n\n  <xs:simpleType name=\"PolicyNumberType\">\n    <xs:restriction base=\"xs:string\">\n      <xs:pattern value=\"[A-Z]{2}[0-9]{8}\"/>\n    </xs:restriction>\n  </xs:simpleType>\n\n  <xs:complexType name=\"MoneyType\">\n    <xs:simpleContent>\n      <xs:extension base=\"xs:decimal\">\n        <xs:attribute name=\"currency\" type=\"xs:string\" use=\"required\"/>\n      </xs:extension>\n    </xs:simpleContent>\n  </xs:complexType>\n\n  <xs:simpleType name=\"ChannelType\">\n    <xs:restriction base=\"xs:string\">\n      <xs:enumeration value=\"WEB\"/>\n      <xs:enumeration value=\"AGENT\"/>\n      <xs:enumeration value=\"PARTNER\"/>\n    </xs:restriction>\n  </xs:simpleType>\n</xs:schema>\n"
+    },
+    {
+      "path": "src/main/java/com/harbor/claims/ws/ClaimSubmission.java",
+      "content": "package com.harbor.claims.ws;\n\nimport jakarta.xml.bind.annotation.XmlAccessType;\nimport jakarta.xml.bind.annotation.XmlAccessorType;\nimport jakarta.xml.bind.annotation.XmlAttribute;\nimport jakarta.xml.bind.annotation.XmlElement;\nimport jakarta.xml.bind.annotation.XmlRootElement;\nimport jakarta.xml.bind.annotation.XmlSchemaType;\nimport jakarta.xml.bind.annotation.XmlType;\nimport jakarta.xml.bind.annotation.XmlValue;\nimport java.math.BigDecimal;\nimport java.util.ArrayList;\nimport java.util.List;\nimport javax.xml.datatype.XMLGregorianCalendar;\n\n/** Request body of the SubmitClaim operation, bound to claim-submission.xsd. */\n@XmlRootElement(name = \"ClaimSubmission\", namespace = ClaimSubmission.NAMESPACE)\n@XmlAccessorType(XmlAccessType.FIELD)\n@XmlType(\n        name = \"ClaimSubmissionType\",\n        namespace = ClaimSubmission.NAMESPACE,\n        propOrder = {\"policyNumber\", \"incidentDate\", \"description\", \"claimedAmount\", \"documentReferences\"})\npublic class ClaimSubmission {\n\n    public static final String NAMESPACE = \"urn:harbor:claims:v3\";\n    private static final int MAX_DOCUMENT_REFERENCES = 10;\n\n    public enum Channel { WEB, AGENT, PARTNER }\n\n    @XmlAccessorType(XmlAccessType.FIELD)\n    @XmlType(name = \"MoneyType\", namespace = NAMESPACE)\n    public static class Money {\n\n        @XmlValue\n        private BigDecimal amount;\n\n        @XmlAttribute(name = \"currency\", required = true)\n        private String currency;\n\n        protected Money() {\n        }\n\n        public Money(BigDecimal amount, String currency) {\n            this.amount = amount;\n            this.currency = currency;\n        }\n\n        public BigDecimal getAmount() {\n            return amount;\n        }\n\n        public String getCurrency() {\n            return currency;\n        }\n    }\n\n    @XmlElement(name = \"PolicyNumber\", namespace = NAMESPACE, required = true)\n    private String policyNumber;\n\n    @XmlElement(name = \"IncidentDate\", namespace = NAMESPACE, required = true)\n    @XmlSchemaType(name = \"date\")\n    private XMLGregorianCalendar incidentDate;\n\n    @XmlElement(name = \"ClaimedAmount\", namespace = NAMESPACE, required = true)\n    private Money claimedAmount;\n\n    @XmlElement(name = \"Description\", namespace = NAMESPACE)\n    private String description;\n\n    @XmlElement(name = \"DocumentReference\", namespace = NAMESPACE)\n    private List<String> documentReferences = new ArrayList<>();\n\n    @XmlAttribute(name = \"channel\", required = true)\n    private Channel channel;\n\n    protected ClaimSubmission() {\n    }\n\n    public ClaimSubmission(String policyNumber, XMLGregorianCalendar incidentDate, Money claimedAmount, Channel channel) {\n        this.policyNumber = policyNumber;\n        this.incidentDate = incidentDate;\n        this.claimedAmount = claimedAmount;\n        this.channel = channel;\n    }\n\n    public void setDescription(String description) {\n        this.description = description;\n    }\n\n    public void addDocumentReference(String reference) {\n        if (documentReferences.size() == MAX_DOCUMENT_REFERENCES) {\n            throw new IllegalStateException(\"a claim carries at most \" + MAX_DOCUMENT_REFERENCES + \" document references\");\n        }\n        documentReferences.add(reference);\n    }\n\n    public String getPolicyNumber() {\n        return policyNumber;\n    }\n\n    public XMLGregorianCalendar getIncidentDate() {\n        return incidentDate;\n    }\n\n    public Money getClaimedAmount() {\n        return claimedAmount;\n    }\n\n    public String getDescription() {\n        return description;\n    }\n\n    public List<String> getDocumentReferences() {\n        return List.copyOf(documentReferences);\n    }\n\n    public Channel getChannel() {\n        return channel;\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "schema-mismatch",
+        "severity": "high",
+        "location": {
+          "file": "src/main/java/com/harbor/claims/ws/ClaimSubmission.java",
+          "line_start": 22,
+          "line_end": 22
+        },
+        "description": "propOrder marshals Description before ClaimedAmount, but the xs:sequence of ClaimSubmissionType puts ClaimedAmount before Description. An xs:sequence fixes element order, so every submission that carries a description produces XML that is invalid against claim-submission.xsd and is rejected by a schema-validating endpoint; only submissions without a description happen to be valid.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

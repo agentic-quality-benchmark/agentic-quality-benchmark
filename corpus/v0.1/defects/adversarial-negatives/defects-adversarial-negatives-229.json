@@ -1,0 +1,31 @@
+{
+  "id": "defects-adversarial-negatives-229",
+  "domain": "defects",
+  "category": "adversarial-negatives",
+  "language": "rust",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "syntax/atom.rs",
+      "content": "use crate::syntax::Type;\nuse proc_macro2::Ident;\nuse std::fmt::{self, Display};\n\n#[derive(Copy, Clone, PartialEq)]\npub enum Atom {\n    Bool,\n    Char, // C char, not Rust char\n    U8,\n    U16,\n    U32,\n    U64,\n    Usize,\n    I8,\n    I16,\n    I32,\n    I64,\n    Isize,\n    F32,\n    F64,\n    CxxString,\n    RustString,\n}\n\nimpl Atom {\n    pub fn from(ident: &Ident) -> Option<Self> {\n        Self::from_str(ident.to_string().as_str())\n    }\n\n    pub fn from_str(s: &str) -> Option<Self> {\n        use self::Atom::*;\n        match s {\n            \"bool\" => Some(Bool),\n            \"c_char\" => Some(Char),\n            \"u8\" => Some(U8),\n            \"u16\" => Some(U16),\n            \"u32\" => Some(U32),\n            \"u64\" => Some(U64),\n            \"usize\" => Some(Usize),\n            \"i8\" => Some(I8),\n            \"i16\" => Some(I16),\n            \"i32\" => Some(I32),\n            \"i64\" => Some(I64),\n            \"isize\" => Some(Isize),\n            \"f32\" => Some(F32),\n            \"f64\" => Some(F64),\n            \"CxxString\" => Some(CxxString),\n            \"String\" => Some(RustString),\n            _ => None,\n        }\n    }\n}\n\nimpl Display for Atom {\n    fn fmt(&self, formatter: &mut fmt::Formatter) -> fmt::Result {\n        formatter.write_str(self.as_ref())\n    }\n}\n\nimpl AsRef<str> for Atom {\n    fn as_ref(&self) -> &str {\n        use self::Atom::*;\n        match self {\n            Bool => \"bool\",\n            Char => \"c_char\",\n            U8 => \"u8\",\n            U16 => \"u16\",\n            U32 => \"u32\",\n            U64 => \"u64\",\n            Usize => \"usize\",\n            I8 => \"i8\",\n            I16 => \"i16\",\n            I32 => \"i32\",\n            I64 => \"i64\",\n            Isize => \"isize\",\n            F32 => \"f32\",\n            F64 => \"f64\",\n            CxxString => \"CxxString\",\n            RustString => \"String\",\n        }\n    }\n}\n\nimpl PartialEq<Atom> for Type {\n    fn eq(&self, atom: &Atom) -> bool {\n        match self {\n            Type::Ident(ident) => ident.rust == atom,\n            _ => false,\n        }\n    }\n}\n\nimpl PartialEq<Atom> for &Ident {\n    fn eq(&self, atom: &Atom) -> bool {\n        *self == atom\n    }\n}\n\nimpl PartialEq<Atom> for &Type {\n    fn eq(&self, atom: &Atom) -> bool {\n        *self == atom\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "stable-file:dtolnay/cxx:syntax/atom.rs@921c16de1ccb",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:project-history",
+      "importer:stable-files-v1"
+    ],
+    "license": "Apache-2.0",
+    "source_url": "https://github.com/dtolnay/cxx/blob/921c16de1ccba79140433b56dc168d0184cfba63/syntax/atom.rs",
+    "source_date": "2021-01-27",
+    "unchanged_until": "2023-02-25"
+  }
+}

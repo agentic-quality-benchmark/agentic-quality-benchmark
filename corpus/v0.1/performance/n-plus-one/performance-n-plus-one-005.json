@@ -1,0 +1,43 @@
+{
+  "id": "performance-n-plus-one-005",
+  "domain": "performance",
+  "category": "n-plus-one",
+  "language": "python",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "app/clients/carrier_client.py",
+      "content": "import re\nfrom collections.abc import Iterable\nfrom dataclasses import dataclass\n\nimport requests\n\nCARRIER_ID = re.compile(r\"[a-z0-9_-]{1,40}\")\n\n\n@dataclass(frozen=True)\nclass Carrier:\n    id: str\n    name: str\n    transit_days: int\n\n\ndef _parse_carrier(payload: dict) -> Carrier:\n    return Carrier(\n        id=payload[\"id\"],\n        name=payload[\"name\"],\n        transit_days=int(payload[\"transit_days\"]),\n    )\n\n\nclass CarrierClient:\n    \"\"\"Client for the carrier directory service.\"\"\"\n\n    MAX_IDS_PER_REQUEST = 100\n\n    def __init__(self, base_url: str, session: requests.Session, timeout: float = 5.0) -> None:\n        self._base_url = base_url.rstrip(\"/\")\n        self._session = session\n        self._timeout = timeout\n\n    def get_carrier(self, carrier_id: str) -> Carrier:\n        if not CARRIER_ID.fullmatch(carrier_id):\n            raise ValueError(f\"malformed carrier id: {carrier_id!r}\")\n        response = self._session.get(f\"{self._base_url}/carriers/{carrier_id}\", timeout=self._timeout)\n        response.raise_for_status()\n        return _parse_carrier(response.json())\n\n    def get_carriers(self, carrier_ids: Iterable[str]) -> dict[str, Carrier]:\n        \"\"\"Fetches several carriers by id; ids the directory does not know are left out.\"\"\"\n        unique_ids = sorted(set(carrier_ids))\n        carriers: dict[str, Carrier] = {}\n        for start in range(0, len(unique_ids), self.MAX_IDS_PER_REQUEST):\n            chunk = unique_ids[start:start + self.MAX_IDS_PER_REQUEST]\n            response = self._session.get(\n                f\"{self._base_url}/carriers\",\n                params={\"ids\": \",\".join(chunk)},\n                timeout=self._timeout,\n            )\n            response.raise_for_status()\n            for payload in response.json()[\"carriers\"]:\n                carrier = _parse_carrier(payload)\n                carriers[carrier.id] = carrier\n        return carriers\n"
+    },
+    {
+      "path": "app/services/shipment_summary.py",
+      "content": "from collections.abc import Sequence\nfrom dataclasses import dataclass\nfrom datetime import date, datetime, timedelta\nfrom typing import Protocol\n\nfrom app.clients.carrier_client import CarrierClient\n\n\n@dataclass(frozen=True)\nclass Shipment:\n    tracking_number: str\n    carrier_id: str\n    destination_postcode: str\n    dispatched_at: datetime\n\n\nclass ShipmentRepository(Protocol):\n    def dispatched_on(self, day: date) -> Sequence[Shipment]: ...\n\n\n@dataclass(frozen=True)\nclass SummaryRow:\n    tracking_number: str\n    carrier_name: str\n    destination_postcode: str\n    expected_delivery: date\n\n\ndef build_daily_summary(shipments: ShipmentRepository, carriers: CarrierClient, day: date) -> list[SummaryRow]:\n    \"\"\"Builds the dispatch summary sent to the customer service team each evening.\"\"\"\n    rows: list[SummaryRow] = []\n    for shipment in shipments.dispatched_on(day):\n        carrier = carriers.get_carrier(shipment.carrier_id)\n        expected = shipment.dispatched_at.date() + timedelta(days=carrier.transit_days)\n        rows.append(\n            SummaryRow(\n                tracking_number=shipment.tracking_number,\n                carrier_name=carrier.name,\n                destination_postcode=shipment.destination_postcode,\n                expected_delivery=expected,\n            )\n        )\n    rows.sort(key=lambda row: (row.expected_delivery, row.tracking_number))\n    return rows\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "n-plus-one",
+        "severity": "high",
+        "location": {
+          "file": "app/services/shipment_summary.py",
+          "line_start": 32,
+          "line_end": 33
+        },
+        "description": "The summary calls CarrierClient.get_carrier once per shipment, and each call is a separate HTTP request to the carrier directory. A day with N shipments makes N sequential requests, almost all for carriers that were already fetched, since shipments share a small number of carriers. The run time of the summary grows linearly with the day's volume and the directory service receives thousands of duplicate calls. The client already offers get_carriers, which resolves a set of ids in batches of 100; collecting the distinct carrier ids first needs one request on a typical day.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

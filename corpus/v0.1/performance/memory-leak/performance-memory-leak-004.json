@@ -1,0 +1,39 @@
+{
+  "id": "performance-memory-leak-004",
+  "domain": "performance",
+  "category": "memory-leak",
+  "language": "java",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/main/java/com/acme/web/RequestMetricsFilter.java",
+      "content": "package com.acme.web;\n\nimport jakarta.servlet.Filter;\nimport jakarta.servlet.FilterChain;\nimport jakarta.servlet.ServletException;\nimport jakarta.servlet.ServletRequest;\nimport jakarta.servlet.ServletResponse;\nimport jakarta.servlet.http.HttpServletRequest;\nimport jakarta.servlet.http.HttpServletResponse;\nimport java.io.IOException;\nimport java.util.Map;\nimport java.util.TreeMap;\nimport java.util.concurrent.ConcurrentHashMap;\nimport java.util.concurrent.atomic.AtomicLong;\nimport java.util.concurrent.atomic.LongAdder;\n\n/** Collects request counts and latencies per endpoint for the /internal/metrics page. */\npublic final class RequestMetricsFilter implements Filter {\n\n    public record Snapshot(long requests, long serverErrors, double meanMillis, double maxMillis) {}\n\n    private static final class EndpointStats {\n        private final LongAdder requests = new LongAdder();\n        private final LongAdder serverErrors = new LongAdder();\n        private final LongAdder totalNanos = new LongAdder();\n        private final AtomicLong maxNanos = new AtomicLong();\n\n        void record(long elapsedNanos, boolean serverError) {\n            requests.increment();\n            totalNanos.add(elapsedNanos);\n            maxNanos.accumulateAndGet(elapsedNanos, Math::max);\n            if (serverError) {\n                serverErrors.increment();\n            }\n        }\n\n        Snapshot snapshot() {\n            long count = requests.sum();\n            double meanMillis = count == 0 ? 0.0 : totalNanos.sum() / (count * 1_000_000.0);\n            return new Snapshot(count, serverErrors.sum(), meanMillis, maxNanos.get() / 1_000_000.0);\n        }\n    }\n\n    private final ConcurrentHashMap<String, EndpointStats> statsByEndpoint = new ConcurrentHashMap<>();\n\n    @Override\n    public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain)\n            throws IOException, ServletException {\n        if (!(request instanceof HttpServletRequest httpRequest)\n                || !(response instanceof HttpServletResponse httpResponse)) {\n            chain.doFilter(request, response);\n            return;\n        }\n\n        long startedAt = System.nanoTime();\n        boolean completed = false;\n        try {\n            chain.doFilter(request, response);\n            completed = true;\n        } finally {\n            long elapsedNanos = System.nanoTime() - startedAt;\n            boolean serverError = !completed || httpResponse.getStatus() >= 500;\n            String endpoint = httpRequest.getMethod() + \" \" + httpRequest.getRequestURI();\n            statsByEndpoint.computeIfAbsent(endpoint, key -> new EndpointStats()).record(elapsedNanos, serverError);\n        }\n    }\n\n    /** Returns the current figures, sorted by endpoint. */\n    public Map<String, Snapshot> snapshot() {\n        Map<String, Snapshot> result = new TreeMap<>();\n        statsByEndpoint.forEach((endpoint, stats) -> result.put(endpoint, stats.snapshot()));\n        return result;\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "memory-leak",
+        "severity": "high",
+        "location": {
+          "file": "src/main/java/com/acme/web/RequestMetricsFilter.java",
+          "line_start": 63,
+          "line_end": 64
+        },
+        "description": "The statistics map is keyed by the HTTP method plus the raw request URI. The raw URI contains path parameters such as resource ids, and it is whatever path a client sends, including paths that match no route. Every distinct path creates an EndpointStats entry that is never removed, so the map grows with the number of distinct URLs ever requested: steadily in normal operation and as fast as a scanner or crawler can invent paths. Heap use rises until the service runs out of memory, and snapshot() becomes slower with each entry. The key should be the matched route pattern, which has a fixed set of values.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

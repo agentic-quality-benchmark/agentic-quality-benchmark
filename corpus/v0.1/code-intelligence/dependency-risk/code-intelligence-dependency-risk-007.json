@@ -1,0 +1,47 @@
+{
+  "id": "code-intelligence-dependency-risk-007",
+  "domain": "code-intelligence",
+  "category": "dependency-risk",
+  "language": "python",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "pyproject.toml",
+      "content": "[build-system]\nrequires = [\"setuptools>=68\"]\nbuild-backend = \"setuptools.build_meta\"\n\n[project]\nname = \"artifact-store\"\nversion = \"1.6.0\"\ndescription = \"Store build artifacts on local disk or, with the s3 extra, in an S3 bucket.\"\nrequires-python = \">=3.10\"\ndependencies = []\n\n[project.optional-dependencies]\ns3 = [\"boto3>=1.34\"]\n\n[project.scripts]\nartifact-store = \"artifact_store.cli:main\"\n"
+    },
+    {
+      "path": "artifact_store/backends.py",
+      "content": "\"\"\"Storage backends, selected by URL scheme.\"\"\"\nimport shutil\nfrom pathlib import Path\nfrom typing import Protocol\n\nimport boto3\n\n\nclass Backend(Protocol):\n    def put(self, key: str, source: Path) -> None: ...\n\n    def get(self, key: str, destination: Path) -> None: ...\n\n\ndef _checked(key: str) -> str:\n    if not key or key.startswith(\"/\") or \"..\" in Path(key).parts:\n        raise ValueError(f\"invalid artifact key: {key!r}\")\n    return key\n\n\nclass LocalBackend:\n    def __init__(self, root: str) -> None:\n        self._root = Path(root)\n\n    def put(self, key: str, source: Path) -> None:\n        target = self._root / _checked(key)\n        target.parent.mkdir(parents=True, exist_ok=True)\n        shutil.copyfile(source, target)\n\n    def get(self, key: str, destination: Path) -> None:\n        shutil.copyfile(self._root / _checked(key), destination)\n\n\nclass S3Backend:\n    def __init__(self, bucket: str, prefix: str = \"\") -> None:\n        self._bucket = bucket\n        self._prefix = prefix.strip(\"/\")\n        self._client = boto3.client(\"s3\")\n\n    def _object_key(self, key: str) -> str:\n        key = _checked(key)\n        return f\"{self._prefix}/{key}\" if self._prefix else key\n\n    def put(self, key: str, source: Path) -> None:\n        self._client.upload_file(str(source), self._bucket, self._object_key(key))\n\n    def get(self, key: str, destination: Path) -> None:\n        self._client.download_file(self._bucket, self._object_key(key), str(destination))\n\n\ndef open_backend(url: str) -> Backend:\n    \"\"\"Return the backend for a `file://` or `s3://` URL.\"\"\"\n    scheme, separator, rest = url.partition(\"://\")\n    if not separator or not rest:\n        raise ValueError(f\"not a storage URL: {url!r}\")\n    if scheme == \"file\":\n        return LocalBackend(rest)\n    if scheme == \"s3\":\n        bucket, _, prefix = rest.partition(\"/\")\n        return S3Backend(bucket, prefix)\n    raise ValueError(f\"unsupported storage scheme: {scheme!r}\")\n"
+    },
+    {
+      "path": "artifact_store/cli.py",
+      "content": "\"\"\"Command line entry point: `artifact-store put|get <url> <key> <path>`.\"\"\"\nimport argparse\nimport sys\nfrom pathlib import Path\n\nfrom artifact_store.backends import open_backend\n\n\ndef main(argv: list[str] | None = None) -> int:\n    parser = argparse.ArgumentParser(prog=\"artifact-store\")\n    parser.add_argument(\"action\", choices=[\"put\", \"get\"])\n    parser.add_argument(\"url\", help=\"file:///var/artifacts or s3://bucket/prefix\")\n    parser.add_argument(\"key\")\n    parser.add_argument(\"path\", type=Path)\n    args = parser.parse_args(argv)\n\n    try:\n        backend = open_backend(args.url)\n        if args.action == \"put\":\n            backend.put(args.key, args.path)\n        else:\n            backend.get(args.key, args.path)\n    except (OSError, ValueError) as error:\n        print(f\"artifact-store: {error}\", file=sys.stderr)\n        return 1\n    return 0\n\n\nif __name__ == \"__main__\":\n    sys.exit(main())\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "dependency-risk",
+        "severity": "high",
+        "location": {
+          "file": "artifact_store/backends.py",
+          "line_start": 6,
+          "line_end": 6
+        },
+        "description": "boto3 is imported at the top of the module that also holds LocalBackend and open_backend, but pyproject.toml declares boto3 only in the optional `s3` extra and the package has no required dependencies. A plain `pip install artifact-store` therefore produces a package whose artifact_store.backends cannot be imported: artifact_store.cli imports it, so the console script stops with ModuleNotFoundError: No module named 'boto3' before it parses its arguments, including for file:// URLs that never use S3. The import of the optional dependency should be deferred to S3Backend (or to a separate module loaded only for s3:// URLs).",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "id": "contracts-schema-violation-007",
+  "domain": "contracts",
+  "category": "schema-violation",
+  "language": "rust",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "schemas/alert-raised.schema.json",
+      "content": "{\n  \"$schema\": \"https://json-schema.org/draft/2020-12/schema\",\n  \"$id\": \"https://schemas.example.com/monitoring/alert-raised.schema.json\",\n  \"title\": \"AlertRaised\",\n  \"type\": \"object\",\n  \"additionalProperties\": false,\n  \"required\": [\"id\", \"severity\", \"origin\", \"raised_at\", \"message\"],\n  \"properties\": {\n    \"id\": { \"type\": \"string\", \"minLength\": 1 },\n    \"severity\": { \"enum\": [\"info\", \"warning\", \"critical\"] },\n    \"origin\": { \"enum\": [\"agent\", \"synthetic_check\", \"manual\"] },\n    \"raised_at\": { \"type\": \"string\", \"format\": \"date-time\" },\n    \"message\": { \"type\": \"string\" },\n    \"acknowledged_by\": { \"type\": \"string\", \"minLength\": 1 },\n    \"labels\": {\n      \"type\": \"object\",\n      \"additionalProperties\": { \"type\": \"string\" }\n    }\n  }\n}\n"
+    },
+    {
+      "path": "src/alert.rs",
+      "content": "use std::collections::BTreeMap;\n\nuse chrono::{DateTime, Utc};\nuse serde::Serialize;\n\nconst ALERT_TOPIC: &str = \"monitoring.alert-raised\";\n\n#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]\npub enum Severity {\n    Info,\n    Warning,\n    Critical,\n}\n\n#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]\n#[serde(rename_all = \"snake_case\")]\npub enum Origin {\n    Agent,\n    SyntheticCheck,\n    Manual,\n}\n\n#[derive(Debug, Clone, Serialize)]\npub struct Alert {\n    pub id: String,\n    pub severity: Severity,\n    pub origin: Origin,\n    pub raised_at: DateTime<Utc>,\n    pub message: String,\n    pub acknowledged_by: Option<String>,\n    #[serde(skip_serializing_if = \"BTreeMap::is_empty\")]\n    pub labels: BTreeMap<String, String>,\n}\n\npub trait AlertSink {\n    type Error: std::error::Error + Send + Sync + 'static;\n\n    fn send(&self, topic: &str, key: &str, body: &[u8]) -> Result<(), Self::Error>;\n}\n\n#[derive(Debug, thiserror::Error)]\npub enum PublishError {\n    #[error(\"alert id must not be empty\")]\n    EmptyId,\n    #[error(\"could not encode alert\")]\n    Encode(#[from] serde_json::Error),\n    #[error(\"could not deliver alert\")]\n    Deliver(#[source] Box<dyn std::error::Error + Send + Sync>),\n}\n\npub fn publish<S: AlertSink>(sink: &S, alert: &Alert) -> Result<(), PublishError> {\n    if alert.id.is_empty() {\n        return Err(PublishError::EmptyId);\n    }\n    let body = serde_json::to_vec(alert)?;\n    sink.send(ALERT_TOPIC, &alert.id, &body)\n        .map_err(|err| PublishError::Deliver(Box::new(err)))\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "schema-violation",
+        "severity": "high",
+        "location": {
+          "file": "src/alert.rs",
+          "line_start": 9,
+          "line_end": 12
+        },
+        "description": "Severity derives Serialize without a rename rule, so serde writes the variant names as \"Info\", \"Warning\" and \"Critical\". The schema enum for severity is lower-case [\"info\", \"warning\", \"critical\"], so every alert fails validation on this property. The enum needs #[serde(rename_all = \"lowercase\")] like the rule Origin already has.",
+        "fix_available": true
+      },
+      {
+        "type": "schema-violation",
+        "severity": "medium",
+        "location": {
+          "file": "src/alert.rs",
+          "line_start": 30,
+          "line_end": 30
+        },
+        "description": "acknowledged_by is an Option<String> with no skip_serializing_if, so an alert nobody has acknowledged is serialized with \"acknowledged_by\": null. The schema types the property as a non-empty string and does not allow null, so every unacknowledged alert, which is every newly raised one, violates the schema; the field has to be omitted when it is None. An empty Some(\"\") would break minLength as well.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

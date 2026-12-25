@@ -1,0 +1,43 @@
+{
+  "id": "flaky-tests-order-dependent-006",
+  "domain": "flaky-tests",
+  "category": "order-dependent",
+  "language": "python",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "app/fx/rates.py",
+      "content": "import json\nimport os\nfrom decimal import ROUND_HALF_EVEN, Decimal\nfrom functools import lru_cache\nfrom pathlib import Path\n\nRATES_ENV = \"FX_RATES_FILE\"\nCENT = Decimal(\"0.01\")\n\n\n@lru_cache(maxsize=1)\ndef load_rates() -> dict[str, Decimal]:\n    \"\"\"Read the rate table (currency code to rate against USD) named by FX_RATES_FILE.\"\"\"\n    path = Path(os.environ[RATES_ENV])\n    with path.open(encoding=\"utf-8\") as fh:\n        raw = json.load(fh)\n    return {code: Decimal(rate) for code, rate in raw.items()}\n\n\ndef convert(amount_usd: Decimal, currency: str) -> Decimal:\n    \"\"\"Convert a USD amount to the given currency, rounded to cents.\"\"\"\n    rates = load_rates()\n    if currency not in rates:\n        raise KeyError(f\"no rate for {currency}\")\n    return (amount_usd * rates[currency]).quantize(CENT, rounding=ROUND_HALF_EVEN)\n"
+    },
+    {
+      "path": "tests/fx/test_rates.py",
+      "content": "import json\nfrom decimal import Decimal\n\nimport pytest\n\nfrom app.fx.rates import RATES_ENV, convert\n\nRATES = {\"EUR\": \"0.92\", \"GBP\": \"0.79\"}\n\n\n@pytest.fixture\ndef rates_file(tmp_path, monkeypatch):\n    path = tmp_path / \"rates.json\"\n    path.write_text(json.dumps(RATES), encoding=\"utf-8\")\n    monkeypatch.setenv(RATES_ENV, str(path))\n    return path\n\n\ndef test_missing_rates_file_raises(tmp_path, monkeypatch):\n    monkeypatch.setenv(RATES_ENV, str(tmp_path / \"absent.json\"))\n    with pytest.raises(FileNotFoundError):\n        convert(Decimal(\"10\"), \"EUR\")\n\n\ndef test_convert_applies_rate(rates_file):\n    assert convert(Decimal(\"100\"), \"EUR\") == Decimal(\"92.00\")\n\n\ndef test_convert_rounds_half_to_even(rates_file):\n    assert convert(Decimal(\"12.50\"), \"GBP\") == Decimal(\"9.88\")\n    assert convert(Decimal(\"1.50\"), \"GBP\") == Decimal(\"1.18\")\n\n\ndef test_unknown_currency_raises(rates_file):\n    with pytest.raises(KeyError, match=\"JPY\"):\n        convert(Decimal(\"1\"), \"JPY\")\n\n\ndef test_zero_amount_converts_to_zero(rates_file):\n    assert convert(Decimal(\"0\"), \"EUR\") == Decimal(\"0.00\")\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "order-dependent",
+        "severity": "medium",
+        "location": {
+          "file": "tests/fx/test_rates.py",
+          "line_start": 15,
+          "line_end": 22
+        },
+        "description": "load_rates is wrapped in lru_cache, and neither the rates_file fixture nor any test calls load_rates.cache_clear(). Once any test has loaded the table, the cached dict is returned for the rest of the process whatever FX_RATES_FILE points to. test_missing_rates_file_raises therefore gets FileNotFoundError only if it runs before every test that uses rates_file (a failed load is not cached); run after one of them, convert succeeds from the cache and the test fails.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

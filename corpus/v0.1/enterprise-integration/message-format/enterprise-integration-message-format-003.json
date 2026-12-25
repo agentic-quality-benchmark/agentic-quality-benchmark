@@ -1,0 +1,39 @@
+{
+  "id": "enterprise-integration-message-format-003",
+  "domain": "enterprise-integration",
+  "category": "message-format",
+  "language": "typescript",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "src/exports/customer-export.ts",
+      "content": "export interface CustomerRow {\n  customerId: string;\n  company: string;\n  contact: string | null;\n  email: string;\n  address: string;\n  creditLimitMinor: number | null;\n}\n\nexport interface SftpDrop {\n  put(content: Buffer, remotePath: string): Promise<void>;\n}\n\nconst COLUMNS = ['customer_id', 'company', 'contact', 'email', 'address', 'credit_limit_minor'] as const;\nconst LINE_BREAK = '\\r\\n';\n\n/** Formats one value as an RFC 4180 field. */\nfunction field(value: string | number | null): string {\n  if (value === null) {\n    return '';\n  }\n  const text = String(value);\n  if (/[\",\\r\\n]/.test(text)) {\n    return `\"${text}\"`;\n  }\n  return text;\n}\n\nfunction line(values: ReadonlyArray<string | number | null>): string {\n  return values.map(field).join(',');\n}\n\nexport function renderCustomerCsv(rows: ReadonlyArray<CustomerRow>): string {\n  const lines = [line(COLUMNS)];\n  for (const row of rows) {\n    lines.push(line([row.customerId, row.company, row.contact, row.email, row.address, row.creditLimitMinor]));\n  }\n  return lines.join(LINE_BREAK) + LINE_BREAK;\n}\n\n/** Uploads the nightly customer master file to the credit insurer's drop folder. */\nexport async function exportCustomers(drop: SftpDrop, rows: ReadonlyArray<CustomerRow>, businessDate: string): Promise<string> {\n  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(businessDate)) {\n    throw new Error(`business date must be YYYY-MM-DD, got \"${businessDate}\"`);\n  }\n  const remotePath = `/upload/customers/customers_${businessDate.replaceAll('-', '')}.csv`;\n  await drop.put(Buffer.from(renderCustomerCsv(rows), 'utf8'), remotePath);\n  return remotePath;\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "message-format-error",
+        "severity": "medium",
+        "location": {
+          "file": "src/exports/customer-export.ts",
+          "line_start": 24,
+          "line_end": 24
+        },
+        "description": "A field that contains a quote, comma or line break is wrapped in double quotes, but double quotes inside it are not doubled as RFC 4180 requires. A company name or address containing a quote character ends the quoted field early, so the receiving parser shifts or splits the remaining columns of that row or rejects the file.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

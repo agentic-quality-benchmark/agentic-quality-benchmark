@@ -1,0 +1,31 @@
+{
+  "id": "defects-adversarial-negatives-219",
+  "domain": "defects",
+  "category": "adversarial-negatives",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/generators/cplusplus/CplusplusConstrainer.ts",
+      "content": "import { ConstrainedObjectPropertyModel } from '../../models';\nimport { TypeMapping } from '../../helpers';\nimport {\n  defaultEnumKeyConstraints,\n  defaultEnumValueConstraints\n} from './constrainer/EnumConstrainer';\nimport { defaultModelNameConstraints } from './constrainer/ModelNameConstrainer';\nimport { defaultPropertyKeyConstraints } from './constrainer/PropertyKeyConstrainer';\nimport { CplusplusDependencyManager } from './CplusplusDependencyManager';\nimport { CplusplusOptions } from './CplusplusGenerator';\nimport { defaultConstantConstraints } from './constrainer/ConstantConstrainer';\n\nfunction ensureOptional(\n  type: string,\n  partOfProperty: ConstrainedObjectPropertyModel | undefined,\n  dependencyManager: CplusplusDependencyManager\n): string {\n  if (partOfProperty !== undefined && partOfProperty.required !== true) {\n    dependencyManager.addDependency('#include <optional>');\n    return `std::optional<${type}>`;\n  }\n  return type;\n}\nexport const CplusplusDefaultTypeMapping: TypeMapping<\n  CplusplusOptions,\n  CplusplusDependencyManager\n> = {\n  Object({\n    constrainedModel,\n    options,\n    partOfProperty,\n    dependencyManager\n  }): string {\n    const type = `${options.namespace}::${constrainedModel.name}`;\n    return ensureOptional(type, partOfProperty, dependencyManager);\n  },\n  Reference({\n    constrainedModel,\n    options,\n    partOfProperty,\n    dependencyManager\n  }): string {\n    const type = `${options.namespace}::${constrainedModel.name}`;\n    return ensureOptional(type, partOfProperty, dependencyManager);\n  },\n  Any({ partOfProperty, dependencyManager }): string {\n    dependencyManager.addDependency('#include <any>');\n    const type = 'std::any';\n    return ensureOptional(type, partOfProperty, dependencyManager);\n  },\n  Float({ partOfProperty, dependencyManager }): string {\n    const type = 'double';\n    return ensureOptional(type, partOfProperty, dependencyManager);\n  },\n  Integer({ partOfProperty, dependencyManager }): string {\n    const type = 'int';\n    return ensureOptional(type, partOfProperty, dependencyManager);\n  },\n  String({ dependencyManager, partOfProperty }): string {\n    dependencyManager.addDependency('#include <string>');\n    const type = 'std::string';\n    return ensureOptional(type, partOfProperty, dependencyManager);\n  },\n  Boolean({ partOfProperty, dependencyManager }): string {\n    const type = 'bool';\n    return ensureOptional(type, partOfProperty, dependencyManager);\n  },\n  Tuple({ constrainedModel, dependencyManager, partOfProperty }): string {\n    const types = constrainedModel.tuple.map((model) => {\n      return model.value.type;\n    });\n    dependencyManager.addDependency('#include <tuple>');\n    const type = `std::tuple<${types.join(', ')}>`;\n    return ensureOptional(type, partOfProperty, dependencyManager);\n  },\n  Array({ constrainedModel, dependencyManager, partOfProperty }): string {\n    dependencyManager.addDependency('#include <vector>');\n    const type = `std::vector<${constrainedModel.valueModel.type}>`;\n    return ensureOptional(type, partOfProperty, dependencyManager);\n  },\n  Enum({\n    constrainedModel,\n    options,\n    partOfProperty,\n    dependencyManager\n  }): string {\n    //Returning name here because all enum models have been split out\n    const type = `${options.namespace}::${constrainedModel.name}`;\n    return ensureOptional(type, partOfProperty, dependencyManager);\n  },\n  Union({ constrainedModel, dependencyManager, partOfProperty }): string {\n    const types = constrainedModel.union.map((model) => {\n      return model.type;\n    });\n    dependencyManager.addDependency('#include <variant>');\n    const type = `std::variant<${types.join(', ')}>`;\n    return ensureOptional(type, partOfProperty, dependencyManager);\n  },\n  Dictionary({ constrainedModel, dependencyManager, partOfProperty }): string {\n    dependencyManager.addDependency('#include <map>');\n    const type = `std::map<${constrainedModel.key.type}, ${constrainedModel.value.type}>`;\n    return ensureOptional(type, partOfProperty, dependencyManager);\n  }\n};\n\nexport const CplusplusDefaultConstraints = {\n  enumKey: defaultEnumKeyConstraints(),\n  enumValue: defaultEnumValueConstraints(),\n  modelName: defaultModelNameConstraints(),\n  propertyKey: defaultPropertyKeyConstraints(),\n  constant: defaultConstantConstraints()\n};\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "stable-file:asyncapi/modelina:src/generators/cplusplus/CplusplusConstrainer.ts@9012c1ce258d",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:project-history",
+      "importer:stable-files-v1"
+    ],
+    "license": "Apache-2.0",
+    "source_url": "https://github.com/asyncapi/modelina/blob/9012c1ce258dfdb6c7c85864416a67a719b0285b/src/generators/cplusplus/CplusplusConstrainer.ts",
+    "source_date": "2024-02-13",
+    "unchanged_until": "2026-03-10"
+  }
+}

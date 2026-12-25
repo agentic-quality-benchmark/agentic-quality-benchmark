@@ -1,0 +1,43 @@
+{
+  "id": "code-intelligence-dependency-risk-004",
+  "domain": "code-intelligence",
+  "category": "dependency-risk",
+  "language": "java",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "pom.xml",
+      "content": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<project xmlns=\"http://maven.apache.org/POM/4.0.0\"\n         xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\n         xsi:schemaLocation=\"http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd\">\n  <modelVersion>4.0.0</modelVersion>\n\n  <groupId>com.northwind</groupId>\n  <artifactId>billing-export</artifactId>\n  <version>3.2.0</version>\n  <packaging>jar</packaging>\n\n  <properties>\n    <maven.compiler.release>17</maven.compiler.release>\n    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>\n    <jackson.version>2.15.2</jackson.version>\n  </properties>\n\n  <dependencies>\n    <dependency>\n      <groupId>com.fasterxml.jackson.core</groupId>\n      <artifactId>jackson-databind</artifactId>\n      <version>${jackson.version}</version>\n    </dependency>\n    <dependency>\n      <groupId>com.fasterxml.jackson.datatype</groupId>\n      <artifactId>jackson-datatype-jsr310</artifactId>\n      <version>${jackson.version}</version>\n    </dependency>\n    <dependency>\n      <groupId>com.fasterxml.jackson.core</groupId>\n      <artifactId>jackson-core</artifactId>\n      <version>2.9.8</version>\n    </dependency>\n    <dependency>\n      <groupId>org.slf4j</groupId>\n      <artifactId>slf4j-api</artifactId>\n      <version>2.0.12</version>\n    </dependency>\n  </dependencies>\n</project>\n"
+    },
+    {
+      "path": "src/main/java/com/northwind/billing/export/InvoiceExporter.java",
+      "content": "package com.northwind.billing.export;\n\nimport com.fasterxml.jackson.core.JsonEncoding;\nimport com.fasterxml.jackson.core.JsonGenerator;\nimport com.fasterxml.jackson.databind.ObjectMapper;\nimport com.fasterxml.jackson.databind.SerializationFeature;\nimport com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;\nimport java.io.IOException;\nimport java.io.OutputStream;\nimport java.math.BigDecimal;\nimport java.time.LocalDate;\nimport java.util.List;\nimport org.slf4j.Logger;\nimport org.slf4j.LoggerFactory;\n\n/** Streams invoices as a JSON array so that a month of invoices is never held in memory at once. */\npublic final class InvoiceExporter {\n\n    private static final Logger LOG = LoggerFactory.getLogger(InvoiceExporter.class);\n\n    public record Invoice(String number, String customerId, LocalDate issuedOn, BigDecimal total, String currency) {}\n\n    private final ObjectMapper mapper = new ObjectMapper()\n            .registerModule(new JavaTimeModule())\n            .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);\n\n    /** Writes the invoices to the stream and returns how many were written. The caller closes the stream. */\n    public int export(List<Invoice> invoices, OutputStream out) throws IOException {\n        int written = 0;\n        try (JsonGenerator generator = mapper.getFactory().createGenerator(out, JsonEncoding.UTF8)) {\n            generator.disable(JsonGenerator.Feature.AUTO_CLOSE_TARGET);\n            generator.writeStartArray();\n            for (Invoice invoice : invoices) {\n                mapper.writeValue(generator, invoice);\n                written++;\n            }\n            generator.writeEndArray();\n        }\n        LOG.info(\"exported {} invoices\", written);\n        return written;\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "dependency-risk",
+        "severity": "high",
+        "location": {
+          "file": "pom.xml",
+          "line_start": 31,
+          "line_end": 32
+        },
+        "description": "jackson-core is declared directly at 2.9.8 while jackson-databind and jackson-datatype-jsr310 use ${jackson.version} = 2.15.2. A direct declaration wins Maven's dependency mediation over the 2.15.2 that databind brings transitively, so the classpath combines databind 2.15 with a core that is six minor versions older. Jackson modules must share a minor version: databind 2.15 calls core classes and methods that 2.9 does not have (for example StreamReadConstraints), so InvoiceExporter fails with NoClassDefFoundError or NoSuchMethodError when it builds the ObjectMapper or writes through the JsonGenerator. The code compiles, because the streaming API it uses exists in both versions. jackson-core should use ${jackson.version} or be left to the transitive dependency.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

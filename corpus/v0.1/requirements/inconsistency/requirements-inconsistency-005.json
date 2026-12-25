@@ -1,0 +1,50 @@
+{
+  "id": "requirements-inconsistency-005",
+  "domain": "requirements",
+  "category": "inconsistency",
+  "language": "other",
+  "difficulty": 5,
+  "files": [
+    {
+      "path": "specs/cold-store-telemetry.md",
+      "content": "# Cold Store Temperature Telemetry\n\n## Scope\n\nStorage, roll-up, charting and alerting for the temperature sensors in refrigerated warehouses.\nSensor hardware and the radio link are out of scope.\n\n## Requirements\n\n### REQ-TEL-001: Sampling\n\nEach sensor shall report one temperature sample every 10 seconds.\nA sample shall carry the sensor ID, the temperature in degrees Celsius with one decimal place and the time of\nmeasurement in UTC.\n\n### REQ-TEL-002: Raw Samples\n\nRaw samples shall be kept for 30 days from the time of measurement and shall be deleted within 24 hours after that.\nStorage shall be sized for 267,840 raw samples per sensor, which is 31 days of samples.\n\n### REQ-TEL-003: Roll-ups\n\nFor each sensor and each UTC hour with at least one raw sample the system shall store an hourly roll-up with the\nminimum, maximum and mean of the raw samples of that hour. An hourly roll-up shall be available within 5 minutes after the end of its hour.\nHourly roll-ups shall be kept for 400 days and then deleted.\nFor each sensor and each UTC day with at least one raw sample the system shall store a daily roll-up with the minimum,\nmaximum and mean of the raw samples of that day, available within 1 hour after the end of the day. Daily roll-ups shall be kept for 5 years.\n\n### REQ-TEL-004: Missing Samples\n\nWhen no sample has been received from a sensor for 60 seconds, a \"Sensor silent\" alert shall be raised within\n10 seconds after the 60 seconds have passed.\nCharts shall show a gap for every hour that has no roll-up.\n\n### REQ-TEL-005: History Chart\n\nA user shall be able to chart one sensor over any period that ends today and starts at most 730 days ago.\nFor a period of up to 7 days the chart shall plot the raw samples.\nFor a period of more than 7 days the chart shall plot one point per hour, taken from the hourly roll-ups.\n\n### REQ-TEL-006: Temperature Alert\n\nEach sensor shall have an upper limit that an administrator can set between -30.0 and 15.0 degrees Celsius.\nA \"Too warm\" alert shall be raised when 3 consecutive samples of a sensor are above its upper limit.\nThe alert shall be raised no later than 15 seconds after the time of measurement of the first of these samples.\nThe alert shall be cleared when 6 consecutive samples are at or below the upper limit.\n\n### REQ-TEL-007: Alert Delivery\n\nEach raised alert shall be sent by SMS to the on-call number configured for the warehouse within 30 seconds of being\nraised. The SMS shall state the warehouse, the sensor ID, the alert name and the last measured temperature.\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "inconsistency",
+        "severity": "high",
+        "location": {
+          "file": "specs/cold-store-telemetry.md",
+          "line_start": 37,
+          "line_end": 37
+        },
+        "description": "REQ-TEL-005 requires charts over periods of up to 730 days drawn from hourly roll-ups, but REQ-TEL-003 deletes hourly roll-ups after 400 days. For any period that starts more than 400 days ago the hourly data the chart must plot no longer exists; only daily roll-ups are kept that long. The two requirements cannot both be met.",
+        "fix_available": true
+      },
+      {
+        "type": "inconsistency",
+        "severity": "high",
+        "location": {
+          "file": "specs/cold-store-telemetry.md",
+          "line_start": 44,
+          "line_end": 45
+        },
+        "description": "REQ-TEL-006 raises the alert on 3 consecutive samples above the limit and demands it no later than 15 seconds after the first of them. REQ-TEL-001 fixes the sampling interval at 10 seconds, so the third sample is measured 20 seconds after the first. The condition cannot be known within the 15-second deadline, which makes the deadline impossible to meet.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

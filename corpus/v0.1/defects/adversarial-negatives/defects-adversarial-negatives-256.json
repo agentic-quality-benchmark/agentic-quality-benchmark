@@ -1,0 +1,31 @@
+{
+  "id": "defects-adversarial-negatives-256",
+  "domain": "defects",
+  "category": "adversarial-negatives",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/rules/add-blank-line-after-yaml.ts",
+      "content": "import {Options, RuleType} from '../rules';\nimport RuleBuilder, {ExampleBuilder, OptionBuilderBase} from './rule-builder';\nimport dedent from 'ts-dedent';\nimport {yamlRegex} from '../utils/regex';\n\nclass AddBlankLineAfterYAMLOptions implements Options {\n}\n\n@RuleBuilder.register\nexport default class AddBlankLineAfterYAML extends RuleBuilder<AddBlankLineAfterYAMLOptions> {\n  constructor() {\n    super({\n      nameKey: 'rules.add-blank-line-after-yaml.name',\n      descriptionKey: 'rules.add-blank-line-after-yaml.description',\n      type: RuleType.YAML,\n      // needs to run before YAML timestamp if the YAML is present, but after it otherwise\n      hasSpecialExecutionOrder: true,\n    });\n  }\n  get OptionsClass(): new () => AddBlankLineAfterYAMLOptions {\n    return AddBlankLineAfterYAMLOptions;\n  }\n  apply(text: string, options: AddBlankLineAfterYAMLOptions): string {\n    const yaml = text.match(yamlRegex);\n    if (yaml === null) {\n      return text;\n    }\n\n    const yamlText = yaml[0];\n\n    const endOfYamlIndex = text.indexOf(yamlText) + yamlText.length;\n\n    // there is nothing to add if the YAML ends the content in the file or the character after the YAML is a new line character\n    if (endOfYamlIndex+1 >= text.length || text.trimEnd() === yamlText.trimEnd() || text.charAt(endOfYamlIndex+1) === '\\n') {\n      return text;\n    }\n\n    return text.replace(yamlText, yamlText + '\\n');\n  }\n  get exampleBuilders(): ExampleBuilder<AddBlankLineAfterYAMLOptions>[] {\n    return [\n      new ExampleBuilder({\n        description: 'A file with just YAML in it does not get a blank line after the YAML',\n        before: dedent`\n          ---\n          key: value\n          ---\n        `,\n        after: dedent`\n          ---\n          key: value\n          ---\n        `,\n      }),\n      new ExampleBuilder({\n        description: 'A file with YAML followed directly by content has an empty line added',\n        before: dedent`\n          ---\n          key: value\n          ---\n          Here is some text\n        `,\n        after: dedent`\n          ---\n          key: value\n          ---\n          ${''}\n          Here is some text\n        `,\n      }),\n      new ExampleBuilder({\n        description: 'A file with YAML that already has a blank line after it and before content has no empty line added',\n        before: dedent`\n          ---\n          key: value\n          ---\n          ${''}\n          Here is some text\n        `,\n        after: dedent`\n          ---\n          key: value\n          ---\n          ${''}\n          Here is some text\n        `,\n      }),\n    ];\n  }\n  get optionBuilders(): OptionBuilderBase<AddBlankLineAfterYAMLOptions>[] {\n    return [];\n  }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "stable-file:platers/obsidian-linter:src/rules/add-blank-line-after-yaml.ts@baea67fe88a8",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:project-history",
+      "importer:stable-files-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/platers/obsidian-linter/blob/baea67fe88a8b607d84aff3625e1b7a701ba1e19/src/rules/add-blank-line-after-yaml.ts",
+    "source_date": "2024-10-25",
+    "unchanged_until": "2026-11-23"
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "id": "flaky-tests-timing-dependent-006",
+  "domain": "flaky-tests",
+  "category": "timing-dependent",
+  "language": "rust",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "src/indexer.rs",
+      "content": "use std::collections::HashSet;\nuse std::fmt;\nuse std::sync::mpsc::{self, Receiver, Sender};\nuse std::thread::{self, JoinHandle};\n\n/// Outcome of indexing one document.\n#[derive(Debug, PartialEq, Eq)]\npub struct IndexResult {\n    pub doc_id: u64,\n    pub term_count: usize,\n}\n\n#[derive(Debug, PartialEq, Eq)]\npub struct WorkerGone;\n\nimpl fmt::Display for WorkerGone {\n    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {\n        write!(f, \"the indexing worker has exited\")\n    }\n}\n\nimpl std::error::Error for WorkerGone {}\n\n/// Counts distinct terms of submitted documents on a worker thread.\npub struct Indexer {\n    jobs: Sender<(u64, String)>,\n    worker: JoinHandle<()>,\n}\n\nimpl Indexer {\n    /// Starts the worker and returns the indexer with the channel its results arrive on.\n    pub fn spawn() -> (Indexer, Receiver<IndexResult>) {\n        let (jobs, inbox) = mpsc::channel::<(u64, String)>();\n        let (outbox, results) = mpsc::channel();\n        let worker = thread::spawn(move || {\n            for (doc_id, text) in inbox {\n                let result = IndexResult { doc_id, term_count: count_terms(&text) };\n                if outbox.send(result).is_err() {\n                    break;\n                }\n            }\n        });\n        (Indexer { jobs, worker }, results)\n    }\n\n    pub fn submit(&self, doc_id: u64, text: &str) -> Result<(), WorkerGone> {\n        self.jobs.send((doc_id, text.to_owned())).map_err(|_| WorkerGone)\n    }\n\n    /// Stops accepting documents and waits for the queued ones to be indexed.\n    pub fn shutdown(self) {\n        drop(self.jobs);\n        if let Err(panic) = self.worker.join() {\n            std::panic::resume_unwind(panic);\n        }\n    }\n}\n\nfn count_terms(text: &str) -> usize {\n    text.split_whitespace()\n        .map(|term| term.trim_matches(|c: char| !c.is_alphanumeric()).to_lowercase())\n        .filter(|term| !term.is_empty())\n        .collect::<HashSet<_>>()\n        .len()\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n    use std::time::Duration;\n\n    #[test]\n    fn counts_each_term_once_ignoring_case_and_punctuation() {\n        assert_eq!(count_terms(\"Pallet, pallet; PALLET - crate\"), 2);\n        assert_eq!(count_terms(\"  ...  \"), 0);\n    }\n\n    #[test]\n    fn reports_the_term_count_of_a_document() {\n        let (indexer, results) = Indexer::spawn();\n        indexer.submit(7, \"late delivery of the late order\").unwrap();\n\n        let result = results\n            .recv_timeout(Duration::from_millis(2))\n            .expect(\"no result from the worker\");\n\n        assert_eq!(result, IndexResult { doc_id: 7, term_count: 5 });\n        indexer.shutdown();\n    }\n\n    #[test]\n    fn results_arrive_in_submission_order() {\n        let (indexer, results) = Indexer::spawn();\n        indexer.submit(1, \"alpha beta\").unwrap();\n        indexer.submit(2, \"gamma\").unwrap();\n        indexer.submit(3, \"delta epsilon zeta\").unwrap();\n        indexer.shutdown();\n\n        let ids: Vec<u64> = results.iter().map(|r| r.doc_id).collect();\n        assert_eq!(ids, vec![1, 2, 3]);\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "timing-dependent",
+        "severity": "medium",
+        "location": {
+          "file": "src/indexer.rs",
+          "line_start": 83,
+          "line_end": 85
+        },
+        "description": "The test gives the worker thread 2 ms to receive the job, index it and send the result back, and panics if recv_timeout expires. Waking a parked thread can take longer than that when the test binary runs its tests in parallel or the machine is busy, so the test fails although the worker is correct. A blocking recv(), or a timeout of seconds used only as a hang detector, would remove the dependence on scheduling.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

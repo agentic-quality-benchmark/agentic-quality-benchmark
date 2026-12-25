@@ -1,0 +1,39 @@
+{
+  "id": "accessibility-wcag-violation-004",
+  "domain": "accessibility",
+  "category": "wcag-violation",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/settings/NotificationSettings.tsx",
+      "content": "import React from 'react';\n\nexport type Channel = 'email' | 'sms' | 'push';\n\nexport interface ChannelPreference {\n  channel: Channel;\n  enabled: boolean;\n}\n\ninterface NotificationSettingsProps {\n  preferences: ChannelPreference[];\n  saving: boolean;\n  onToggle: (channel: Channel, enabled: boolean) => void;\n}\n\nconst CHANNEL_TITLES: Record<Channel, string> = {\n  email: 'Email',\n  sms: 'Text message',\n  push: 'Push notification',\n};\n\nconst CHANNEL_HINTS: Record<Channel, string> = {\n  email: 'Delivery updates and receipts sent to your account address.',\n  sms: 'Short delivery alerts sent to your mobile number.',\n  push: 'Alerts shown on devices where you are signed in.',\n};\n\ninterface SwitchRowProps {\n  preference: ChannelPreference;\n  disabled: boolean;\n  onToggle: (channel: Channel, enabled: boolean) => void;\n}\n\nfunction SwitchRow({ preference, disabled, onToggle }: SwitchRowProps) {\n  const { channel, enabled } = preference;\n  const titleId = `notify-${channel}-title`;\n  const hintId = `notify-${channel}-hint`;\n\n  function toggle() {\n    if (!disabled) {\n      onToggle(channel, !enabled);\n    }\n  }\n\n  return (\n    <li className=\"switch-row\">\n      <div className=\"switch-text\">\n        <span id={titleId} className=\"switch-title\">\n          {CHANNEL_TITLES[channel]}\n        </span>\n        <span id={hintId} className=\"switch-hint\">\n          {CHANNEL_HINTS[channel]}\n        </span>\n      </div>\n      <div\n        className={enabled ? 'switch switch-on' : 'switch'}\n        role=\"switch\"\n        tabIndex={0}\n        aria-checked={enabled}\n        aria-disabled={disabled}\n        aria-labelledby={titleId}\n        aria-describedby={hintId}\n        onClick={toggle}\n      >\n        <span className=\"switch-thumb\" />\n      </div>\n    </li>\n  );\n}\n\nexport function NotificationSettings({ preferences, saving, onToggle }: NotificationSettingsProps) {\n  return (\n    <section aria-labelledby=\"notify-heading\">\n      <h2 id=\"notify-heading\">Notifications</h2>\n      <ul className=\"switch-list\">\n        {preferences.map((preference) => (\n          <SwitchRow key={preference.channel} preference={preference} disabled={saving} onToggle={onToggle} />\n        ))}\n      </ul>\n      <p role=\"status\">{saving ? 'Saving your preferences.' : ''}</p>\n    </section>\n  );\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "WCAG-2.1.1",
+        "severity": "high",
+        "location": {
+          "file": "src/settings/NotificationSettings.tsx",
+          "line_start": 57,
+          "line_end": 63
+        },
+        "description": "The custom switch is a div with role=\"switch\" and tabIndex={0}, so it receives keyboard focus and is announced as a switch, but its only activation handler is onClick. A div does not turn Enter or Space into a click, and there is no onKeyDown or onKeyUp handler, so a keyboard user can focus each notification switch and cannot change it. WCAG 2.1.1 requires the toggle to be operable from the keyboard (Space, and usually Enter).",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

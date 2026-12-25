@@ -1,0 +1,65 @@
+{
+  "id": "contracts-adversarial-negatives-005",
+  "domain": "contracts",
+  "category": "adversarial-negatives",
+  "language": "go",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "api/v1/quotes.go",
+      "content": "package api\n\nimport (\n\t\"encoding/json\"\n\t\"log/slog\"\n\t\"net/http\"\n\n\t\"example.com/freight/internal/rating\"\n)\n\ntype QuoteRequest struct {\n\tOrigin      string  `json:\"origin\"`\n\tDestination string  `json:\"destination\"`\n\tWeightKg    float64 `json:\"weight_kg\"`\n}\n\ntype QuoteResponse struct {\n\tQuoteID     string `json:\"quote_id\"`\n\tPriceCents  int    `json:\"price_cents\"`\n\tCurrency    string `json:\"currency\"`\n\tTransitDays int    `json:\"transit_days\"`\n}\n\ntype errorBody struct {\n\tError string `json:\"error\"`\n}\n\n// QuoteHandler serves POST /v1/quotes.\nfunc QuoteHandler(rater rating.Rater, logger *slog.Logger) http.HandlerFunc {\n\treturn func(w http.ResponseWriter, r *http.Request) {\n\t\tvar req QuoteRequest\n\t\tif err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64<<10)).Decode(&req); err != nil {\n\t\t\twriteJSON(w, logger, http.StatusBadRequest, errorBody{Error: \"invalid_json\"})\n\t\t\treturn\n\t\t}\n\t\tif req.Origin == \"\" || req.Destination == \"\" || req.WeightKg <= 0 {\n\t\t\twriteJSON(w, logger, http.StatusUnprocessableEntity, errorBody{Error: \"invalid_request\"})\n\t\t\treturn\n\t\t}\n\t\tquote, err := rater.Rate(r.Context(), rating.Shipment{\n\t\t\tOrigin:      req.Origin,\n\t\t\tDestination: req.Destination,\n\t\t\tWeightKg:    req.WeightKg,\n\t\t\tLevel:       rating.LevelStandard,\n\t\t})\n\t\tif err != nil {\n\t\t\tlogger.ErrorContext(r.Context(), \"rating failed\", \"error\", err)\n\t\t\twriteJSON(w, logger, http.StatusBadGateway, errorBody{Error: \"rating_unavailable\"})\n\t\t\treturn\n\t\t}\n\t\twriteJSON(w, logger, http.StatusOK, QuoteResponse{\n\t\t\tQuoteID:     quote.ID,\n\t\t\tPriceCents:  int(quote.PriceCents),\n\t\t\tCurrency:    quote.Currency,\n\t\t\tTransitDays: quote.TransitDays,\n\t\t})\n\t}\n}\n\nfunc writeJSON(w http.ResponseWriter, logger *slog.Logger, status int, body any) {\n\tw.Header().Set(\"Content-Type\", \"application/json\")\n\tw.WriteHeader(status)\n\tif err := json.NewEncoder(w).Encode(body); err != nil {\n\t\tlogger.Error(\"write response\", \"error\", err)\n\t}\n}\n"
+    },
+    {
+      "path": "api/v2/quotes.go",
+      "content": "package api\n\nimport (\n\t\"encoding/json\"\n\t\"log/slog\"\n\t\"net/http\"\n\n\t\"example.com/freight/internal/rating\"\n)\n\ntype QuoteRequest struct {\n\tFrom         string  `json:\"origin\"`\n\tTo           string  `json:\"destination\"`\n\tWeight       float64 `json:\"weight_kg\"`\n\tServiceLevel string  `json:\"service_level,omitempty\"`\n}\n\ntype QuoteResponse struct {\n\tQuoteID     string `json:\"quote_id\"`\n\tCarrier     string `json:\"carrier,omitempty\"`\n\tTransitDays int    `json:\"transit_days\"`\n\tAmount      int64  `json:\"price_cents\"`\n\tCurrency    string `json:\"currency\"`\n}\n\ntype errorBody struct {\n\tError string `json:\"error\"`\n}\n\nfunc parseLevel(raw string) (rating.Level, bool) {\n\tswitch raw {\n\tcase \"\", \"standard\":\n\t\treturn rating.LevelStandard, true\n\tcase \"express\":\n\t\treturn rating.LevelExpress, true\n\tdefault:\n\t\treturn rating.LevelStandard, false\n\t}\n}\n\n// QuoteHandler serves POST /v2/quotes.\nfunc QuoteHandler(rater rating.Rater, logger *slog.Logger) http.HandlerFunc {\n\treturn func(w http.ResponseWriter, r *http.Request) {\n\t\tvar req QuoteRequest\n\t\tif err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64<<10)).Decode(&req); err != nil {\n\t\t\twriteJSON(w, logger, http.StatusBadRequest, errorBody{Error: \"invalid_json\"})\n\t\t\treturn\n\t\t}\n\t\tlevel, ok := parseLevel(req.ServiceLevel)\n\t\tif req.From == \"\" || req.To == \"\" || req.Weight <= 0 || !ok {\n\t\t\twriteJSON(w, logger, http.StatusUnprocessableEntity, errorBody{Error: \"invalid_request\"})\n\t\t\treturn\n\t\t}\n\t\tquote, err := rater.Rate(r.Context(), rating.Shipment{\n\t\t\tOrigin:      req.From,\n\t\t\tDestination: req.To,\n\t\t\tWeightKg:    req.Weight,\n\t\t\tLevel:       level,\n\t\t})\n\t\tif err != nil {\n\t\t\tlogger.ErrorContext(r.Context(), \"rating failed\", \"error\", err)\n\t\t\twriteJSON(w, logger, http.StatusBadGateway, errorBody{Error: \"rating_unavailable\"})\n\t\t\treturn\n\t\t}\n\t\twriteJSON(w, logger, http.StatusOK, QuoteResponse{\n\t\t\tQuoteID:     quote.ID,\n\t\t\tCarrier:     quote.Carrier,\n\t\t\tTransitDays: quote.TransitDays,\n\t\t\tAmount:      quote.PriceCents,\n\t\t\tCurrency:    quote.Currency,\n\t\t})\n\t}\n}\n\nfunc writeJSON(w http.ResponseWriter, logger *slog.Logger, status int, body any) {\n\tw.Header().Set(\"Content-Type\", \"application/json\")\n\tw.WriteHeader(status)\n\tif err := json.NewEncoder(w).Encode(body); err != nil {\n\t\tlogger.Error(\"write response\", \"error\", err)\n\t}\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "api/v2/quotes.go",
+          "line_start": 12,
+          "line_end": 14
+        },
+        "reason": "Only the Go field names changed (Origin to From, Destination to To, WeightKg to Weight). The json tags are still origin, destination and weight_kg, and encoding/json uses the tags, so the request body a v1 client sends is decoded exactly as before."
+      },
+      {
+        "location": {
+          "file": "api/v2/quotes.go",
+          "line_start": 22,
+          "line_end": 22
+        },
+        "reason": "The Go field was renamed from PriceCents to Amount and widened from int to int64, but its json tag is still price_cents and an int64 is encoded as the same JSON number. Clients see the same property with the same meaning; the order of keys in a JSON object carries no meaning either."
+      },
+      {
+        "location": {
+          "file": "api/v2/quotes.go",
+          "line_start": 15,
+          "line_end": 15
+        },
+        "reason": "service_level is a new optional request field. When a client omits it, parseLevel maps the empty string to rating.LevelStandard, the level v1 always used, so a v1 request body is accepted and rated the same way under v2."
+      },
+      {
+        "location": {
+          "file": "api/v2/quotes.go",
+          "line_start": 20,
+          "line_end": 20
+        },
+        "reason": "carrier is an additional, optional response property. Existing properties keep their names and types, and clients that do not know the new one ignore it, so adding it does not change the contract v1 consumers rely on."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "mimics": "breaking-change",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

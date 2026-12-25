@@ -1,0 +1,39 @@
+{
+  "id": "enterprise-integration-message-format-006",
+  "domain": "enterprise-integration",
+  "category": "message-format",
+  "language": "rust",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "src/edi/purchase_order.rs",
+      "content": "//! Renders an X12 850 purchase order transaction set (ST through SE).\n//! The interchange and group envelopes are added by the transport layer.\n\nuse chrono::NaiveDate;\nuse thiserror::Error;\n\nconst ELEMENT_SEPARATOR: &str = \"*\";\nconst SEGMENT_TERMINATOR: &str = \"~\";\n\n#[derive(Debug, Clone)]\npub struct OrderLine {\n    pub quantity: u32,\n    pub unit: String,\n    pub unit_price_cents: u64,\n    pub buyer_part_number: String,\n}\n\n#[derive(Debug, Clone)]\npub struct PurchaseOrder {\n    pub number: String,\n    pub ordered_on: NaiveDate,\n    pub buyer_name: String,\n    pub buyer_duns: String,\n    pub lines: Vec<OrderLine>,\n}\n\n#[derive(Debug, Error, PartialEq, Eq)]\npub enum EncodeError {\n    #[error(\"{0} is empty or contains a delimiter\")]\n    InvalidElement(&'static str),\n    #[error(\"purchase order has no lines\")]\n    NoLines,\n    #[error(\"control number {0} is outside 1..=999999999\")]\n    ControlNumber(u32),\n}\n\nfn element<'a>(name: &'static str, value: &'a str) -> Result<&'a str, EncodeError> {\n    if value.is_empty() || value.contains(ELEMENT_SEPARATOR) || value.contains(SEGMENT_TERMINATOR) {\n        return Err(EncodeError::InvalidElement(name));\n    }\n    Ok(value)\n}\n\nfn push_segment(out: &mut String, elements: &[&str]) {\n    out.push_str(&elements.join(ELEMENT_SEPARATOR));\n    out.push_str(SEGMENT_TERMINATOR);\n}\n\npub fn encode_850(order: &PurchaseOrder, control_number: u32) -> Result<String, EncodeError> {\n    if order.lines.is_empty() {\n        return Err(EncodeError::NoLines);\n    }\n    if control_number == 0 || control_number > 999_999_999 {\n        return Err(EncodeError::ControlNumber(control_number));\n    }\n    let control = format!(\"{control_number:04}\");\n    let ordered_on = order.ordered_on.format(\"%Y%m%d\").to_string();\n\n    let mut body = String::new();\n    push_segment(&mut body, &[\"BEG\", \"00\", \"NE\", element(\"order number\", &order.number)?, \"\", &ordered_on]);\n    push_segment(\n        &mut body,\n        &[\"N1\", \"BY\", element(\"buyer name\", &order.buyer_name)?, \"1\", element(\"buyer DUNS\", &order.buyer_duns)?],\n    );\n    for (index, line) in order.lines.iter().enumerate() {\n        let position = (index + 1).to_string();\n        let quantity = line.quantity.to_string();\n        let price = format!(\"{}.{:02}\", line.unit_price_cents / 100, line.unit_price_cents % 100);\n        let unit = element(\"unit of measure\", &line.unit)?;\n        let part = element(\"buyer part number\", &line.buyer_part_number)?;\n        push_segment(&mut body, &[\"PO1\", &position, &quantity, unit, &price, \"\", \"BP\", part]);\n    }\n    let line_count = order.lines.len();\n    push_segment(&mut body, &[\"CTT\", &line_count.to_string()]);\n\n    let mut out = String::with_capacity(body.len() + 40);\n    push_segment(&mut out, &[\"ST\", \"850\", &control]);\n    out.push_str(&body);\n    let body_segments = line_count + 3;\n    push_segment(&mut out, &[\"SE\", &body_segments.to_string(), &control]);\n    Ok(out)\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "message-format-error",
+        "severity": "high",
+        "location": {
+          "file": "src/edi/purchase_order.rs",
+          "line_start": 79,
+          "line_end": 80
+        },
+        "description": "SE01 must hold the number of segments in the transaction set including the ST and SE segments themselves. The encoder writes only the count of segments between them (BEG, N1, the PO1 lines and CTT), so the value is two too low. The trading partner's translator finds that the segment count does not match and rejects the transaction set in its functional acknowledgement.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "id": "code-intelligence-adversarial-negatives-005",
+  "domain": "code-intelligence",
+  "category": "adversarial-negatives",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/scheduler/job.ts",
+      "content": "import type { JobQueue } from './queue';\n\nexport type JobState = 'queued' | 'running' | 'done' | 'failed';\n\nexport type JobHandler = () => Promise<void>;\n\nexport class Job {\n  state: JobState = 'queued';\n  attempts = 0;\n  lastError: unknown = undefined;\n\n  constructor(\n    readonly id: string,\n    private readonly handler: JobHandler,\n    private readonly queue: JobQueue,\n  ) {}\n\n  /** Runs the handler once; a failed run goes back on the queue until the attempt limit is reached. */\n  async run(): Promise<void> {\n    this.state = 'running';\n    this.attempts += 1;\n    try {\n      await this.handler();\n      this.state = 'done';\n    } catch (error) {\n      this.lastError = error;\n      if (this.attempts < this.queue.maxAttempts) {\n        this.state = 'queued';\n        this.queue.requeue(this);\n      } else {\n        this.state = 'failed';\n      }\n    }\n  }\n}\n"
+    },
+    {
+      "path": "src/scheduler/queue.ts",
+      "content": "import { Job, JobHandler } from './job';\n\nexport class JobQueue {\n  private readonly pending: Job[] = [];\n  private readonly ids = new Set<string>();\n\n  constructor(readonly maxAttempts: number) {\n    if (!Number.isInteger(maxAttempts) || maxAttempts < 1) {\n      throw new RangeError('maxAttempts must be a positive integer');\n    }\n  }\n\n  get size(): number {\n    return this.pending.length;\n  }\n\n  enqueue(id: string, handler: JobHandler): Job {\n    if (this.ids.has(id)) {\n      throw new Error(`job ${id} is already known to this queue`);\n    }\n    const job = new Job(id, handler, this);\n    this.ids.add(id);\n    this.pending.push(job);\n    return job;\n  }\n\n  requeue(job: Job): void {\n    this.pending.push(job);\n  }\n\n  /** Runs jobs one at a time until none are pending and returns those that reached a final state. */\n  async drain(): Promise<Job[]> {\n    const finished: Job[] = [];\n    for (let job = this.pending.shift(); job !== undefined; job = this.pending.shift()) {\n      await job.run();\n      if (job.state === 'done' || job.state === 'failed') {\n        finished.push(job);\n      }\n    }\n    return finished;\n  }\n}\n"
+    },
+    {
+      "path": "src/scheduler/nightly.ts",
+      "content": "import { JobQueue } from './queue';\n\nexport interface NightlyTasks {\n  rebuildSearchIndex(): Promise<void>;\n  expireSessions(): Promise<void>;\n  sendDigestEmails(): Promise<void>;\n}\n\nexport interface NightlyReport {\n  succeeded: string[];\n  failed: Array<{ id: string; attempts: number; reason: string }>;\n}\n\nexport async function runNightly(tasks: NightlyTasks): Promise<NightlyReport> {\n  const queue = new JobQueue(3);\n  queue.enqueue('rebuild-search-index', () => tasks.rebuildSearchIndex());\n  queue.enqueue('expire-sessions', () => tasks.expireSessions());\n  queue.enqueue('send-digest-emails', () => tasks.sendDigestEmails());\n\n  const report: NightlyReport = { succeeded: [], failed: [] };\n  for (const job of await queue.drain()) {\n    if (job.state === 'done') {\n      report.succeeded.push(job.id);\n    } else {\n      const reason = job.lastError instanceof Error ? job.lastError.message : String(job.lastError);\n      report.failed.push({ id: job.id, attempts: job.attempts, reason });\n    }\n  }\n  return report;\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "src/scheduler/job.ts",
+          "line_start": 1,
+          "line_end": 1
+        },
+        "reason": "job.ts imports from queue.ts and queue.ts imports from job.ts, which reads as a circular module dependency with the usual load-order hazard (a class that is undefined when the other module evaluates). The import in job.ts is `import type`: it is erased at compile time and emits no require or import. At run time only queue.ts loads job.ts, so the module graph has no cycle."
+      },
+      {
+        "location": {
+          "file": "src/scheduler/queue.ts",
+          "line_start": 21,
+          "line_end": 21
+        },
+        "reason": "The queue constructs Job at run time while Job refers back to the queue, which suggests that Job may not be initialised yet when the queue module runs. queue.ts imports Job as a value and job.ts has no runtime import of queue.ts, so job.ts is fully evaluated before queue.ts executes; the back-reference is an object passed to the constructor, not a module dependency."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "mimics": "dependency-risk",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

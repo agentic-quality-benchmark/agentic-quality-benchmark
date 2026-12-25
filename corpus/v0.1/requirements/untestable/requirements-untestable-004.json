@@ -1,0 +1,50 @@
+{
+  "id": "requirements-untestable-004",
+  "domain": "requirements",
+  "category": "untestable",
+  "language": "other",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "specs/document-search.md",
+      "content": "# Document Search Service\n\n## Scope\n\nThe search API over the contract archive. Document upload and access rights are specified in the archive\nspecification; this service only returns documents the caller is allowed to read, as decided by the archive.\n\n## Requirements\n\n### REQ-DS-001: Query\n\nThe service shall accept `POST /search` with a JSON body holding the field `q`, a string of 1 to 200 characters,\nand the optional field `page`, an integer from 1 to 50 that defaults to 1.\nA request with a missing or empty `q` shall be answered with HTTP 400 and the error code `query_empty`.\nA request with a `q` of more than 200 characters shall be answered with HTTP 400 and the error code `query_too_long`.\nA request with a `page` outside 1 to 50 shall be answered with HTTP 400 and the error code `page_out_of_range`.\n\n### REQ-DS-002: Result Page\n\nA result page shall hold at most 20 documents, each with its document ID, title, date of signature and a text\nsnippet of at most 240 characters that contains at least one query term.\nA query without matches shall be answered with HTTP 200 and an empty list.\n\n### REQ-DS-003: Ranking\n\nThe first result page shall always contain the documents that best match what the user actually meant.\nOn the query set QS-CONTRACTS-2 (500 queries with graded relevance judgements) the service shall reach an nDCG@10\nof at least 0.62.\n\n### REQ-DS-004: Response Time\n\nWith an index of 5 million documents and 50 queries per second, 95% of the requests in any 1-hour window shall be\nanswered within 300 ms, measured at the API gateway.\n\n### REQ-DS-005: Freshness\n\nA document that was added or changed in the archive shall be returned by matching queries no later than 60 seconds\nafter the archive confirmed the change.\nA document that was deleted from the archive shall no longer be returned 60 seconds after the archive confirmed the\ndeletion.\n\n### REQ-DS-006: Capacity\n\nWith an index of 20 million documents and 50 queries per second, 95% of the requests of a 1-hour load test shall be\nanswered within 600 ms, measured at the API gateway.\nThe design shall accommodate all future growth of the archive without any rework.\n\n### REQ-DS-007: Index Check\n\nEvery night at 02:00 UTC a job shall compare the number of documents in the index with the number in the archive.\nWhen the numbers differ by more than 0.1% of the archive count, the job shall open a ticket in the queue SEARCH-OPS.\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "untestable",
+        "severity": "high",
+        "location": {
+          "file": "specs/document-search.md",
+          "line_start": 26,
+          "line_end": 26
+        },
+        "description": "The first sentence of REQ-DS-003 makes the pass criterion the intent of the user ('what the user actually meant'), which a test cannot observe, and demands it 'always', for every possible query. There is no reference to compare a result page against, so the sentence cannot be verified; only the nDCG target on the fixed query set in the next sentence can.",
+        "fix_available": true
+      },
+      {
+        "type": "untestable",
+        "severity": "medium",
+        "location": {
+          "file": "specs/document-search.md",
+          "line_start": 46,
+          "line_end": 46
+        },
+        "description": "REQ-DS-006 requires the design to take 'all future growth' 'without any rework'. The growth has no upper bound and the property concerns work that may or may not be needed later, so no test or review at delivery can show it holds. The measurable load target for 20 million documents in the sentence before is the only verifiable part.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

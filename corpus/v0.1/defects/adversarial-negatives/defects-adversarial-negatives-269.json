@@ -1,0 +1,31 @@
+{
+  "id": "defects-adversarial-negatives-269",
+  "domain": "defects",
+  "category": "adversarial-negatives",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/resources/Naming.ts",
+      "content": "import {\n  DataSourceConfig,\n  PipelineFunctionConfig,\n  ResolverConfig,\n} from '../types/plugin';\n\nexport class Naming {\n  constructor(private apiName: string) {}\n\n  getCfnName(name: string) {\n    return name.replace(/[^a-zA-Z0-9]/g, '');\n  }\n\n  getLogicalId(name: string): string {\n    return this.getCfnName(name);\n  }\n\n  getApiLogicalId() {\n    return this.getLogicalId(`GraphQlApi`);\n  }\n\n  getSchemaLogicalId() {\n    return this.getLogicalId(`GraphQlSchema`);\n  }\n\n  getDomainNameLogicalId() {\n    return this.getLogicalId(`GraphQlDomainName`);\n  }\n\n  getDomainCertificateLogicalId() {\n    return this.getLogicalId(`GraphQlDomainCertificate`);\n  }\n\n  getDomainAssociationLogicalId() {\n    return this.getLogicalId(`GraphQlDomainAssociation`);\n  }\n\n  getDomainReoute53RecordLogicalId() {\n    return this.getLogicalId(`GraphQlDomainRoute53Record`);\n  }\n\n  getLogGroupLogicalId() {\n    return this.getLogicalId(`GraphQlApiLogGroup`);\n  }\n\n  getLogGroupRoleLogicalId() {\n    return this.getLogicalId(`GraphQlApiLogGroupRole`);\n  }\n\n  getLogGroupPolicyLogicalId() {\n    return this.getLogicalId(`GraphQlApiLogGroupPolicy`);\n  }\n\n  getCachingLogicalId() {\n    return this.getLogicalId(`GraphQlCaching`);\n  }\n\n  getLambdaAuthLogicalId() {\n    return this.getLogicalId(`LambdaAuthorizerPermission`);\n  }\n\n  getApiKeyLogicalId(name: string) {\n    return this.getLogicalId(`GraphQlApi${name}`);\n  }\n\n  // Warning: breaking change.\n  // api name added\n  getDataSourceLogicalId(name: string) {\n    return `GraphQlDs${this.getLogicalId(name)}`;\n  }\n\n  getDataSourceRoleLogicalId(name: string) {\n    return this.getDataSourceLogicalId(`${name}Role`);\n  }\n\n  getResolverLogicalId(type: string, field: string) {\n    return this.getLogicalId(`GraphQlResolver${type}${field}`);\n  }\n\n  getPipelineFunctionLogicalId(name: string) {\n    return this.getLogicalId(`GraphQlFunctionConfiguration${name}`);\n  }\n\n  getWafLogicalId() {\n    return this.getLogicalId('GraphQlWaf');\n  }\n\n  getWafAssociationLogicalId() {\n    return this.getLogicalId('GraphQlWafAssoc');\n  }\n\n  getDataSourceEmbeddedLambdaResolverName(config: DataSourceConfig) {\n    return config.name;\n  }\n\n  getResolverEmbeddedSyncLambdaName(\n    config: ResolverConfig | PipelineFunctionConfig,\n  ) {\n    if ('name' in config) {\n      return `${config.name}_Sync`;\n    } else {\n      return `${config.type}_${config.field}_Sync`;\n    }\n  }\n\n  getAuthenticationEmbeddedLamdbaName() {\n    return `${this.apiName}Authorizer`;\n  }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "stable-file:sid88in/serverless-appsync-plugin:src/resources/Naming.ts@7a2b5be03268",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:project-history",
+      "importer:stable-files-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/sid88in/serverless-appsync-plugin/blob/7a2b5be03268b759554903bcdfa45090effba9b0/src/resources/Naming.ts",
+    "source_date": "2022-06-15",
+    "unchanged_until": "2026-08-10"
+  }
+}

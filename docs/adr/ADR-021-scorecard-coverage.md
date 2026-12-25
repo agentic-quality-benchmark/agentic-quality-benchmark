@@ -70,9 +70,9 @@ that directly.
 
 - `Scorecard` and `AQBResult` gain `coverage`. Terminal and Markdown output print it.
 - Phase 1 of the agentic protocol reports its failed samples through it.
-- On v0.1 a full run reports: 14 of 15 domains below target (807 of 1,680 samples),
+- On v0.1 a full run reported: 14 of 15 domains below target (807 of 1,680 samples),
   `visual-regression/screenshot-mismatch` not covered, and TypeScript, Python and Go below their
-  shares.
+  shares. Since 2026-12-25 the corpus holds 1,104 samples and every category is covered.
 - Not done: leaderboard entries do not carry the incomplete flag.
 
 ---

@@ -1,0 +1,43 @@
+{
+  "id": "visual-regression-layout-shift-005",
+  "domain": "visual-regression",
+  "category": "layout-shift",
+  "language": "javascript",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "src/ads/slots.js",
+      "content": "const AD_UNIT_PREFIX = '/21804213/dailyledger';\n\n// Each entry applies from its minViewport width upwards; entries are ordered widest first.\nconst SLOT_SIZES = {\n  'article-top': [\n    { minViewport: 1024, size: [970, 250] },\n    { minViewport: 768, size: [728, 90] },\n    { minViewport: 0, size: [320, 100] },\n  ],\n  'article-inline': [\n    { minViewport: 768, size: [336, 280] },\n    { minViewport: 0, size: [300, 250] },\n  ],\n  'article-footer': [\n    { minViewport: 768, size: [728, 90] },\n    { minViewport: 0, size: [320, 50] },\n  ],\n};\n\n/**\n * Registers the article page slots. The matching containers are `<div id=\"ad-<slot>\"\n * class=\"ad-slot ad-slot--<slot>\">` elements in the page template: article-top and\n * article-footer are full-width rows above and below the `.article` column, and\n * article-inline sits between paragraphs inside it.\n */\nexport function defineSlots(googletag) {\n  googletag.cmd.push(() => {\n    for (const [slotName, breakpoints] of Object.entries(SLOT_SIZES)) {\n      const mapping = googletag.sizeMapping();\n      for (const { minViewport, size } of breakpoints) {\n        mapping.addSize([minViewport, 0], size);\n      }\n\n      const sizes = breakpoints.map((entry) => entry.size);\n      const slot = googletag.defineSlot(`${AD_UNIT_PREFIX}/${slotName}`, sizes, `ad-${slotName}`);\n      if (slot) {\n        slot.defineSizeMapping(mapping.build()).addService(googletag.pubads());\n      }\n    }\n\n    googletag.pubads().enableSingleRequest();\n    googletag.enableServices();\n  });\n}\n\nexport function displaySlots(googletag) {\n  googletag.cmd.push(() => {\n    for (const slotName of Object.keys(SLOT_SIZES)) {\n      googletag.display(`ad-${slotName}`);\n    }\n  });\n}\n"
+    },
+    {
+      "path": "src/styles/article.css",
+      "content": ".article {\n  max-width: 680px;\n  margin: 0 auto;\n  padding: 0 16px 48px;\n  font-family: Georgia, \"Times New Roman\", serif;\n  font-size: 1.125rem;\n  line-height: 1.7;\n  color: #1a1a1a;\n}\n\n.article h1 {\n  margin: 24px 0 8px;\n  font-size: 2.25rem;\n  line-height: 1.15;\n}\n\n.article__byline {\n  margin: 0 0 24px;\n  font-family: system-ui, sans-serif;\n  font-size: 0.875rem;\n  color: #5f6368;\n}\n\n.ad-slot {\n  display: flex;\n  justify-content: center;\n  margin: 24px auto;\n  background-color: #f6f6f6;\n}\n\n.ad-slot--article-top {\n  min-height: 100px;\n}\n\n.ad-slot--article-inline {\n  min-height: 250px;\n}\n\n.ad-slot--article-footer {\n  min-height: 50px;\n}\n\n@media (min-width: 768px) {\n  .ad-slot--article-top,\n  .ad-slot--article-footer {\n    min-height: 90px;\n  }\n}\n\n@media (min-width: 1024px) {\n  .ad-slot--article-top {\n    min-height: 250px;\n  }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "layout-shift",
+        "severity": "medium",
+        "location": {
+          "file": "src/styles/article.css",
+          "line_start": 35,
+          "line_end": 36
+        },
+        "description": "The stylesheet reserves 250px for the inline article slot at every width, but slots.js maps that slot to a 336x280 creative from 768px upwards (300x250 only below that). On tablets and desktops the container starts at 250px and grows to 280px when the ad renders, moving the article text below it by 30px mid-read. The top and footer slots get their larger reservation in the min-width media queries; the inline slot is missing from them and needs `min-height: 280px` from 768px.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "id": "flaky-tests-order-dependent-002",
+  "domain": "flaky-tests",
+  "category": "order-dependent",
+  "language": "typescript",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "src/flags.ts",
+      "content": "const enabled = new Set<string>();\n\nexport function enable(flag: string): void {\n  enabled.add(flag);\n}\n\nexport function disable(flag: string): void {\n  enabled.delete(flag);\n}\n\nexport function isEnabled(flag: string): boolean {\n  return enabled.has(flag);\n}\n\nexport function resetFlags(): void {\n  enabled.clear();\n}\n"
+    },
+    {
+      "path": "src/checkout/shipping.ts",
+      "content": "import { isEnabled } from '../flags';\n\nexport const FLAT_FEE_CENTS = 599;\nexport const OVERSIZE_SURCHARGE_CENTS = 1500;\nexport const FREE_SHIPPING_FROM_CENTS = 7500;\n\nexport interface ShippingOptions {\n  oversize?: boolean;\n}\n\n/** Shipping fee for an order. The promotion waives the flat fee but not the oversize surcharge. */\nexport function shippingFeeCents(subtotalCents: number, options: ShippingOptions = {}): number {\n  if (subtotalCents < 0) {\n    throw new RangeError('subtotal must not be negative');\n  }\n  const surcharge = options.oversize ? OVERSIZE_SURCHARGE_CENTS : 0;\n  if (subtotalCents >= FREE_SHIPPING_FROM_CENTS || isEnabled('free-shipping-promo')) {\n    return surcharge;\n  }\n  return FLAT_FEE_CENTS + surcharge;\n}\n"
+    },
+    {
+      "path": "tests/checkout/shipping.test.ts",
+      "content": "import { describe, it, expect } from 'vitest';\nimport { enable } from '../../src/flags';\nimport { shippingFeeCents } from '../../src/checkout/shipping';\n\ndescribe('shippingFeeCents', () => {\n  it('is free from the free-shipping subtotal upward', () => {\n    expect(shippingFeeCents(7500)).toBe(0);\n    expect(shippingFeeCents(12000)).toBe(0);\n  });\n\n  it('adds the oversize surcharge to a free-shipping order', () => {\n    expect(shippingFeeCents(9000, { oversize: true })).toBe(1500);\n  });\n\n  it('rejects a negative subtotal', () => {\n    expect(() => shippingFeeCents(-1)).toThrow(RangeError);\n  });\n\n  it('waives the flat fee during the promotion', () => {\n    enable('free-shipping-promo');\n    expect(shippingFeeCents(4000)).toBe(0);\n  });\n\n  it('keeps the oversize surcharge during the promotion', () => {\n    expect(shippingFeeCents(4000, { oversize: true })).toBe(1500);\n  });\n});\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "order-dependent",
+        "severity": "medium",
+        "location": {
+          "file": "tests/checkout/shipping.test.ts",
+          "line_start": 20,
+          "line_end": 25
+        },
+        "description": "The promotion flag lives in a module-level Set. One test enables it and never resets it, and the next test expects the promotional fee (1500) without enabling the flag itself. That test passes only when it runs after the previous one: run alone, filtered with -t, or in a shuffled order, the flag is off and the fee is 2099. Each test should set the flag it needs and the suite should call resetFlags() after each test.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

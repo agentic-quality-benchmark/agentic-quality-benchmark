@@ -1,0 +1,65 @@
+{
+  "id": "code-intelligence-adversarial-negatives-002",
+  "domain": "code-intelligence",
+  "category": "adversarial-negatives",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/tickets/status.ts",
+      "content": "export const TICKET_STATUSES = ['open', 'pending', 'on_hold', 'solved', 'closed'] as const;\n\nexport type TicketStatus = (typeof TICKET_STATUSES)[number];\n\nexport function isTicketStatus(value: unknown): value is TicketStatus {\n  return typeof value === 'string' && (TICKET_STATUSES as readonly string[]).includes(value);\n}\n"
+    },
+    {
+      "path": "src/tickets/status-labels.ts",
+      "content": "import type { TicketStatus } from './status';\n\nexport const STATUS_LABELS: Record<TicketStatus, string> = {\n  open: 'Open',\n  pending: 'Awaiting customer',\n  on_hold: 'On hold',\n  solved: 'Solved',\n  closed: 'Closed',\n};\n\nexport const STATUS_BADGE_COLORS: Record<TicketStatus, string> = {\n  open: '#b42318',\n  pending: '#175cd3',\n  on_hold: '#475467',\n  solved: '#067647',\n  closed: '#344054',\n};\n"
+    },
+    {
+      "path": "src/tickets/sla.ts",
+      "content": "import type { TicketStatus } from './status';\n\nexport interface SlaPolicy {\n  firstResponseMinutes: number;\n  resolutionMinutes: number;\n}\n\nexport interface SlaClock {\n  /** Minutes that count against the resolution target so far. */\n  elapsedMinutes: number;\n  running: boolean;\n  breached: boolean;\n}\n\n/** Whether time spent in a status counts against the resolution target. */\nexport function clockRuns(status: TicketStatus): boolean {\n  switch (status) {\n    case 'open':\n      return true;\n    case 'pending':\n    case 'on_hold':\n    case 'solved':\n    case 'closed':\n      return false;\n    default: {\n      const unhandled: never = status;\n      throw new Error(`unhandled ticket status: ${String(unhandled)}`);\n    }\n  }\n}\n\nexport interface StatusInterval {\n  status: TicketStatus;\n  minutes: number;\n}\n\nexport function resolutionClock(history: readonly StatusInterval[], policy: SlaPolicy): SlaClock {\n  const elapsedMinutes = history\n    .filter((interval) => clockRuns(interval.status))\n    .reduce((total, interval) => total + interval.minutes, 0);\n  const current = history.at(-1);\n  return {\n    elapsedMinutes,\n    running: current !== undefined && clockRuns(current.status),\n    breached: elapsedMinutes > policy.resolutionMinutes,\n  };\n}\n"
+    },
+    {
+      "path": "src/tickets/ticket-row.ts",
+      "content": "import { isTicketStatus, TicketStatus } from './status';\nimport { STATUS_BADGE_COLORS, STATUS_LABELS } from './status-labels';\n\nexport interface TicketRecord {\n  id: string;\n  subject: string;\n  status: string;\n}\n\nexport interface TicketRow {\n  id: string;\n  subject: string;\n  status: TicketStatus;\n  statusLabel: string;\n  badgeColor: string;\n}\n\n/** Maps a stored ticket to the row shown in the agent inbox. */\nexport function toTicketRow(record: TicketRecord): TicketRow {\n  if (!isTicketStatus(record.status)) {\n    throw new Error(`ticket ${record.id} has unknown status \"${record.status}\"`);\n  }\n  return {\n    id: record.id,\n    subject: record.subject,\n    status: record.status,\n    statusLabel: STATUS_LABELS[record.status],\n    badgeColor: STATUS_BADGE_COLORS[record.status],\n  };\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "src/tickets/status-labels.ts",
+          "line_start": 3,
+          "line_end": 16
+        },
+        "reason": "The two tables look like hand-maintained copies of the status list that can fall out of step with status.ts. They cannot: both are typed Record<TicketStatus, string>, so a status added to TICKET_STATUSES without an entry in each table, or an entry for a status that no longer exists, is a compile error. The coupling is checked by the compiler, not left to the author."
+      },
+      {
+        "location": {
+          "file": "src/tickets/sla.ts",
+          "line_start": 17,
+          "line_end": 27
+        },
+        "reason": "The switch repeats the status names in a third file, which suggests a silent gap when a status is added. The default branch assigns the value to a variable of type never, so a new member of TicketStatus that has no case makes this file fail to compile."
+      },
+      {
+        "location": {
+          "file": "src/tickets/status.ts",
+          "line_start": 6,
+          "line_end": 6
+        },
+        "reason": "The runtime check is not a second list of statuses: it reads the same TICKET_STATUSES array from which the TicketStatus type is derived, so the type and the validation have one source and need no joint edit."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "mimics": "change-coupling",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

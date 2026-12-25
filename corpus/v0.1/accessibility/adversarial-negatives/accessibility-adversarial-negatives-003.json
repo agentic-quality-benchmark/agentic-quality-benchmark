@@ -1,0 +1,65 @@
+{
+  "id": "accessibility-adversarial-negatives-003",
+  "domain": "accessibility",
+  "category": "adversarial-negatives",
+  "language": "other",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "public/statements.html",
+      "content": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>Statements - Calder Savings</title>\n  <link rel=\"stylesheet\" href=\"/css/statements.css\">\n</head>\n<body>\n  <main class=\"page\">\n    <h1 class=\"page-title\">Statements</h1>\n\n    <section class=\"panel\" aria-labelledby=\"current-heading\">\n      <h2 id=\"current-heading\" class=\"panel-heading\">October 2026</h2>\n      <p class=\"panel-note\">Your October statement is being prepared and will be ready on 3 November.</p>\n      <button type=\"button\" class=\"button\" disabled>Download October statement</button>\n    </section>\n\n    <section class=\"panel\" aria-labelledby=\"previous-heading\">\n      <h2 id=\"previous-heading\" class=\"panel-heading\">September 2026</h2>\n      <p class=\"panel-note\">Closing balance £4,218.60. Interest paid £11.42.</p>\n      <a class=\"button\" href=\"/statements/2026-09.pdf\">Download September statement (PDF, 84 KB)</a>\n    </section>\n  </main>\n\n  <footer class=\"site-footer\">\n    <p>Calder Savings is a trading name of Calder Mutual Limited.</p>\n    <p><a href=\"/help/statements\">Help with statements</a></p>\n  </footer>\n</body>\n</html>\n"
+    },
+    {
+      "path": "public/css/statements.css",
+      "content": "body {\n  margin: 0;\n  background: #ffffff;\n  color: #1f2937;\n  font-family: \"Public Sans\", Helvetica, sans-serif;\n  font-size: 1rem;\n  line-height: 1.5;\n}\n\n.page {\n  max-width: 44rem;\n  margin: 0 auto;\n  padding: 2.5rem 1.25rem;\n}\n\n.page-title {\n  margin: 0 0 1.5rem;\n  color: #7a8594;\n  font-size: 2.25rem;\n  font-weight: 700;\n  line-height: 1.2;\n}\n\n.panel {\n  margin-bottom: 1.25rem;\n  padding: 1.25rem;\n  border-radius: 0.5rem;\n  background: #f3f4f6;\n}\n\n.panel-heading {\n  margin: 0;\n  font-size: 1.25rem;\n}\n\n.panel-note {\n  margin: 0.25rem 0 1rem;\n  color: #596273;\n  font-size: 0.875rem;\n}\n\n.button {\n  display: inline-block;\n  padding: 0.625rem 1rem;\n  border: 0;\n  border-radius: 0.375rem;\n  background: #1d4ed8;\n  color: #ffffff;\n  font: inherit;\n  font-weight: 600;\n  text-decoration: none;\n  cursor: pointer;\n}\n\n.button:disabled {\n  background: #e5e7eb;\n  color: #9ca3af;\n  cursor: not-allowed;\n}\n\n.site-footer {\n  padding: 1.5rem 1.25rem;\n  background: #111827;\n  color: #9ca3af;\n  font-size: 0.875rem;\n}\n\n.site-footer a {\n  color: #d1d5db;\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "public/css/statements.css",
+          "line_start": 16,
+          "line_end": 20
+        },
+        "reason": "The title is #7a8594 on #ffffff, a ratio of 3.74:1, which is below 4.5:1 but the text is 2.25rem (36px) bold. That is large-scale text, for which WCAG 1.4.3 requires 3:1, so it passes."
+      },
+      {
+        "location": {
+          "file": "public/css/statements.css",
+          "line_start": 55,
+          "line_end": 57
+        },
+        "reason": "#9ca3af on #e5e7eb is only 2.05:1, but the rule applies solely to disabled buttons. WCAG 1.4.3 exempts text that is part of an inactive user interface component, and the reason the button is unavailable is given in the full-contrast note above it."
+      },
+      {
+        "location": {
+          "file": "public/css/statements.css",
+          "line_start": 36,
+          "line_end": 38
+        },
+        "reason": "Grey text on a grey panel looks weak, but #596273 on the panel background #f3f4f6 is 5.58:1, above the 4.5:1 needed for normal-size text."
+      },
+      {
+        "location": {
+          "file": "public/css/statements.css",
+          "line_start": 61,
+          "line_end": 64
+        },
+        "reason": "The footer uses the same #9ca3af grey as the disabled button, but on the dark #111827 background it has a ratio of 6.99:1 (the footer link, #d1d5db, is 12.04:1), so the footer text passes 4.5:1."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "mimics": "WCAG-1.4.3",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

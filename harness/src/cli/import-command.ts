@@ -5,6 +5,7 @@
 import { importJuliet } from '../importers/juliet.js';
 import { importBugsInPy } from '../importers/bugsinpy.js';
 import { importSweTasks } from '../importers/swe-tasks.js';
+import { importStableFiles } from '../importers/stable-files.js';
 import type { ImportReport } from '../importers/common.js';
 import { CliError } from './shared.js';
 import type { ParsedArgs } from './shared.js';
@@ -15,6 +16,7 @@ import type { ParsedArgs } from './shared.js';
  *   import-juliet   --source <unpacked Juliet Java dir> --corpus <corpus dir>
  *   import-bugsinpy --source <BugsInPy checkout>        --corpus <corpus dir> [--cache <dir>]
  *   import-swe-tasks --source <task snapshot dir>       --corpus <corpus dir> [--cache <dir>]
+ *   import-stable-files --source <file snapshot dir>    --corpus <corpus dir> [--cache <dir>]
  */
 export async function importCommand(args: ParsedArgs): Promise<string> {
   if (!args.source) throw new CliError('Missing required flag: --source <path>', 2);
@@ -26,6 +28,8 @@ export async function importCommand(args: ParsedArgs): Promise<string> {
       report = importJuliet({ sourceDir: args.source, corpusDir: args.corpus });
     } else if (args.command === 'import-swe-tasks') {
       report = await importSweTasks({ sourceDir: args.source, corpusDir: args.corpus, cacheDir: args.cache });
+    } else if (args.command === 'import-stable-files') {
+      report = await importStableFiles({ sourceDir: args.source, corpusDir: args.corpus, cacheDir: args.cache });
     } else {
       report = await importBugsInPy({ sourceDir: args.source, corpusDir: args.corpus, cacheDir: args.cache });
     }

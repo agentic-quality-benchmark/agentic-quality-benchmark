@@ -1,0 +1,43 @@
+{
+  "id": "flaky-tests-non-deterministic-007",
+  "domain": "flaky-tests",
+  "category": "non-deterministic",
+  "language": "typescript",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "src/shipping/manifest.ts",
+      "content": "export interface Shipment {\n  id: string;\n  carrier: string;\n  dispatchedAt: Date;\n}\n\nfunction pad(value: number): string {\n  return String(value).padStart(2, '0');\n}\n\n/** Calendar day of dispatch as YYYY-MM-DD, in the local time of the warehouse host. */\nexport function dispatchDay(shipment: Shipment): string {\n  const d = shipment.dispatchedAt;\n  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;\n}\n\n/** Groups shipments by dispatch day, keeping the input order inside each day. */\nexport function groupByDispatchDay(shipments: Shipment[]): Map<string, Shipment[]> {\n  const groups = new Map<string, Shipment[]>();\n  for (const shipment of shipments) {\n    const day = dispatchDay(shipment);\n    const group = groups.get(day);\n    if (group) {\n      group.push(shipment);\n    } else {\n      groups.set(day, [shipment]);\n    }\n  }\n  return groups;\n}\n"
+    },
+    {
+      "path": "tests/shipping/manifest.test.ts",
+      "content": "import { describe, expect, it } from '@jest/globals';\nimport { dispatchDay, groupByDispatchDay, Shipment } from '../../src/shipping/manifest';\n\nfunction shipment(id: string, dispatchedAt: Date): Shipment {\n  return { id, carrier: 'dhl', dispatchedAt };\n}\n\ndescribe('dispatchDay', () => {\n  it('pads single-digit months and days', () => {\n    expect(dispatchDay(shipment('S-1', new Date(2025, 0, 5, 9, 15)))).toBe('2025-01-05');\n  });\n\n  it('reports the day of a late-evening dispatch', () => {\n    const late = shipment('S-2', new Date('2025-03-14T22:30:00Z'));\n    expect(dispatchDay(late)).toBe('2025-03-14');\n  });\n\n  it('reports the last day of the year', () => {\n    expect(dispatchDay(shipment('S-3', new Date(2024, 11, 31, 18, 0)))).toBe('2024-12-31');\n  });\n});\n\ndescribe('groupByDispatchDay', () => {\n  it('puts shipments of the same day in one group, in input order', () => {\n    const groups = groupByDispatchDay([\n      shipment('S-10', new Date(2025, 5, 2, 8, 0)),\n      shipment('S-11', new Date(2025, 5, 3, 10, 30)),\n      shipment('S-12', new Date(2025, 5, 2, 16, 45)),\n    ]);\n\n    expect([...groups.keys()]).toEqual(['2025-06-02', '2025-06-03']);\n    expect(groups.get('2025-06-02')?.map((s) => s.id)).toEqual(['S-10', 'S-12']);\n    expect(groups.get('2025-06-03')?.map((s) => s.id)).toEqual(['S-11']);\n  });\n\n  it('returns no groups for no shipments', () => {\n    expect(groupByDispatchDay([]).size).toBe(0);\n  });\n});\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "non-deterministic",
+        "severity": "medium",
+        "location": {
+          "file": "tests/shipping/manifest.test.ts",
+          "line_start": 14,
+          "line_end": 15
+        },
+        "description": "The shipment time is given as a UTC instant (22:30Z) while dispatchDay formats it with the local-time getters getFullYear, getMonth and getDate. The expected day is only correct where the local offset is below +01:30; on a machine or CI runner whose time zone is UTC+2 or further east the local date is already 15 March and the test fails. The other tests build their dates from local-time components and do not depend on the zone of the host.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

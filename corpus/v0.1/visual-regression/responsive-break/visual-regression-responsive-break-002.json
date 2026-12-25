@@ -1,0 +1,43 @@
+{
+  "id": "visual-regression-responsive-break-002",
+  "domain": "visual-regression",
+  "category": "responsive-break",
+  "language": "other",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/layout/app-shell.html",
+      "content": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>Stockroom | Inventory</title>\n  <link rel=\"stylesheet\" href=\"app-shell.css\">\n</head>\n<body>\n  <div class=\"shell\">\n    <header class=\"topbar\">\n      <button class=\"topbar__menu\" type=\"button\" aria-controls=\"sidebar\" aria-expanded=\"false\"\n              aria-label=\"Open navigation\">\n        <svg width=\"20\" height=\"20\" viewBox=\"0 0 20 20\" aria-hidden=\"true\">\n          <path d=\"M2 5h16M2 10h16M2 15h16\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"/>\n        </svg>\n      </button>\n      <a class=\"topbar__brand\" href=\"/\">Stockroom</a>\n      <form class=\"topbar__search\" role=\"search\" action=\"/search\">\n        <input type=\"search\" name=\"q\" placeholder=\"Search SKUs\" aria-label=\"Search SKUs\">\n      </form>\n    </header>\n\n    <nav class=\"sidebar\" id=\"sidebar\" aria-label=\"Sections\">\n      <ul class=\"sidebar__list\">\n        <li><a href=\"/inventory\" aria-current=\"page\">Inventory</a></li>\n        <li><a href=\"/purchase-orders\">Purchase orders</a></li>\n        <li><a href=\"/transfers\">Transfers</a></li>\n        <li><a href=\"/suppliers\">Suppliers</a></li>\n        <li><a href=\"/reports\">Reports</a></li>\n        <li><a href=\"/settings\">Settings</a></li>\n      </ul>\n    </nav>\n\n    <main class=\"content\">\n      <h1>Inventory</h1>\n      <p>412 SKUs across 3 warehouses. 9 are below their reorder point.</p>\n    </main>\n  </div>\n\n  <script>\n    const menuButton = document.querySelector('.topbar__menu');\n    const sidebar = document.getElementById('sidebar');\n\n    menuButton.addEventListener('click', () => {\n      const open = sidebar.classList.toggle('is-open');\n      menuButton.setAttribute('aria-expanded', String(open));\n      menuButton.setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation');\n    });\n  </script>\n</body>\n</html>\n"
+    },
+    {
+      "path": "src/layout/app-shell.css",
+      "content": "body {\n  margin: 0;\n  font-family: system-ui, -apple-system, \"Segoe UI\", sans-serif;\n  color: #111827;\n}\n\n.shell {\n  display: grid;\n  grid-template-columns: minmax(0, 1fr);\n  grid-template-rows: 56px 1fr;\n  min-height: 100vh;\n}\n\n.topbar {\n  display: flex;\n  align-items: center;\n  gap: 12px;\n  padding: 0 16px;\n  border-bottom: 1px solid #e5e7eb;\n  background-color: #ffffff;\n}\n\n.topbar__menu {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 40px;\n  height: 40px;\n  border: 0;\n  border-radius: 6px;\n  background: none;\n  color: inherit;\n  cursor: pointer;\n}\n\n.topbar__brand {\n  font-weight: 700;\n  color: inherit;\n  text-decoration: none;\n}\n\n.topbar__search {\n  flex: 1;\n  min-width: 0;\n  max-width: 360px;\n  margin-left: auto;\n}\n\n.topbar__search input {\n  box-sizing: border-box;\n  width: 100%;\n  height: 36px;\n  padding: 0 12px;\n  border: 1px solid #d1d5db;\n  border-radius: 6px;\n  font: inherit;\n}\n\n.sidebar {\n  display: none;\n}\n\n.sidebar.is-open {\n  display: block;\n  position: fixed;\n  inset: 56px 0 0 0;\n  z-index: 20;\n  padding: 16px;\n  overflow-y: auto;\n  background-color: #ffffff;\n}\n\n.sidebar__list {\n  margin: 0;\n  padding: 0;\n  list-style: none;\n}\n\n.sidebar__list a {\n  display: block;\n  padding: 10px 12px;\n  border-radius: 6px;\n  color: #374151;\n  text-decoration: none;\n}\n\n.sidebar__list a[aria-current=\"page\"] {\n  background-color: #eff6ff;\n  color: #1d4ed8;\n  font-weight: 600;\n}\n\n.content {\n  padding: 16px;\n}\n\n@media (min-width: 768px) {\n  .topbar__menu {\n    display: none;\n  }\n\n  .content {\n    padding: 24px 32px;\n  }\n}\n\n@media (min-width: 1024px) {\n  .shell {\n    grid-template-columns: 240px minmax(0, 1fr);\n  }\n\n  .topbar {\n    grid-column: 1 / -1;\n  }\n\n  .sidebar,\n  .sidebar.is-open {\n    display: block;\n    position: static;\n    padding: 16px;\n    border-right: 1px solid #e5e7eb;\n  }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "responsive-break",
+        "severity": "high",
+        "location": {
+          "file": "src/layout/app-shell.css",
+          "line_start": 97,
+          "line_end": 99
+        },
+        "description": "The menu button is hidden from 768px, but the sidebar only becomes permanently visible from 1024px. Between 768px and 1023px (portrait tablets, small laptop windows) the sidebar is still `display: none` and the only control that opens it is gone, so the section navigation cannot be reached at all. The button has to stay visible until the 1024px breakpoint, or the sidebar has to be shown from 768px.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "id": "accessibility-keyboard-trap-003",
+  "domain": "accessibility",
+  "category": "keyboard-trap",
+  "language": "javascript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "web/delivery.html",
+      "content": "<!DOCTYPE html>\n<html lang=\"nl\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>Bezorgadres - Molenaar Bloemen</title>\n  <link rel=\"stylesheet\" href=\"css/checkout.css\">\n</head>\n<body>\n  <main>\n    <h1>Bezorgadres</h1>\n    <p><a href=\"/winkelwagen\">Terug naar winkelwagen</a></p>\n\n    <form action=\"/checkout/delivery\" method=\"post\">\n      <div class=\"field\">\n        <label for=\"recipient\">Naam ontvanger</label>\n        <input id=\"recipient\" name=\"recipient\" type=\"text\" autocomplete=\"name\" required>\n      </div>\n\n      <div class=\"field\">\n        <label for=\"postcode\">Postcode</label>\n        <input id=\"postcode\" name=\"postcode\" type=\"text\" autocomplete=\"postal-code\" required\n               aria-describedby=\"postcode-error\">\n        <p id=\"postcode-error\" class=\"field-error\" aria-live=\"polite\"></p>\n      </div>\n\n      <div class=\"field\">\n        <label for=\"house-number\">Huisnummer</label>\n        <input id=\"house-number\" name=\"houseNumber\" type=\"text\" inputmode=\"numeric\" required>\n      </div>\n\n      <button type=\"submit\">Verder naar betalen</button>\n    </form>\n  </main>\n\n  <script type=\"module\">\n    import { attachPostcodeField } from './js/postcode-field.js';\n\n    attachPostcodeField(\n      document.getElementById('postcode'),\n      document.getElementById('postcode-error'),\n    );\n  </script>\n</body>\n</html>\n"
+    },
+    {
+      "path": "web/js/postcode-field.js",
+      "content": "const POSTCODE_PATTERN = /^[1-9][0-9]{3} ?[A-Z]{2}$/i;\nconst MESSAGE = 'Vul een postcode in zoals 1234 AB.';\n\nexport function attachPostcodeField(input, errorNode) {\n  function validate() {\n    const valid = POSTCODE_PATTERN.test(input.value.trim());\n    input.setAttribute('aria-invalid', String(!valid));\n    errorNode.textContent = valid ? '' : MESSAGE;\n    return valid;\n  }\n\n  input.addEventListener('blur', () => {\n    if (!validate()) {\n      // Wait for the browser to finish moving focus before returning it to the field.\n      setTimeout(() => input.focus(), 0);\n    }\n  });\n\n  input.addEventListener('input', () => {\n    if (input.getAttribute('aria-invalid') === 'true') {\n      validate();\n    }\n  });\n\n  input.form.addEventListener('submit', (event) => {\n    if (!validate()) {\n      event.preventDefault();\n      input.focus();\n    }\n  });\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "WCAG-2.1.2",
+        "severity": "critical",
+        "location": {
+          "file": "web/js/postcode-field.js",
+          "line_start": 12,
+          "line_end": 15
+        },
+        "description": "The blur handler validates the postcode and, whenever it is empty or does not match the pattern, moves focus straight back into the field. A keyboard user who tabs into the postcode input therefore cannot Tab or Shift+Tab out of it until they have typed a valid Dutch postcode: they cannot reach the house number, the submit button or the link back to the basket, and a user who does not have such a postcode is stuck there. WCAG 2.1.2 requires that focus can always be moved away with the keyboard; validation should report the error and leave focus where the user moved it.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

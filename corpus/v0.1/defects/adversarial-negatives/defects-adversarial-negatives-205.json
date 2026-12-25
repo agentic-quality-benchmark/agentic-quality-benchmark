@@ -1,0 +1,31 @@
+{
+  "id": "defects-adversarial-negatives-205",
+  "domain": "defects",
+  "category": "adversarial-negatives",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/expressions/axes/DescendantAxis.ts",
+      "content": "import { ChildNodePointer } from '../../domClone/Pointer';\nimport DomFacade from '../../domFacade/DomFacade';\nimport createPointerValue from '../dataTypes/createPointerValue';\nimport ISequence from '../dataTypes/ISequence';\nimport sequenceFactory from '../dataTypes/sequenceFactory';\nimport Value from '../dataTypes/Value';\nimport DynamicContext from '../DynamicContext';\nimport ExecutionParameters from '../ExecutionParameters';\nimport Expression, { RESULT_ORDERINGS } from '../Expression';\nimport TestAbstractExpression from '../tests/TestAbstractExpression';\nimport { Bucket } from '../util/Bucket';\nimport createChildGenerator from '../util/createChildGenerator';\nimport createSingleValueIterator from '../util/createSingleValueIterator';\nimport { DONE_TOKEN, IIterator, IterationHint, ready } from '../util/iterators';\nimport validateContextNode from './validateContextNode';\n\nfunction createInclusiveDescendantGenerator(\n\tdomFacade: DomFacade,\n\tnode: ChildNodePointer,\n\tbucket: Bucket | null,\n): IIterator<Value> {\n\tconst descendantIteratorStack: IIterator<ChildNodePointer>[] = [\n\t\tcreateSingleValueIterator(node),\n\t];\n\treturn {\n\t\tnext: (hint: IterationHint) => {\n\t\t\tif (\n\t\t\t\tdescendantIteratorStack.length > 0 &&\n\t\t\t\t(hint & IterationHint.SKIP_DESCENDANTS) !== 0\n\t\t\t) {\n\t\t\t\t// The next iterator on the stack will iterate over the last value's children, skip\n\t\t\t\t// it to skip the entire subtree\n\t\t\t\tdescendantIteratorStack.shift();\n\t\t\t}\n\t\t\tif (!descendantIteratorStack.length) {\n\t\t\t\treturn DONE_TOKEN;\n\t\t\t}\n\t\t\tlet value = descendantIteratorStack[0].next(IterationHint.NONE);\n\t\t\twhile (value.done) {\n\t\t\t\tdescendantIteratorStack.shift();\n\t\t\t\tif (!descendantIteratorStack.length) {\n\t\t\t\t\treturn DONE_TOKEN;\n\t\t\t\t}\n\t\t\t\tvalue = descendantIteratorStack[0].next(IterationHint.NONE);\n\t\t\t}\n\t\t\t// Iterator over these children next\n\t\t\tdescendantIteratorStack.unshift(createChildGenerator(domFacade, value.value, bucket));\n\t\t\treturn ready(createPointerValue(value.value, domFacade));\n\t\t},\n\t};\n}\n\nclass DescendantAxis extends Expression {\n\tprivate _descendantBucket: Bucket;\n\tprivate _descendantExpression: TestAbstractExpression;\n\tprivate _isInclusive: boolean;\n\n\tconstructor(\n\t\tdescendantExpression: TestAbstractExpression,\n\t\toptions: { inclusive: boolean } | undefined,\n\t) {\n\t\toptions = options || { inclusive: false };\n\t\tsuper(descendantExpression.specificity, [descendantExpression], {\n\t\t\tcanBeStaticallyEvaluated: false,\n\t\t\tpeer: false,\n\t\t\tresultOrder: RESULT_ORDERINGS.SORTED,\n\t\t\tsubtree: true,\n\t\t});\n\n\t\tthis._descendantExpression = descendantExpression;\n\t\tthis._isInclusive = !!options.inclusive;\n\n\t\t// Only elements and document nodes can contain other elements. Document nodes can never be\n\t\t// contained in any other node.  Knowing this, if we are looking for an element, we can\n\t\t// safely ignore everything that is not an element (comments, textnodes and processing\n\t\t// instructions). Specifying this allows an external system to minimize the dependencies of\n\t\t// an expression with the form 'descendant:ele' to only be invalidated by element\n\t\t// insertions/deletions, not by textnode insertions/deletions.\n\t\t// Similarly, `type-1-or-type-2` can only include elements: attributes are not reachable with the descendant axis\n\t\tconst testBucket = this._descendantExpression.getBucket();\n\t\tconst onlyElementDescendants =\n\t\t\t(testBucket && (testBucket.startsWith('name-') || testBucket === 'type-1')) ||\n\t\t\ttestBucket === 'type-1-or-type-2';\n\t\tthis._descendantBucket = onlyElementDescendants ? 'type-1' : null;\n\t}\n\n\tpublic evaluate(\n\t\tdynamicContext: DynamicContext,\n\t\texecutionParameters: ExecutionParameters,\n\t): ISequence {\n\t\tconst domFacade = executionParameters.domFacade;\n\t\tconst contextPointer = validateContextNode(dynamicContext.contextItem);\n\n\t\tconst inclusive = this._isInclusive;\n\n\t\tconst iterator = createInclusiveDescendantGenerator(\n\t\t\tdomFacade,\n\t\t\tcontextPointer as ChildNodePointer,\n\t\t\tthis._descendantBucket,\n\t\t);\n\t\tif (!inclusive) {\n\t\t\titerator.next(IterationHint.NONE);\n\t\t}\n\t\tconst descendantSequence = sequenceFactory.create(iterator);\n\t\treturn descendantSequence.filter((item) => {\n\t\t\treturn this._descendantExpression.evaluateToBoolean(\n\t\t\t\tdynamicContext,\n\t\t\t\titem,\n\t\t\t\texecutionParameters,\n\t\t\t);\n\t\t});\n\t}\n}\nexport default DescendantAxis;\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "stable-file:FontoXML/fontoxpath:src/expressions/axes/DescendantAxis.ts@07c10cb15d96",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:project-history",
+      "importer:stable-files-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/FontoXML/fontoxpath/blob/07c10cb15d96c8c3dd1153bc318a76bb4b814a74/src/expressions/axes/DescendantAxis.ts",
+    "source_date": "2023-12-12",
+    "unchanged_until": "2025-12-24"
+  }
+}

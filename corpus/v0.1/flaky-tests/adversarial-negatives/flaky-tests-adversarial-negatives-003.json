@@ -1,0 +1,65 @@
+{
+  "id": "flaky-tests-adversarial-negatives-003",
+  "domain": "flaky-tests",
+  "category": "adversarial-negatives",
+  "language": "python",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "app/scheduling/roster.py",
+      "content": "import random\nfrom collections.abc import Sequence\n\n\ndef assign_shifts(staff: Sequence[str], shifts: Sequence[str], rng: random.Random) -> dict[str, str]:\n    \"\"\"Assign each shift to a staff member, spreading shifts as evenly as possible.\n\n    The starting order of the staff is drawn from rng so that the same people do not\n    always receive the extra shifts.\n    \"\"\"\n    if not staff:\n        raise ValueError(\"at least one staff member is required\")\n    if len(set(staff)) != len(staff):\n        raise ValueError(\"staff names must be distinct\")\n    order = list(staff)\n    rng.shuffle(order)\n    return {shift: order[index % len(order)] for index, shift in enumerate(shifts)}\n\n\ndef shifts_per_person(roster: dict[str, str]) -> dict[str, int]:\n    \"\"\"Count the shifts assigned to each person appearing in the roster.\"\"\"\n    counts: dict[str, int] = {}\n    for person in roster.values():\n        counts[person] = counts.get(person, 0) + 1\n    return counts\n"
+    },
+    {
+      "path": "tests/scheduling/test_roster.py",
+      "content": "import random\n\nimport pytest\n\nfrom app.scheduling.roster import assign_shifts, shifts_per_person\n\nSTAFF = [\"amara\", \"bo\", \"chen\", \"dalia\"]\nWEEK = [f\"{day}-{part}\" for day in (\"mon\", \"tue\", \"wed\", \"thu\", \"fri\") for part in (\"am\", \"pm\")]\n\n\n@pytest.fixture\ndef rng():\n    return random.Random(20240917)\n\n\ndef test_every_shift_is_assigned_to_a_staff_member(rng):\n    roster = assign_shifts(STAFF, WEEK, rng)\n\n    assert list(roster) == WEEK\n    assert set(roster.values()) <= set(STAFF)\n\n\ndef test_shift_counts_differ_by_at_most_one(rng):\n    counts = shifts_per_person(assign_shifts(STAFF, WEEK, rng))\n\n    assert sorted(counts) == sorted(STAFF)\n    assert sorted(counts.values()) == [2, 2, 3, 3]\n\n\ndef test_same_seed_gives_same_roster():\n    first = assign_shifts(STAFF, WEEK, random.Random(7))\n    second = assign_shifts(STAFF, WEEK, random.Random(7))\n\n    assert first == second\n\n\ndef test_fewer_shifts_than_staff_gives_each_shift_a_different_person(rng):\n    roster = assign_shifts(STAFF, [\"sat-am\", \"sat-pm\", \"sun-am\"], rng)\n\n    assert len(set(roster.values())) == 3\n\n\ndef test_staff_list_is_left_untouched(rng):\n    staff = list(STAFF)\n    assign_shifts(staff, WEEK, rng)\n\n    assert staff == STAFF\n\n\ndef test_empty_staff_is_rejected(rng):\n    with pytest.raises(ValueError):\n        assign_shifts([], WEEK, rng)\n\n\ndef test_duplicate_staff_names_are_rejected(rng):\n    with pytest.raises(ValueError):\n        assign_shifts([\"bo\", \"bo\"], WEEK, rng)\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "tests/scheduling/test_roster.py",
+          "line_start": 13,
+          "line_end": 13
+        },
+        "reason": "The generator is a private random.Random created with a fixed seed for each test, so every run draws the same sequence; the global random state is not used."
+      },
+      {
+        "location": {
+          "file": "app/scheduling/roster.py",
+          "line_start": 16,
+          "line_end": 16
+        },
+        "reason": "The shuffle draws from the generator passed in by the caller, and the tests assert only properties that hold for every permutation (coverage, balance, distinctness), not one particular order."
+      },
+      {
+        "location": {
+          "file": "tests/scheduling/test_roster.py",
+          "line_start": 20,
+          "line_end": 20
+        },
+        "reason": "Sets are compared with the subset operator, which does not depend on iteration order, so hash randomisation cannot change the result."
+      },
+      {
+        "location": {
+          "file": "tests/scheduling/test_roster.py",
+          "line_start": 26,
+          "line_end": 27
+        },
+        "reason": "Both sides are sorted before comparison, and ten shifts dealt round-robin to four people always give the counts 3, 3, 2, 2 whoever comes first in the shuffled order."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "mimics": "non-deterministic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

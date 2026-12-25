@@ -1,0 +1,43 @@
+{
+  "id": "enterprise-integration-schema-mismatch-002",
+  "domain": "enterprise-integration",
+  "category": "schema-mismatch",
+  "language": "python",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "schemas/shipment_dispatched.avsc",
+      "content": "{\n  \"type\": \"record\",\n  \"name\": \"ShipmentDispatched\",\n  \"namespace\": \"com.northwind.logistics\",\n  \"fields\": [\n    {\"name\": \"shipment_id\", \"type\": \"string\"},\n    {\"name\": \"order_id\", \"type\": \"string\"},\n    {\n      \"name\": \"carrier\",\n      \"type\": {\"type\": \"enum\", \"name\": \"Carrier\", \"symbols\": [\"DHL\", \"UPS\", \"FEDEX\", \"POSTNL\"]}\n    },\n    {\"name\": \"parcel_count\", \"type\": \"int\"},\n    {\"name\": \"weight_grams\", \"type\": \"long\"},\n    {\"name\": \"dispatched_at\", \"type\": {\"type\": \"long\", \"logicalType\": \"timestamp-millis\"}},\n    {\n      \"name\": \"estimated_delivery\",\n      \"type\": [\"null\", {\"type\": \"int\", \"logicalType\": \"date\"}],\n      \"default\": null\n    },\n    {\"name\": \"tracking_url\", \"type\": [\"null\", \"string\"], \"default\": null}\n  ]\n}\n"
+    },
+    {
+      "path": "publishers/shipment_events.py",
+      "content": "\"\"\"Publishes ShipmentDispatched events, encoded with schemas/shipment_dispatched.avsc.\"\"\"\nimport logging\nfrom dataclasses import dataclass\nfrom datetime import date, datetime\nfrom enum import Enum\nfrom pathlib import Path\nfrom typing import Optional\n\nfrom confluent_kafka import Producer\nfrom confluent_kafka.schema_registry import SchemaRegistryClient\nfrom confluent_kafka.schema_registry.avro import AvroSerializer\nfrom confluent_kafka.serialization import MessageField, SerializationContext\n\nlog = logging.getLogger(__name__)\n\nTOPIC = \"logistics.shipment-dispatched\"\nSCHEMA_PATH = Path(__file__).resolve().parent.parent / \"schemas\" / \"shipment_dispatched.avsc\"\nEPOCH = date(1970, 1, 1)\n\n\nclass Carrier(Enum):\n    DHL = \"dhl\"\n    UPS = \"ups\"\n    FEDEX = \"fedex\"\n    POSTNL = \"postnl\"\n\n\n@dataclass(frozen=True)\nclass Parcel:\n    barcode: str\n    weight_grams: int\n\n\n@dataclass(frozen=True)\nclass Shipment:\n    id: str\n    order_id: str\n    carrier: Carrier\n    parcels: tuple[Parcel, ...]\n    dispatched_at: datetime\n    estimated_delivery: Optional[date]\n    tracking_url: Optional[str]\n\n\ndef _on_delivery(err, msg) -> None:\n    if err is not None:\n        log.error(\"shipment event %s was not delivered: %s\", msg.key(), err)\n\n\nclass ShipmentEventPublisher:\n    def __init__(self, producer: Producer, registry: SchemaRegistryClient) -> None:\n        self._producer = producer\n        self._serializer = AvroSerializer(registry, SCHEMA_PATH.read_text(encoding=\"utf-8\"))\n\n    def publish_dispatched(self, shipment: Shipment) -> None:\n        if shipment.dispatched_at.tzinfo is None:\n            raise ValueError(\"dispatched_at must be timezone-aware\")\n        estimated = shipment.estimated_delivery\n        record = {\n            \"shipment_id\": shipment.id,\n            \"order_id\": shipment.order_id,\n            \"carrier\": shipment.carrier.name,\n            \"parcel_count\": len(shipment.parcels),\n            \"weight_grams\": sum(parcel.weight_grams for parcel in shipment.parcels),\n            \"dispatched_at\": shipment.dispatched_at.isoformat(timespec=\"milliseconds\"),\n            \"estimated_delivery\": None if estimated is None else (estimated - EPOCH).days,\n            \"tracking_url\": shipment.tracking_url,\n        }\n        value = self._serializer(record, SerializationContext(TOPIC, MessageField.VALUE))\n        self._producer.produce(TOPIC, key=shipment.id.encode(\"utf-8\"), value=value, on_delivery=_on_delivery)\n        self._producer.poll(0)\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "schema-mismatch",
+        "severity": "high",
+        "location": {
+          "file": "publishers/shipment_events.py",
+          "line_start": 65,
+          "line_end": 65
+        },
+        "description": "The Avro schema declares dispatched_at as a long with logicalType timestamp-millis, but the record carries an ISO 8601 string. A string is not a valid value for a long field, so the Avro serializer raises for every shipment and no ShipmentDispatched event is published. The field needs epoch milliseconds (or the datetime itself), in the way estimated_delivery is converted to days since the epoch.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

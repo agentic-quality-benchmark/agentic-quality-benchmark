@@ -1,0 +1,39 @@
+{
+  "id": "enterprise-integration-message-format-004",
+  "domain": "enterprise-integration",
+  "category": "message-format",
+  "language": "java",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "src/main/java/com/tillpoint/switching/AuthorizationRequestEncoder.java",
+      "content": "package com.tillpoint.switching;\n\nimport java.io.ByteArrayOutputStream;\nimport java.nio.charset.StandardCharsets;\nimport java.time.Instant;\nimport java.time.ZoneOffset;\nimport java.time.format.DateTimeFormatter;\nimport java.util.SortedMap;\nimport java.util.TreeMap;\n\n/** Encodes ISO 8583 authorization requests (MTI 0100) with ASCII fields and a binary primary bitmap. */\npublic final class AuthorizationRequestEncoder {\n\n    public record AuthorizationRequest(\n            String pan, long amountMinor, Instant transmittedAt, int stan, String terminalId, int currencyCode) {\n    }\n\n    private static final String MTI = \"0100\";\n    private static final String PURCHASE_PROCESSING_CODE = \"000000\";\n    private static final DateTimeFormatter TRANSMISSION_TIME = DateTimeFormatter.ofPattern(\"MMddHHmmss\");\n\n    public byte[] encode(AuthorizationRequest request) {\n        SortedMap<Integer, String> fields = new TreeMap<>();\n        fields.put(2, llvar(digits(request.pan(), 12, 19)));\n        fields.put(3, PURCHASE_PROCESSING_CODE);\n        fields.put(4, numeric(request.amountMinor(), 12));\n        fields.put(7, TRANSMISSION_TIME.format(request.transmittedAt().atOffset(ZoneOffset.UTC)));\n        fields.put(11, numeric(request.stan(), 6));\n        fields.put(41, alphanumeric(request.terminalId(), 8));\n        fields.put(49, numeric(request.currencyCode(), 3));\n\n        byte[] bitmap = new byte[8];\n        for (int field : fields.keySet()) {\n            bitmap[field / 8] |= (byte) (0x80 >> (field % 8));\n        }\n\n        ByteArrayOutputStream out = new ByteArrayOutputStream();\n        out.writeBytes(MTI.getBytes(StandardCharsets.US_ASCII));\n        out.writeBytes(bitmap);\n        for (String value : fields.values()) {\n            out.writeBytes(value.getBytes(StandardCharsets.US_ASCII));\n        }\n        return out.toByteArray();\n    }\n\n    private static String digits(String value, int minLength, int maxLength) {\n        if (value == null || value.length() < minLength || value.length() > maxLength\n                || !value.chars().allMatch(c -> c >= '0' && c <= '9')) {\n            throw new IllegalArgumentException(\"expected \" + minLength + \" to \" + maxLength + \" digits\");\n        }\n        return value;\n    }\n\n    private static String llvar(String value) {\n        return String.format(\"%02d\", value.length()) + value;\n    }\n\n    private static String numeric(long value, int width) {\n        String text = Long.toString(value);\n        if (value < 0 || text.length() > width) {\n            throw new IllegalArgumentException(\"value does not fit a numeric field of width \" + width);\n        }\n        return \"0\".repeat(width - text.length()) + text;\n    }\n\n    private static String alphanumeric(String value, int width) {\n        if (value == null || value.length() > width || !value.chars().allMatch(c -> c >= 0x20 && c <= 0x7e)) {\n            throw new IllegalArgumentException(\"value does not fit an alphanumeric field of width \" + width);\n        }\n        return value + \" \".repeat(width - value.length());\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "message-format-error",
+        "severity": "critical",
+        "location": {
+          "file": "src/main/java/com/tillpoint/switching/AuthorizationRequestEncoder.java",
+          "line_start": 34,
+          "line_end": 34
+        },
+        "description": "ISO 8583 data elements are numbered from 1 and element n is signalled by bit n of the bitmap, with bit 1 the most significant bit of the first byte, so the index must be derived from field - 1. Using field / 8 and field % 8 sets the bit of the following element: the bitmap announces elements 3, 4, 5, 8, 12, 42 and 50 while the body holds 2, 3, 4, 7, 11, 41 and 49. The receiving host parses the data against the wrong field definitions and rejects every authorization request.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

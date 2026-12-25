@@ -1,0 +1,54 @@
+{
+  "id": "contracts-breaking-change-006",
+  "domain": "contracts",
+  "category": "breaking-change",
+  "language": "other",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "schema/v1/orders.graphql",
+      "content": "scalar DateTime\n\nenum OrderStatus {\n  PENDING\n  PAID\n  SHIPPED\n  CANCELLED\n}\n\ntype Money {\n  amount: Int!\n  currency: String!\n}\n\ntype LineItem {\n  sku: String!\n  title: String!\n  quantity: Int!\n  unitPrice: Money!\n}\n\ntype Order {\n  id: ID!\n  status: OrderStatus!\n  placedAt: DateTime!\n  total: Money!\n  items: [LineItem!]!\n  customerNote: String\n}\n\ntype PageInfo {\n  hasNextPage: Boolean!\n  endCursor: String\n}\n\ntype OrderEdge {\n  cursor: String!\n  node: Order!\n}\n\ntype OrderConnection {\n  edges: [OrderEdge!]!\n  pageInfo: PageInfo!\n}\n\ninput OrderFilter {\n  status: OrderStatus\n  placedAfter: DateTime\n}\n\ntype Query {\n  order(id: ID!): Order\n  orders(filter: OrderFilter, first: Int = 20, after: String): OrderConnection!\n}\n\ntype Mutation {\n  cancelOrder(id: ID!, reason: String): Order!\n}\n"
+    },
+    {
+      "path": "schema/v2/orders.graphql",
+      "content": "scalar DateTime\n\nenum OrderStatus {\n  PENDING\n  PAID\n  SHIPPED\n  CANCELLED\n}\n\nenum OrderSort {\n  PLACED_AT_DESC\n  PLACED_AT_ASC\n}\n\ntype Money {\n  amount: Int!\n  currency: String!\n}\n\ntype LineItem {\n  sku: String!\n  title: String!\n  quantity: Int!\n  unitPrice: Money!\n}\n\ntype LineItemEdge {\n  cursor: String!\n  node: LineItem!\n}\n\ntype LineItemConnection {\n  edges: [LineItemEdge!]!\n  pageInfo: PageInfo!\n}\n\ntype Order {\n  id: ID!\n  status: OrderStatus!\n  placedAt: DateTime!\n  total: Money!\n  items(first: Int = 50, after: String): LineItemConnection!\n  customerNote: String @deprecated(reason: \"Use notes.\")\n  notes: [String!]!\n  trackingUrl: String\n}\n\ntype PageInfo {\n  hasNextPage: Boolean!\n  endCursor: String\n}\n\ntype OrderEdge {\n  cursor: String!\n  node: Order!\n}\n\ntype OrderConnection {\n  edges: [OrderEdge!]!\n  pageInfo: PageInfo!\n}\n\ninput OrderFilter {\n  status: OrderStatus\n  placedAfter: DateTime\n  placedBefore: DateTime\n}\n\ntype Query {\n  order(id: ID!): Order\n  orders(filter: OrderFilter, first: Int = 20, after: String, sort: OrderSort = PLACED_AT_DESC): OrderConnection!\n}\n\ntype Mutation {\n  cancelOrder(id: ID!, reason: String!): Order!\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "breaking-change",
+        "severity": "high",
+        "location": {
+          "file": "schema/v2/orders.graphql",
+          "line_start": 42,
+          "line_end": 42
+        },
+        "description": "Order.items changed its return type from the list [LineItem!]! to the object type LineItemConnection!. Every existing operation that selects items { sku title quantity ... } now fails validation, because those fields do not exist on LineItemConnection; clients have to be rewritten to go through edges { node { ... } }.",
+        "fix_available": true
+      },
+      {
+        "type": "breaking-change",
+        "severity": "high",
+        "location": {
+          "file": "schema/v2/orders.graphql",
+          "line_start": 75,
+          "line_end": 75
+        },
+        "description": "The reason argument of cancelOrder changed from optional (String) to required (String!) with no default value. Existing clients that call cancelOrder(id: ...) without a reason, or pass a nullable variable, are rejected at validation time and can no longer cancel orders.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

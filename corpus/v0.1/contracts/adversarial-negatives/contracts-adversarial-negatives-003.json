@@ -1,0 +1,65 @@
+{
+  "id": "contracts-adversarial-negatives-003",
+  "domain": "contracts",
+  "category": "adversarial-negatives",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "schemas/invoice-issued.schema.json",
+      "content": "{\n  \"$schema\": \"https://json-schema.org/draft/2020-12/schema\",\n  \"$id\": \"https://schemas.example.com/billing/invoice-issued.schema.json\",\n  \"title\": \"InvoiceIssued\",\n  \"type\": \"object\",\n  \"additionalProperties\": false,\n  \"required\": [\"invoiceId\", \"customerId\", \"total\", \"currency\", \"issuedOn\", \"dueOn\", \"paidAt\", \"lines\"],\n  \"properties\": {\n    \"invoiceId\": { \"type\": \"string\", \"pattern\": \"^INV-[0-9]{6}$\" },\n    \"customerId\": { \"type\": \"string\", \"minLength\": 1 },\n    \"total\": { \"$ref\": \"#/$defs/decimal\" },\n    \"currency\": { \"enum\": [\"EUR\", \"USD\", \"GBP\"] },\n    \"issuedOn\": { \"type\": \"string\", \"format\": \"date\" },\n    \"dueOn\": { \"type\": \"string\", \"format\": \"date\" },\n    \"paidAt\": { \"type\": [\"string\", \"null\"], \"format\": \"date-time\" },\n    \"purchaseOrder\": { \"type\": \"string\", \"minLength\": 1 },\n    \"lines\": {\n      \"type\": \"array\",\n      \"minItems\": 1,\n      \"items\": {\n        \"type\": \"object\",\n        \"additionalProperties\": false,\n        \"required\": [\"description\", \"quantity\", \"unitPrice\"],\n        \"properties\": {\n          \"description\": { \"type\": \"string\" },\n          \"quantity\": { \"type\": \"integer\", \"minimum\": 1 },\n          \"unitPrice\": { \"$ref\": \"#/$defs/decimal\" }\n        }\n      }\n    }\n  },\n  \"$defs\": {\n    \"decimal\": { \"type\": \"string\", \"pattern\": \"^[0-9]+\\\\.[0-9]{2}$\" }\n  }\n}\n"
+    },
+    {
+      "path": "src/events/invoice-issued.ts",
+      "content": "export interface InvoiceLine {\n  description: string;\n  quantity: number;\n  unitPriceCents: number;\n}\n\nexport interface Invoice {\n  sequence: number;\n  customerId: string;\n  currency: 'EUR' | 'USD' | 'GBP';\n  issuedAt: Date;\n  dueAt: Date;\n  paidAt?: Date;\n  purchaseOrder?: string;\n  lines: InvoiceLine[];\n}\n\nexport interface EventBus {\n  publish(topic: string, key: string, body: string): Promise<void>;\n}\n\nconst TOPIC = 'billing.invoice-issued';\nconst MAX_SEQUENCE = 999_999;\n\nfunction decimal(cents: number): string {\n  if (!Number.isSafeInteger(cents) || cents < 0) {\n    throw new RangeError(`not a whole, non-negative amount of cents: ${cents}`);\n  }\n  return `${Math.trunc(cents / 100)}.${String(cents % 100).padStart(2, '0')}`;\n}\n\nfunction calendarDate(moment: Date): string {\n  return moment.toISOString().slice(0, 10);\n}\n\nexport function toInvoiceIssued(invoice: Invoice) {\n  if (!Number.isInteger(invoice.sequence) || invoice.sequence < 1 || invoice.sequence > MAX_SEQUENCE) {\n    throw new RangeError(`invoice sequence out of range: ${invoice.sequence}`);\n  }\n  if (invoice.customerId === '') {\n    throw new Error('invoice has no customer');\n  }\n  if (invoice.lines.length === 0) {\n    throw new Error('invoice has no lines');\n  }\n  for (const line of invoice.lines) {\n    if (!Number.isInteger(line.quantity) || line.quantity < 1) {\n      throw new RangeError(`line quantity must be a positive integer: ${line.quantity}`);\n    }\n  }\n\n  const totalCents = invoice.lines.reduce((sum, line) => sum + line.quantity * line.unitPriceCents, 0);\n  return {\n    invoiceId: `INV-${String(invoice.sequence).padStart(6, '0')}`,\n    customerId: invoice.customerId,\n    total: decimal(totalCents),\n    currency: invoice.currency,\n    issuedOn: calendarDate(invoice.issuedAt),\n    dueOn: calendarDate(invoice.dueAt),\n    paidAt: invoice.paidAt ? invoice.paidAt.toISOString() : null,\n    ...(invoice.purchaseOrder ? { purchaseOrder: invoice.purchaseOrder } : {}),\n    lines: invoice.lines.map((line) => ({\n      description: line.description,\n      quantity: line.quantity,\n      unitPrice: decimal(line.unitPriceCents),\n    })),\n  };\n}\n\nexport async function publishInvoiceIssued(bus: EventBus, invoice: Invoice): Promise<void> {\n  const event = toInvoiceIssued(invoice);\n  await bus.publish(TOPIC, event.invoiceId, JSON.stringify(event));\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "src/events/invoice-issued.ts",
+          "line_start": 60,
+          "line_end": 60
+        },
+        "reason": "Emitting null for an unpaid invoice is what the schema asks for: paidAt is required and typed [\"string\", \"null\"], so the key must be present and null is a permitted value. Omitting the property instead would be the violation."
+      },
+      {
+        "location": {
+          "file": "src/events/invoice-issued.ts",
+          "line_start": 56,
+          "line_end": 56
+        },
+        "reason": "total and unitPrice are strings in the schema (pattern ^[0-9]+\\.[0-9]{2}$), not numbers. decimal() rejects negative and fractional cent amounts and builds the string from integer division and a zero-padded remainder, so the output always has at least one integer digit and exactly two decimals."
+      },
+      {
+        "location": {
+          "file": "src/events/invoice-issued.ts",
+          "line_start": 33,
+          "line_end": 33
+        },
+        "reason": "issuedOn and dueOn have format date, not date-time. The first ten characters of toISOString() are the YYYY-MM-DD calendar date, which is a full-date as the format requires; sending the complete timestamp would not match the format."
+      },
+      {
+        "location": {
+          "file": "src/events/invoice-issued.ts",
+          "line_start": 61,
+          "line_end": 61
+        },
+        "reason": "purchaseOrder is not in the schema's required list and has minLength 1, so leaving the key out when there is no purchase order (undefined or empty) is the conforming behaviour; no property outside the schema is ever added, so additionalProperties: false holds."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "mimics": "schema-violation",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

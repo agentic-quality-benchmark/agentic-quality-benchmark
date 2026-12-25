@@ -1,0 +1,61 @@
+{
+  "id": "requirements-adversarial-negatives-005",
+  "domain": "requirements",
+  "category": "adversarial-negatives",
+  "language": "other",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "specs/support-ticket-handling.md",
+      "content": "# Support Ticket Handling\n\n## Scope\n\nCreation, routing and first response for support tickets that arrive by email at support@example.com.\nTickets from the phone line and the wording of a reply beyond the form required by REQ-TKT-006 are out of scope.\n\n## Terms\n\n| Term             | Meaning in this document                                                                      |\n|------------------|-----------------------------------------------------------------------------------------------|\n| business hours   | 08:00 to 18:00 Europe/Vienna time, Monday to Friday, without the days in the calendar HOLIDAYS-AT |\n| business minutes | minutes that pass within business hours                                                       |\n| urgent ticket    | a ticket whose priority is P1                                                                 |\n| promptly         | within 60 seconds, measured between the logged time of the event and the logged time of its result |\n| friendly reply   | a reply that starts with a greeting from the template set GREET-1 and ends with the agent's signature block |\n\n## Requirements\n\n### REQ-TKT-001: Intake\n\nA ticket shall be created promptly after the mail server has accepted an email to the support address.\nThe ticket shall get an ID of the form `T-` followed by seven digits.\nAn automatic reply that states the ticket ID shall be sent to the sender promptly after the ticket was created.\nAn email whose subject contains the ID of an existing ticket shall be added to that ticket instead; it shall create\nneither a new ticket nor an automatic reply.\nThe product field of a new ticket shall name the product whose entry in the list `product_keywords` has a keyword\nthat occurs in the subject as a whole word, ignoring case. When no product or more than one product matches, the\nproduct field shall be empty.\n\n### REQ-TKT-002: Priority\n\nA ticket shall have one of the priorities P1, P2, P3 and P4.\nA new ticket shall get P1 when its subject or body contains a keyword of the list `urgent_keywords` as a whole word,\nignoring case, and P3 otherwise.\nAn agent shall be able to change the priority of a ticket; the sender shall not.\n\n### REQ-TKT-003: Routing\n\nAn urgent ticket shall be assigned promptly to the agent who is on the on-call roster at that time, counted from\nthe moment the ticket got the priority P1.\nWhen the roster names no agent for that time, the urgent ticket shall be assigned to the team lead instead.\nAny other ticket shall be placed promptly after its creation in the queue of the product named in its product field,\nor in the queue \"General\" when the product field is empty.\n\n### REQ-TKT-004: First Response\n\nThe first reply of an agent shall be sent within 30 business minutes of creation for an urgent ticket, within\n240 business minutes for a P2 ticket and within 960 business minutes for a P3 or P4 ticket.\nWhen the priority of a ticket changes before the first reply, the limit of the new priority shall apply, still\ncounted from creation.\nWhen the new limit has already passed at the moment of the change, REQ-TKT-005 shall apply as if the limit had\npassed at that moment. A ticket that is already marked \"Overdue\" shall keep the mark after a change of priority,\nalso when the new limit has not passed, and no further chat message shall be sent for it.\n\n### REQ-TKT-005: Overdue Tickets\n\nWhen the limit of REQ-TKT-004 passes without a first reply, the ticket shall be marked \"Overdue\" and the team lead\nshall receive a chat message with the ticket ID, both promptly.\n\n### REQ-TKT-006: Reply Form\n\nEvery reply of an agent shall be a friendly reply.\nThe system shall refuse to send a reply that is not a friendly reply and shall show the agent which of the two\nparts is missing.\n\n### REQ-TKT-007: Weekly Report\n\nEvery Monday at 07:00 Europe/Vienna time the system shall produce a report for the previous Monday to Sunday.\nFor each priority the report shall state the number of tickets created, the share of them with a first reply within\nthe limit of REQ-TKT-004 and the median time to the first reply in business minutes. The median shall be taken over\nthe tickets that have a first reply when the report is produced.\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "specs/support-ticket-handling.md",
+          "line_start": 22,
+          "line_end": 24
+        },
+        "reason": "'Promptly' is not a vague adverb here: the Terms table defines it as within 60 seconds between the logged times of the event and of its result, which gives both the limit and the way to measure it, so each use of the word is verifiable."
+      },
+      {
+        "location": {
+          "file": "specs/support-ticket-handling.md",
+          "line_start": 40,
+          "line_end": 40
+        },
+        "reason": "'Urgent ticket' is defined in the Terms table as a ticket with priority P1, and REQ-TKT-002 states exactly when a ticket gets P1, so the subject of this requirement is decidable and the assignment can be checked against the roster and the logged times."
+      },
+      {
+        "location": {
+          "file": "specs/support-ticket-handling.md",
+          "line_start": 63,
+          "line_end": 63
+        },
+        "reason": "'Friendly reply' is a defined term with two mechanical criteria (a greeting from the template set GREET-1 and the signature block), and the next sentence requires the system to enforce them, so the requirement can be tested by sending replies with and without each part."
+      },
+      {
+        "location": {
+          "file": "specs/support-ticket-handling.md",
+          "line_start": 48,
+          "line_end": 49
+        },
+        "reason": "The limits are stated in business minutes, a unit the Terms table defines through fixed hours, a time zone and a named holiday calendar, so the deadline of any ticket can be computed and compared with the time of the first reply."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "mimics": "untestable",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "id": "visual-regression-adversarial-negatives-004",
+  "domain": "visual-regression",
+  "category": "adversarial-negatives",
+  "language": "other",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/pricing/pricing.html",
+      "content": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>Pricing | Tallyboard</title>\n  <link rel=\"stylesheet\" href=\"pricing.css\">\n</head>\n<body>\n  <main class=\"page\">\n    <header class=\"toolbar\">\n      <p class=\"toolbar__workspace\">Workspace: Northgate Veterinary Partnership, Rotterdam and The Hague clinics</p>\n      <a class=\"toolbar__action\" href=\"/contact-sales\">Talk to sales</a>\n    </header>\n\n    <h1 class=\"page__title\">Plans and pricing</h1>\n\n    <section class=\"plans\" aria-label=\"Plans\">\n      <article class=\"plan\">\n        <h2 class=\"plan__name\">Starter</h2>\n        <p class=\"plan__price\">€19<span> per month</span></p>\n        <p>One workspace, three seats, bank feeds for two accounts.</p>\n      </article>\n      <article class=\"plan\">\n        <h2 class=\"plan__name\">Team</h2>\n        <p class=\"plan__price\">€59<span> per month</span></p>\n        <p>Five workspaces, fifteen seats, approvals and audit trail.</p>\n      </article>\n      <article class=\"plan\">\n        <h2 class=\"plan__name\">Group</h2>\n        <p class=\"plan__price\">€149<span> per month</span></p>\n        <p>Unlimited workspaces, consolidation and single sign-on.</p>\n      </article>\n    </section>\n\n    <section class=\"compare\">\n      <h2 id=\"compare-heading\">Compare plans</h2>\n      <div class=\"compare__scroll\" role=\"region\" aria-labelledby=\"compare-heading\" tabindex=\"0\">\n        <table class=\"compare__table\">\n          <thead>\n            <tr>\n              <th scope=\"col\">Feature</th>\n              <th scope=\"col\">Starter</th>\n              <th scope=\"col\">Team</th>\n              <th scope=\"col\">Group</th>\n            </tr>\n          </thead>\n          <tbody>\n            <tr><th scope=\"row\">Seats</th><td>3</td><td>15</td><td>Unlimited</td></tr>\n            <tr><th scope=\"row\">Connected bank accounts</th><td>2</td><td>10</td><td>Unlimited</td></tr>\n            <tr><th scope=\"row\">Approval workflows</th><td>Not included</td><td>Included</td><td>Included</td></tr>\n            <tr><th scope=\"row\">Multi-entity consolidation</th><td>Not included</td><td>Not included</td><td>Included</td></tr>\n          </tbody>\n        </table>\n      </div>\n    </section>\n\n    <section class=\"faq\">\n      <h2 class=\"faq__heading\">Questions</h2>\n      <div class=\"faq__answers\">\n        <h3>Can we change plan mid-month?</h3>\n        <p>Yes. The difference is charged or credited pro rata on the next invoice.</p>\n        <h3>Is there a contract?</h3>\n        <p>Monthly plans can be cancelled at any time. Annual plans renew once a year.</p>\n      </div>\n    </section>\n  </main>\n</body>\n</html>\n"
+    },
+    {
+      "path": "src/pricing/pricing.css",
+      "content": "*,\n*::before,\n*::after {\n  box-sizing: border-box;\n}\n\nbody {\n  margin: 0;\n  font-family: system-ui, -apple-system, \"Segoe UI\", sans-serif;\n  line-height: 1.5;\n  color: #14213d;\n}\n\n.page {\n  width: min(100% - 32px, 1100px);\n  margin-inline: auto;\n  padding-block: 24px 64px;\n}\n\n.toolbar {\n  display: flex;\n  align-items: center;\n  gap: 16px;\n  margin-bottom: 24px;\n}\n\n.toolbar__workspace {\n  flex: 1;\n  min-width: 0;\n  margin: 0;\n  overflow: hidden;\n  font-size: 0.875rem;\n  color: #4a5568;\n  white-space: nowrap;\n  text-overflow: ellipsis;\n}\n\n.page__title {\n  margin: 0 0 24px;\n  font-size: 2rem;\n  line-height: 1.2;\n}\n\n.toolbar__action {\n  flex: none;\n  padding: 8px 14px;\n  border-radius: 6px;\n  background-color: #14213d;\n  color: #ffffff;\n  text-decoration: none;\n}\n\n.plans {\n  display: grid;\n  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));\n  gap: 24px;\n}\n\n.plan {\n  padding: 24px;\n  border: 1px solid #d8dee9;\n  border-radius: 10px;\n}\n\n.plan__name {\n  margin: 0;\n  font-size: 1.125rem;\n}\n\n.plan__price {\n  margin: 8px 0 12px;\n  font-size: clamp(2rem, 1.5rem + 2vw, 3rem);\n  font-weight: 700;\n  line-height: 1.1;\n}\n\n.plan__price span {\n  font-size: 1rem;\n  font-weight: 400;\n  color: #4a5568;\n}\n\n.compare {\n  margin-top: 48px;\n}\n\n.compare__scroll {\n  overflow-x: auto;\n}\n\n.compare__table {\n  width: 100%;\n  min-width: 640px;\n  border-collapse: collapse;\n}\n\n.compare__table th,\n.compare__table td {\n  padding: 10px 12px;\n  text-align: left;\n  border-bottom: 1px solid #d8dee9;\n}\n\n.faq {\n  display: grid;\n  grid-template-columns: 280px minmax(0, 1fr);\n  gap: 32px;\n  margin-top: 48px;\n}\n\n.faq__heading,\n.faq__answers h3 {\n  margin: 0 0 8px;\n}\n\n.faq__answers p {\n  margin: 0 0 20px;\n}\n\n@media (max-width: 720px) {\n  .faq {\n    grid-template-columns: minmax(0, 1fr);\n    gap: 8px;\n  }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "src/pricing/pricing.css",
+          "line_start": 55,
+          "line_end": 55
+        },
+        "reason": "A 300px minimum track looks as if it would overflow containers narrower than 300px. The minimum is `min(100%, 300px)`, so on a narrower container it becomes the container width and the grid falls to a single column that fits; with auto-fit the three cards wrap to two and one columns without any media query."
+      },
+      {
+        "location": {
+          "file": "src/pricing/pricing.css",
+          "line_start": 91,
+          "line_end": 93
+        },
+        "reason": "The table has a 640px minimum width, wider than a phone. It sits inside `.compare__scroll`, which has `overflow-x: auto` and is keyboard focusable, so the table scrolls inside its own region and the page itself does not overflow."
+      },
+      {
+        "location": {
+          "file": "src/pricing/pricing.css",
+          "line_start": 34,
+          "line_end": 35
+        },
+        "reason": "A long nowrap line in a flex row is the usual cause of horizontal overflow. Here `.toolbar__workspace` has `min-width: 0` and hidden overflow, so the flex item can shrink below its text width and the workspace name is truncated with an ellipsis while the action link stays in view."
+      },
+      {
+        "location": {
+          "file": "src/pricing/pricing.css",
+          "line_start": 106,
+          "line_end": 106
+        },
+        "reason": "The fixed 280px column would crush the answers on a phone, but the `max-width: 720px` media query replaces the two-column grid with a single `minmax(0, 1fr)` column, so the fixed track only applies where there is room for it."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "mimics": "responsive-break",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

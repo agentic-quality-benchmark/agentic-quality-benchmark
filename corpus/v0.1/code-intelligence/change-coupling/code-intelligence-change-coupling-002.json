@@ -1,0 +1,47 @@
+{
+  "id": "code-intelligence-change-coupling-002",
+  "domain": "code-intelligence",
+  "category": "change-coupling",
+  "language": "typescript",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "src/shipping/policy.ts",
+      "content": "/** Orders at or above this merchandise subtotal ship free within the domestic zone. */\nexport const FREE_SHIPPING_THRESHOLD_CENTS = 7500;\n\nexport const FLAT_RATE_CENTS = 695;\n\nexport const EXPRESS_SURCHARGE_CENTS = 1200;\n\nexport type ShippingSpeed = 'standard' | 'express';\n"
+    },
+    {
+      "path": "src/cart/cart-summary.ts",
+      "content": "import { FREE_SHIPPING_THRESHOLD_CENTS } from '../shipping/policy';\n\nexport interface CartLine {\n  sku: string;\n  unitPriceCents: number;\n  quantity: number;\n}\n\nexport interface CartSummary {\n  subtotalCents: number;\n  itemCount: number;\n  /** Shown in the cart banner: \"Add $X more for free shipping\". Zero once the cart qualifies. */\n  amountToFreeShippingCents: number;\n}\n\nexport function summarizeCart(lines: readonly CartLine[]): CartSummary {\n  const subtotalCents = lines.reduce((sum, line) => sum + line.unitPriceCents * line.quantity, 0);\n  const itemCount = lines.reduce((count, line) => count + line.quantity, 0);\n  return {\n    subtotalCents,\n    itemCount,\n    amountToFreeShippingCents: Math.max(0, FREE_SHIPPING_THRESHOLD_CENTS - subtotalCents),\n  };\n}\n"
+    },
+    {
+      "path": "src/checkout/shipping-quote.ts",
+      "content": "import { EXPRESS_SURCHARGE_CENTS, FLAT_RATE_CENTS, ShippingSpeed } from '../shipping/policy';\n\nconst FREE_SHIPPING_MIN_CENTS = 5000;\n\nexport interface ShippingQuote {\n  speed: ShippingSpeed;\n  costCents: number;\n  freeShippingApplied: boolean;\n}\n\n/** Shipping cost charged at checkout for a domestic order. */\nexport function quoteShipping(subtotalCents: number, speed: ShippingSpeed): ShippingQuote {\n  if (!Number.isInteger(subtotalCents) || subtotalCents < 0) {\n    throw new RangeError(`subtotalCents must be a non-negative integer, got ${subtotalCents}`);\n  }\n  const freeShippingApplied = subtotalCents >= FREE_SHIPPING_MIN_CENTS;\n  const baseCents = freeShippingApplied ? 0 : FLAT_RATE_CENTS;\n  const costCents = speed === 'express' ? baseCents + EXPRESS_SURCHARGE_CENTS : baseCents;\n  return { speed, costCents, freeShippingApplied };\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "change-coupling",
+        "severity": "medium",
+        "location": {
+          "file": "src/checkout/shipping-quote.ts",
+          "line_start": 3,
+          "line_end": 3
+        },
+        "description": "The checkout keeps its own copy of the free-shipping threshold and does not import FREE_SHIPPING_THRESHOLD_CENTS from shipping/policy.ts, although it imports the other rates from that module. The two values have to change together and already differ: the policy and the cart banner use 7500, the quote uses 5000. A cart of $60 is told to add $15 more for free shipping while checkout already ships it free, and every order between $50 and $75 is not charged the flat rate the policy requires. The quote should use the constant from the policy module.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "id": "defects-adversarial-negatives-233",
+  "domain": "defects",
+  "category": "adversarial-negatives",
+  "language": "rust",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "ethers-signers/src/wallet/yubi.rs",
+      "content": "//! Helpers for creating wallets for YubiHSM2\nuse super::Wallet;\nuse elliptic_curve::sec1::{FromEncodedPoint, ToEncodedPoint};\nuse ethers_core::{\n    k256::{PublicKey, Secp256k1},\n    types::Address,\n    utils::keccak256,\n};\nuse yubihsm::{\n    asymmetric::Algorithm::EcK256, ecdsa::Signer as YubiSigner, object, object::Label, Capability,\n    Client, Connector, Credentials, Domain,\n};\n\nimpl Wallet<YubiSigner<Secp256k1>> {\n    /// Connects to a yubi key's ECDSA account at the provided id\n    pub fn connect(connector: Connector, credentials: Credentials, id: object::Id) -> Self {\n        let client = Client::open(connector, credentials, true).unwrap();\n        let signer = YubiSigner::create(client, id).unwrap();\n        signer.into()\n    }\n\n    /// Creates a new random ECDSA keypair on the yubi at the provided id\n    pub fn new(\n        connector: Connector,\n        credentials: Credentials,\n        id: object::Id,\n        label: Label,\n        domain: Domain,\n    ) -> Self {\n        let client = Client::open(connector, credentials, true).unwrap();\n        let id = client\n            .generate_asymmetric_key(id, label, domain, Capability::SIGN_ECDSA, EcK256)\n            .unwrap();\n        let signer = YubiSigner::create(client, id).unwrap();\n        signer.into()\n    }\n\n    /// Uploads the provided keypair on the yubi at the provided id\n    pub fn from_key(\n        connector: Connector,\n        credentials: Credentials,\n        id: object::Id,\n        label: Label,\n        domain: Domain,\n        key: impl Into<Vec<u8>>,\n    ) -> Self {\n        let client = Client::open(connector, credentials, true).unwrap();\n        let id = client\n            .put_asymmetric_key(id, label, domain, Capability::SIGN_ECDSA, EcK256, key)\n            .unwrap();\n        let signer = YubiSigner::create(client, id).unwrap();\n        signer.into()\n    }\n}\n\nimpl From<YubiSigner<Secp256k1>> for Wallet<YubiSigner<Secp256k1>> {\n    fn from(signer: YubiSigner<Secp256k1>) -> Self {\n        // this will never fail\n        let public_key = PublicKey::from_encoded_point(signer.public_key()).unwrap();\n        let public_key = public_key.to_encoded_point(/* compress = */ false);\n        let public_key = public_key.as_bytes();\n        debug_assert_eq!(public_key[0], 0x04);\n        let hash = keccak256(&public_key[1..]);\n        let address = Address::from_slice(&hash[12..]);\n\n        Self { signer, address, chain_id: 1 }\n    }\n}\n\n#[cfg(test)]\n#[cfg(not(target_arch = \"wasm32\"))]\nmod tests {\n    use super::*;\n    use crate::Signer;\n    use std::str::FromStr;\n\n    #[tokio::test]\n    async fn from_key() {\n        let key = hex::decode(\"2d8c44dc2dd2f0bea410e342885379192381e82d855b1b112f9b55544f1e0900\")\n            .unwrap();\n\n        let connector = yubihsm::Connector::mockhsm();\n        let wallet = Wallet::from_key(\n            connector,\n            Credentials::default(),\n            0,\n            Label::from_bytes(&[]).unwrap(),\n            Domain::at(1).unwrap(),\n            key,\n        );\n\n        let msg = \"Some data\";\n        let sig = wallet.sign_message(msg).await.unwrap();\n        assert_eq!(sig.recover(msg).unwrap(), wallet.address());\n        assert_eq!(\n            wallet.address(),\n            Address::from_str(\"2DE2C386082Cff9b28D62E60983856CE1139eC49\").unwrap()\n        );\n    }\n\n    #[tokio::test]\n    async fn new_key() {\n        let connector = yubihsm::Connector::mockhsm();\n        let wallet = Wallet::<YubiSigner<Secp256k1>>::new(\n            connector,\n            Credentials::default(),\n            0,\n            Label::from_bytes(&[]).unwrap(),\n            Domain::at(1).unwrap(),\n        );\n\n        let msg = \"Some data\";\n        let sig = wallet.sign_message(msg).await.unwrap();\n        assert_eq!(sig.recover(msg).unwrap(), wallet.address());\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "stable-file:gakonst/ethers-rs:ethers-signers/src/wallet/yubi.rs@133c32d64a53",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:project-history",
+      "importer:stable-files-v1"
+    ],
+    "license": "Apache-2.0",
+    "source_url": "https://github.com/gakonst/ethers-rs/blob/133c32d64a53a8ae38e0c8c8a10753e423127782/ethers-signers/src/wallet/yubi.rs",
+    "source_date": "2022-02-26",
+    "unchanged_until": "2024-03-07"
+  }
+}

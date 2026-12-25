@@ -1,0 +1,61 @@
+{
+  "id": "security-adversarial-negatives-305",
+  "domain": "security",
+  "category": "adversarial-negatives",
+  "language": "typescript",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "src/config/payments-config.ts",
+      "content": "export const API_KEY_HEADER = 'X-Api-Key';\nexport const SIGNATURE_HEADER = 'X-Ledgerline-Signature';\nexport const TOKEN_ISSUER = 'https://login.ledgerline.example/';\nexport const JWKS_URL = 'https://login.ledgerline.example/.well-known/jwks.json';\nexport const OAUTH_CLIENT_ID = 'ledgerline-billing-web';\n\nconst ENV_API_KEY = 'PAYMENTS_API_KEY';\nconst ENV_WEBHOOK_SECRET = 'PAYMENTS_WEBHOOK_SECRET';\nconst MIN_SECRET_LENGTH = 32;\n\n// The values that .env.example ships with. Start-up stops when one of them is still in place.\nconst TEMPLATE_VALUES = new Set([\n  'changeme',\n  'your-api-key-here',\n  'replace-with-a-32-character-webhook-secret',\n]);\n\nexport interface PaymentsConfig {\n  apiKey: string;\n  webhookSecret: string;\n  issuer: string;\n  jwksUrl: string;\n  clientId: string;\n}\n\nfunction readSecret(env: NodeJS.ProcessEnv, name: string): string {\n  const value = env[name]?.trim();\n  if (!value) {\n    throw new Error(`${name} is not set`);\n  }\n  if (TEMPLATE_VALUES.has(value.toLowerCase())) {\n    throw new Error(`${name} still holds the value from .env.example`);\n  }\n  if (value.length < MIN_SECRET_LENGTH) {\n    throw new Error(`${name} must be at least ${MIN_SECRET_LENGTH} characters long`);\n  }\n  return value;\n}\n\nexport function loadPaymentsConfig(env: NodeJS.ProcessEnv = process.env): PaymentsConfig {\n  return {\n    apiKey: readSecret(env, ENV_API_KEY),\n    webhookSecret: readSecret(env, ENV_WEBHOOK_SECRET),\n    issuer: TOKEN_ISSUER,\n    jwksUrl: JWKS_URL,\n    clientId: OAUTH_CLIENT_ID,\n  };\n}\n\n/** The view of the configuration that is written to the start-up log. */\nexport function describeConfig(config: PaymentsConfig): Record<string, string> {\n  return {\n    issuer: config.issuer,\n    jwksUrl: config.jwksUrl,\n    clientId: config.clientId,\n    apiKey: config.apiKey ? '[set]' : '[missing]',\n    webhookSecret: config.webhookSecret ? '[set]' : '[missing]',\n  };\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "src/config/payments-config.ts",
+          "line_start": 12,
+          "line_end": 16
+        },
+        "reason": "These strings are the placeholder values of the example environment file, kept as a deny-list: readSecret throws when a deployment still has one of them. They are never used as a credential or as a default."
+      },
+      {
+        "location": {
+          "file": "src/config/payments-config.ts",
+          "line_start": 7,
+          "line_end": 8
+        },
+        "reason": "The constants hold the names of environment variables, not secret values. The API key and the webhook secret are read from the environment at start-up, with no fallback value in the code."
+      },
+      {
+        "location": {
+          "file": "src/config/payments-config.ts",
+          "line_start": 1,
+          "line_end": 5
+        },
+        "reason": "A header name, an issuer URL, a JWKS URL and an OAuth client id of a browser application are public identifiers that every client of the service sees; none of them authenticates anything by itself."
+      },
+      {
+        "location": {
+          "file": "src/config/payments-config.ts",
+          "line_start": 56,
+          "line_end": 57
+        },
+        "reason": "The logged view reports only whether each secret is present; the secret values themselves are not copied into the record."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "mimics": "hardcoded-secrets",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

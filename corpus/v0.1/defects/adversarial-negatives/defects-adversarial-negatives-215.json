@@ -1,0 +1,31 @@
+{
+  "id": "defects-adversarial-negatives-215",
+  "domain": "defects",
+  "category": "adversarial-negatives",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/components/spin-loading/spin-loading.tsx",
+      "content": "import React, { memo } from 'react'\nimport { NativeProps, withNativeProps } from '../../utils/native-props'\nimport { mergeProps } from '../../utils/with-default-props'\nimport { useSpring, animated } from '@react-spring/web'\nimport { useMotionReduced } from '../../utils/reduce-and-restore-motion'\n\nconst classPrefix = 'adm-spin-loading'\n\nconst colorRecord: Record<string, string> = {\n  default: 'var(--adm-color-weak)',\n  primary: 'var(--adm-color-primary)',\n  white: 'var(--adm-color-white)',\n}\n\nexport type SpinLoadingProps = {\n  color?: 'default' | 'primary' | 'white' | (string & {})\n} & NativeProps<'--color' | '--size'>\n\nconst defaultProps = {\n  color: 'default',\n}\n\nconst circumference = 15 * 3.14159265358979 * 2\n\nexport const SpinLoading = memo<SpinLoadingProps>(p => {\n  const props = mergeProps(defaultProps, p)\n  const motionReduced = useMotionReduced()\n  const { percent } = useSpring({\n    cancel: motionReduced,\n    loop: {\n      reverse: true,\n    },\n    from: {\n      percent: 80,\n    },\n    to: {\n      percent: 30,\n    },\n    config: {\n      duration: 1200,\n    },\n  })\n\n  return withNativeProps(\n    props,\n    <animated.div\n      className={classPrefix}\n      style={\n        {\n          '--color': colorRecord[props.color] ?? props.color,\n          '--percent': percent,\n        } as any\n      }\n    >\n      <svg className={`${classPrefix}-svg`} viewBox='0 0 32 32'>\n        <animated.circle\n          className={`${classPrefix}-fill`}\n          fill='transparent'\n          strokeWidth='2'\n          strokeDasharray={circumference}\n          strokeDashoffset={percent}\n          strokeLinecap='square'\n          r={15}\n          cx={16}\n          cy={16}\n        />\n      </svg>\n    </animated.div>\n  )\n})\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "stable-file:ant-design/ant-design-mobile:src/components/spin-loading/spin-loading.tsx@0ea2a592d9f4",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:project-history",
+      "importer:stable-files-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/ant-design/ant-design-mobile/blob/0ea2a592d9f47e66db99f79e48fbf20abe4089dd/src/components/spin-loading/spin-loading.tsx",
+    "source_date": "2023-04-20",
+    "unchanged_until": "2025-05-14"
+  }
+}

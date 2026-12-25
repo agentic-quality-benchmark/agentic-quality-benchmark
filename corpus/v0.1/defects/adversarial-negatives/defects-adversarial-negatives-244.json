@@ -1,0 +1,31 @@
+{
+  "id": "defects-adversarial-negatives-244",
+  "domain": "defects",
+  "category": "adversarial-negatives",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "lib/explorers/api-parameters.explorer.ts",
+      "content": "import { Type } from '@nestjs/common';\nimport { assign, find, isNil, map, omitBy, some, unionWith } from 'lodash';\nimport { DECORATORS } from '../constants';\nimport { SchemaObject } from '../interfaces/open-api-spec.interface';\nimport { ModelPropertiesAccessor } from '../services/model-properties-accessor';\nimport {\n  ParameterMetadataAccessor,\n  ParamWithTypeMetadata\n} from '../services/parameter-metadata-accessor';\nimport { ParametersMetadataMapper } from '../services/parameters-metadata-mapper';\nimport { SchemaObjectFactory } from '../services/schema-object-factory';\nimport { SwaggerTypesMapper } from '../services/swagger-types-mapper';\nimport { GlobalParametersStorage } from '../storages/global-parameters.storage';\n\nconst parameterMetadataAccessor = new ParameterMetadataAccessor();\nconst modelPropertiesAccessor = new ModelPropertiesAccessor();\nconst parametersMetadataMapper = new ParametersMetadataMapper(\n  modelPropertiesAccessor\n);\nconst swaggerTypesMapper = new SwaggerTypesMapper();\nconst schemaObjectFactory = new SchemaObjectFactory(\n  modelPropertiesAccessor,\n  swaggerTypesMapper\n);\n\nexport const exploreApiParametersMetadata = (\n  schemas: Record<string, SchemaObject>,\n  instance: object,\n  prototype: Type<unknown>,\n  method: Function\n) => {\n  const explicitParameters: any[] = Reflect.getMetadata(\n    DECORATORS.API_PARAMETERS,\n    method\n  );\n  const globalParameters = GlobalParametersStorage.getAll();\n  const parametersMetadata = parameterMetadataAccessor.explore(\n    instance,\n    prototype,\n    method\n  );\n  const noExplicitAndGlobalMetadata =\n    isNil(explicitParameters) && isNil(globalParameters);\n  if (noExplicitAndGlobalMetadata && isNil(parametersMetadata)) {\n    return undefined;\n  }\n  const reflectedParametersAsProperties =\n    parametersMetadataMapper.transformModelToProperties(\n      parametersMetadata || {}\n    );\n\n  let properties = reflectedParametersAsProperties;\n  if (!noExplicitAndGlobalMetadata) {\n    const mergeImplicitAndExplicit = (item: ParamWithTypeMetadata) =>\n      assign(item, find(explicitParameters, ['name', item.name]));\n\n    properties = removeBodyMetadataIfExplicitExists(\n      properties,\n      explicitParameters\n    );\n    properties = map(properties, mergeImplicitAndExplicit);\n    properties = unionWith(\n      properties,\n      explicitParameters,\n      globalParameters,\n      (arrVal, othVal) => {\n        return arrVal.name === othVal.name && arrVal.in === othVal.in;\n      }\n    );\n  }\n\n  const paramsWithDefinitions = schemaObjectFactory.createFromModel(\n    properties,\n    schemas\n  );\n  const parameters = swaggerTypesMapper.mapParamTypes(paramsWithDefinitions);\n  return parameters ? { parameters } : undefined;\n};\n\nfunction removeBodyMetadataIfExplicitExists(\n  properties: ParamWithTypeMetadata[],\n  explicitParams: any[]\n) {\n  const isBodyReflected = some(properties, (p) => p.in === 'body');\n  const isBodyDefinedExplicitly = some(explicitParams, (p) => p.in === 'body');\n  if (isBodyReflected && isBodyDefinedExplicitly) {\n    return omitBy(\n      properties,\n      (p) => p.in === 'body'\n    ) as ParamWithTypeMetadata[];\n  }\n  return properties;\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "stable-file:nestjs/swagger:lib/explorers/api-parameters.explorer.ts@423b206233ac",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:project-history",
+      "importer:stable-files-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/nestjs/swagger/blob/423b206233ac456b0ef2b7e97ba45577aa5d39b0/lib/explorers/api-parameters.explorer.ts",
+    "source_date": "2023-02-07",
+    "unchanged_until": "2025-03-07"
+  }
+}

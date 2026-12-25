@@ -1,0 +1,54 @@
+{
+  "id": "coverage-analysis-dead-code-004",
+  "domain": "coverage-analysis",
+  "category": "dead-code",
+  "language": "go",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "pkg/shipping/rates.go",
+      "content": "package shipping\n\ntype zone int\n\nconst (\n\tzoneLocal zone = iota\n\tzoneRegional\n\tzoneNational\n)\n\nfunc (z zone) String() string {\n\tswitch z {\n\tcase zoneLocal:\n\t\treturn \"local\"\n\tcase zoneRegional:\n\t\treturn \"regional\"\n\tdefault:\n\t\treturn \"national\"\n\t}\n}\n\ntype rateBand struct {\n\tmaxGrams int\n\tcents    int64\n}\n\nvar rateTable = map[zone][]rateBand{\n\tzoneLocal:    {{500, 390}, {2000, 590}, {10000, 990}},\n\tzoneRegional: {{500, 490}, {2000, 790}, {10000, 1390}},\n\tzoneNational: {{500, 690}, {2000, 1090}, {10000, 1990}},\n}\n\n// zoneFor compares postal codes: a shared three-character prefix is local,\n// a shared first character is regional, anything else is national.\nfunc zoneFor(origin, destination string) zone {\n\tswitch {\n\tcase len(origin) >= 3 && len(destination) >= 3 && origin[:3] == destination[:3]:\n\t\treturn zoneLocal\n\tcase origin[0] == destination[0]:\n\t\treturn zoneRegional\n\tdefault:\n\t\treturn zoneNational\n\t}\n}\n\n// bandFor returns the lightest band that can carry the weight.\nfunc bandFor(z zone, grams int) (rateBand, bool) {\n\tfor _, band := range rateTable[z] {\n\t\tif grams <= band.maxGrams {\n\t\t\treturn band, true\n\t\t}\n\t}\n\treturn rateBand{}, false\n}\n\n// volumetricGrams converts parcel dimensions in centimetres to a weight,\n// at 200 grams per litre.\nfunc volumetricGrams(lengthCm, widthCm, heightCm int) int {\n\treturn lengthCm * widthCm * heightCm / 5\n}\n\n// billableGrams returns the greater of the scale weight and the volumetric weight.\nfunc billableGrams(scaleGrams, lengthCm, widthCm, heightCm int) int {\n\tif v := volumetricGrams(lengthCm, widthCm, heightCm); v > scaleGrams {\n\t\treturn v\n\t}\n\treturn scaleGrams\n}\n"
+    },
+    {
+      "path": "pkg/shipping/quote.go",
+      "content": "package shipping\n\nimport (\n\t\"errors\"\n\t\"fmt\"\n\t\"strings\"\n)\n\nvar (\n\tErrPostalCode = errors.New(\"shipping: origin and destination postal codes are required\")\n\tErrOverweight = errors.New(\"shipping: parcel is heavier than the heaviest rate band\")\n)\n\n// Parcel is a single package handed to the carrier.\ntype Parcel struct {\n\tOrigin      string\n\tDestination string\n\tGrams       int\n}\n\n// Quote is the price of carrying one parcel.\ntype Quote struct {\n\tZone  string\n\tCents int64\n}\n\n// QuoteParcel prices a parcel by route zone and weight band.\nfunc QuoteParcel(p Parcel) (Quote, error) {\n\torigin := strings.ToUpper(strings.TrimSpace(p.Origin))\n\tdestination := strings.ToUpper(strings.TrimSpace(p.Destination))\n\tif origin == \"\" || destination == \"\" {\n\t\treturn Quote{}, ErrPostalCode\n\t}\n\tif p.Grams <= 0 {\n\t\treturn Quote{}, fmt.Errorf(\"shipping: weight must be positive, got %d g\", p.Grams)\n\t}\n\n\tz := zoneFor(origin, destination)\n\tband, ok := bandFor(z, p.Grams)\n\tif !ok {\n\t\treturn Quote{}, ErrOverweight\n\t}\n\treturn Quote{Zone: z.String(), Cents: band.cents}, nil\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "dead-code",
+        "severity": "low",
+        "location": {
+          "file": "pkg/shipping/rates.go",
+          "line_start": 63,
+          "line_end": 67
+        },
+        "description": "billableGrams() is unexported and nothing in the package calls it: QuoteParcel() passes p.Grams straight to bandFor(). The function is dead code, and no test of the package's public API can ever execute it.",
+        "fix_available": true
+      },
+      {
+        "type": "dead-code",
+        "severity": "low",
+        "location": {
+          "file": "pkg/shipping/rates.go",
+          "line_start": 58,
+          "line_end": 59
+        },
+        "description": "volumetricGrams() is unexported and its only caller is billableGrams(), which itself is never called, so it is dead code as well. Parcel carries no dimensions, so nothing on the quoting path can reach it.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "id": "enterprise-integration-message-format-002",
+  "domain": "enterprise-integration",
+  "category": "message-format",
+  "language": "python",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "exports/payment_file.py",
+      "content": "\"\"\"Writes the daily supplier payment file for the bank's bulk-payment channel.\n\nEvery record is 80 ASCII characters followed by CRLF.\n\nDetail record\n  pos  1      record type \"D\"\n  pos  2-19   beneficiary account, 18-character IBAN\n  pos 20-54   beneficiary name, left-justified, space-padded (35)\n  pos 55-66   amount in cents, right-justified, zero-padded (12)\n  pos 67-69   ISO 4217 currency code\n  pos 70-80   end-to-end reference, left-justified, space-padded (11)\n\nTrailer record\n  pos  1      record type \"T\"\n  pos  2-7    number of detail records, zero-padded (6)\n  pos  8-22   sum of all amounts in cents, zero-padded (15)\n  pos 23-80   spaces (58)\n\"\"\"\nimport unicodedata\nfrom dataclasses import dataclass\nfrom pathlib import Path\nfrom typing import Iterable\n\nRECORD_LENGTH = 80\n\n\n@dataclass(frozen=True)\nclass Payment:\n    iban: str\n    name: str\n    amount_cents: int\n    currency: str\n    reference: str\n\n\ndef _text(value: str, width: int) -> str:\n    folded = unicodedata.normalize(\"NFKD\", value).encode(\"ascii\", \"ignore\").decode(\"ascii\")\n    return folded[:width].ljust(width)\n\n\ndef _number(value: int, width: int) -> str:\n    digits = str(value)\n    if value < 0 or len(digits) > width:\n        raise ValueError(f\"{value} does not fit a {width}-digit field\")\n    return digits.rjust(width, \"0\")\n\n\ndef detail_record(payment: Payment) -> str:\n    if len(payment.iban) != 18 or not payment.iban.isascii() or not payment.iban.isalnum():\n        raise ValueError(f\"unsupported account number for {payment.reference}\")\n    if len(payment.currency) != 3 or not payment.currency.isascii() or not payment.currency.isalpha():\n        raise ValueError(f\"unsupported currency for {payment.reference}\")\n    if not 0 < payment.amount_cents < 10**12:\n        raise ValueError(f\"amount out of range for {payment.reference}\")\n    if len(payment.reference) > 11 or not payment.reference.isascii():\n        raise ValueError(f\"reference {payment.reference!r} does not fit the reference field\")\n    return \"\".join(\n        (\n            \"D\",\n            payment.iban.upper(),\n            _text(payment.name, 35),\n            f\"{payment.amount_cents / 100:012.2f}\",\n            payment.currency.upper(),\n            _text(payment.reference, 11),\n        )\n    )\n\n\ndef trailer_record(count: int, total_cents: int) -> str:\n    return \"T\" + _number(count, 6) + _number(total_cents, 15) + \" \" * 58\n\n\ndef write_payment_file(path: Path, payments: Iterable[Payment]) -> int:\n    \"\"\"Writes the file and returns the number of detail records.\"\"\"\n    count = 0\n    total_cents = 0\n    with path.open(\"w\", encoding=\"ascii\", newline=\"\") as handle:\n        for payment in payments:\n            record = detail_record(payment)\n            if len(record) != RECORD_LENGTH:\n                raise ValueError(f\"detail record for {payment.reference} has {len(record)} characters\")\n            handle.write(record + \"\\r\\n\")\n            count += 1\n            total_cents += payment.amount_cents\n        handle.write(trailer_record(count, total_cents) + \"\\r\\n\")\n    return count\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "message-format-error",
+        "severity": "high",
+        "location": {
+          "file": "exports/payment_file.py",
+          "line_start": 62,
+          "line_end": 62
+        },
+        "description": "The layout defines positions 55-66 as the amount in cents, right-justified and zero-padded to 12 digits, but the detail record writes the amount as a decimal number with a point (123456 cents becomes 000001234.56). The record still has 80 characters, so the length check passes. The bank either rejects the non-numeric field or misreads the amount, and the detail amounts no longer agree with the trailer total, which is written in cents.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

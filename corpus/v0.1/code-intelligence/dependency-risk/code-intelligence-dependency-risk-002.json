@@ -1,0 +1,51 @@
+{
+  "id": "code-intelligence-dependency-risk-002",
+  "domain": "code-intelligence",
+  "category": "dependency-risk",
+  "language": "typescript",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "package.json",
+      "content": "{\n  \"name\": \"notification-gateway\",\n  \"version\": \"2.4.1\",\n  \"private\": true,\n  \"main\": \"dist/server.js\",\n  \"engines\": {\n    \"node\": \">=20\"\n  },\n  \"scripts\": {\n    \"build\": \"tsc -p tsconfig.json\",\n    \"start\": \"node dist/server.js\",\n    \"test\": \"vitest run\"\n  },\n  \"dependencies\": {\n    \"fastify\": \"^4.26.2\"\n  },\n  \"devDependencies\": {\n    \"@types/node\": \"^20.11.30\",\n    \"typescript\": \"^5.4.3\",\n    \"vitest\": \"^1.4.0\",\n    \"zod\": \"^3.22.4\"\n  }\n}\n"
+    },
+    {
+      "path": "src/config.ts",
+      "content": "import { z } from 'zod';\n\nconst schema = z.object({\n  PORT: z.coerce.number().int().min(1).max(65535).default(8080),\n  LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),\n  SMTP_URL: z.string().url(),\n  SENDER_ADDRESS: z.string().email(),\n});\n\nexport type GatewayConfig = z.infer<typeof schema>;\n\nexport function loadConfig(env: NodeJS.ProcessEnv): GatewayConfig {\n  const parsed = schema.safeParse(env);\n  if (!parsed.success) {\n    const problems = parsed.error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`);\n    throw new Error(`invalid configuration: ${problems.join('; ')}`);\n  }\n  return parsed.data;\n}\n"
+    },
+    {
+      "path": "src/server.ts",
+      "content": "import Fastify from 'fastify';\nimport { loadConfig } from './config';\n\nasync function main(): Promise<void> {\n  const config = loadConfig(process.env);\n  const app = Fastify({ logger: { level: config.LOG_LEVEL } });\n\n  app.get('/healthz', async () => ({ status: 'ok' }));\n\n  app.get('/sender', async () => ({ address: config.SENDER_ADDRESS }));\n\n  const shutdown = (): void => {\n    app.close().then(\n      () => process.exit(0),\n      (error) => {\n        app.log.error(error);\n        process.exit(1);\n      },\n    );\n  };\n  process.once('SIGTERM', shutdown);\n  process.once('SIGINT', shutdown);\n\n  await app.listen({ port: config.PORT, host: '0.0.0.0' });\n}\n\nmain().catch((error) => {\n  console.error(error);\n  process.exit(1);\n});\n"
+    },
+    {
+      "path": "Dockerfile",
+      "content": "FROM node:20-slim AS build\nWORKDIR /app\nCOPY package.json package-lock.json ./\nRUN npm ci\nCOPY tsconfig.json ./\nCOPY src ./src\nRUN npm run build\n\nFROM node:20-slim\nWORKDIR /app\nENV NODE_ENV=production\nCOPY package.json package-lock.json ./\nRUN npm ci --omit=dev\nCOPY --from=build /app/dist ./dist\nUSER node\nEXPOSE 8080\nCMD [\"node\", \"dist/server.js\"]\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "dependency-risk",
+        "severity": "high",
+        "location": {
+          "file": "package.json",
+          "line_start": 21,
+          "line_end": 21
+        },
+        "description": "zod is declared under devDependencies, but src/config.ts imports it at run time and src/server.ts calls loadConfig during start-up. The runtime image installs with `npm ci --omit=dev`, so zod is absent there and `node dist/server.js` stops with ERR_MODULE_NOT_FOUND / Cannot find module 'zod' before the server listens. Tests and the build stage pass because they install dev dependencies, so the fault only appears in the deployed container. zod belongs in dependencies.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

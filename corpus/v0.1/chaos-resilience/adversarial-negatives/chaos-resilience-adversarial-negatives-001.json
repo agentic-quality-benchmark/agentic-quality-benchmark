@@ -6,8 +6,8 @@
   "difficulty": 3,
   "files": [
     {
-      "path": "src/services/resilient-client.ts",
-      "content": "import axios, { AxiosInstance } from 'axios';\n\ninterface CircuitBreakerState {\n  failures: number;\n  lastFailure: number;\n  state: 'closed' | 'open' | 'half-open';\n}\n\nexport class ResilientHttpClient {\n  private client: AxiosInstance;\n  private breaker: CircuitBreakerState = { failures: 0, lastFailure: 0, state: 'closed' };\n  private readonly failureThreshold = 5;\n  private readonly resetTimeoutMs = 30000;\n\n  constructor(baseURL: string, timeoutMs: number = 5000) {\n    this.client = axios.create({ baseURL, timeout: timeoutMs });\n  }\n\n  async get<T>(path: string): Promise<T> {\n    this.checkCircuitBreaker();\n\n    try {\n      const response = await this.client.get<T>(path);\n      this.onSuccess();\n      return response.data;\n    } catch (error) {\n      this.onFailure();\n      throw error;\n    }\n  }\n\n  private checkCircuitBreaker(): void {\n    if (this.breaker.state === 'open') {\n      const elapsed = Date.now() - this.breaker.lastFailure;\n      if (elapsed > this.resetTimeoutMs) {\n        this.breaker.state = 'half-open';\n      } else {\n        throw new Error('Circuit breaker is open');\n      }\n    }\n  }\n\n  private onSuccess(): void {\n    this.breaker.failures = 0;\n    this.breaker.state = 'closed';\n  }\n\n  private onFailure(): void {\n    this.breaker.failures++;\n    this.breaker.lastFailure = Date.now();\n    if (this.breaker.failures >= this.failureThreshold) {\n      this.breaker.state = 'open';\n    }\n  }\n}\n"
+      "path": "src/services/upstream-client.ts",
+      "content": "import axios, { AxiosInstance } from 'axios';\n\ninterface CircuitBreakerState {\n  failures: number;\n  lastFailure: number;\n  state: 'closed' | 'open' | 'half-open';\n}\n\nexport class UpstreamHttpClient {\n  private client: AxiosInstance;\n  private breaker: CircuitBreakerState = { failures: 0, lastFailure: 0, state: 'closed' };\n  private readonly failureThreshold = 5;\n  private readonly resetTimeoutMs = 30000;\n\n  constructor(baseURL: string, timeoutMs: number = 5000) {\n    this.client = axios.create({ baseURL, timeout: timeoutMs });\n  }\n\n  async get<T>(path: string): Promise<T> {\n    this.checkCircuitBreaker();\n\n    try {\n      const response = await this.client.get<T>(path);\n      this.onSuccess();\n      return response.data;\n    } catch (error) {\n      this.onFailure();\n      throw error;\n    }\n  }\n\n  private checkCircuitBreaker(): void {\n    if (this.breaker.state === 'open') {\n      const elapsed = Date.now() - this.breaker.lastFailure;\n      if (elapsed > this.resetTimeoutMs) {\n        this.breaker.state = 'half-open';\n      } else {\n        throw new Error('Circuit breaker is open');\n      }\n    }\n  }\n\n  private onSuccess(): void {\n    this.breaker.failures = 0;\n    this.breaker.state = 'closed';\n  }\n\n  private onFailure(): void {\n    this.breaker.failures++;\n    this.breaker.lastFailure = Date.now();\n    if (this.breaker.failures >= this.failureThreshold) {\n      this.breaker.state = 'open';\n    }\n  }\n}\n"
     }
   ],
   "ground_truth": {
@@ -15,7 +15,7 @@
     "false_positives": [
       {
         "location": {
-          "file": "src/services/resilient-client.ts",
+          "file": "src/services/upstream-client.ts",
           "line_start": 9,
           "line_end": 54
         },

@@ -1,0 +1,53 @@
+{
+  "id": "security-adversarial-negatives-303",
+  "domain": "security",
+  "category": "adversarial-negatives",
+  "language": "typescript",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "src/auth/continue-handler.ts",
+      "content": "import type { Request, RequestHandler, Response } from 'express';\n\nconst FALLBACK_PATH = '/dashboard';\nconst MAX_TARGET_LENGTH = 1024;\n\n/**\n * Turns the `next` value carried through the sign-in flow into the URL the\n * browser is sent to. `siteOrigin` is the serialized origin of this site,\n * for example \"https://app.ledgerline.example\".\n */\nexport function resolveDestination(candidate: unknown, siteOrigin: string): string {\n  const fallback = siteOrigin + FALLBACK_PATH;\n  if (typeof candidate !== 'string' || candidate.length > MAX_TARGET_LENGTH || !candidate.startsWith('/')) {\n    return fallback;\n  }\n\n  let target: URL;\n  try {\n    target = new URL(candidate, siteOrigin);\n  } catch {\n    return fallback;\n  }\n  if (target.origin !== siteOrigin) {\n    return fallback;\n  }\n  return siteOrigin + target.pathname + target.search + target.hash;\n}\n\n/**\n * Handler for GET /auth/continue, the last step of sign-in. The session has\n * been established by the time the request gets here.\n */\nexport function createContinueHandler(publicUrl: string): RequestHandler {\n  const site = new URL(publicUrl);\n  if (site.protocol !== 'https:' && site.protocol !== 'http:') {\n    throw new Error('publicUrl must be an http or https URL');\n  }\n  const siteOrigin = site.origin;\n\n  return (req: Request, res: Response): void => {\n    res.set('Cache-Control', 'no-store');\n    res.redirect(303, resolveDestination(req.query.next, siteOrigin));\n  };\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "src/auth/continue-handler.ts",
+          "line_start": 42,
+          "line_end": 42
+        },
+        "reason": "The redirect target does derive from a query parameter, but resolveDestination returns either the fixed fallback or a string that begins with the configured site origin, so the browser can only be sent to a URL on this site."
+      },
+      {
+        "location": {
+          "file": "src/auth/continue-handler.ts",
+          "line_start": 13,
+          "line_end": 13
+        },
+        "reason": "The leading-slash test is not the whole check. Values such as //host, /\\host or /<tab>/host pass it, but they are then parsed by the WHATWG URL parser, the same algorithm a browser uses, against the site origin, and anything whose origin differs is replaced by the fallback."
+      },
+      {
+        "location": {
+          "file": "src/auth/continue-handler.ts",
+          "line_start": 26,
+          "line_end": 26
+        },
+        "reason": "A normalised pathname can begin with two slashes (for example from /.//host), which would be a protocol-relative URL if sent alone. Here it is always prefixed with the scheme and host of the site, so the result is an absolute same-origin URL; userinfo is dropped and the parts are percent-encoded, so no CR or LF reaches the Location header."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "mimics": "open-redirect",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

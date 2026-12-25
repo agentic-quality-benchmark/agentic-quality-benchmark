@@ -1,0 +1,39 @@
+{
+  "id": "enterprise-integration-schema-mismatch-005",
+  "domain": "enterprise-integration",
+  "category": "schema-mismatch",
+  "language": "go",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "internal/export/ledger_export.go",
+      "content": "package export\n\nimport (\n\t\"bytes\"\n\t\"context\"\n\t\"encoding/csv\"\n\t\"fmt\"\n\t\"io\"\n\t\"strconv\"\n\t\"time\"\n)\n\n// Columns of the daily ledger file agreed with the reconciliation platform.\nvar ledgerColumns = []string{\"account_id\", \"posting_date\", \"amount_minor\", \"currency\", \"reference\", \"counterparty\"}\n\n// Posting is one booked ledger entry. PostingDate is formatted YYYY-MM-DD.\ntype Posting struct {\n\tAccountID    string\n\tPostingDate  string\n\tAmountMinor  int64\n\tCurrency     string\n\tReference    string\n\tCounterparty string\n}\n\n// Uploader stores a file on the reconciliation platform's SFTP drop.\ntype Uploader interface {\n\tUpload(ctx context.Context, remotePath string, content io.Reader) error\n}\n\n// WriteLedger writes the header row and one row per posting.\nfunc WriteLedger(w io.Writer, postings []Posting) error {\n\tcw := csv.NewWriter(w)\n\tif err := cw.Write(ledgerColumns); err != nil {\n\t\treturn fmt.Errorf(\"write header: %w\", err)\n\t}\n\tfor i, p := range postings {\n\t\trow := []string{\n\t\t\tp.AccountID,\n\t\t\tp.PostingDate,\n\t\t\tp.Currency,\n\t\t\tstrconv.FormatInt(p.AmountMinor, 10),\n\t\t\tp.Reference,\n\t\t\tp.Counterparty,\n\t\t}\n\t\tif err := cw.Write(row); err != nil {\n\t\t\treturn fmt.Errorf(\"write posting %d: %w\", i, err)\n\t\t}\n\t}\n\tcw.Flush()\n\treturn cw.Error()\n}\n\n// ExportDay renders the postings of one business day and uploads them as a single file.\nfunc ExportDay(ctx context.Context, up Uploader, day time.Time, postings []Posting) error {\n\tvar buf bytes.Buffer\n\tif err := WriteLedger(&buf, postings); err != nil {\n\t\treturn err\n\t}\n\tremotePath := fmt.Sprintf(\"/inbound/ledger/ledger_%s.csv\", day.Format(\"20060102\"))\n\tif err := up.Upload(ctx, remotePath, &buf); err != nil {\n\t\treturn fmt.Errorf(\"upload %s: %w\", remotePath, err)\n\t}\n\treturn nil\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "schema-mismatch",
+        "severity": "high",
+        "location": {
+          "file": "internal/export/ledger_export.go",
+          "line_start": 41,
+          "line_end": 42
+        },
+        "description": "The header row declares the third and fourth columns as amount_minor, currency, but each data row writes the currency third and the amount fourth. Every row therefore carries the currency code under amount_minor and the amount under currency, so the reconciliation platform either rejects the file or books values from the wrong column.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "id": "coverage-analysis-adversarial-negatives-004",
+  "domain": "coverage-analysis",
+  "category": "adversarial-negatives",
+  "language": "go",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "pkg/backoff/policy.go",
+      "content": "package backoff\n\nimport (\n\t\"errors\"\n\t\"time\"\n)\n\nvar ErrInvalidPolicy = errors.New(\"backoff: base must be positive and must not exceed the ceiling\")\n\n// Jitter adjusts a computed delay, for example to spread retries of many clients.\ntype Jitter func(time.Duration) time.Duration\n\n// Policy doubles the delay with every attempt until it reaches the ceiling.\ntype Policy struct {\n\tbase    time.Duration\n\tceiling time.Duration\n\tjitter  Jitter\n}\n\n// NewPolicy returns a policy. A nil jitter leaves delays unchanged.\nfunc NewPolicy(base, ceiling time.Duration, jitter Jitter) (*Policy, error) {\n\tif base <= 0 || ceiling < base {\n\t\treturn nil, ErrInvalidPolicy\n\t}\n\tif jitter == nil {\n\t\tjitter = func(d time.Duration) time.Duration { return d }\n\t}\n\treturn &Policy{base: base, ceiling: ceiling, jitter: jitter}, nil\n}\n\n// Delay returns the wait before a retry. Attempts are counted from 1;\n// anything lower is treated as the first attempt.\nfunc (p *Policy) Delay(attempt int) time.Duration {\n\tif attempt < 1 {\n\t\tattempt = 1\n\t}\n\td := p.base\n\tfor i := 1; i < attempt; i++ {\n\t\tif d > p.ceiling/2 {\n\t\t\td = p.ceiling\n\t\t\tbreak\n\t\t}\n\t\td *= 2\n\t}\n\treturn p.jitter(d)\n}\n"
+    },
+    {
+      "path": "pkg/backoff/policy_test.go",
+      "content": "package backoff\n\nimport (\n\t\"errors\"\n\t\"testing\"\n\t\"time\"\n)\n\nfunc mustPolicy(t *testing.T, base, ceiling time.Duration) *Policy {\n\tt.Helper()\n\tp, err := NewPolicy(base, ceiling, nil)\n\tif err != nil {\n\t\tt.Fatalf(\"NewPolicy(%v, %v): %v\", base, ceiling, err)\n\t}\n\treturn p\n}\n\nfunc TestDelay(t *testing.T) {\n\tp := mustPolicy(t, 100*time.Millisecond, 5*time.Second)\n\n\tcases := []struct {\n\t\tattempt int\n\t\twant    time.Duration\n\t}{\n\t\t{-3, 100 * time.Millisecond},\n\t\t{0, 100 * time.Millisecond},\n\t\t{1, 100 * time.Millisecond},\n\t\t{2, 200 * time.Millisecond},\n\t\t{6, 3200 * time.Millisecond},\n\t\t{7, 5 * time.Second},\n\t\t{40, 5 * time.Second},\n\t}\n\tfor _, c := range cases {\n\t\tif got := p.Delay(c.attempt); got != c.want {\n\t\t\tt.Errorf(\"Delay(%d) = %v, want %v\", c.attempt, got, c.want)\n\t\t}\n\t}\n}\n\nfunc TestDelayReachesCeilingByDoubling(t *testing.T) {\n\tp := mustPolicy(t, time.Second, 4*time.Second)\n\n\tif got := p.Delay(3); got != 4*time.Second {\n\t\tt.Errorf(\"Delay(3) = %v, want 4s\", got)\n\t}\n\tif got := p.Delay(4); got != 4*time.Second {\n\t\tt.Errorf(\"Delay(4) = %v, want 4s\", got)\n\t}\n}\n\nfunc TestDelayWithEqualBaseAndCeiling(t *testing.T) {\n\tp := mustPolicy(t, time.Minute, time.Minute)\n\n\tfor _, attempt := range []int{1, 2, 9} {\n\t\tif got := p.Delay(attempt); got != time.Minute {\n\t\t\tt.Errorf(\"Delay(%d) = %v, want 1m0s\", attempt, got)\n\t\t}\n\t}\n}\n\nfunc TestDelayPassesThroughJitter(t *testing.T) {\n\tvar seen []time.Duration\n\thalve := func(d time.Duration) time.Duration {\n\t\tseen = append(seen, d)\n\t\treturn d / 2\n\t}\n\tp, err := NewPolicy(time.Second, 10*time.Second, halve)\n\tif err != nil {\n\t\tt.Fatalf(\"NewPolicy: %v\", err)\n\t}\n\n\tif got := p.Delay(3); got != 2*time.Second {\n\t\tt.Errorf(\"Delay(3) = %v, want 2s\", got)\n\t}\n\tif len(seen) != 1 || seen[0] != 4*time.Second {\n\t\tt.Errorf(\"jitter saw %v, want [4s]\", seen)\n\t}\n}\n\nfunc TestNewPolicyRejects(t *testing.T) {\n\tcases := map[string][2]time.Duration{\n\t\t\"zero base\":           {0, time.Second},\n\t\t\"negative base\":       {-time.Second, time.Second},\n\t\t\"ceiling below base\":  {2 * time.Second, time.Second},\n\t\t\"zero base and limit\": {0, 0},\n\t}\n\tfor name, c := range cases {\n\t\tt.Run(name, func(t *testing.T) {\n\t\t\tp, err := NewPolicy(c[0], c[1], nil)\n\t\t\tif !errors.Is(err, ErrInvalidPolicy) {\n\t\t\t\tt.Errorf(\"err = %v, want ErrInvalidPolicy\", err)\n\t\t\t}\n\t\t\tif p != nil {\n\t\t\t\tt.Errorf(\"policy = %v, want nil\", p)\n\t\t\t}\n\t\t})\n\t}\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "pkg/backoff/policy.go",
+          "line_start": 39,
+          "line_end": 41
+        },
+        "reason": "The ceiling branch is covered: in TestDelay attempts 7 and 40 reach it (3.2s is more than half of 5s), and TestDelayWithEqualBaseAndCeiling takes it on the first iteration. The doubling path where the condition is false is covered by attempts 2 and 6 and by TestDelayReachesCeilingByDoubling."
+      },
+      {
+        "location": {
+          "file": "pkg/backoff/policy.go",
+          "line_start": 22,
+          "line_end": 23
+        },
+        "reason": "Both halves of the condition are exercised by the table in TestNewPolicyRejects: zero and negative base make the first operand true, and the row with a 2s base and 1s ceiling makes only the second operand true. Every other test takes the false path."
+      },
+      {
+        "location": {
+          "file": "pkg/backoff/policy.go",
+          "line_start": 25,
+          "line_end": 26
+        },
+        "reason": "No test names the nil-jitter default, but mustPolicy() passes nil to NewPolicy, so every test built on it runs this branch and the identity function. The non-nil path is covered by TestDelayPassesThroughJitter."
+      },
+      {
+        "location": {
+          "file": "pkg/backoff/policy.go",
+          "line_start": 34,
+          "line_end": 35
+        },
+        "reason": "The clamp for attempts below 1 is covered by the rows -3 and 0 of the TestDelay table, which both expect the base delay; the loop with zero iterations is covered by the same rows and by attempt 1."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "mimics": "uncovered-branch",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

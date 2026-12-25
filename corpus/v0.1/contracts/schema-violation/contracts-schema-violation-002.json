@@ -1,0 +1,54 @@
+{
+  "id": "contracts-schema-violation-002",
+  "domain": "contracts",
+  "category": "schema-violation",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "openapi/inventory.yaml",
+      "content": "openapi: 3.0.3\ninfo:\n  title: Inventory API\n  version: 1.4.0\npaths:\n  /stock/{sku}:\n    get:\n      operationId: getStockLevel\n      parameters:\n        - name: sku\n          in: path\n          required: true\n          schema:\n            type: string\n            pattern: '^[A-Z0-9-]{4,20}$'\n      responses:\n        '200':\n          description: Current stock level for the SKU\n          content:\n            application/json:\n              schema:\n                $ref: '#/components/schemas/StockLevel'\n        '400':\n          description: Malformed SKU\n          content:\n            application/json:\n              schema:\n                $ref: '#/components/schemas/Error'\n        '404':\n          description: Unknown SKU\n          content:\n            application/json:\n              schema:\n                $ref: '#/components/schemas/Error'\ncomponents:\n  schemas:\n    StockLevel:\n      type: object\n      additionalProperties: false\n      required: [sku, onHand, reserved, locations]\n      properties:\n        sku:\n          type: string\n        onHand:\n          type: integer\n          minimum: 0\n        reserved:\n          type: integer\n          minimum: 0\n        lastCountedAt:\n          type: string\n          format: date-time\n        locations:\n          type: array\n          items:\n            $ref: '#/components/schemas/LocationStock'\n    LocationStock:\n      type: object\n      additionalProperties: false\n      required: [warehouse, quantity]\n      properties:\n        warehouse:\n          type: string\n        quantity:\n          type: integer\n          minimum: 0\n    Error:\n      type: object\n      required: [code, message]\n      properties:\n        code:\n          type: string\n        message:\n          type: string\n"
+    },
+    {
+      "path": "src/handlers/stock-level.ts",
+      "content": "import type { NextFunction, Request, Response } from 'express';\n\nexport interface BinRecord {\n  warehouseCode: string;\n  aisle: string;\n  quantity: number;\n}\n\nexport interface StockRecord {\n  sku: string;\n  onHand: number;\n  reserved: number;\n  lastCountedAt: Date | null;\n  bins: BinRecord[];\n}\n\nexport interface StockRepository {\n  find(sku: string): Promise<StockRecord | undefined>;\n}\n\nconst SKU_PATTERN = /^[A-Z0-9-]{4,20}$/;\n\nfunction toStockLevel(record: StockRecord) {\n  return {\n    sku: record.sku,\n    onHand: record.onHand,\n    reserved: record.reserved,\n    lastCountedAt: record.lastCountedAt ? record.lastCountedAt.toISOString() : null,\n    locations: record.bins.map((bin) => ({\n      warehouse: bin.warehouseCode,\n      aisle: bin.aisle,\n      quantity: bin.quantity,\n    })),\n  };\n}\n\nexport function getStockLevel(repository: StockRepository) {\n  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {\n    const { sku } = req.params;\n    if (!SKU_PATTERN.test(sku)) {\n      res.status(400).json({ code: 'invalid_sku', message: 'SKU must be 4 to 20 characters of A-Z, 0-9 or \"-\".' });\n      return;\n    }\n    try {\n      const record = await repository.find(sku);\n      if (!record) {\n        res.status(404).json({ code: 'unknown_sku', message: `No stock record for ${sku}.` });\n        return;\n      }\n      res.json(toStockLevel(record));\n    } catch (err) {\n      next(err);\n    }\n  };\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "schema-violation",
+        "severity": "medium",
+        "location": {
+          "file": "src/handlers/stock-level.ts",
+          "line_start": 28,
+          "line_end": 28
+        },
+        "description": "For a SKU that has never been counted the handler emits \"lastCountedAt\": null. The StockLevel schema declares lastCountedAt as type string (format date-time) without nullable: true, so null is not a permitted value in OpenAPI 3.0; the property is optional and has to be omitted instead. Responses for such SKUs fail response validation and break generated clients that expect a string or an absent field.",
+        "fix_available": true
+      },
+      {
+        "type": "schema-violation",
+        "severity": "medium",
+        "location": {
+          "file": "src/handlers/stock-level.ts",
+          "line_start": 31,
+          "line_end": 31
+        },
+        "description": "Each entry of locations carries an aisle property, but LocationStock sets additionalProperties: false and only defines warehouse and quantity. Every response with at least one location therefore violates the documented schema and is rejected by validating consumers and contract tests.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

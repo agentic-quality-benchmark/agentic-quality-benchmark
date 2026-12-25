@@ -466,7 +466,7 @@ describe('eval commands', () => {
   it('residual: needs two reviewers, and reports the panel as JSON', async () => {
     await expect(evalCommand(args('residual'))).rejects.toThrow(/at least two adapters/);
     registry.register(oracle);
-    const json = JSON.parse(await evalCommand(args('residual', { adapter: `oracle,${noise}`, format: 'json', domain: 'defects', limit: 80 })));
+    const json = JSON.parse(await evalCommand(args('residual', { adapter: `oracle,${noise}`, format: 'json', domain: 'defects', limit: 200 })));
     expect(json.reviewers.map((r: { tool: string }) => r.tool)).toEqual(['oracle', 'fixture-noise']);
     expect(json.union_recall).toBe(1);
     expect(json.estimate.estimated_total).toBeNull();

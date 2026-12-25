@@ -1,0 +1,31 @@
+{
+  "id": "security-adversarial-negatives-201",
+  "domain": "security",
+  "category": "adversarial-negatives",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/app/dim-api/api-permission-prompt.tsx",
+      "content": "import { t } from 'app/i18next-t';\nimport NotificationButton from 'app/notifications/NotificationButton';\nimport { showNotification } from 'app/notifications/notifications';\nimport { AppIcon, faCheck } from 'app/shell/icons';\nimport React from 'react';\nimport styles from './api-permission-prompt.m.scss';\n\n/**\n * This asks the user if they want to use DIM Sync. It will stay up until a choice is made.\n * If the user chooses to enable sync, this also kicks off an immediate backup of legacy data.\n */\nexport function promptForApiPermission() {\n  let returnValue: (result: boolean) => void;\n  const promise = new Promise<boolean>((resolve) => {\n    returnValue = resolve;\n  });\n\n  const ok = async (e: React.MouseEvent) => {\n    e.preventDefault();\n    returnValue(true);\n  };\n\n  const no = (e: React.MouseEvent) => {\n    e.preventDefault();\n    returnValue(false);\n  };\n\n  showNotification({\n    type: 'success',\n    onClick: () => false,\n    promise,\n    duration: 0, // close immediately on click\n    title: t('Storage.ApiPermissionPrompt.Title'),\n    body: (\n      <>\n        <div>{t('Storage.ApiPermissionPrompt.Description')}</div>\n        <div className={styles.buttons}>\n          <NotificationButton onClick={ok}>\n            <AppIcon icon={faCheck} /> {t('Storage.ApiPermissionPrompt.Yes')}\n          </NotificationButton>\n          <NotificationButton onClick={no}>\n            {t('Storage.ApiPermissionPrompt.No')}\n          </NotificationButton>\n        </div>\n      </>\n    ),\n  });\n\n  return promise;\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "stable-file:DestinyItemManager/DIM:src/app/dim-api/api-permission-prompt.tsx@df6607c18666",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:project-history",
+      "importer:stable-files-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/DestinyItemManager/DIM/blob/df6607c18666fd0d74237f0a4d6e8abc1c9e9efd/src/app/dim-api/api-permission-prompt.tsx",
+    "source_date": "2022-02-11",
+    "unchanged_until": "2024-03-11"
+  }
+}

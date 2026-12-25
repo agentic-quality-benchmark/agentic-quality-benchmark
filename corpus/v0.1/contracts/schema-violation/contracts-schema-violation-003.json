@@ -1,0 +1,54 @@
+{
+  "id": "contracts-schema-violation-003",
+  "domain": "contracts",
+  "category": "schema-violation",
+  "language": "python",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "schemas/sensor-batch.schema.json",
+      "content": "{\n  \"$schema\": \"https://json-schema.org/draft/2020-12/schema\",\n  \"$id\": \"https://schemas.example.com/telemetry/sensor-batch.schema.json\",\n  \"title\": \"SensorBatch\",\n  \"type\": \"object\",\n  \"additionalProperties\": false,\n  \"required\": [\"station_id\", \"sent_at\", \"readings\"],\n  \"properties\": {\n    \"station_id\": { \"type\": \"string\", \"pattern\": \"^ST-[0-9]{5}$\" },\n    \"sent_at\": { \"type\": \"string\", \"format\": \"date-time\" },\n    \"readings\": {\n      \"type\": \"array\",\n      \"minItems\": 1,\n      \"maxItems\": 500,\n      \"items\": {\n        \"type\": \"object\",\n        \"additionalProperties\": false,\n        \"required\": [\"metric\", \"value\", \"unit\", \"observed_at\"],\n        \"properties\": {\n          \"metric\": { \"enum\": [\"temperature\", \"humidity\", \"pressure\"] },\n          \"value\": { \"type\": \"number\" },\n          \"unit\": { \"enum\": [\"C\", \"%\", \"hPa\"] },\n          \"observed_at\": { \"type\": \"string\", \"format\": \"date-time\" }\n        }\n      }\n    }\n  }\n}\n"
+    },
+    {
+      "path": "telemetry/batch_publisher.py",
+      "content": "\"\"\"Buffers sensor readings and publishes them as SensorBatch messages.\"\"\"\nimport json\nimport math\nimport re\nfrom dataclasses import dataclass\nfrom datetime import datetime, timezone\nfrom typing import Protocol\n\nTOPIC = \"telemetry.sensor-batches\"\nMAX_BATCH = 500\nUNITS = {\"temperature\": \"celsius\", \"humidity\": \"%\", \"pressure\": \"hPa\"}\n_STATION_ID = re.compile(r\"ST-[0-9]{5}\")\n\n\nclass Transport(Protocol):\n    def publish(self, topic: str, body: str) -> None: ...\n\n\n@dataclass(frozen=True)\nclass Reading:\n    metric: str\n    value: float\n    observed_at: datetime\n\n\nclass BatchPublisher:\n    def __init__(self, station_id: str, transport: Transport) -> None:\n        if not _STATION_ID.fullmatch(station_id):\n            raise ValueError(f\"malformed station id: {station_id!r}\")\n        self._station_id = station_id\n        self._transport = transport\n        self._pending: list[Reading] = []\n\n    def record(self, metric: str, value: float, observed_at: datetime) -> None:\n        if metric not in UNITS:\n            raise ValueError(f\"unknown metric: {metric!r}\")\n        if not math.isfinite(value):\n            raise ValueError(\"value must be a finite number\")\n        if observed_at.tzinfo is None:\n            raise ValueError(\"observed_at must be timezone-aware\")\n        self._pending.append(Reading(metric, value, observed_at))\n        if len(self._pending) >= MAX_BATCH:\n            self.flush()\n\n    def flush(self) -> None:\n        \"\"\"Publish everything recorded since the last flush; run by the interval timer and at shutdown.\"\"\"\n        message = {\n            \"station_id\": self._station_id,\n            \"sent_at\": datetime.now(timezone.utc).isoformat(),\n            \"readings\": [self._encode(reading) for reading in self._pending],\n        }\n        self._transport.publish(TOPIC, json.dumps(message))\n        self._pending.clear()\n\n    @staticmethod\n    def _encode(reading: Reading) -> dict[str, object]:\n        return {\n            \"metric\": reading.metric,\n            \"value\": reading.value,\n            \"unit\": UNITS[reading.metric],\n            \"observed_at\": reading.observed_at.isoformat(),\n        }\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "schema-violation",
+        "severity": "high",
+        "location": {
+          "file": "telemetry/batch_publisher.py",
+          "line_start": 11,
+          "line_end": 11
+        },
+        "description": "Temperature readings are published with \"unit\": \"celsius\", but the schema restricts unit to the enum [\"C\", \"%\", \"hPa\"]. Every batch that contains a temperature reading fails validation and is rejected by consumers that enforce the schema.",
+        "fix_available": true
+      },
+      {
+        "type": "schema-violation",
+        "severity": "medium",
+        "location": {
+          "file": "telemetry/batch_publisher.py",
+          "line_start": 47,
+          "line_end": 52
+        },
+        "description": "flush() publishes a message even when nothing has been recorded since the last flush, which happens on any quiet timer interval and right after record() flushed a full batch. The message then has \"readings\": [], violating minItems: 1 in the schema. flush() has to return without publishing when the buffer is empty.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

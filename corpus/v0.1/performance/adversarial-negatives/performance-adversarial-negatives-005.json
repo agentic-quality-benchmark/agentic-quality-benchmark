@@ -1,0 +1,53 @@
+{
+  "id": "performance-adversarial-negatives-005",
+  "domain": "performance",
+  "category": "adversarial-negatives",
+  "language": "python",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "app/orders/exports.py",
+      "content": "import csv\nfrom collections.abc import Iterator\nfrom datetime import date\nfrom typing import IO\n\nfrom django.db.models import Prefetch\n\nfrom .models import Order, OrderLine\n\nHEADER = (\"order_number\", \"customer\", \"postal_code\", \"country\", \"sku\", \"product\", \"quantity\")\n\n\ndef fulfilment_rows(warehouse_id: int, ship_by: date) -> Iterator[tuple]:\n    \"\"\"Yields one row per order line for the paid orders a warehouse ships on a day.\"\"\"\n    lines = OrderLine.objects.select_related(\"product\").order_by(\"position\")\n    orders = (\n        Order.objects.filter(warehouse_id=warehouse_id, ship_by=ship_by, status=Order.Status.PAID)\n        .select_related(\"customer\", \"shipping_address\")\n        .prefetch_related(Prefetch(\"lines\", queryset=lines))\n        .order_by(\"number\")\n    )\n    for order in orders:\n        address = order.shipping_address\n        for line in order.lines.all():\n            yield (\n                order.number,\n                order.customer.name,\n                address.postal_code,\n                address.country_code,\n                line.product.sku,\n                line.product.name,\n                line.quantity,\n            )\n\n\ndef write_fulfilment_csv(out: IO[str], warehouse_id: int, ship_by: date) -> int:\n    \"\"\"Writes the day's fulfilment sheet as CSV and returns the number of lines written.\"\"\"\n    writer = csv.writer(out)\n    writer.writerow(HEADER)\n    count = 0\n    for row in fulfilment_rows(warehouse_id, ship_by):\n        writer.writerow(row)\n        count += 1\n    return count\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "app/orders/exports.py",
+          "line_start": 24,
+          "line_end": 24
+        },
+        "reason": "The queryset prefetches the lines relation with a Prefetch object, and .all() on a prefetched manager returns the cached result without a query. All lines of all orders are loaded by one additional query, not one per order."
+      },
+      {
+        "location": {
+          "file": "app/orders/exports.py",
+          "line_start": 27,
+          "line_end": 27
+        },
+        "reason": "customer and shipping_address are loaded by select_related in the same SQL statement as the orders, so reading order.customer and order.shipping_address inside the loop does not query the database."
+      },
+      {
+        "location": {
+          "file": "app/orders/exports.py",
+          "line_start": 30,
+          "line_end": 30
+        },
+        "reason": "The Prefetch queryset for the lines uses select_related('product'), so each line arrives with its product already joined. Reading line.product does not issue a query per line."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "mimics": "n-plus-one",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

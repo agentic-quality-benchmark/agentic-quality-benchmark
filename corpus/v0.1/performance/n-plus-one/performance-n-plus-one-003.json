@@ -1,0 +1,39 @@
+{
+  "id": "performance-n-plus-one-003",
+  "domain": "performance",
+  "category": "n-plus-one",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/billing/invoice-repository.ts",
+      "content": "import type { Pool } from 'pg';\n\nexport interface InvoiceLine {\n  position: number;\n  description: string;\n  quantity: number;\n  unitAmountCents: number;\n}\n\nexport interface OpenInvoice {\n  id: string;\n  number: string;\n  issuedOn: string;\n  currency: string;\n  lines: InvoiceLine[];\n  totalCents: number;\n}\n\ninterface InvoiceRow {\n  id: string;\n  number: string;\n  issued_on: string;\n  currency: string;\n}\n\ninterface LineRow {\n  position: number;\n  description: string;\n  quantity: number;\n  unit_amount_cents: number;\n}\n\nconst PAGE_SIZE = 200;\n\nexport class InvoiceRepository {\n  constructor(private readonly pool: Pool) {}\n\n  /** Lists the open invoices of an account with their lines, newest first. */\n  async listOpenInvoices(accountId: string): Promise<OpenInvoice[]> {\n    const invoices = await this.pool.query<InvoiceRow>(\n      `SELECT id, number, issued_on::text AS issued_on, currency\n         FROM invoices\n        WHERE account_id = $1 AND status = 'open'\n        ORDER BY issued_on DESC, id DESC\n        LIMIT $2`,\n      [accountId, PAGE_SIZE],\n    );\n\n    return Promise.all(\n      invoices.rows.map(async (invoice) => {\n        const result = await this.pool.query<LineRow>(\n          `SELECT position, description, quantity, unit_amount_cents\n             FROM invoice_lines\n            WHERE invoice_id = $1\n            ORDER BY position`,\n          [invoice.id],\n        );\n        const lines = result.rows.map(toInvoiceLine);\n        return {\n          id: invoice.id,\n          number: invoice.number,\n          issuedOn: invoice.issued_on,\n          currency: invoice.currency,\n          lines,\n          totalCents: lines.reduce((sum, line) => sum + line.quantity * line.unitAmountCents, 0),\n        };\n      }),\n    );\n  }\n}\n\nfunction toInvoiceLine(row: LineRow): InvoiceLine {\n  return {\n    position: row.position,\n    description: row.description,\n    quantity: row.quantity,\n    unitAmountCents: row.unit_amount_cents,\n  };\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "n-plus-one",
+        "severity": "high",
+        "location": {
+          "file": "src/billing/invoice-repository.ts",
+          "line_start": 49,
+          "line_end": 56
+        },
+        "description": "After one query for the invoices, the code runs a separate invoice_lines query for each invoice inside the map callback. An account with 200 open invoices causes 201 queries for one call. Promise.all only starts them at the same time: they still queue on the connection pool, occupy every pooled connection and delay other requests. The lines of all invoices can be loaded with one query using invoice_id = ANY($1) and grouped in memory.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

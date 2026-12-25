@@ -1,0 +1,43 @@
+{
+  "id": "test-generation-boundary-condition-005",
+  "domain": "test-generation",
+  "category": "boundary-condition",
+  "language": "rust",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/sliding_window.rs",
+      "content": "//! Call limiter over a sliding time window, for one API key.\n\nuse std::collections::VecDeque;\n\n#[derive(Debug, PartialEq, Eq)]\npub enum LimitError {\n    ZeroLimit,\n    ZeroWindow,\n}\n\n#[derive(Debug)]\npub struct SlidingWindow {\n    limit: usize,\n    window_ms: u64,\n    calls: VecDeque<u64>,\n}\n\nimpl SlidingWindow {\n    pub fn new(limit: usize, window_ms: u64) -> Result<Self, LimitError> {\n        if limit == 0 {\n            return Err(LimitError::ZeroLimit);\n        }\n        if window_ms == 0 {\n            return Err(LimitError::ZeroWindow);\n        }\n        Ok(Self { limit, window_ms, calls: VecDeque::new() })\n    }\n\n    /// Records a call at `now_ms` if fewer than `limit` calls were admitted\n    /// in the last `window_ms` milliseconds, and says whether it was admitted.\n    /// A call stops counting once it is `window_ms` old or older. Timestamps\n    /// must not decrease from one call to the next.\n    pub fn try_acquire(&mut self, now_ms: u64) -> bool {\n        while let Some(&oldest) = self.calls.front() {\n            if now_ms.saturating_sub(oldest) >= self.window_ms {\n                self.calls.pop_front();\n            } else {\n                break;\n            }\n        }\n\n        if self.calls.len() < self.limit {\n            self.calls.push_back(now_ms);\n            true\n        } else {\n            false\n        }\n    }\n\n    /// Calls currently counted against the limit.\n    pub fn in_flight(&self) -> usize {\n        self.calls.len()\n    }\n}\n"
+    },
+    {
+      "path": "tests/sliding_window_test.rs",
+      "content": "use gateway_limits::sliding_window::{LimitError, SlidingWindow};\n\n#[test]\nfn rejects_a_zero_limit() {\n    assert_eq!(SlidingWindow::new(0, 1_000).unwrap_err(), LimitError::ZeroLimit);\n}\n\n#[test]\nfn rejects_a_zero_window() {\n    assert_eq!(SlidingWindow::new(5, 0).unwrap_err(), LimitError::ZeroWindow);\n}\n\n#[test]\nfn admits_calls_up_to_the_limit_and_no_further() {\n    let mut window = SlidingWindow::new(3, 1_000).unwrap();\n\n    assert!(window.try_acquire(10));\n    assert!(window.try_acquire(20));\n    assert!(window.try_acquire(30));\n    assert!(!window.try_acquire(40));\n    assert_eq!(window.in_flight(), 3);\n}\n\n#[test]\nfn a_limit_of_one_admits_a_single_call() {\n    let mut window = SlidingWindow::new(1, 1_000).unwrap();\n\n    assert!(window.try_acquire(0));\n    assert!(!window.try_acquire(0));\n    assert!(!window.try_acquire(500));\n}\n\n#[test]\nfn a_refused_call_is_not_counted() {\n    let mut window = SlidingWindow::new(2, 1_000).unwrap();\n    window.try_acquire(0);\n    window.try_acquire(100);\n\n    assert!(!window.try_acquire(200));\n    assert_eq!(window.in_flight(), 2);\n}\n\n#[test]\nfn admits_again_once_old_calls_have_left_the_window() {\n    let mut window = SlidingWindow::new(2, 1_000).unwrap();\n    window.try_acquire(0);\n    window.try_acquire(400);\n\n    assert!(!window.try_acquire(900));\n    assert!(window.try_acquire(1_200));\n    assert_eq!(window.in_flight(), 2);\n    assert!(!window.try_acquire(1_300));\n    assert!(window.try_acquire(2_500));\n    assert_eq!(window.in_flight(), 1);\n}\n\n#[test]\nfn a_timestamp_that_goes_backwards_expires_nothing() {\n    let mut window = SlidingWindow::new(1, 1_000).unwrap();\n    window.try_acquire(5_000);\n\n    assert!(!window.try_acquire(4_000));\n    assert_eq!(window.in_flight(), 1);\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "boundary-condition",
+        "severity": "high",
+        "location": {
+          "file": "src/sliding_window.rs",
+          "line_start": 35,
+          "line_end": 36
+        },
+        "description": "No test makes a call exactly window_ms after an earlier one. The documented rule is that a call stops counting once it is window_ms old, but in the tests the oldest counted call is at most 900 ms or at least 1_200 ms old when the next one arrives, never exactly 1_000 ms or 999 ms. Replacing `>=` with `>` would keep a caller locked out one millisecond too long and all tests would still pass.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

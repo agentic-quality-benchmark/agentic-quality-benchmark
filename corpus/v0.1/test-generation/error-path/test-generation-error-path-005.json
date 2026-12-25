@@ -1,0 +1,43 @@
+{
+  "id": "test-generation-error-path-005",
+  "domain": "test-generation",
+  "category": "error-path",
+  "language": "python",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/payments/refunds.py",
+      "content": "\"\"\"Refunds against captured card payments.\"\"\"\n\nfrom dataclasses import dataclass\nfrom typing import Optional, Protocol\n\n\nclass GatewayTimeout(Exception):\n    \"\"\"The gateway did not answer; the refund may or may not have gone through.\"\"\"\n\n\nclass GatewayRejected(Exception):\n    def __init__(self, code: str) -> None:\n        super().__init__(code)\n        self.code = code\n\n\nclass PaymentNotFound(LookupError):\n    pass\n\n\nclass RefundExceedsBalance(ValueError):\n    pass\n\n\nclass RefundDeclined(Exception):\n    def __init__(self, payment_id: str, code: str) -> None:\n        super().__init__(f\"refund of {payment_id} declined: {code}\")\n        self.payment_id = payment_id\n        self.code = code\n\n\nclass RefundPending(Exception):\n    \"\"\"The outcome is unknown and has been queued for reconciliation.\"\"\"\n\n    def __init__(self, payment_id: str) -> None:\n        super().__init__(f\"refund of {payment_id} is awaiting reconciliation\")\n        self.payment_id = payment_id\n\n\n@dataclass(frozen=True)\nclass Payment:\n    payment_id: str\n    gateway_ref: str\n    captured_minor: int\n    refunded_minor: int\n\n\n@dataclass(frozen=True)\nclass Refund:\n    payment_id: str\n    amount_minor: int\n    gateway_ref: str\n\n\nclass Gateway(Protocol):\n    def refund(self, gateway_ref: str, amount_minor: int, idempotency_key: str) -> str: ...\n\n\nclass Ledger(Protocol):\n    def find(self, payment_id: str) -> Optional[Payment]: ...\n\n    def record_refund(self, payment_id: str, amount_minor: int, gateway_ref: str) -> None: ...\n\n    def mark_pending(self, payment_id: str, amount_minor: int, idempotency_key: str) -> None: ...\n\n\nclass RefundService:\n    def __init__(self, gateway: Gateway, ledger: Ledger) -> None:\n        self._gateway = gateway\n        self._ledger = ledger\n\n    def refund(self, payment_id: str, amount_minor: int, idempotency_key: str) -> Refund:\n        \"\"\"Refund part or all of what is left of a captured payment.\"\"\"\n        if amount_minor <= 0:\n            raise ValueError(\"refund amount must be positive\")\n        payment = self._ledger.find(payment_id)\n        if payment is None:\n            raise PaymentNotFound(payment_id)\n        refundable = payment.captured_minor - payment.refunded_minor\n        if amount_minor > refundable:\n            raise RefundExceedsBalance(f\"{payment_id}: requested {amount_minor}, refundable {refundable}\")\n\n        try:\n            gateway_ref = self._gateway.refund(payment.gateway_ref, amount_minor, idempotency_key)\n        except GatewayTimeout as exc:\n            self._ledger.mark_pending(payment_id, amount_minor, idempotency_key)\n            raise RefundPending(payment_id) from exc\n        except GatewayRejected as exc:\n            raise RefundDeclined(payment_id, exc.code) from exc\n\n        self._ledger.record_refund(payment_id, amount_minor, gateway_ref)\n        return Refund(payment_id, amount_minor, gateway_ref)\n"
+    },
+    {
+      "path": "tests/test_refunds.py",
+      "content": "import pytest\n\nfrom src.payments.refunds import (\n    GatewayRejected,\n    Payment,\n    PaymentNotFound,\n    Refund,\n    RefundDeclined,\n    RefundExceedsBalance,\n    RefundService,\n)\n\n\nclass FakeGateway:\n    def __init__(self, error=None):\n        self.error = error\n        self.calls = []\n\n    def refund(self, gateway_ref, amount_minor, idempotency_key):\n        self.calls.append((gateway_ref, amount_minor, idempotency_key))\n        if self.error is not None:\n            raise self.error\n        return f\"re_{len(self.calls)}\"\n\n\nclass FakeLedger:\n    def __init__(self, *payments):\n        self.payments = {payment.payment_id: payment for payment in payments}\n        self.refunds = []\n        self.pending = []\n\n    def find(self, payment_id):\n        return self.payments.get(payment_id)\n\n    def record_refund(self, payment_id, amount_minor, gateway_ref):\n        self.refunds.append((payment_id, amount_minor, gateway_ref))\n\n    def mark_pending(self, payment_id, amount_minor, idempotency_key):\n        self.pending.append((payment_id, amount_minor, idempotency_key))\n\n\nPAYMENT = Payment(payment_id=\"pay_1\", gateway_ref=\"ch_9\", captured_minor=5_000, refunded_minor=1_500)\n\n\n@pytest.fixture\ndef ledger():\n    return FakeLedger(PAYMENT)\n\n\ndef test_partial_refund_is_sent_and_recorded(ledger):\n    gateway = FakeGateway()\n\n    refund = RefundService(gateway, ledger).refund(\"pay_1\", 1_000, \"key-a\")\n\n    assert refund == Refund(\"pay_1\", 1_000, \"re_1\")\n    assert gateway.calls == [(\"ch_9\", 1_000, \"key-a\")]\n    assert ledger.refunds == [(\"pay_1\", 1_000, \"re_1\")]\n    assert ledger.pending == []\n\n\ndef test_everything_left_can_be_refunded(ledger):\n    refund = RefundService(FakeGateway(), ledger).refund(\"pay_1\", 3_500, \"key-a\")\n\n    assert refund.amount_minor == 3_500\n\n\ndef test_more_than_is_left_is_refused_before_the_gateway_is_called(ledger):\n    gateway = FakeGateway()\n\n    with pytest.raises(RefundExceedsBalance, match=\"refundable 3500\"):\n        RefundService(gateway, ledger).refund(\"pay_1\", 3_501, \"key-a\")\n\n    assert gateway.calls == []\n    assert ledger.refunds == []\n\n\n@pytest.mark.parametrize(\"amount\", [0, -100])\ndef test_non_positive_amount_is_refused(ledger, amount):\n    gateway = FakeGateway()\n\n    with pytest.raises(ValueError, match=\"must be positive\"):\n        RefundService(gateway, ledger).refund(\"pay_1\", amount, \"key-a\")\n\n    assert gateway.calls == []\n\n\ndef test_unknown_payment_is_reported(ledger):\n    gateway = FakeGateway()\n\n    with pytest.raises(PaymentNotFound):\n        RefundService(gateway, ledger).refund(\"pay_404\", 100, \"key-a\")\n\n    assert gateway.calls == []\n\n\ndef test_gateway_rejection_is_reported_with_its_code_and_nothing_is_recorded(ledger):\n    gateway = FakeGateway(error=GatewayRejected(\"card_closed\"))\n\n    with pytest.raises(RefundDeclined) as raised:\n        RefundService(gateway, ledger).refund(\"pay_1\", 1_000, \"key-a\")\n\n    assert (raised.value.payment_id, raised.value.code) == (\"pay_1\", \"card_closed\")\n    assert isinstance(raised.value.__cause__, GatewayRejected)\n    assert ledger.refunds == []\n    assert ledger.pending == []\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "error-path",
+        "severity": "critical",
+        "location": {
+          "file": "src/payments/refunds.py",
+          "line_start": 85,
+          "line_end": 87
+        },
+        "description": "The gateway-timeout path has no test. FakeGateway is only ever given a GatewayRejected, and the tests never import GatewayTimeout or RefundPending, so nothing checks that an unanswered refund is queued with mark_pending() under its idempotency key, that RefundPending is raised, and that record_refund() is not called. This is the path where money may have moved without the ledger knowing; a regression here loses or duplicates refunds unnoticed.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

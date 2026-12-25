@@ -1,0 +1,53 @@
+{
+  "id": "chaos-resilience-adversarial-negatives-004",
+  "domain": "chaos-resilience",
+  "category": "adversarial-negatives",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/overview/account-overview.ts",
+      "content": "export interface Account {\n  id: string;\n  name: string;\n  plan: string;\n  status: 'active' | 'suspended';\n}\n\nexport interface InvoiceSummary {\n  id: string;\n  dueOn: string;\n  amountMinor: number;\n}\n\nexport interface UsageSnapshot {\n  periodStart: string;\n  requests: number;\n  quota: number;\n}\n\nexport interface Notice {\n  id: string;\n  message: string;\n}\n\nexport interface AccountOverview {\n  account: Account;\n  openInvoices: InvoiceSummary[] | null;\n  usage: UsageSnapshot | null;\n  notices: Notice[];\n  unavailable: string[];\n}\n\nexport interface OverviewSources {\n  account(accountId: string, signal: AbortSignal): Promise<Account>;\n  openInvoices(accountId: string, signal: AbortSignal): Promise<InvoiceSummary[]>;\n  usage(accountId: string, signal: AbortSignal): Promise<UsageSnapshot>;\n  notices(accountId: string, signal: AbortSignal): Promise<Notice[]>;\n}\n\nexport interface Logger {\n  warn(message: string, fields: Record<string, unknown>): void;\n}\n\nconst ACCOUNT_TIMEOUT_MS = 1_500;\nconst PANEL_TIMEOUT_MS = 1_200;\n\nexport class AccountOverviewService {\n  constructor(\n    private readonly sources: OverviewSources,\n    private readonly log: Logger,\n  ) {}\n\n  async load(accountId: string): Promise<AccountOverview> {\n    const panelSignal = AbortSignal.timeout(PANEL_TIMEOUT_MS);\n    const panels = Promise.allSettled([\n      this.sources.openInvoices(accountId, panelSignal),\n      this.sources.usage(accountId, panelSignal),\n      this.sources.notices(accountId, panelSignal),\n    ]);\n\n    const account = await this.sources.account(accountId, AbortSignal.timeout(ACCOUNT_TIMEOUT_MS));\n    const [invoices, usage, notices] = await panels;\n\n    const unavailable: string[] = [];\n    const settled = <T>(panel: string, result: PromiseSettledResult<T>): T | null => {\n      if (result.status === 'fulfilled') {\n        return result.value;\n      }\n      unavailable.push(panel);\n      this.log.warn('overview panel unavailable', { accountId, panel, reason: String(result.reason) });\n      return null;\n    };\n\n    return {\n      account,\n      openInvoices: settled('invoices', invoices),\n      usage: settled('usage', usage),\n      notices: settled('notices', notices) ?? [],\n      unavailable,\n    };\n  }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "src/overview/account-overview.ts",
+          "line_start": 55,
+          "line_end": 59
+        },
+        "reason": "A failing invoices, usage or notices source does not fail the overview: allSettled never rejects, and each rejected panel is turned into null or an empty list and reported in `unavailable`."
+      },
+      {
+        "location": {
+          "file": "src/overview/account-overview.ts",
+          "line_start": 61,
+          "line_end": 61
+        },
+        "reason": "Letting a failure of the account lookup reject load() is intended: the account is the only mandatory part of the overview (it is not nullable), and the call is bounded by a 1.5 s timeout."
+      },
+      {
+        "location": {
+          "file": "src/overview/account-overview.ts",
+          "line_start": 62,
+          "line_end": 62
+        },
+        "reason": "Waiting for the panels cannot stall the response: all three share an AbortSignal that fires after 1.2 s, and they were started before the account lookup, so they add no latency after it."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "mimics": "cascade-failure",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

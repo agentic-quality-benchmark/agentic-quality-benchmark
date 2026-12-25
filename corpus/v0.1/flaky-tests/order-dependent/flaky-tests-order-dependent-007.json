@@ -1,0 +1,39 @@
+{
+  "id": "flaky-tests-order-dependent-007",
+  "domain": "flaky-tests",
+  "category": "order-dependent",
+  "language": "rust",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/metrics.rs",
+      "content": "use std::collections::BTreeMap;\nuse std::sync::{Mutex, MutexGuard, OnceLock};\n\nstatic COUNTERS: OnceLock<Mutex<BTreeMap<String, u64>>> = OnceLock::new();\n\nfn counters() -> MutexGuard<'static, BTreeMap<String, u64>> {\n    COUNTERS\n        .get_or_init(|| Mutex::new(BTreeMap::new()))\n        .lock()\n        .unwrap_or_else(|poisoned| poisoned.into_inner())\n}\n\n/// Adds one to the named counter and returns its new value.\npub fn increment(name: &str) -> u64 {\n    let mut counters = counters();\n    let value = counters.entry(name.to_owned()).or_insert(0);\n    *value += 1;\n    *value\n}\n\n/// Current value of the named counter; a counter that was never incremented reads zero.\npub fn value(name: &str) -> u64 {\n    counters().get(name).copied().unwrap_or(0)\n}\n\n/// All counters and their values, ordered by name.\npub fn snapshot() -> Vec<(String, u64)> {\n    counters().iter().map(|(name, value)| (name.clone(), *value)).collect()\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn increment_returns_the_running_total() {\n        assert_eq!(increment(\"http.requests\"), 1);\n        assert_eq!(increment(\"http.requests\"), 2);\n        assert_eq!(value(\"http.requests\"), 2);\n    }\n\n    #[test]\n    fn counter_never_incremented_reads_zero() {\n        assert_eq!(value(\"cache.evictions\"), 0);\n    }\n\n    #[test]\n    fn snapshot_lists_counters_by_name() {\n        increment(\"queue.retries\");\n        increment(\"auth.failures\");\n        increment(\"queue.retries\");\n\n        let expected = vec![(\"auth.failures\".to_owned(), 1), (\"queue.retries\".to_owned(), 2)];\n        assert_eq!(snapshot(), expected);\n    }\n\n    #[test]\n    fn counters_are_tracked_separately() {\n        increment(\"db.timeouts\");\n        assert_eq!(value(\"db.timeouts\"), 1);\n        assert_eq!(value(\"db.deadlocks\"), 0);\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "order-dependent",
+        "severity": "medium",
+        "location": {
+          "file": "src/metrics.rs",
+          "line_start": 48,
+          "line_end": 54
+        },
+        "description": "All tests share the process-wide COUNTERS static, and the test harness runs them on parallel threads in one process. snapshot_lists_counters_by_name expects the snapshot to hold only the two counters it incremented, but increment_returns_the_running_total and counters_are_tracked_separately add \"http.requests\" and \"db.timeouts\" to the same map. The assertion holds only if this test finishes before the others start, or is run alone.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

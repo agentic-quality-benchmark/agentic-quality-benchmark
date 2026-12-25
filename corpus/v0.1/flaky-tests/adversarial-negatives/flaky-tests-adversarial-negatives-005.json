@@ -1,0 +1,57 @@
+{
+  "id": "flaky-tests-adversarial-negatives-005",
+  "domain": "flaky-tests",
+  "category": "adversarial-negatives",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/uploads/batch.ts",
+      "content": "import { randomUUID } from 'node:crypto';\n\nexport interface FileRef {\n  name: string;\n  bytes: number;\n}\n\nexport interface BatchReceipt {\n  batchId: string;\n  completedAt: string;\n  urls: string[];\n}\n\nexport interface BatchDeps {\n  now: () => Date;\n  newId: () => string;\n}\n\nconst defaultDeps: BatchDeps = {\n  now: () => new Date(),\n  newId: randomUUID,\n};\n\n/**\n * Uploads all files concurrently. The receipt lists the URLs in the order of `files`.\n * The returned promise rejects with the first upload error.\n */\nexport async function uploadAll(\n  files: FileRef[],\n  put: (file: FileRef) => Promise<string>,\n  deps: BatchDeps = defaultDeps,\n): Promise<BatchReceipt> {\n  const batchId = deps.newId();\n  const urls = await Promise.all(files.map((file) => put(file)));\n  return { batchId, completedAt: deps.now().toISOString(), urls };\n}\n"
+    },
+    {
+      "path": "tests/uploads/batch.test.ts",
+      "content": "import { describe, expect, it } from 'vitest';\nimport { FileRef, uploadAll } from '../../src/uploads/batch';\n\nconst UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;\n\nconst files: FileRef[] = [\n  { name: 'invoice.pdf', bytes: 48_211 },\n  { name: 'photo.jpg', bytes: 2_310_044 },\n  { name: 'notes.txt', bytes: 512 },\n];\n\nfunction deferredPut() {\n  const pending = new Map<string, (url: string) => void>();\n  const put = (file: FileRef) =>\n    new Promise<string>((resolve) => {\n      pending.set(file.name, resolve);\n    });\n  const finish = (name: string) => {\n    const resolve = pending.get(name);\n    if (!resolve) {\n      throw new Error(`no upload in flight for ${name}`);\n    }\n    resolve(`https://cdn.example.com/${name}`);\n  };\n  return { put, finish };\n}\n\ndescribe('uploadAll', () => {\n  it('lists URLs in input order whatever order the uploads finish in', async () => {\n    const { put, finish } = deferredPut();\n    const receipt = uploadAll(files, put);\n\n    finish('notes.txt');\n    finish('invoice.pdf');\n    finish('photo.jpg');\n\n    expect((await receipt).urls).toEqual([\n      'https://cdn.example.com/invoice.pdf',\n      'https://cdn.example.com/photo.jpg',\n      'https://cdn.example.com/notes.txt',\n    ]);\n  });\n\n  it('stamps the receipt with the completion time', async () => {\n    const now = () => new Date('2025-09-30T23:59:58.500Z');\n    const receipt = await uploadAll(files, async (file) => `mem://${file.name}`, { now, newId: () => 'batch-1' });\n\n    expect(receipt.batchId).toBe('batch-1');\n    expect(receipt.completedAt).toBe('2025-09-30T23:59:58.500Z');\n  });\n\n  it('gives each batch its own generated id', async () => {\n    const put = async (file: FileRef) => `mem://${file.name}`;\n    const first = await uploadAll(files, put);\n    const second = await uploadAll(files, put);\n\n    expect(first.batchId).toMatch(UUID);\n    expect(second.batchId).toMatch(UUID);\n    expect(second.batchId).not.toBe(first.batchId);\n  });\n\n  it('rejects when an upload fails', async () => {\n    const put = async (file: FileRef) => {\n      if (file.name === 'photo.jpg') {\n        throw new Error('413 payload too large');\n      }\n      return `mem://${file.name}`;\n    };\n\n    await expect(uploadAll(files, put)).rejects.toThrow('413 payload too large');\n  });\n});\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "tests/uploads/batch.test.ts",
+          "line_start": 33,
+          "line_end": 40
+        },
+        "reason": "The expected order does not depend on which upload finishes first: Promise.all returns results in the order of its input array, and the test resolves the uploads itself in a fixed order."
+      },
+      {
+        "location": {
+          "file": "tests/uploads/batch.test.ts",
+          "line_start": 59,
+          "line_end": 59
+        },
+        "reason": "The ids come from randomUUID, which has 122 random bits; two of them being equal is not a realistic outcome, and the test asserts only the format and the difference, not a particular value."
+      },
+      {
+        "location": {
+          "file": "src/uploads/batch.ts",
+          "line_start": 20,
+          "line_end": 20
+        },
+        "reason": "The system clock is only the default dependency; the test that asserts completedAt passes its own fixed now function, so no assertion reads the real time."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "mimics": "non-deterministic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

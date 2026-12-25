@@ -7,7 +7,7 @@
   "files": [
     {
       "path": "src/constants.ts",
-      "content": "/**\n * Application configuration constants.\n * All values are hardcoded safe defaults with no secrets.\n */\n\nexport const APP_CONFIG = {\n  name: \"my-app\",\n  version: \"1.0.0\",\n  maxRetries: 3,\n  timeoutMs: 5000,\n  defaultPageSize: 20,\n  maxPageSize: 100,\n  supportedLocales: [\"en\", \"fr\", \"de\", \"es\", \"ja\"] as const,\n  features: {\n    darkMode: true,\n    notifications: true,\n    analytics: false,\n  },\n} as const;\n\nexport type Locale = (typeof APP_CONFIG.supportedLocales)[number];\n\nexport const DEFAULT_LOCALE: Locale = \"en\";\n"
+      "content": "/**\n * Application configuration constants.\n * Defaults used when no override is given.\n */\n\nexport const APP_CONFIG = {\n  name: \"my-app\",\n  version: \"1.0.0\",\n  maxRetries: 3,\n  timeoutMs: 5000,\n  defaultPageSize: 20,\n  maxPageSize: 100,\n  supportedLocales: [\"en\", \"fr\", \"de\", \"es\", \"ja\"] as const,\n  features: {\n    darkMode: true,\n    notifications: true,\n    analytics: false,\n  },\n} as const;\n\nexport type Locale = (typeof APP_CONFIG.supportedLocales)[number];\n\nexport const DEFAULT_LOCALE: Locale = \"en\";\n"
     }
   ],
   "ground_truth": {

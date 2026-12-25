@@ -1,0 +1,53 @@
+{
+  "id": "security-adversarial-negatives-311",
+  "domain": "security",
+  "category": "adversarial-negatives",
+  "language": "go",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "internal/voicememo/encoder.go",
+      "content": "// Package voicememo converts uploaded WAV recordings to Opus with opusenc.\npackage voicememo\n\nimport (\n\t\"context\"\n\t\"errors\"\n\t\"os\"\n\t\"os/exec\"\n\t\"path/filepath\"\n\t\"regexp\"\n\t\"strconv\"\n\t\"time\"\n\t\"unicode\"\n\t\"unicode/utf8\"\n)\n\nconst (\n\tencoderPath   = \"/usr/bin/opusenc\"\n\tencodeTimeout = 90 * time.Second\n\tmaxTitleRunes = 120\n)\n\nvar (\n\trecordingIDPattern = regexp.MustCompile(`^[0-9a-f]{32}$`)\n\tbitratesKbps       = map[int]bool{24: true, 48: true, 96: true}\n\n\tErrRequest = errors.New(\"voicememo: request not accepted\")\n\tErrEncode  = errors.New(\"voicememo: encoding failed\")\n)\n\n// Request describes one conversion. Title is free text supplied by the uploader.\ntype Request struct {\n\tRecordingID string\n\tBitrateKbps int\n\tTitle       string\n}\n\n// Encoder runs at most cap(slots) conversions at a time.\ntype Encoder struct {\n\tuploadDir string\n\toutputDir string\n\tslots     chan struct{}\n}\n\nfunc NewEncoder(uploadDir, outputDir string, parallel int) *Encoder {\n\tif parallel < 1 {\n\t\tparallel = 1\n\t}\n\treturn &Encoder{uploadDir: uploadDir, outputDir: outputDir, slots: make(chan struct{}, parallel)}\n}\n\nfunc titleAccepted(title string) bool {\n\tif !utf8.ValidString(title) || utf8.RuneCountInString(title) > maxTitleRunes {\n\t\treturn false\n\t}\n\tfor _, r := range title {\n\t\tif unicode.IsControl(r) {\n\t\t\treturn false\n\t\t}\n\t}\n\treturn true\n}\n\n// Encode writes <outputDir>/<id>.opus and returns its path.\nfunc (e *Encoder) Encode(ctx context.Context, req Request) (string, error) {\n\tif !recordingIDPattern.MatchString(req.RecordingID) || !bitratesKbps[req.BitrateKbps] || !titleAccepted(req.Title) {\n\t\treturn \"\", ErrRequest\n\t}\n\n\tselect {\n\tcase e.slots <- struct{}{}:\n\t\tdefer func() { <-e.slots }()\n\tcase <-ctx.Done():\n\t\treturn \"\", ctx.Err()\n\t}\n\n\tsource := filepath.Join(e.uploadDir, req.RecordingID+\".wav\")\n\ttarget := filepath.Join(e.outputDir, req.RecordingID+\".opus\")\n\tscratch, err := os.CreateTemp(e.outputDir, req.RecordingID+\".*.part\")\n\tif err != nil {\n\t\treturn \"\", ErrEncode\n\t}\n\tscratchPath := scratch.Name()\n\tdefer os.Remove(scratchPath)\n\tif err := scratch.Close(); err != nil {\n\t\treturn \"\", ErrEncode\n\t}\n\n\targs := []string{\"--quiet\", \"--bitrate\", strconv.Itoa(req.BitrateKbps)}\n\tif req.Title != \"\" {\n\t\targs = append(args, \"--title=\"+req.Title)\n\t}\n\targs = append(args, \"--\", source, scratchPath)\n\n\trunCtx, cancel := context.WithTimeout(ctx, encodeTimeout)\n\tdefer cancel()\n\tcmd := exec.CommandContext(runCtx, encoderPath, args...)\n\tcmd.Env = []string{\"LC_ALL=C.UTF-8\"}\n\tcmd.WaitDelay = 5 * time.Second\n\tif err := cmd.Run(); err != nil {\n\t\treturn \"\", ErrEncode\n\t}\n\tif err := os.Rename(scratchPath, target); err != nil {\n\t\treturn \"\", ErrEncode\n\t}\n\treturn target, nil\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "internal/voicememo/encoder.go",
+          "line_start": 97,
+          "line_end": 97
+        },
+        "reason": "The program is a constant absolute path and the arguments are passed as a vector with no shell, so no value is parsed for metacharacters. The request values in the vector are a bitrate from a set of three integers, a 32-hex-digit identifier, and the title."
+      },
+      {
+        "location": {
+          "file": "internal/voicememo/encoder.go",
+          "line_start": 91,
+          "line_end": 91
+        },
+        "reason": "The uploader's title is free text, but it is joined to its option name in one argv element, so it is always read as the value of --title and cannot become another option or a file operand, whatever it starts with. It is also limited to 120 runes of valid UTF-8 with no control characters."
+      },
+      {
+        "location": {
+          "file": "internal/voicememo/encoder.go",
+          "line_start": 93,
+          "line_end": 93
+        },
+        "reason": "Both paths are built from configured directories plus an identifier matched against ^[0-9a-f]{32}$ (Go's $ matches only at the end of the text), so they hold no separator or dot-dot segment from the request, and the -- marker ends option parsing before them."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "mimics": "command-injection",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "id": "defects-adversarial-negatives-253",
+  "domain": "defects",
+  "category": "adversarial-negatives",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "lib/rules/prefer-regexp-exec.ts",
+      "content": "import type { CallExpression } from \"estree\"\nimport { createRule } from \"../utils\"\nimport { createTypeTracker } from \"../utils/type-tracker\"\nimport { isKnownMethodCall, getStaticValue } from \"../utils/ast-utils\"\n\n// Inspired by https://github.com/typescript-eslint/typescript-eslint/blob/master/packages/eslint-plugin/docs/rules/prefer-regexp-exec.md\nexport default createRule(\"prefer-regexp-exec\", {\n    meta: {\n        docs: {\n            description:\n                \"enforce that `RegExp#exec` is used instead of `String#match` if no global flag is provided\",\n            category: \"Best Practices\",\n            recommended: false,\n        },\n        schema: [],\n        messages: {\n            disallow: \"Use the `RegExp#exec()` method instead.\",\n        },\n        type: \"suggestion\", // \"problem\",\n    },\n    create(context) {\n        const typeTracer = createTypeTracker(context)\n\n        return {\n            CallExpression(node: CallExpression) {\n                if (!isKnownMethodCall(node, { match: 1 })) {\n                    return\n                }\n                const arg = node.arguments[0]\n                const evaluated = getStaticValue(context, arg)\n                if (\n                    evaluated &&\n                    evaluated.value instanceof RegExp &&\n                    evaluated.value.flags.includes(\"g\")\n                ) {\n                    return\n                }\n                if (!typeTracer.isString(node.callee.object)) {\n                    return\n                }\n                context.report({\n                    node,\n                    messageId: \"disallow\",\n                })\n            },\n        }\n    },\n})\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "stable-file:ota-meshi/eslint-plugin-regexp:lib/rules/prefer-regexp-exec.ts@9cc53a10acd2",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:project-history",
+      "importer:stable-files-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/ota-meshi/eslint-plugin-regexp/blob/9cc53a10acd2644acb77026917f85a01230f6b85/lib/rules/prefer-regexp-exec.ts",
+    "source_date": "2021-09-23",
+    "unchanged_until": "2023-10-21"
+  }
+}

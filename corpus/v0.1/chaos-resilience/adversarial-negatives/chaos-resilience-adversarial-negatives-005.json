@@ -1,0 +1,53 @@
+{
+  "id": "chaos-resilience-adversarial-negatives-005",
+  "domain": "chaos-resilience",
+  "category": "adversarial-negatives",
+  "language": "typescript",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "src/pricing/pricing-client.ts",
+      "content": "export interface Price {\n  sku: string;\n  currency: string;\n  amountMinor: number;\n}\n\nexport interface BasketLine {\n  sku: string;\n  quantity: number;\n}\n\nexport interface BasketQuote {\n  currency: string;\n  totalMinor: number;\n  lines: Array<{ sku: string; lineTotalMinor: number }>;\n}\n\nexport class PricingUnavailableError extends Error {\n  constructor(reason: string) {\n    super(`pricing service unavailable: ${reason}`);\n    this.name = 'PricingUnavailableError';\n  }\n}\n\nexport class PricingRequestError extends Error {\n  constructor(readonly status: number) {\n    super(`pricing service rejected the request with ${status}`);\n    this.name = 'PricingRequestError';\n  }\n}\n\n/** Tracks the recent health of the pricing host and decides whether a call may be sent to it. */\nclass HostGate {\n  private failures = 0;\n  private suspendedUntil = 0;\n  private trialInFlight = false;\n\n  constructor(\n    private readonly threshold: number,\n    private readonly coolDownMs: number,\n  ) {}\n\n  admit(now: number): boolean {\n    if (this.failures < this.threshold) {\n      return true;\n    }\n    if (now < this.suspendedUntil || this.trialInFlight) {\n      return false;\n    }\n    this.trialInFlight = true;\n    return true;\n  }\n\n  succeeded(): void {\n    this.failures = 0;\n    this.trialInFlight = false;\n  }\n\n  failed(now: number): void {\n    this.failures += 1;\n    this.trialInFlight = false;\n    if (this.failures >= this.threshold) {\n      this.suspendedUntil = now + this.coolDownMs;\n    }\n  }\n}\n\ninterface SendOptions {\n  method: 'GET' | 'POST';\n  timeoutMs: number;\n  body?: unknown;\n}\n\nexport class PricingTransport {\n  private readonly gate = new HostGate(5, 20_000);\n\n  constructor(private readonly baseUrl: string) {}\n\n  async send<T>(path: string, options: SendOptions): Promise<T> {\n    if (!this.gate.admit(Date.now())) {\n      throw new PricingUnavailableError('calls are suspended after repeated failures');\n    }\n\n    const hasBody = options.body !== undefined;\n    let response: Response;\n    try {\n      response = await fetch(new URL(path, this.baseUrl), {\n        method: options.method,\n        headers: hasBody ? { accept: 'application/json', 'content-type': 'application/json' } : { accept: 'application/json' },\n        body: hasBody ? JSON.stringify(options.body) : undefined,\n        signal: AbortSignal.timeout(options.timeoutMs),\n      });\n    } catch (error) {\n      this.gate.failed(Date.now());\n      throw new PricingUnavailableError(error instanceof Error ? error.message : String(error));\n    }\n\n    if (response.status >= 500 || response.status === 429) {\n      this.gate.failed(Date.now());\n      await response.body?.cancel();\n      throw new PricingUnavailableError(`status ${response.status}`);\n    }\n    this.gate.succeeded();\n    if (!response.ok) {\n      await response.body?.cancel();\n      throw new PricingRequestError(response.status);\n    }\n    return (await response.json()) as T;\n  }\n}\n\nexport class PricingClient {\n  constructor(private readonly transport: PricingTransport) {}\n\n  getPrice(sku: string, currency: string): Promise<Price> {\n    const query = new URLSearchParams({ currency }).toString();\n    return this.transport.send<Price>(`/v1/prices/${encodeURIComponent(sku)}?${query}`, {\n      method: 'GET',\n      timeoutMs: 800,\n    });\n  }\n\n  quoteBasket(lines: BasketLine[], currency: string): Promise<BasketQuote> {\n    return this.transport.send<BasketQuote>('/v1/quotes', {\n      method: 'POST',\n      timeoutMs: 1_500,\n      body: { currency, lines },\n    });\n  }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "src/pricing/pricing-client.ts",
+          "line_start": 115,
+          "line_end": 119
+        },
+        "reason": "getPrice has no breaker of its own because every call goes through PricingTransport.send, which asks the HostGate before sending and fails fast while calls are suspended."
+      },
+      {
+        "location": {
+          "file": "src/pricing/pricing-client.ts",
+          "line_start": 123,
+          "line_end": 127
+        },
+        "reason": "quoteBasket is covered by the same gate in PricingTransport.send as getPrice; both methods share one failure count for the pricing host."
+      },
+      {
+        "location": {
+          "file": "src/pricing/pricing-client.ts",
+          "line_start": 44,
+          "line_end": 45
+        },
+        "reason": "HostGate is a circuit breaker without named states: five consecutive failures suspend calls for 20 s, after which a single trial call is admitted and its outcome reopens or re-suspends the gate."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "mimics": "circuit-breaker-missing",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

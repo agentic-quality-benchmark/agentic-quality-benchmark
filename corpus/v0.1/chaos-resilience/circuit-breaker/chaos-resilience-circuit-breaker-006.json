@@ -1,0 +1,43 @@
+{
+  "id": "chaos-resilience-circuit-breaker-006",
+  "domain": "chaos-resilience",
+  "category": "circuit-breaker",
+  "language": "python",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "app/clients/tax_client.py",
+      "content": "\"\"\"Client for the external sales-tax calculation service.\"\"\"\nfrom __future__ import annotations\n\nfrom dataclasses import dataclass\nfrom decimal import Decimal\n\nimport httpx\nimport pybreaker\n\n\nclass TaxInputError(Exception):\n    \"\"\"The tax service rejected the basket itself (unknown region, malformed line).\"\"\"\n\n\nclass TaxUnavailable(Exception):\n    \"\"\"No tax quote can be obtained at the moment.\"\"\"\n\n\n@dataclass(frozen=True)\nclass BasketLine:\n    sku: str\n    quantity: int\n    unit_price: Decimal\n\n\n@dataclass(frozen=True)\nclass TaxQuote:\n    total_tax: Decimal\n    jurisdiction: str\n\n\nclass TaxClient:\n    def __init__(self, http: httpx.Client, base_url: str) -> None:\n        self._http = http\n        self._quotes_url = base_url.rstrip(\"/\") + \"/v3/quotes\"\n        self._breaker = pybreaker.CircuitBreaker(fail_max=5, reset_timeout=30, exclude=[TaxInputError])\n\n    def quote(self, region: str, lines: list[BasketLine]) -> TaxQuote:\n        try:\n            return self._breaker.call(self._request_quote, region, lines)\n        except pybreaker.CircuitBreakerError as exc:\n            raise TaxUnavailable(\"tax service circuit is open\") from exc\n        except httpx.HTTPError as exc:\n            raise TaxUnavailable(f\"tax service request failed: {exc}\") from exc\n\n    def _request_quote(self, region: str, lines: list[BasketLine]) -> TaxQuote:\n        response = self._http.post(\n            self._quotes_url,\n            json={\n                \"region\": region,\n                \"lines\": [\n                    {\"sku\": line.sku, \"quantity\": line.quantity, \"unit_price\": str(line.unit_price)}\n                    for line in lines\n                ],\n            },\n        )\n        if response.status_code == 422:\n            raise TaxInputError(response.text[:500])\n        response.raise_for_status()\n        body = response.json()\n        return TaxQuote(total_tax=Decimal(body[\"total_tax\"]), jurisdiction=body[\"jurisdiction\"])\n"
+    },
+    {
+      "path": "app/api/quotes.py",
+      "content": "\"\"\"HTTP endpoints for basket tax quotes.\"\"\"\nfrom __future__ import annotations\n\nfrom decimal import Decimal\n\nimport httpx\nfrom fastapi import APIRouter, Depends, HTTPException\nfrom pydantic import BaseModel, Field\n\nfrom app.clients.tax_client import BasketLine, TaxClient, TaxInputError, TaxUnavailable\nfrom app.config import settings\n\nrouter = APIRouter(prefix=\"/baskets\")\n\n_http = httpx.Client(timeout=httpx.Timeout(3.0, connect=0.5))\n\n\nclass LineIn(BaseModel):\n    sku: str = Field(min_length=1, max_length=64)\n    quantity: int = Field(gt=0, le=1000)\n    unit_price: Decimal = Field(gt=0, max_digits=12, decimal_places=2)\n\n\nclass QuoteRequest(BaseModel):\n    region: str = Field(pattern=r\"^[A-Z]{2}(-[A-Z0-9]{1,3})?$\")\n    lines: list[LineIn] = Field(min_length=1, max_length=200)\n\n\nclass QuoteResponse(BaseModel):\n    total_tax: Decimal\n    jurisdiction: str\n\n\ndef get_tax_client() -> TaxClient:\n    return TaxClient(_http, settings.tax_service_url)\n\n\n@router.post(\"/tax-quote\", response_model=QuoteResponse)\ndef create_tax_quote(request: QuoteRequest, tax: TaxClient = Depends(get_tax_client)) -> QuoteResponse:\n    lines = [BasketLine(sku=line.sku, quantity=line.quantity, unit_price=line.unit_price) for line in request.lines]\n    try:\n        quote = tax.quote(request.region, lines)\n    except TaxInputError as exc:\n        raise HTTPException(status_code=422, detail=str(exc)) from exc\n    except TaxUnavailable as exc:\n        raise HTTPException(status_code=503, detail=\"tax quote temporarily unavailable\") from exc\n    return QuoteResponse(total_tax=quote.total_tax, jurisdiction=quote.jurisdiction)\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "circuit-breaker-missing",
+        "severity": "high",
+        "location": {
+          "file": "app/api/quotes.py",
+          "line_start": 34,
+          "line_end": 35
+        },
+        "description": "FastAPI calls the dependency for every request, so each request gets a new TaxClient, and TaxClient creates its pybreaker.CircuitBreaker in __init__. The breaker therefore starts closed with a failure count of zero on every request and can never reach fail_max=5: the circuit never opens. When the tax service is down every quote request still waits for the full 3 s timeout, and the service is never given a pause. The client (or at least the breaker) has to be created once and shared, like the module-level httpx client.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

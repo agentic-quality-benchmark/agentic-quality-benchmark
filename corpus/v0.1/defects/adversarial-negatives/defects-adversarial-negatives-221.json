@@ -1,0 +1,31 @@
+{
+  "id": "defects-adversarial-negatives-221",
+  "domain": "defects",
+  "category": "adversarial-negatives",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "packages/happy-dom/src/fetch/data-uri/DataURIParser.ts",
+      "content": "/**\n * Data URI parser.\n *\n * Based on:\n * https://github.com/TooTallNate/node-data-uri-to-buffer/blob/main/src/index.ts (MIT)\n */\nexport default class DataURIParser {\n\t/**\n\t * Returns a Buffer instance from the given data URI `uri`.\n\t *\n\t * @param uri Data URI.\n\t * @returns Buffer.\n\t */\n\tpublic static parse(uri: string): {\n\t\ttype: string;\n\t\tcharset: string;\n\t\tbuffer: Buffer;\n\t} {\n\t\tif (!/^data:/i.test(uri)) {\n\t\t\tthrow new TypeError('`uri` does not appear to be a Data URI (must begin with \"data:\")');\n\t\t}\n\n\t\t// Strip newlines\n\t\turi = uri.replace(/\\r?\\n/g, '');\n\n\t\t// Split the URI up into the \"metadata\" and the \"data\" portions\n\t\tconst firstComma = uri.indexOf(',');\n\t\tif (firstComma === -1 || firstComma <= 4) {\n\t\t\tthrow new TypeError('malformed data: URI');\n\t\t}\n\n\t\t// Remove the \"data:\" scheme and parse the metadata\n\t\tconst meta = uri.substring(5, firstComma).split(';');\n\t\tlet charset = '';\n\t\tlet base64 = false;\n\t\tlet type = meta[0] || 'text/plain';\n\n\t\tfor (let i = 1; i < meta.length; i++) {\n\t\t\tif (meta[i] === 'base64') {\n\t\t\t\tbase64 = true;\n\t\t\t} else if (meta[i]) {\n\t\t\t\ttype += `;${meta[i]}`;\n\t\t\t\tif (meta[i].indexOf('charset=') === 0) {\n\t\t\t\t\tcharset = meta[i].substring(8);\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\n\t\t// Defaults to US-ASCII only if type is not provided\n\t\tif (!meta[0] && !charset.length) {\n\t\t\ttype += ';charset=US-ASCII';\n\t\t\tcharset = 'US-ASCII';\n\t\t}\n\n\t\t// Get the encoded data portion and decode URI-encoded chars\n\t\tconst encoding = base64 ? 'base64' : 'ascii';\n\t\tconst data = unescape(uri.substring(firstComma + 1));\n\t\tconst buffer = Buffer.from(data, encoding);\n\n\t\treturn {\n\t\t\ttype,\n\t\t\tcharset,\n\t\t\tbuffer\n\t\t};\n\t}\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "stable-file:capricorn86/happy-dom:packages/happy-dom/src/fetch/data-uri/DataURIParser.ts@5b87a3af337a",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:project-history",
+      "importer:stable-files-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/capricorn86/happy-dom/blob/5b87a3af337a91d02d9585c52b4079e74f5db073/packages/happy-dom/src/fetch/data-uri/DataURIParser.ts",
+    "source_date": "2023-04-13",
+    "unchanged_until": "2025-05-10"
+  }
+}

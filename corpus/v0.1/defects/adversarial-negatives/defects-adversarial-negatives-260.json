@@ -1,0 +1,31 @@
+{
+  "id": "defects-adversarial-negatives-260",
+  "domain": "defects",
+  "category": "adversarial-negatives",
+  "language": "rust",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "fuzz/fuzz_targets/commonmark_js.rs",
+      "content": "#![no_main]\n\n//! Differential fuzzing of pulldown-cmark and commonmark.js.\n//!\n//! This fuzzer sends the same input to both Markdown parsers and\n//! compares the output. The output from commonmark.js is turned into\n//! `pulldown_cmark::Event` values for this purpose.\n//!\n//! Run the fuzzer like this to only test ASCII input (which is\n//! usually enough to find parsing differences):\n//!\n//!     cargo fuzz run commonmark_js -- -only_ascii=1\n\nuse libfuzzer_sys::fuzz_target;\nuse pretty_assertions::assert_eq;\nuse pulldown_cmark_fuzz::{commonmark_js, normalize, print_events, pulldown_cmark, xml_to_events};\n\nfuzz_target!(|text: String| {\n    // There are some differences in handling of non-UTF-8 input.\n    if text.bytes().any(|b| b.is_ascii_control() && b != b'\\n') {\n        return;\n    }\n\n    // There are some trivial differences due to trailing whitespace.\n    let text = text\n        .lines()\n        .map(|line| line.trim_end())\n        .collect::<Vec<_>>()\n        .join(\"\\n\");\n\n    let pulldown_cmark_events = normalize(pulldown_cmark(&text));\n    let commonmark_js_xml = &commonmark_js(&text).unwrap();\n\n    let raw_events = match xml_to_events(commonmark_js_xml) {\n        Ok(raw_events) => raw_events,\n        Err(err) => {\n            print_events(&text, &pulldown_cmark_events);\n            eprintln!(\"XML from commonmark.js:\\n{commonmark_js_xml}\");\n            panic!(\"Could not parse XML: {}\", err);\n        }\n    };\n\n    let commonmark_js_events = normalize(raw_events);\n    if pulldown_cmark_events != commonmark_js_events {\n        eprintln!(\"Events from pulldown-cmark:\\n\\n```rust\");\n        print_events(&text, &pulldown_cmark_events);\n        eprintln!(\"```\");\n        eprintln!();\n\n        eprintln!(\"Events from commonmark.js:\\n\\n```rust\");\n        print_events(&text, &commonmark_js_events);\n        eprintln!(\"```\");\n        eprintln!();\n\n        let dingus_url = format!(\n            \"https://spec.commonmark.org/dingus/?text={}\",\n            urlencoding::encode(&text)\n        );\n        eprintln!(\"XML from [commonmark.js]({dingus_url}):\\n\\n```xml\\n{commonmark_js_xml}```\");\n        eprintln!();\n\n        assert_eq!(pulldown_cmark_events, commonmark_js_events);\n    }\n});\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "stable-file:raphlinus/pulldown-cmark:fuzz/fuzz_targets/commonmark_js.rs@138a76423ecd",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:project-history",
+      "importer:stable-files-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/raphlinus/pulldown-cmark/blob/138a76423ecdcfa0acfae1950a692f299a4685c8/fuzz/fuzz_targets/commonmark_js.rs",
+    "source_date": "2024-01-14",
+    "unchanged_until": "2026-02-06"
+  }
+}

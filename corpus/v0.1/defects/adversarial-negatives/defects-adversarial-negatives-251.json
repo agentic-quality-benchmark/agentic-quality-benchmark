@@ -1,0 +1,31 @@
+{
+  "id": "defects-adversarial-negatives-251",
+  "domain": "defects",
+  "category": "adversarial-negatives",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/main/Core/IniFileParser/IniFileParser.ts",
+      "content": "import type { IniFileParser as IniFileParserInterface } from \"./Contract\";\n\nexport class IniFileParser implements IniFileParserInterface {\n    // Defaults to ';' as comment\n    public parseIniFileContent(\n        fileString: string,\n        commentDelimiter: string = \";\",\n        allowInlineComments?: boolean,\n    ): Record<string, Record<string, string>> {\n        let fileLines = fileString.split(/(\\r\\n|\\r|\\n)/);\n\n        fileLines = fileLines.filter((line) => !line.startsWith(commentDelimiter) && line.trim() !== \"\");\n\n        if (allowInlineComments) {\n            fileLines = fileLines.map((line) => {\n                const index = line.indexOf(commentDelimiter);\n                return index >= 0 ? line.slice(0, index) : line;\n            });\n        }\n\n        const result: Record<string, Record<string, string>> = {};\n\n        let group = \"\";\n        result[group] = {};\n\n        for (const line of fileLines) {\n            // New group\n            if (line.startsWith(\"[\") && line.endsWith(\"]\") && !line.slice(1, -1).match(/\\[\\]/m)) {\n                group = line.slice(1, -1);\n\n                if (result[group]) {\n                    throw new Error(`Ini Format Error. Duplicate group ${group} found`);\n                }\n\n                result[group] = {};\n            } else {\n                // Entry\n                const [key, ...entrySplit] = line.split(\"=\").map((text) => text.trim());\n                const entry = entrySplit.join(\"=\");\n\n                if (result[group][key]) {\n                    throw Error(`Ini Format Error. Duplicate key ${key} in ${group}`);\n                }\n\n                result[group][key] = entry;\n            }\n        }\n\n        return result;\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "stable-file:oliverschwendener/ueli:src/main/Core/IniFileParser/IniFileParser.ts@29bed548d0f1",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:project-history",
+      "importer:stable-files-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/oliverschwendener/ueli/blob/29bed548d0f1bf3c1f80bc3291319bf29ed97463/src/main/Core/IniFileParser/IniFileParser.ts",
+    "source_date": "2024-09-23",
+    "unchanged_until": "2026-10-16"
+  }
+}

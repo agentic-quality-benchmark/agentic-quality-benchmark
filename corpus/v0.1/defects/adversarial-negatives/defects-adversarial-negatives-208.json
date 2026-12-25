@@ -1,0 +1,31 @@
+{
+  "id": "defects-adversarial-negatives-208",
+  "domain": "defects",
+  "category": "adversarial-negatives",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/__internal__/input-behaviour/useInputBehaviour.ts",
+      "content": "import { useState, useRef, useCallback, useMemo } from \"react\";\n\nexport interface InputContextProps {\n  hasFocus?: boolean;\n  hasMouseOver?: boolean;\n  onFocus?: () => void;\n  onBlur?: () => void;\n  onMouseDown?: () => void;\n  onMouseEnter?: () => void;\n  onMouseLeave?: () => void;\n  inputRef?: (input: {\n    current: HTMLInputElement | HTMLTextAreaElement | null;\n  }) => void;\n}\n\nconst useInputBehaviour = (\n  blockGroupBehaviour?: boolean,\n): InputContextProps => {\n  const [hasFocus, setHasFocus] = useState(false);\n  const [hasMouseOver, setHasMouseOver] = useState(false);\n\n  const inputRef = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);\n\n  const onFocus = useCallback(() => setHasFocus(true), []);\n\n  const onBlur = useCallback(() => setHasFocus(false), []);\n\n  const assignInput = useCallback(\n    (input: { current: HTMLInputElement | HTMLTextAreaElement | null }) => {\n      inputRef.current = input.current;\n    },\n    [],\n  );\n\n  // use mouse down rather than click to accommodate click and drag events too\n  const onMouseDown = useCallback(() => {\n    requestAnimationFrame(() => {\n      inputRef?.current?.focus({\n        preventScroll: true,\n      });\n    });\n  }, []);\n\n  const onMouseEnter = useCallback(() => setHasMouseOver(true), []);\n\n  const onMouseLeave = useCallback(() => setHasMouseOver(false), []);\n\n  const contextValue = useMemo(\n    () => ({\n      hasFocus,\n      hasMouseOver,\n      onFocus: blockGroupBehaviour ? undefined : onFocus,\n      onBlur: blockGroupBehaviour ? undefined : onBlur,\n      onMouseDown,\n      onMouseEnter: blockGroupBehaviour ? undefined : onMouseEnter,\n      onMouseLeave: blockGroupBehaviour ? undefined : onMouseLeave,\n      inputRef: assignInput,\n    }),\n    [\n      hasFocus,\n      hasMouseOver,\n      onFocus,\n      onBlur,\n      onMouseDown,\n      blockGroupBehaviour,\n      onMouseEnter,\n      onMouseLeave,\n      assignInput,\n    ],\n  );\n\n  return contextValue;\n};\n\nexport default useInputBehaviour;\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "stable-file:Sage/carbon:src/__internal__/input-behaviour/useInputBehaviour.ts@b728b60f8f09",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:project-history",
+      "importer:stable-files-v1"
+    ],
+    "license": "Apache-2.0",
+    "source_url": "https://github.com/Sage/carbon/blob/b728b60f8f09742f1407426671b2d3586ba8cc09/src/__internal__/input-behaviour/useInputBehaviour.ts",
+    "source_date": "2024-11-12",
+    "unchanged_until": "2026-12-11"
+  }
+}

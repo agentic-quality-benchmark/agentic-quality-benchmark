@@ -1,0 +1,47 @@
+{
+  "id": "code-intelligence-change-coupling-003",
+  "domain": "code-intelligence",
+  "category": "change-coupling",
+  "language": "python",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "inventory/export/snapshot_writer.py",
+      "content": "\"\"\"Writes the nightly stock snapshot that the planning service picks up.\"\"\"\nimport csv\nfrom collections.abc import Iterable, Mapping\nfrom pathlib import Path\n\nCOLUMNS = [\"sku\", \"warehouse\", \"on_hand\", \"reserved\", \"reorder_point\", \"updated_at\"]\n\n\ndef write_snapshot(path: Path, rows: Iterable[Mapping[str, object]]) -> int:\n    \"\"\"Write one CSV line per stock row, after a header line. Returns the number of rows.\"\"\"\n    count = 0\n    with path.open(\"w\", newline=\"\", encoding=\"utf-8\") as handle:\n        writer = csv.DictWriter(handle, fieldnames=COLUMNS)\n        writer.writeheader()\n        for row in rows:\n            writer.writerow({column: row[column] for column in COLUMNS})\n            count += 1\n    return count\n"
+    },
+    {
+      "path": "inventory/ingest/snapshot_loader.py",
+      "content": "\"\"\"Reads a stock snapshot file into records for the planning service.\"\"\"\nimport csv\nfrom dataclasses import dataclass\nfrom datetime import datetime\nfrom pathlib import Path\n\n\n@dataclass(frozen=True)\nclass StockRecord:\n    sku: str\n    warehouse: str\n    on_hand: int\n    reserved: int\n    reorder_point: int\n    updated_at: datetime\n\n    @property\n    def available(self) -> int:\n        return self.on_hand - self.reserved\n\n\ndef load_snapshot(path: Path) -> list[StockRecord]:\n    records: list[StockRecord] = []\n    with path.open(newline=\"\", encoding=\"utf-8\") as handle:\n        reader = csv.reader(handle)\n        next(reader, None)\n        for line_number, row in enumerate(reader, start=2):\n            try:\n                sku, warehouse, on_hand, reorder_point, reserved, updated_at = row\n                records.append(\n                    StockRecord(\n                        sku=sku,\n                        warehouse=warehouse,\n                        on_hand=int(on_hand),\n                        reserved=int(reserved),\n                        reorder_point=int(reorder_point),\n                        updated_at=datetime.fromisoformat(updated_at),\n                    )\n                )\n            except ValueError as error:\n                raise ValueError(f\"{path}:{line_number}: {error}\") from error\n    return records\n"
+    },
+    {
+      "path": "inventory/replenish/planner.py",
+      "content": "\"\"\"Proposes purchase orders for items whose available stock is below the reorder point.\"\"\"\nfrom dataclasses import dataclass\n\nfrom inventory.ingest.snapshot_loader import StockRecord\n\n\n@dataclass(frozen=True)\nclass PurchaseProposal:\n    sku: str\n    warehouse: str\n    quantity: int\n\n\ndef propose_orders(records: list[StockRecord], cover_factor: int = 2) -> list[PurchaseProposal]:\n    \"\"\"Order enough to bring available stock up to cover_factor times the reorder point.\"\"\"\n    if cover_factor < 1:\n        raise ValueError(\"cover_factor must be at least 1\")\n    proposals = []\n    for record in records:\n        if record.available < record.reorder_point:\n            target = record.reorder_point * cover_factor\n            proposals.append(PurchaseProposal(record.sku, record.warehouse, target - record.available))\n    return proposals\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "change-coupling",
+        "severity": "high",
+        "location": {
+          "file": "inventory/ingest/snapshot_loader.py",
+          "line_start": 29,
+          "line_end": 29
+        },
+        "description": "The loader discards the header line and unpacks each row by position, so it carries its own copy of the column order that snapshot_writer.COLUMNS defines; the two must be edited together and nothing connects them. They have already diverged: the writer emits ... on_hand, reserved, reorder_point ... and the loader reads the fourth column as reorder_point and the fifth as reserved. Both are integers, so nothing fails; every StockRecord has the two values swapped, and the planner computes available stock and the reorder trigger from the wrong numbers and proposes wrong purchase quantities. The loader should read by column name (csv.DictReader) or import COLUMNS.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

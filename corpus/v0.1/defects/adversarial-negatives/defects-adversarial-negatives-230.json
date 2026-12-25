@@ -1,0 +1,31 @@
+{
+  "id": "defects-adversarial-negatives-230",
+  "domain": "defects",
+  "category": "adversarial-negatives",
+  "language": "rust",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/bigint.rs",
+      "content": "use std::ops::{AddAssign, MulAssign};\n\n// For implementing base10_digits() accessor on LitInt.\npub struct BigInt {\n    digits: Vec<u8>,\n}\n\nimpl BigInt {\n    pub fn new() -> Self {\n        BigInt { digits: Vec::new() }\n    }\n\n    pub fn to_string(&self) -> String {\n        let mut repr = String::with_capacity(self.digits.len());\n\n        let mut has_nonzero = false;\n        for digit in self.digits.iter().rev() {\n            has_nonzero |= *digit != 0;\n            if has_nonzero {\n                repr.push((*digit + b'0') as char);\n            }\n        }\n\n        if repr.is_empty() {\n            repr.push('0');\n        }\n\n        repr\n    }\n\n    fn reserve_two_digits(&mut self) {\n        let len = self.digits.len();\n        let desired =\n            len + !self.digits.ends_with(&[0, 0]) as usize + !self.digits.ends_with(&[0]) as usize;\n        self.digits.resize(desired, 0);\n    }\n}\n\nimpl AddAssign<u8> for BigInt {\n    // Assumes increment <16.\n    fn add_assign(&mut self, mut increment: u8) {\n        self.reserve_two_digits();\n\n        let mut i = 0;\n        while increment > 0 {\n            let sum = self.digits[i] + increment;\n            self.digits[i] = sum % 10;\n            increment = sum / 10;\n            i += 1;\n        }\n    }\n}\n\nimpl MulAssign<u8> for BigInt {\n    // Assumes base <=16.\n    fn mul_assign(&mut self, base: u8) {\n        self.reserve_two_digits();\n\n        let mut carry = 0;\n        for digit in &mut self.digits {\n            let prod = *digit * base + carry;\n            *digit = prod % 10;\n            carry = prod / 10;\n        }\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "stable-file:dtolnay/syn:src/bigint.rs@5243a9be4806",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:project-history",
+      "importer:stable-files-v1"
+    ],
+    "license": "Apache-2.0",
+    "source_url": "https://github.com/dtolnay/syn/blob/5243a9be4806baf96e379f7bbfb5c1551f91d1a3/src/bigint.rs",
+    "source_date": "2020-05-25",
+    "unchanged_until": "2022-06-19"
+  }
+}

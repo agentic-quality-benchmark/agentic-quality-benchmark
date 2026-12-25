@@ -1,0 +1,69 @@
+{
+  "id": "visual-regression-adversarial-negatives-003",
+  "domain": "visual-regression",
+  "category": "adversarial-negatives",
+  "language": "other",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/recipes/recipe.html",
+      "content": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>Slow-roast tomato soup | Larder</title>\n  <link rel=\"stylesheet\" href=\"recipe.css\">\n  <script type=\"module\" src=\"recipe.js\"></script>\n</head>\n<body>\n  <main class=\"recipe\">\n    <h1 class=\"recipe__title\">Slow-roast tomato soup</h1>\n    <p class=\"recipe__rating\" data-recipe-id=\"slow-roast-tomato-soup\">Loading ratings…</p>\n\n    <img class=\"recipe__photo\" src=\"/img/recipes/tomato-soup-1200x800.jpg\"\n         alt=\"A bowl of tomato soup with a swirl of cream and torn basil\" width=\"1200\" height=\"800\">\n\n    <p class=\"recipe__intro\">\n      Two hours in a low oven does the work that no amount of stirring will. Use the ripest\n      tomatoes you can find and do not skip the vinegar at the end.\n    </p>\n\n    <h2>Watch the method</h2>\n    <div class=\"recipe__video\">\n      <iframe src=\"https://video.larder.example/embed/slow-roast-tomato-soup\"\n              title=\"Slow-roast tomato soup, step by step\" loading=\"lazy\" allowfullscreen></iframe>\n    </div>\n\n    <h2>Ingredients</h2>\n    <ul class=\"recipe__ingredients\">\n      <li>1.5 kg ripe tomatoes, halved</li>\n      <li>1 red onion, cut into wedges</li>\n      <li>6 garlic cloves, unpeeled</li>\n      <li>4 tbsp olive oil</li>\n      <li>500 ml vegetable stock</li>\n      <li>1 tbsp sherry vinegar</li>\n    </ul>\n\n    <h2>Method</h2>\n    <ol class=\"recipe__steps\">\n      <li>Heat the oven to 150C. Spread the tomatoes, onion and garlic on a tray and coat with the oil.</li>\n      <li>Roast for two hours, turning the tray once, until the edges have caught.</li>\n      <li>Squeeze the garlic from its skins, then blend everything with the stock until smooth.</li>\n      <li>Warm through, season, and stir in the vinegar just before serving.</li>\n    </ol>\n  </main>\n</body>\n</html>\n"
+    },
+    {
+      "path": "src/recipes/recipe.css",
+      "content": "@font-face {\n  font-family: \"Fraunces\";\n  src: url(\"/fonts/fraunces-variable.woff2\") format(\"woff2\");\n  font-weight: 400 700;\n  font-display: optional;\n}\n\nbody {\n  margin: 0;\n  font-family: system-ui, -apple-system, \"Segoe UI\", sans-serif;\n  line-height: 1.6;\n  color: #2b2118;\n}\n\n.recipe {\n  max-width: 680px;\n  margin: 0 auto;\n  padding: 24px 16px 96px;\n}\n\n.recipe__title {\n  margin: 0 0 8px;\n  font-family: \"Fraunces\", Georgia, serif;\n  font-size: 2.25rem;\n  line-height: 1.15;\n}\n\n.recipe__rating {\n  height: 24px;\n  margin: 0 0 16px;\n  overflow: hidden;\n  font-size: 0.875rem;\n  line-height: 24px;\n  white-space: nowrap;\n  color: #6f5f4e;\n}\n\n.recipe__photo {\n  display: block;\n  width: 100%;\n  height: auto;\n  border-radius: 8px;\n}\n\n.recipe__intro {\n  margin: 16px 0 32px;\n  font-size: 1.125rem;\n}\n\n.recipe__video {\n  aspect-ratio: 16 / 9;\n  background-color: #1c1612;\n  border-radius: 8px;\n  overflow: hidden;\n}\n\n.recipe__video iframe {\n  display: block;\n  width: 100%;\n  height: 100%;\n  border: 0;\n}\n\n.recipe__ingredients,\n.recipe__steps {\n  padding-left: 1.25em;\n}\n\n.recipe__steps li + li {\n  margin-top: 8px;\n}\n\n.newsletter-bar {\n  position: fixed;\n  right: 0;\n  bottom: 0;\n  left: 0;\n  z-index: 10;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  gap: 16px;\n  padding: 12px 16px;\n  background-color: #2b2118;\n  color: #fdf6ec;\n}\n\n.newsletter-bar a {\n  color: inherit;\n  font-weight: 600;\n}\n\n.newsletter-bar button {\n  padding: 4px 10px;\n  border: 1px solid currentColor;\n  border-radius: 4px;\n  background: none;\n  color: inherit;\n  font: inherit;\n  cursor: pointer;\n}\n"
+    },
+    {
+      "path": "src/recipes/recipe.js",
+      "content": "const DISMISSED_KEY = 'larder.newsletterBarDismissed';\nconst BAR_DELAY_MS = 4000;\n\nfunction wasDismissed() {\n  try {\n    return localStorage.getItem(DISMISSED_KEY) === '1';\n  } catch {\n    return false;\n  }\n}\n\nfunction rememberDismissal() {\n  try {\n    localStorage.setItem(DISMISSED_KEY, '1');\n  } catch {\n    // Storage is unavailable in some private modes; the bar then returns on the next visit.\n  }\n}\n\nfunction showNewsletterBar() {\n  const bar = document.createElement('aside');\n  bar.className = 'newsletter-bar';\n  bar.setAttribute('aria-label', 'Newsletter');\n\n  const text = document.createElement('span');\n  text.textContent = 'One seasonal recipe every Friday.';\n\n  const link = document.createElement('a');\n  link.href = '/newsletter';\n  link.textContent = 'Sign up';\n\n  const dismiss = document.createElement('button');\n  dismiss.type = 'button';\n  dismiss.textContent = 'Not now';\n  dismiss.addEventListener('click', () => {\n    rememberDismissal();\n    bar.remove();\n  });\n\n  bar.append(text, link, dismiss);\n  document.body.append(bar);\n}\n\nasync function loadRating(target) {\n  const recipeId = encodeURIComponent(target.dataset.recipeId);\n  try {\n    const res = await fetch(`/api/recipes/${recipeId}/rating`);\n    if (!res.ok) {\n      throw new Error(`rating request returned ${res.status}`);\n    }\n    const { average, count } = await res.json();\n    target.textContent = `${average.toFixed(1)} out of 5 from ${count} ratings`;\n  } catch {\n    target.textContent = 'Ratings are unavailable right now.';\n  }\n}\n\nconst ratingLine = document.querySelector('.recipe__rating');\nif (ratingLine) {\n  loadRating(ratingLine);\n}\n\nif (!wasDismissed()) {\n  setTimeout(showNewsletterBar, BAR_DELAY_MS);\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "src/recipes/recipe.js",
+          "line_start": 40,
+          "line_end": 41
+        },
+        "reason": "A bar appended to the body four seconds after load looks like late content that pushes the page. `.newsletter-bar` is `position: fixed` at the bottom of the viewport, so it is out of normal flow and no element moves when it appears; the recipe container also has 96px of bottom padding for it."
+      },
+      {
+        "location": {
+          "file": "src/recipes/recipe.html",
+          "line_start": 25,
+          "line_end": 26
+        },
+        "reason": "The lazy-loaded iframe has no width or height attributes, but its wrapper `.recipe__video` reserves the space with `aspect-ratio: 16 / 9` and the iframe fills it at 100% by 100%, so the box has its final size before the embed loads."
+      },
+      {
+        "location": {
+          "file": "src/recipes/recipe.js",
+          "line_start": 52,
+          "line_end": 52
+        },
+        "reason": "The rating text is replaced after a fetch, but the line is present in the HTML from the start with placeholder text, and `.recipe__rating` has a fixed 24px height with `white-space: nowrap` and hidden overflow, so swapping the text cannot change its height."
+      },
+      {
+        "location": {
+          "file": "src/recipes/recipe.css",
+          "line_start": 1,
+          "line_end": 5
+        },
+        "reason": "A web font on the title could reflow the heading when it swaps in. `font-display: optional` means the browser uses the font only if it is available within the initial block period and otherwise keeps the fallback for the page's lifetime, so there is no late swap."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "mimics": "layout-shift",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

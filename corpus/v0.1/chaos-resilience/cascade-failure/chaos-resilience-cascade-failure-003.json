@@ -1,0 +1,39 @@
+{
+  "id": "chaos-resilience-cascade-failure-003",
+  "domain": "chaos-resilience",
+  "category": "cascade-failure",
+  "language": "python",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "workers/invoice_delivery.py",
+      "content": "\"\"\"Delivers invoice e-mails from the outbound queue through the mail provider API.\"\"\"\nfrom __future__ import annotations\n\nimport logging\nimport threading\nfrom dataclasses import dataclass\nfrom typing import Protocol\n\nimport requests\n\nlog = logging.getLogger(__name__)\n\nCONNECT_TIMEOUT_SECONDS = 3.05\nREAD_TIMEOUT_SECONDS = 10.0\n\n\nclass TransientDeliveryError(Exception):\n    \"\"\"The provider could not be reached or is temporarily unable to accept mail.\"\"\"\n\n\nclass RejectedDeliveryError(Exception):\n    \"\"\"The provider refused the message; sending it again will not help.\"\"\"\n\n\n@dataclass(frozen=True)\nclass Message:\n    receipt: str\n    body: dict[str, str]\n\n\nclass Queue(Protocol):\n    def receive(self, wait_seconds: int) -> Message | None: ...\n\n    def publish(self, body: dict[str, str], delay_seconds: int = 0) -> None: ...\n\n    def ack(self, receipt: str) -> None: ...\n\n\nclass InvoiceDeliveryWorker:\n    def __init__(\n        self,\n        queue: Queue,\n        dead_letters: Queue,\n        session: requests.Session,\n        provider_url: str,\n        api_key: str,\n    ) -> None:\n        self._queue = queue\n        self._dead_letters = dead_letters\n        self._session = session\n        self._send_url = provider_url.rstrip(\"/\") + \"/v1/messages\"\n        self._api_key = api_key\n\n    def run(self, stop: threading.Event) -> None:\n        while not stop.is_set():\n            self.run_once()\n\n    def run_once(self) -> bool:\n        \"\"\"Handle at most one message; returns False when the queue was empty.\"\"\"\n        message = self._queue.receive(wait_seconds=20)\n        if message is None:\n            return False\n        invoice_id = message.body[\"invoice_id\"]\n        try:\n            self._send(message.body)\n        except RejectedDeliveryError as exc:\n            log.error(\"invoice %s rejected by provider: %s\", invoice_id, exc)\n            self._dead_letters.publish(message.body)\n        except TransientDeliveryError as exc:\n            log.warning(\"invoice %s not delivered, queueing it again: %s\", invoice_id, exc)\n            self._queue.publish(message.body)\n        self._queue.ack(message.receipt)\n        return True\n\n    def _send(self, body: dict[str, str]) -> None:\n        try:\n            response = self._session.post(\n                self._send_url,\n                json={\n                    \"to\": body[\"recipient\"],\n                    \"template\": \"invoice-issued\",\n                    \"variables\": {\"invoice_id\": body[\"invoice_id\"], \"pdf_url\": body[\"pdf_url\"]},\n                },\n                headers={\n                    \"Authorization\": f\"Bearer {self._api_key}\",\n                    \"Idempotency-Key\": body[\"invoice_id\"],\n                },\n                timeout=(CONNECT_TIMEOUT_SECONDS, READ_TIMEOUT_SECONDS),\n            )\n        except requests.RequestException as exc:\n            raise TransientDeliveryError(str(exc)) from exc\n        if response.status_code == 429 or response.status_code >= 500:\n            raise TransientDeliveryError(f\"provider answered {response.status_code}\")\n        if response.status_code >= 400:\n            raise RejectedDeliveryError(f\"provider answered {response.status_code}: {response.text[:200]}\")\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "retry-storm",
+        "severity": "high",
+        "location": {
+          "file": "workers/invoice_delivery.py",
+          "line_start": 69,
+          "line_end": 71
+        },
+        "description": "A message whose delivery failed transiently is published straight back to the same queue with no delay and no attempt count (publish is called without delay_seconds and the body carries no counter). While the mail provider is down or answering 429, every message is received, sent, failed and re-queued in a tight loop, so the worker hammers the provider as fast as it can pull messages and keeps it overloaded while it tries to recover. A message that keeps failing is retried forever and never reaches the dead-letter queue.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

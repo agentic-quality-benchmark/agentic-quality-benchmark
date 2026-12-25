@@ -1,0 +1,50 @@
+{
+  "id": "accessibility-aria-misuse-005",
+  "domain": "accessibility",
+  "category": "aria-misuse",
+  "language": "typescript",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "src/forms/AmountField.tsx",
+      "content": "import React, { useId } from 'react';\n\nexport interface Amount {\n  value: string;\n  currency: string;\n}\n\ninterface AmountFieldProps {\n  label: string;\n  amount: Amount;\n  currencies: string[];\n  error?: string;\n  onChange: (next: Amount) => void;\n}\n\ninterface FieldLabelProps {\n  fieldId: string;\n  required: boolean;\n  children: React.ReactNode;\n}\n\nfunction FieldLabel({ fieldId, required, children }: FieldLabelProps) {\n  return (\n    <span id={`label-${fieldId}`} className=\"field-label\">\n      {children}\n      {required && <span className=\"field-required\"> (required)</span>}\n    </span>\n  );\n}\n\ninterface FieldMessageProps {\n  fieldId: string;\n  error?: string;\n}\n\nfunction FieldMessage({ fieldId, error }: FieldMessageProps) {\n  return (\n    <p\n      id={`${fieldId}-message`}\n      className={error ? 'field-message field-message-error' : 'field-message'}\n      aria-live=\"polite\"\n    >\n      {error ?? 'Enter the amount using digits, for example 1250.00.'}\n    </p>\n  );\n}\n\nexport function AmountField({ label, amount, currencies, error, onChange }: AmountFieldProps) {\n  const fieldId = useId();\n\n  return (\n    <div className=\"amount-field\">\n      <FieldLabel fieldId={fieldId} required>\n        {label}\n      </FieldLabel>\n      <div className=\"amount-row\">\n        <input\n          type=\"text\"\n          inputMode=\"decimal\"\n          autoComplete=\"off\"\n          className=\"amount-input\"\n          value={amount.value}\n          required\n          aria-labelledby={`${fieldId}-label`}\n          aria-describedby={`${fieldId}-message`}\n          aria-invalid={error ? true : undefined}\n          onChange={(event) => onChange({ ...amount, value: event.target.value })}\n        />\n        <select\n          className=\"amount-currency\"\n          value={amount.currency}\n          aria-label={`${label} currency`}\n          onChange={(event) => onChange({ ...amount, currency: event.target.value })}\n        >\n          {currencies.map((code) => (\n            <option key={code} value={code}>\n              {code}\n            </option>\n          ))}\n        </select>\n      </div>\n      <FieldMessage fieldId={fieldId} error={error} />\n    </div>\n  );\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "WCAG-4.1.2",
+        "severity": "high",
+        "location": {
+          "file": "src/forms/AmountField.tsx",
+          "line_start": 64,
+          "line_end": 64
+        },
+        "description": "The amount input takes its name from aria-labelledby={`${fieldId}-label`}, but FieldLabel renders the label with id={`label-${fieldId}`}. No element with the id the input points at exists, so the reference resolves to nothing and the input has no accessible name: a screen reader announces an unnamed edit field (followed only by the format hint), although the label is visible on screen. The two ids must be built the same way. WCAG 4.1.2 requires form controls to have a programmatically determinable name.",
+        "fix_available": true
+      },
+      {
+        "type": "WCAG-4.1.2",
+        "severity": "high",
+        "location": {
+          "file": "src/forms/AmountField.tsx",
+          "line_start": 24,
+          "line_end": 24
+        },
+        "description": "The other end of the same defect as the aria-labelledby reference on the amount input: FieldLabel builds the label's id as `label-${fieldId}` (prefix form), while the input refers to `${fieldId}-label` (suffix form). Because this id is never the one the input points at, the aria-labelledby reference resolves to nothing and the input has no accessible name, which fails WCAG 4.1.2. Building the id here as `${fieldId}-label`, like the `-message` id next to it, makes the reference resolve.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}
