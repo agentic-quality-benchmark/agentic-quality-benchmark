@@ -10,6 +10,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import type { Scorecard } from '../types.js';
 import { compareConditions } from '../conditions.js';
 import type { RunConditions } from '../conditions.js';
+import type { ScorecardCoverage } from '../coverage.js';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -25,7 +26,41 @@ export interface LeaderboardEntry {
   severity_weighted_recall: number;
   sample_count: number;
   conditions?: RunConditions;
+  /** What the run covered. Absent on entries stored before this was recorded. */
+  coverage?: EntryCoverage;
   rank?: number;
+}
+
+/** The scorecard's coverage, cut down to what a leaderboard row needs. */
+export interface EntryCoverage {
+  complete: boolean;
+  evaluated: number;
+  failed: number;
+  not_selected: number;
+  in_corpus: number | null;
+  incomplete_reasons: string[];
+}
+
+/** 'complete', 'INCOMPLETE (...)' or 'not recorded'. Never blank. */
+export function coverageLabel(entry: LeaderboardEntry): string {
+  const c = entry.coverage;
+  if (!c) return 'not recorded';
+  if (c.complete) return 'complete';
+  const parts = [
+    c.failed > 0 ? `${c.failed} failed` : '',
+    c.not_selected > 0 ? `${c.not_selected} not selected` : '',
+  ].filter((part) => part !== '');
+  return parts.length > 0 ? `INCOMPLETE (${parts.join(', ')})` : 'INCOMPLETE';
+}
+
+/** One warning per entry whose run was incomplete or did not record coverage. */
+export function coverageWarnings(entries: LeaderboardEntry[]): string[] {
+  return entries.flatMap((entry) => {
+    const c = entry.coverage;
+    if (!c) return [`Warning: ${entry.tool_name}: coverage not recorded; treat as incomplete`];
+    if (c.complete) return [];
+    return [`Warning: ${entry.tool_name}: incomplete run (${c.incomplete_reasons.join('; ')})`];
+  });
 }
 
 export interface Leaderboard {
@@ -160,6 +195,7 @@ export function addToLeaderboard(
     severity_weighted_recall: scorecard.aggregate.severity_weighted_recall,
     sample_count: scorecard.sample_count,
     conditions: scorecard.conditions,
+    ...(scorecard.coverage ? { coverage: summarizeCoverage(scorecard.coverage) } : {}),
   };
 
   // Remove existing entry for the same tool + version (dedup)
@@ -176,6 +212,17 @@ export function addToLeaderboard(
     entries: ranked,
     last_updated: new Date().toISOString(),
     corpus_version: scorecard.corpus_version || leaderboard.corpus_version,
+  };
+}
+
+function summarizeCoverage(coverage: ScorecardCoverage): EntryCoverage {
+  return {
+    complete: coverage.complete,
+    evaluated: coverage.samples.evaluated.length,
+    failed: coverage.samples.failed.length,
+    not_selected: coverage.samples.not_selected.length,
+    in_corpus: coverage.samples.in_corpus,
+    incomplete_reasons: coverage.incomplete_reasons,
   };
 }
 

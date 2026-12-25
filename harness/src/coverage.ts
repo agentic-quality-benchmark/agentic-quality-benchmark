@@ -73,7 +73,10 @@ export function computeCoverage(
   const reasons: string[] = [];
   if (evaluated.length === 0) reasons.push('no samples were evaluated');
   if (failedIds.size > 0) {
-    reasons.push(`${failedIds.size} of ${seen.size} selected samples failed or timed out`);
+    reasons.push(
+      `${failedIds.size} of ${seen.size} selected samples failed or timed out; ` +
+      'their issues are counted as missed',
+    );
   }
   if (notSelected.length > 0) {
     reasons.push(

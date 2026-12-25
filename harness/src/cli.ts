@@ -231,6 +231,8 @@ export async function runCommand(args: ParsedArgs): Promise<string> {
     if (runResult.samples_failed > 0) {
       const total = runResult.samples_processed + runResult.samples_failed;
       output += '\nSamples failed: ' + runResult.samples_failed + ' of ' + total;
+      const missed = runResult.scorecard.errored?.issues_counted_as_missed ?? 0;
+      output += ' (' + missed + ' issues in them counted as missed)';
     }
     output += '\n' + formatCoverage(runResult.scorecard.coverage);
   }

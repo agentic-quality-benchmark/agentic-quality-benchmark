@@ -255,6 +255,8 @@ export interface MissedIssue {
   ground_truth: GroundTruthIssue;
   sample_id: string;
   domain: Domain;
+  /** Set when the tool never answered for the sample (error or timeout) */
+  reason?: 'sample_errored';
 }
 
 // ─── Results ────────────────────────────────────────────────────────────────
@@ -409,6 +411,8 @@ export interface Scorecard {
   sample_count: number;
   /** Which samples, domains, categories and languages the scores speak for */
   coverage?: import('./coverage.js').ScorecardCoverage;
+  /** Samples the tool gave no answer for; their issues are counted as missed */
+  errored?: { samples: number; issues_counted_as_missed: number };
   evaluation_duration_ms: number;
   /** Tokens and cost, when the adapter reports them */
   usage?: RunUsage;

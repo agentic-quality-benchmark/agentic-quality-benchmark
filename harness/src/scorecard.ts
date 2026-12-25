@@ -75,16 +75,22 @@ export function generateScorecard(data: EvaluationData): Scorecard {
   // 2. Per-domain breakdown
   const by_domain = computeDomainBreakdown(data);
 
+  // Errored samples carry misses, so the breakdowns that look samples up by
+  // id must know them. `data.samples` stays the answered ones.
+  const answeredIds = new Set(data.samples.map((s) => s.id));
+  const errored = (data.coverage?.failed ?? []).filter((s) => !answeredIds.has(s.id));
+  const attempted: EvaluationData = { ...data, samples: [...data.samples, ...errored] };
+
   // 3. Per-difficulty breakdown
-  const by_difficulty = computeDifficultyBreakdown(data);
+  const by_difficulty = computeDifficultyBreakdown(attempted);
 
   // 4. Per-language breakdown
-  const by_language = computeLanguageBreakdown(data);
+  const by_language = computeLanguageBreakdown(attempted);
 
   // 5. Bootstrap CI (if requested)
   let confidence_intervals: MetricsWithCI | undefined;
   if (data.computeCI) {
-    const perSample = buildPerSampleResults(data);
+    const perSample = buildPerSampleResults(attempted);
     confidence_intervals = bootstrapMetricsCI(perSample, { seed: 42 });
   }
 
