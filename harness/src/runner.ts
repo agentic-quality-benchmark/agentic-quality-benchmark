@@ -11,6 +11,7 @@
 
 import { toAdapterSample } from './redact.js';
 import { describeConditions } from './conditions.js';
+import { retryPolicy, withRetry } from './retry.js';
 import type {
   AQBToolAdapter,
   CorpusSample,
@@ -41,6 +42,10 @@ export interface RunnerConfig {
   concurrency: number;
   /** Per-sample timeout in ms (default: 30000) */
   timeout: number;
+  /** Extra attempts after a transient error such as a rate limit (default: 2) */
+  retries?: number;
+  /** Pause before the first retry in ms, doubled each time (default: 1000) */
+  retryDelayMs?: number;
   /** Filter to specific domains */
   domains?: string[];
   /** Max samples to process */
@@ -71,6 +76,8 @@ export interface RunResult {
   usage: RunUsage;
   samples_processed: number;
   samples_failed: number;
+  /** Calls tried again after a transient error */
+  retried_calls: number;
   errors: Array<{ sample_id: string; error: string }>;
   duration_ms: number;
 }
@@ -253,6 +260,8 @@ export async function runEvaluation(config: RunnerConfig): Promise<RunResult> {
   let samplesProcessed = 0;
   let samplesFailed = 0;
   let completed = 0;
+  const retry = retryPolicy(config);
+  let retriedCalls = 0;
 
   await withConcurrency(indexedSamples, config.concurrency, async ({ sample, index }) => {
     const sampleStart = Date.now();
@@ -269,10 +278,12 @@ export async function runEvaluation(config: RunnerConfig): Promise<RunResult> {
 
     try {
       // Run adapter with timeout
+      // The time limit covers all attempts; once it passes, no retry starts
+      let gaveUp = false;
       const findings = await withTimeout(
-        adapter.analyze(toAdapterSample(sample)),
+        withRetry(() => adapter.analyze(toAdapterSample(sample)), retry, () => { retriedCalls++; }, () => gaveUp),
         config.timeout,
-      );
+      ).finally(() => { gaveUp = true; });
 
       const latency = Date.now() - sampleStart;
 
@@ -397,6 +408,7 @@ export async function runEvaluation(config: RunnerConfig): Promise<RunResult> {
       scored: processedSamples,
       timeout_ms: config.timeout,
       concurrency: config.concurrency,
+      retries: retry.retries,
     }),
     true_positives: allTP,
     false_positives: allFP,
@@ -459,6 +471,7 @@ export async function runEvaluation(config: RunnerConfig): Promise<RunResult> {
     usage,
     samples_processed: samplesProcessed,
     samples_failed: samplesFailed,
+    retried_calls: retriedCalls,
     errors,
     duration_ms: duration,
   };

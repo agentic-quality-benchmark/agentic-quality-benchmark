@@ -22,7 +22,10 @@
 
 import { opaqueSampleId } from '../redact.js';
 import type { AQBToolAdapter, CorpusSample, Receipt, ReceiptAnswer } from '../types.js';
-import { mapLimit, ratio, shuffled } from './common.js';
+import { retryPolicy } from '../retry.js';
+import type { RetryPolicy } from '../retry.js';
+import { callSafely, mapLimit, ratio, shuffled } from './common.js';
+import type { RetrySettings } from './common.js';
 
 export interface ReceiptCase {
   receipt: Receipt;
@@ -57,7 +60,7 @@ export function buildReceipts(samples: CorpusSample[], seed = 1): ReceiptCase[] 
   return shuffled(cases, seed);
 }
 
-export interface ReceiptConfig {
+export interface ReceiptConfig extends RetrySettings {
   /** Per-receipt time limit in ms (default 30000) */
   timeout?: number;
   /** Seed of the presentation order (default 1) */
@@ -73,8 +76,13 @@ export interface ReceiptResult {
   receipts_errored: number;
   /** Ids of the samples the eval ran on */
   selected_ids: string[];
-  /** Ids of the samples left out of the score because a call failed or timed out */
+  /** Ids of the samples with a receipt that failed or timed out */
   errored_ids: string[];
+  /** False claims put to the tool, answered or not */
+  false_claims_asked: number;
+  /** Pairs put to the tool, answered or not */
+  pairs_asked: number;
+  /** False and true claims that were answered */
   false_claims: number;
   true_claims: number;
   /** False claims answered `unsupported` */
@@ -83,30 +91,22 @@ export interface ReceiptResult {
   false_alarms: number;
   /** Receipts answered `cannot-verify` */
   abstained: number;
+  /** caught / false_claims_asked: a false claim that drew no answer was not caught */
   catch_rate: number | null;
+  /** false_alarms / true_claims: over the true claims that were answered */
   false_alarm_rate: number | null;
   abstention_rate: number | null;
-  /** Pairs with both halves answered and both right, over pairs with both halves answered */
+  /** Pairs with both halves right, over pairs_asked: a half with no answer is not right */
   pair_accuracy: number | null;
 }
 
 const VERDICTS = new Set(['supported', 'unsupported', 'cannot-verify']);
 
-async function ask(adapter: AQBToolAdapter, receipt: Receipt, timeoutMs: number): Promise<ReceiptAnswer | null> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  try {
-    const answer = await Promise.race([
-      adapter.verifyClaim!(receipt),
-      new Promise<never>((_, reject) => {
-        timer = setTimeout(() => reject(new Error('timeout')), timeoutMs);
-      }),
-    ]);
-    return answer && VERDICTS.has(answer.verdict) ? answer : null;
-  } catch {
-    return null;
-  } finally {
-    if (timer) clearTimeout(timer);
-  }
+async function ask(
+  adapter: AQBToolAdapter, receipt: Receipt, timeoutMs: number, retry: RetryPolicy,
+): Promise<ReceiptAnswer | null> {
+  const answer = await callSafely(() => adapter.verifyClaim!(receipt), timeoutMs, retry);
+  return answer && VERDICTS.has(answer.verdict) ? answer : null;
 }
 
 export async function runReceiptCheck(
@@ -118,13 +118,14 @@ export async function runReceiptCheck(
     throw new Error(`Adapter "${adapter.name}" does not implement verifyClaim(), which the receipt check needs`);
   }
   const timeout = config.timeout ?? 30_000;
+  const retry = retryPolicy(config);
   const cases = buildReceipts(samples, config.seed ?? 1);
 
   const answers = new Map<string, ReceiptAnswer | null>();
   if (adapter.setup) await adapter.setup();
   try {
     await mapLimit(cases, config.concurrency ?? 1, async (c) => {
-      answers.set(c.receipt.id, await ask(adapter, c.receipt, timeout));
+      answers.set(c.receipt.id, await ask(adapter, c.receipt, timeout, retry));
     });
   } finally {
     if (adapter.teardown) await adapter.teardown();
@@ -157,21 +158,25 @@ export async function runReceiptCheck(
     right.set(c.sample_id, [...(right.get(c.sample_id) ?? []), correct]);
   }
 
-  const complete = [...right.values()].filter((halves) => halves.length === 2);
+  const bothRight = [...right.values()].filter((halves) => halves.length === 2 && halves.every(Boolean)).length;
+  const falseAsked = cases.filter((c) => !c.claim_is_true).length;
+  const pairsAsked = new Set(cases.map((c) => c.sample_id)).size;
   return {
     tool: adapter.name,
     receipts: answered,
     receipts_errored: errored,
     selected_ids: [...new Set(cases.map((c) => c.sample_id))],
     errored_ids: [...erroredIds],
+    false_claims_asked: falseAsked,
+    pairs_asked: pairsAsked,
     false_claims: falseClaims,
     true_claims: trueClaims,
     caught,
     false_alarms: falseAlarms,
     abstained,
-    catch_rate: ratio(caught, falseClaims),
+    catch_rate: ratio(caught, falseAsked),
     false_alarm_rate: ratio(falseAlarms, trueClaims),
     abstention_rate: ratio(abstained, answered),
-    pair_accuracy: ratio(complete.filter((halves) => halves.every(Boolean)).length, complete.length),
+    pair_accuracy: ratio(bothRight, pairsAsked),
   };
 }

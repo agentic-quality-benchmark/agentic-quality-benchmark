@@ -9,6 +9,7 @@ export interface ParsedArgs {
   sample?: number;
   concurrency?: number;
   timeout?: number;
+  retries?: number;
   command: string | undefined;
   adapter?: string;
   corpus?: string;

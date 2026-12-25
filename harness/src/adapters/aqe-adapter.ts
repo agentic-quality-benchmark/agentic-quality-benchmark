@@ -139,7 +139,7 @@ export class AQEAdapter extends BaseAdapter {
       if (!this.mcpAvailable) {
         console.warn(
           '[AQEAdapter] AQE MCP server is not available. ' +
-          'Running in mock mode — analyze() will return empty results.',
+          'Running in mock mode: analyze() will fail on every sample.',
         );
       }
     } catch {
@@ -159,8 +159,9 @@ export class AQEAdapter extends BaseAdapter {
    * results.
    */
   async runTool(sample: AdapterSample): Promise<RawToolOutput> {
+    // Not "no findings": nothing reviewed the sample, and the runner must see that.
     if (!this.mcpAvailable) {
-      return { tool: 'aqe', raw: { results: [] }, format: 'custom' };
+      throw new Error('AQE adapter is a stub with no connection to AQE: it reviewed nothing');
     }
 
     // Future: dispatch to domain-specific MCP tools

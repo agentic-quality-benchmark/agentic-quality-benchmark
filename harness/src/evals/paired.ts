@@ -15,9 +15,11 @@
 import { matchFindings } from '../matcher.js';
 import { opaqueSampleId, presentedDomain, toAdapterSample } from '../redact.js';
 import type { AdapterSample, AQBToolAdapter, CorpusSample } from '../types.js';
+import { retryPolicy } from '../retry.js';
 import { analyzeSafely, mapLimit, ratio, shuffled } from './common.js';
+import type { RetrySettings } from './common.js';
 
-export interface PairedConfig {
+export interface PairedConfig extends RetrySettings {
   /** Per-sample time limit in ms (default 30000) */
   timeout?: number;
   /** Seed of the presentation order (default 1) */
@@ -36,8 +38,11 @@ export interface PairOutcome {
 
 export interface PairedResult {
   tool: string;
-  /** Pairs scored: both runs returned */
+  /** Pairs the tool was asked about */
+  pairs_attempted: number;
+  /** Pairs on which both runs returned */
   pairs: number;
+  /** Pairs on which a run failed or timed out. They count as not detected. */
   pairs_errored: number;
   detected_before: number;
   flagged_after: number;
@@ -47,18 +52,19 @@ export interface PairedResult {
   persisted: number;
   /** Not detected before the fix, flagged after it */
   appeared: number;
+  /** detected_before / pairs_attempted: an errored pair is a miss */
   detection_rate: number | null;
-  /** discriminated / pairs */
+  /** discriminated / pairs_attempted: an errored pair is not discriminated */
   discrimination_rate: number | null;
   /** persisted / detected_before: how much of the detection ignores the fix */
   persistence_rate: number | null;
-  /** flagged_after / pairs */
+  /** flagged_after / pairs: over the pairs that returned, since an errored one shows nothing */
   post_fix_flag_rate: number | null;
   mean_findings_before: number | null;
   mean_findings_after: number | null;
   /** Ids of the samples the eval ran on */
   selected_ids: string[];
-  /** Ids of the samples left out of the score because a call failed or timed out */
+  /** Ids of the pairs on which a call failed or timed out */
   errored_ids: string[];
   outcomes: PairOutcome[];
 }
@@ -80,6 +86,7 @@ export async function runPairedFix(
   config: PairedConfig = {},
 ): Promise<PairedResult> {
   const timeout = config.timeout ?? 30_000;
+  const retry = retryPolicy(config);
   const pairs = samples.filter((s) => s.fix && s.ground_truth.issues.length > 0);
 
   const tasks = shuffled(
@@ -96,7 +103,7 @@ export async function runPairedFix(
   try {
     await mapLimit(tasks, config.concurrency ?? 1, async (task) => {
       const view = task.after ? toFixedAdapterSample(task.sample) : toAdapterSample(task.sample);
-      (task.after ? after : before).set(task.sample.id, await analyzeSafely(adapter, view, timeout));
+      (task.after ? after : before).set(task.sample.id, await analyzeSafely(adapter, view, timeout, retry));
     });
   } finally {
     if (adapter.teardown) await adapter.teardown();
@@ -139,6 +146,7 @@ export async function runPairedFix(
 
   return {
     tool: adapter.name,
+    pairs_attempted: pairs.length,
     pairs: n,
     pairs_errored: erroredIds.length,
     detected_before: detected,
@@ -146,8 +154,8 @@ export async function runPairedFix(
     discriminated,
     persisted,
     appeared: count((o) => !o.detected_before && o.flagged_after),
-    detection_rate: ratio(detected, n),
-    discrimination_rate: ratio(discriminated, n),
+    detection_rate: ratio(detected, pairs.length),
+    discrimination_rate: ratio(discriminated, pairs.length),
     persistence_rate: ratio(persisted, detected),
     post_fix_flag_rate: ratio(flagged, n),
     mean_findings_before: ratio(sum((o) => o.findings_before), n),

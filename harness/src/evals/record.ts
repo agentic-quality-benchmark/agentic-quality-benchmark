@@ -42,10 +42,12 @@ export interface EvalRunInput {
   manifest?: CorpusManifest;
   /** Ids the eval ran on, as its result reports them */
   selectedIds: string[];
-  /** Ids left out of the score because a call failed or timed out */
+  /** Ids on which a call failed or timed out */
   erroredIds: string[];
   timeout_ms: number;
   concurrency: number;
+  /** Extra attempts after a transient error (default 0) */
+  retries?: number;
   parameters?: Record<string, number>;
 }
 
@@ -79,6 +81,7 @@ export function describeEvalRun(input: EvalRunInput): EvalRunRecord {
       .slice(0, 16),
     conditions: describeConditions({
       adapter: single, selected, scored, timeout_ms: input.timeout_ms, concurrency: input.concurrency,
+      retries: input.retries,
     }),
     coverage: computeCoverage(selected, { corpus: input.corpus, manifest: input.manifest, failed }),
   };

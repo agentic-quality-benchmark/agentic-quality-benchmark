@@ -98,6 +98,9 @@ marked incomplete, with reasons, when it falls short of the manifest or samples 
 A sample the tool gave no answer for (an error or a timeout) is not left out of the score: every
 issue in it counts as missed, and a clean one earns no true negative. `llm-raw` raises an error on
 a failed call or an answer with no findings list, so neither can pass as "nothing found".
+A call that fails with a transient error (a rate limit, an overloaded service, a dropped
+connection) is tried again, twice by default (`--retries N`), inside the same per-sample time
+limit. Any other error is final at once. The retry limit is part of the recorded conditions.
 
 `harness/tests/controls.test.ts` pins what the numbers mean by running four control adapters over
 the real corpus. One that returns the ground truth scores 1.0. One that returns nothing, one that
@@ -147,7 +150,9 @@ What they do not show:
   or about behaviour unchanged are not covered. Of the built-in adapters only `claude-cli`
   implements `verifyClaim()`.
 
-All four take `--sample N` (a fixed pseudo-random subset), `--concurrency N` and `--timeout ms`.
+All four take `--sample N` (a fixed pseudo-random subset), `--concurrency N`, `--timeout ms` and
+`--retries N`. A call that still failed counts against the tool: a pair is not detected, a false
+claim is not caught, a failed run agrees with no other run, and a reviewer that failed found nothing.
 First results from a model are in [results/](results/).
 
 ## What is and is not here

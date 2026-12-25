@@ -33,7 +33,7 @@
 | `information` | The fields of a sample a tool is shown, and a hash of the issue-type vocabulary and shown content |
 | `samples` | Counts and hashes of the samples selected and of those scored |
 | `resources` | What the adapter declares through `declareResources()`: tools, network, token budget, model. Null when it declares nothing |
-| `budget` | Time limit per sample and concurrency |
+| `budget` | Time limit per sample, concurrency, and retries after a transient error (absent on older records, where it was 0) |
 | `grader` | Harness version, and a hash of the matcher settings and of its results on fixed probes |
 | `isolation` | `in-process`: adapter code can read the corpus |
 

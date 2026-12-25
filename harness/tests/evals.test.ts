@@ -353,13 +353,17 @@ describe('residual-defect estimate', () => {
     expect(r.found_by_one_share).toBeCloseTo(20 / 27);
   });
 
-  it('leaves out a sample when any reviewer failed on it', async () => {
+  it('keeps a sample a reviewer failed on, with that reviewer finding nothing there', async () => {
     let calls = 0;
     const failing = adapter('failing', async (s) => { if (++calls === 1) throw new Error('boom'); return oracle.analyze(s); });
     const r = await runResidual([oracle, failing], withFix.slice(0, 5));
     expect(r.samples).toBe(4);
     expect(r.samples_errored).toBe(1);
-    expect(r.true_total).toBe(4);
+    expect(r.true_total).toBe(5);
+    expect(r.reviewers).toEqual([
+      { tool: 'oracle', found: 5, recall: 1 },
+      { tool: 'failing', found: 4, recall: 0.8 },
+    ]);
   });
 });
 
@@ -448,8 +452,8 @@ describe('eval commands', () => {
   it('paired: a tool that flags line 1 everywhere detects no real bug', async () => {
     const out = await evalCommand(args('paired'));
     expect(out).toContain('Paired fix run: fixture-noise');
-    expect(out).toContain('Pairs scored: 12   errored: 0');
-    expect(out).toMatch(/Detected before the fix:\s+0\s+\(0\.0%\)/);
+    expect(out).toContain('Pairs asked: 12   scored: 12   errored: 0');
+    expect(out).toMatch(/Detected before the fix:\s+0\s+\(0\.0% of pairs asked\)/);
     expect(out).toContain('Findings per file: 1.00 before, 1.00 after');
   });
 
@@ -479,7 +483,7 @@ describe('eval commands', () => {
     expect(json.tools).toEqual([{ name: 'fixture-noise', version: expect.any(String), resources: null }]);
     expect(json.selected_ids).toHaveLength(12);
     expect(json.conditions.samples).toMatchObject({ selected: 12, scored: 12 });
-    expect(json.conditions.budget).toEqual({ timeout_ms: 30_000, concurrency: 1 });
+    expect(json.conditions.budget).toEqual({ timeout_ms: 30_000, concurrency: 1, retries: 2 });
     expect(json.coverage.complete).toBe(false);
     expect(json.coverage.samples.evaluated).toHaveLength(12);
     expect(json.coverage.samples.not_selected).toHaveLength(corpus.length - 12);

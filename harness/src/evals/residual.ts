@@ -24,7 +24,9 @@
 import { matchFindings } from '../matcher.js';
 import { toAdapterSample } from '../redact.js';
 import type { AQBToolAdapter, CorpusSample } from '../types.js';
+import { retryPolicy } from '../retry.js';
 import { analyzeSafely, mapLimit, ratio } from './common.js';
+import type { RetrySettings } from './common.js';
 
 export interface ResidualEstimate {
   /** 'chapman' for two reviewers, 'chao' for three or more */
@@ -90,10 +92,11 @@ export interface ResidualResult {
   reviewers: Array<{ tool: string; found: number; recall: number | null }>;
   /** Samples every reviewer returned on */
   samples: number;
+  /** Samples on which a reviewer failed or timed out. That reviewer found nothing there. */
   samples_errored: number;
   /** Ids of the samples the eval ran on */
   selected_ids: string[];
-  /** Ids of the samples left out of the score because a call failed or timed out */
+  /** Ids of the samples on which a call failed or timed out */
   errored_ids: string[];
   true_total: number;
   true_remaining: number;
@@ -108,7 +111,7 @@ export interface ResidualResult {
   pairs: ReviewerPair[];
 }
 
-export interface ResidualConfig {
+export interface ResidualConfig extends RetrySettings {
   /** Per-sample time limit in ms (default 30000) */
   timeout?: number;
   /** Samples in flight at once per reviewer (default 1) */
@@ -172,6 +175,7 @@ export async function runResidual(
 ): Promise<ResidualResult> {
   if (adapters.length < 2) throw new Error('A residual estimate needs at least two reviewers');
   const timeout = config.timeout ?? 30_000;
+  const retry = retryPolicy(config);
   const withIssues = samples.filter((s) => s.ground_truth.issues.length > 0);
 
   // detected[r] maps sample id to the indices of the issues reviewer r found, or null on error
@@ -181,7 +185,7 @@ export async function runResidual(
     if (adapter.setup) await adapter.setup();
     try {
       await mapLimit(withIssues, config.concurrency ?? 1, async (sample) => {
-        const findings = await analyzeSafely(adapter, toAdapterSample(sample), timeout);
+        const findings = await analyzeSafely(adapter, toAdapterSample(sample), timeout, retry);
         if (!findings) {
           mine.set(sample.id, null);
           return;
@@ -204,12 +208,11 @@ export async function runResidual(
   const erroredIds: string[] = [];
   for (const sample of withIssues) {
     const rows = detected.map((d) => d.get(sample.id) ?? null);
-    if (rows.some((r) => r === null)) {
-      erroredIds.push(sample.id);
-      continue;
-    }
-    scored++;
-    sample.ground_truth.issues.forEach((_, index) => rows.forEach((hits, r) => found[r].push(hits!.has(index))));
+    // A reviewer that failed on a sample found none of its defects: the
+    // sample stays in the count, so failing cannot shrink the true total.
+    if (rows.some((r) => r === null)) erroredIds.push(sample.id);
+    else scored++;
+    sample.ground_truth.issues.forEach((_, index) => rows.forEach((hits, r) => found[r].push(hits?.has(index) ?? false)));
   }
 
   return scorePanel(adapters.map((a) => a.name), found, scored, erroredIds.length, {

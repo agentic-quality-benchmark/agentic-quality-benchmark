@@ -55,7 +55,8 @@ Commands:
   score             Compute metrics from a results JSON file
   validate-corpus   Validate corpus samples
   paired            Paired fix run: is a defect reported before its fix and not after? (--adapter, --corpus)
-                    The four eval commands also take --sample N, --concurrency N, --timeout ms
+                    run and the four evals take --concurrency N, --timeout ms, --retries N
+                    (after a transient error; default 2); the evals also take --sample N
   stability         Run a tool several times and compare the findings (--adapter, --corpus, --runs)
   residual          Estimate the defects a panel missed from its overlap (--adapter a,b[,c], --corpus)
   receipt           Receipt check: does a tool catch a false "fixed" claim? (--adapter, --corpus)
@@ -119,6 +120,7 @@ export function parseCliArgs(argv: string[]): ParsedArgs {
       sample: { type: 'string' },
       concurrency: { type: 'string' },
       timeout: { type: 'string' },
+      retries: { type: 'string' },
     },
     allowPositionals: true,
     strict: false,
@@ -145,6 +147,7 @@ export function parseCliArgs(argv: string[]): ParsedArgs {
     sample: values.sample ? parseInt(values.sample as string, 10) || undefined : undefined,
     concurrency: values.concurrency ? parseInt(values.concurrency as string, 10) || undefined : undefined,
     timeout: values.timeout ? parseInt(values.timeout as string, 10) || undefined : undefined,
+    retries: /^\d+$/.test(String(values.retries)) ? parseInt(values.retries as string, 10) : undefined,
     limit: limit !== undefined && !Number.isNaN(limit) ? limit : undefined,
   };
 }
@@ -182,8 +185,9 @@ export async function runCommand(args: ParsedArgs): Promise<string> {
     runResult = await runEvaluation({
       adapter: adapterName,
       corpusDir: args.corpus,
-      concurrency: 4,
-      timeout: 30_000,
+      concurrency: args.concurrency ?? 4,
+      timeout: args.timeout ?? 30_000,
+      retries: args.retries,
       domains: args.domain ? [args.domain] : undefined,
       limit: args.limit,
     });
@@ -233,6 +237,9 @@ export async function runCommand(args: ParsedArgs): Promise<string> {
       output += '\nSamples failed: ' + runResult.samples_failed + ' of ' + total;
       const missed = runResult.scorecard.errored?.issues_counted_as_missed ?? 0;
       output += ' (' + missed + ' issues in them counted as missed)';
+    }
+    if (runResult.retried_calls > 0) {
+      output += '\nCalls retried after a transient error: ' + runResult.retried_calls;
     }
     output += '\n' + formatCoverage(runResult.scorecard.coverage);
   }

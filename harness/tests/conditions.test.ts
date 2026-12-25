@@ -122,7 +122,7 @@ describe('what a run records and shows', () => {
     const c = scorecard.conditions!;
     expect(c.samples).toMatchObject({ selected: 4, scored: 3 });
     expect(c.samples.scored_digest).not.toBe(c.samples.selected_digest);
-    expect(c.budget).toEqual({ timeout_ms: 1000, concurrency: 1 });
+    expect(c.budget).toEqual({ timeout_ms: 1000, concurrency: 1, retries: 2 });
     expect(c.isolation).toBe('in-process');
   });
 

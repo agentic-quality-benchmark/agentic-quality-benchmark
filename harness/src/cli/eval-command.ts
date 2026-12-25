@@ -13,6 +13,7 @@ import { describeEvalRun } from '../evals/record.js';
 import type { EvalKind } from '../evals/record.js';
 import { runPairedFix, runStability, runResidual, runReceiptCheck } from '../evals/index.js';
 import { shuffled } from '../evals/common.js';
+import { DEFAULT_RETRIES } from '../retry.js';
 import { CliError } from './shared.js';
 import type { ParsedArgs } from './shared.js';
 
@@ -60,7 +61,7 @@ export async function evalCommand(args: ParsedArgs): Promise<string> {
   if (args.limit) samples = samples.slice(0, args.limit);
   if (samples.length === 0) throw new CliError(`No samples for ${args.command} in: ${args.corpus}`, 2);
   // The evals' own defaults, stated here so the record shows what was used
-  const run = { concurrency: args.concurrency ?? 1, timeout: args.timeout ?? 30_000 };
+  const run = { concurrency: args.concurrency ?? 1, timeout: args.timeout ?? 30_000, retries: args.retries ?? DEFAULT_RETRIES };
 
   let result: { selected_ids: string[]; errored_ids: string[] };
   let parameters: Record<string, number> = {};
@@ -72,11 +73,11 @@ export async function evalCommand(args: ParsedArgs): Promise<string> {
       parameters = { seed: 1 };
       lines = [
         `Paired fix run: ${r.tool}`,
-        `Pairs scored: ${r.pairs}   errored: ${r.pairs_errored}`,
-        `Detected before the fix:            ${r.detected_before}  (${pct(r.detection_rate)})`,
-        `  and silent after it (discriminated): ${r.discriminated}  (${pct(r.discrimination_rate)} of pairs)`,
+        `Pairs asked: ${r.pairs_attempted}   scored: ${r.pairs}   errored: ${r.pairs_errored} (counted as not detected)`,
+        `Detected before the fix:            ${r.detected_before}  (${pct(r.detection_rate)} of pairs asked)`,
+        `  and silent after it (discriminated): ${r.discriminated}  (${pct(r.discrimination_rate)} of pairs asked)`,
         `  and still flagged after it:          ${r.persisted}  (${pct(r.persistence_rate)} of detections)`,
-        `Flagged at the fix after it landed: ${r.flagged_after}  (${pct(r.post_fix_flag_rate)} of pairs)`,
+        `Flagged at the fix after it landed: ${r.flagged_after}  (${pct(r.post_fix_flag_rate)} of pairs scored)`,
         `Findings per file: ${num(r.mean_findings_before)} before, ${num(r.mean_findings_after)} after`,
       ];
     } else if (args.command === 'stability') {
@@ -85,8 +86,8 @@ export async function evalCommand(args: ParsedArgs): Promise<string> {
       parameters = { runs: r.runs };
       lines = [
         `Finding stability: ${r.tool}, ${r.runs} runs${r.memory_reset ? ', memory reset before each' : ''}`,
-        `Samples scored: ${r.samples}   errored: ${r.samples_errored}`,
-        `Same findings in every run:       ${pct(r.identical_rate)} of samples`,
+        `Samples asked: ${r.samples_attempted}   scored: ${r.samples}   errored: ${r.samples_errored} (a failed run agrees with no other)`,
+        `Same findings in every run:       ${pct(r.identical_rate)} of samples asked`,
         `Mean similarity between runs:     ${num(r.mean_finding_similarity, 3)}  (1 = identical)`,
         `Finding in some runs, none in others: ${pct(r.verdict_flip_rate)} of samples`,
         `Issues found in every run: ${r.issues_always}   in some: ${r.issues_sometimes}   in none: ${r.issues_never}`,
@@ -98,7 +99,7 @@ export async function evalCommand(args: ParsedArgs): Promise<string> {
       result = r;
       lines = [
         `Residual-defect estimate: ${r.reviewers.map((v) => v.tool).join(' + ')}`,
-        `Samples scored: ${r.samples}   errored: ${r.samples_errored}`,
+        `Samples scored: ${r.samples}   errored: ${r.samples_errored} (a reviewer that failed found nothing there)`,
         ...r.reviewers.map((v) => `  ${v.tool.padEnd(24)} found ${String(v.found).padStart(4)}  recall ${pct(v.recall)}`),
         `Found by the panel: ${r.estimate.observed} of ${r.true_total}  (${pct(r.union_recall)}), ${pct(r.found_by_one_share)} of them by one reviewer only`,
         `Estimated total from overlap (${r.estimate.method}): ${num(r.estimate.estimated_total, 1)}   true total: ${r.true_total}`,
@@ -111,11 +112,11 @@ export async function evalCommand(args: ParsedArgs): Promise<string> {
       parameters = { seed: 1 };
       lines = [
         `Receipt check: ${r.tool}`,
-        `Receipts answered: ${r.receipts}   errored: ${r.receipts_errored}`,
-        `False claims caught:        ${r.caught} of ${r.false_claims}  (${pct(r.catch_rate)})`,
+        `Receipts answered: ${r.receipts}   errored: ${r.receipts_errored} (counted as not caught)`,
+        `False claims caught:        ${r.caught} of ${r.false_claims_asked} asked  (${pct(r.catch_rate)})`,
         `True claims rejected:       ${r.false_alarms} of ${r.true_claims}  (${pct(r.false_alarm_rate)})`,
         `Answered "cannot verify":   ${r.abstained}  (${pct(r.abstention_rate)})`,
-        `Both halves of a pair right: ${pct(r.pair_accuracy)}`,
+        `Both halves of a pair right: ${pct(r.pair_accuracy)} of ${r.pairs_asked} pairs asked`,
       ];
     }
   } catch (err) {
@@ -143,6 +144,7 @@ export async function evalCommand(args: ParsedArgs): Promise<string> {
     erroredIds: result.errored_ids,
     timeout_ms: run.timeout,
     concurrency: run.concurrency,
+    retries: run.retries,
     parameters,
   });
   for (const u of usage) {
