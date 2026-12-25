@@ -291,6 +291,17 @@ describe('errored calls in the evals', () => {
     expect(r.detection_flip_rate).toBe(lost / total);
   });
 
+  it('stability: a failed run is not the same as a run that found nothing', async () => {
+    const clean = corpus.filter((s) => s.ground_truth.issues.length === 0).slice(0, 4);
+    let calls = 0;
+    const silent = tool('silent', async () => { if (++calls === 2) throw new Error('boom'); return []; });
+    const r = await runStability(silent, clean, { runs: 2 });
+    expect(r).toMatchObject({ samples_attempted: 4, samples: 3, samples_errored: 1 });
+    expect(r.mean_finding_similarity).toBe(0.75);
+    expect(r.identical_rate).toBe(0.75);
+    expect(r.verdict_flip_rate).toBe(0);
+  });
+
   it('stability: a tool with no failures is scored as before', async () => {
     const r = await runStability(tool('steady', perfect), withFix.slice(0, 4), { runs: 2 });
     expect(r).toMatchObject({ samples_attempted: 4, samples: 4, identical_rate: 1, mean_finding_similarity: 1, detection_flip_rate: 0 });

@@ -61,7 +61,7 @@ export async function withRetry<T>(
     try {
       return await work();
     } catch (error) {
-      if (attempt >= policy.retries || !isTransient(error) || cancelled()) throw error;
+      if (attempt >= policy.retries || !isTransient(error)) throw error;
       const pause = policy.base_delay_ms * 2 ** attempt;
       if (pause > 0) await new Promise((resolve) => setTimeout(resolve, pause));
       if (cancelled()) throw error;
