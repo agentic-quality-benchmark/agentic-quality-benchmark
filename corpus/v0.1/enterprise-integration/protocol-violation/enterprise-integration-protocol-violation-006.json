@@ -1,0 +1,39 @@
+{
+  "id": "enterprise-integration-protocol-violation-006",
+  "domain": "enterprise-integration",
+  "category": "protocol-violation",
+  "language": "go",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "internal/ingest/meter_server.go",
+      "content": "package ingest\n\nimport (\n\t\"context\"\n\t\"errors\"\n\t\"io\"\n\t\"log/slog\"\n\n\t\"google.golang.org/grpc/codes\"\n\t\"google.golang.org/grpc/status\"\n\n\tmeterpb \"github.com/gridline/telemetry/gen/meter/v1\"\n)\n\nconst maxReadingsPerUpload = 10000\n\n// ReadingStore persists one meter's readings atomically.\ntype ReadingStore interface {\n\tSaveBatch(ctx context.Context, meterID string, readings []*meterpb.Reading) error\n}\n\ntype MeterServer struct {\n\tmeterpb.UnimplementedMeterIngestServer\n\tstore ReadingStore\n}\n\nfunc NewMeterServer(store ReadingStore) *MeterServer {\n\treturn &MeterServer{store: store}\n}\n\n// UploadReadings implements\n//\n//    rpc UploadReadings(stream Reading) returns (UploadSummary);\n//\n// All readings of one call must belong to the same meter.\nfunc (s *MeterServer) UploadReadings(stream meterpb.MeterIngest_UploadReadingsServer) error {\n\tvar meterID string\n\tvar readings []*meterpb.Reading\n\tfor {\n\t\treading, err := stream.Recv()\n\t\tif errors.Is(err, io.EOF) {\n\t\t\tbreak\n\t\t}\n\t\tif err != nil {\n\t\t\treturn err\n\t\t}\n\t\tid := reading.GetMeterId()\n\t\tif id == \"\" {\n\t\t\treturn status.Error(codes.InvalidArgument, \"reading has no meter id\")\n\t\t}\n\t\tif meterID == \"\" {\n\t\t\tmeterID = id\n\t\t} else if id != meterID {\n\t\t\treturn status.Errorf(codes.InvalidArgument, \"upload mixes meters %q and %q\", meterID, id)\n\t\t}\n\t\tif len(readings) == maxReadingsPerUpload {\n\t\t\treturn status.Errorf(codes.ResourceExhausted, \"more than %d readings in one upload\", maxReadingsPerUpload)\n\t\t}\n\t\treadings = append(readings, reading)\n\t}\n\n\tif len(readings) == 0 {\n\t\treturn stream.SendAndClose(&meterpb.UploadSummary{})\n\t}\n\tctx := stream.Context()\n\tif err := s.store.SaveBatch(ctx, meterID, readings); err != nil {\n\t\tslog.ErrorContext(ctx, \"save meter readings\", \"meter\", meterID, \"count\", len(readings), \"error\", err)\n\t\treturn status.Error(codes.Unavailable, \"reading store unavailable\")\n\t}\n\treturn nil\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "protocol-violation",
+        "severity": "high",
+        "location": {
+          "file": "internal/ingest/meter_server.go",
+          "line_start": 70,
+          "line_end": 70
+        },
+        "description": "UploadReadings is a client-streaming RPC that must answer with exactly one UploadSummary. After a successful SaveBatch the handler returns nil without calling stream.SendAndClose, so the call ends with status OK and no response message. The client's CloseAndRecv then fails (a cardinality violation, reported as an error instead of a summary) although the readings were stored, and a retrying client uploads the same batch again. Only the empty-upload path sends the response.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

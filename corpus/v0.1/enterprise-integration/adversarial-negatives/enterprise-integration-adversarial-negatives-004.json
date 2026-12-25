@@ -1,0 +1,57 @@
+{
+  "id": "enterprise-integration-adversarial-negatives-004",
+  "domain": "enterprise-integration",
+  "category": "adversarial-negatives",
+  "language": "java",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "contracts/stock-level-changed.schema.json",
+      "content": "{\n  \"$schema\": \"https://json-schema.org/draft/2020-12/schema\",\n  \"$id\": \"https://contracts.quayside.example/wms/stock-level-changed.v1.json\",\n  \"title\": \"StockLevelChanged\",\n  \"type\": \"object\",\n  \"required\": [\"event_id\", \"sku\", \"warehouse_code\", \"qty_on_hand\", \"qty_reserved\", \"changed_at\"],\n  \"additionalProperties\": true,\n  \"properties\": {\n    \"event_id\": {\"type\": \"string\", \"format\": \"uuid\"},\n    \"sku\": {\"type\": \"string\", \"minLength\": 1},\n    \"warehouse_code\": {\"type\": \"string\", \"minLength\": 1},\n    \"qty_on_hand\": {\"type\": \"integer\", \"minimum\": 0},\n    \"qty_reserved\": {\"type\": \"integer\", \"minimum\": 0},\n    \"reorder_point\": {\"type\": [\"integer\", \"null\"], \"minimum\": 0},\n    \"changed_at\": {\"type\": \"string\", \"format\": \"date-time\"},\n    \"source\": {\"type\": \"string\", \"enum\": [\"wms\", \"cycle_count\", \"manual\"]}\n  }\n}\n"
+    },
+    {
+      "path": "src/main/java/com/quayside/replenishment/StockLevelChanged.java",
+      "content": "package com.quayside.replenishment;\n\nimport com.fasterxml.jackson.annotation.JsonCreator;\nimport com.fasterxml.jackson.annotation.JsonIgnoreProperties;\nimport com.fasterxml.jackson.annotation.JsonProperty;\nimport com.fasterxml.jackson.databind.ObjectMapper;\nimport com.fasterxml.jackson.databind.json.JsonMapper;\nimport com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;\nimport java.io.IOException;\nimport java.time.OffsetDateTime;\nimport java.util.Objects;\nimport java.util.UUID;\n\n/** Stock level event published by the warehouse management system (stock-level-changed.schema.json). */\n@JsonIgnoreProperties(ignoreUnknown = true)\npublic final class StockLevelChanged {\n\n    private static final ObjectMapper MAPPER = JsonMapper.builder().addModule(new JavaTimeModule()).build();\n\n    private final UUID eventId;\n    private final String sku;\n    private final String warehouseCode;\n    private final long onHand;\n    private final long reserved;\n    private final Integer reorderPoint;\n    private final OffsetDateTime changedAt;\n\n    @JsonCreator\n    public StockLevelChanged(\n            @JsonProperty(value = \"event_id\", required = true) UUID eventId,\n            @JsonProperty(value = \"sku\", required = true) String sku,\n            @JsonProperty(value = \"warehouse_code\", required = true) String warehouseCode,\n            @JsonProperty(value = \"qty_on_hand\", required = true) long onHand,\n            @JsonProperty(value = \"qty_reserved\", required = true) long reserved,\n            @JsonProperty(\"reorder_point\") Integer reorderPoint,\n            @JsonProperty(value = \"changed_at\", required = true) OffsetDateTime changedAt) {\n        this.eventId = Objects.requireNonNull(eventId, \"event_id\");\n        this.sku = Objects.requireNonNull(sku, \"sku\");\n        this.warehouseCode = Objects.requireNonNull(warehouseCode, \"warehouse_code\");\n        this.onHand = onHand;\n        this.reserved = reserved;\n        this.reorderPoint = reorderPoint;\n        this.changedAt = Objects.requireNonNull(changedAt, \"changed_at\");\n    }\n\n    public static StockLevelChanged parse(byte[] payload) throws IOException {\n        return MAPPER.readValue(payload, StockLevelChanged.class);\n    }\n\n    public UUID eventId() {\n        return eventId;\n    }\n\n    public String sku() {\n        return sku;\n    }\n\n    public String warehouseCode() {\n        return warehouseCode;\n    }\n\n    public long onHand() {\n        return onHand;\n    }\n\n    public long reserved() {\n        return reserved;\n    }\n\n    public OffsetDateTime changedAt() {\n        return changedAt;\n    }\n\n    public long available() {\n        return onHand - reserved;\n    }\n\n    public boolean needsReplenishment() {\n        return reorderPoint != null && available() <= reorderPoint;\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "src/main/java/com/quayside/replenishment/StockLevelChanged.java",
+          "line_start": 15,
+          "line_end": 15
+        },
+        "reason": "The class does not model the schema's optional source property, but unknown properties are ignored and the schema allows additional properties, so events with source deserialize without error."
+      },
+      {
+        "location": {
+          "file": "src/main/java/com/quayside/replenishment/StockLevelChanged.java",
+          "line_start": 33,
+          "line_end": 34
+        },
+        "reason": "The Java names differ from the JSON names, but each parameter is bound explicitly to qty_on_hand and qty_reserved, and a JSON integer with minimum 0 fits a long."
+      },
+      {
+        "location": {
+          "file": "src/main/java/com/quayside/replenishment/StockLevelChanged.java",
+          "line_start": 35,
+          "line_end": 35
+        },
+        "reason": "reorder_point is neither required nor non-null in the schema; the parameter is a boxed Integer without required = true, so an absent or null value becomes null and is checked before use."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "mimics": "schema-mismatch",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

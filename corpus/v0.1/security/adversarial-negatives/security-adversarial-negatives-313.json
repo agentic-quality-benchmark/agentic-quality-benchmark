@@ -1,0 +1,61 @@
+{
+  "id": "security-adversarial-negatives-313",
+  "domain": "security",
+  "category": "adversarial-negatives",
+  "language": "java",
+  "difficulty": 5,
+  "files": [
+    {
+      "path": "src/main/java/com/parcelhub/notify/WebhookSender.java",
+      "content": "package com.parcelhub.notify;\n\nimport java.io.IOException;\nimport java.io.InputStream;\nimport java.io.OutputStream;\nimport java.net.Inet4Address;\nimport java.net.InetAddress;\nimport java.net.InetSocketAddress;\nimport java.net.Proxy;\nimport java.net.Socket;\nimport java.net.URI;\nimport java.net.URISyntaxException;\nimport java.net.UnknownHostException;\nimport java.nio.charset.StandardCharsets;\nimport java.util.Locale;\nimport java.util.concurrent.ScheduledExecutorService;\nimport java.util.concurrent.ScheduledFuture;\nimport java.util.concurrent.TimeUnit;\nimport java.util.regex.Matcher;\nimport java.util.regex.Pattern;\nimport javax.net.ssl.SSLParameters;\nimport javax.net.ssl.SSLSocket;\nimport javax.net.ssl.SSLSocketFactory;\n\n/** Posts shipment events to merchant-configured HTTPS endpoints over IPv4. */\npublic final class WebhookSender {\n    private static final int PORT = 443;\n    private static final int CONNECT_TIMEOUT_MS = 3_000;\n    private static final int READ_TIMEOUT_MS = 5_000;\n    private static final int DELIVERY_TIMEOUT_MS = 12_000;\n    private static final int MAX_URL_LENGTH = 2_000;\n    private static final int MAX_BODY_BYTES = 256 * 1024;\n    private static final int MAX_STATUS_LINE_BYTES = 128;\n    private static final Pattern HOST = Pattern.compile(\"[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?\");\n    private static final Pattern STATUS_LINE = Pattern.compile(\"HTTP/1\\\\.[01] ([1-5][0-9]{2})( .*)?\");\n\n    private record Target(String host, String requestTarget) {}\n\n    private final SSLSocketFactory tlsFactory;\n    private final ScheduledExecutorService timer;\n\n    public WebhookSender(SSLSocketFactory tlsFactory, ScheduledExecutorService timer) {\n        this.tlsFactory = tlsFactory;\n        this.timer = timer;\n    }\n\n    /** Sends the payload and returns the HTTP status code. Redirect responses are returned, not followed. */\n    public int deliver(String targetUrl, byte[] jsonBody) throws IOException {\n        if (jsonBody.length > MAX_BODY_BYTES) {\n            throw new IllegalArgumentException(\"payload too large\");\n        }\n        Target target = parseTarget(targetUrl);\n        InetAddress address = pickAddress(target.host());\n\n        Socket plain = new Socket(Proxy.NO_PROXY);\n        ScheduledFuture<?> cutoff = timer.schedule(() -> closeQuietly(plain), DELIVERY_TIMEOUT_MS, TimeUnit.MILLISECONDS);\n        try {\n            plain.connect(new InetSocketAddress(address, PORT), CONNECT_TIMEOUT_MS);\n            plain.setSoTimeout(READ_TIMEOUT_MS);\n            try (SSLSocket tls = (SSLSocket) tlsFactory.createSocket(plain, target.host(), PORT, true)) {\n                SSLParameters parameters = tls.getSSLParameters();\n                parameters.setEndpointIdentificationAlgorithm(\"HTTPS\");\n                tls.setSSLParameters(parameters);\n                tls.startHandshake();\n                writeRequest(tls.getOutputStream(), target, jsonBody);\n                return readStatus(tls.getInputStream());\n            }\n        } finally {\n            cutoff.cancel(false);\n            closeQuietly(plain);\n        }\n    }\n\n    private static Target parseTarget(String targetUrl) {\n        if (targetUrl == null || targetUrl.length() > MAX_URL_LENGTH\n                || !targetUrl.chars().allMatch(c -> c > 0x20 && c < 0x7f)) {\n            throw new IllegalArgumentException(\"target URL not accepted\");\n        }\n        URI uri;\n        try {\n            uri = new URI(targetUrl);\n        } catch (URISyntaxException e) {\n            throw new IllegalArgumentException(\"target URL not accepted\");\n        }\n        String host = uri.getHost() == null ? \"\" : uri.getHost().toLowerCase(Locale.ROOT);\n        boolean accepted = \"https\".equals(uri.getScheme())\n                && HOST.matcher(host).matches()\n                && uri.getRawUserInfo() == null\n                && (uri.getPort() == -1 || uri.getPort() == PORT);\n        if (!accepted) {\n            throw new IllegalArgumentException(\"target URL not accepted\");\n        }\n        String path = uri.getRawPath().isEmpty() ? \"/\" : uri.getRawPath();\n        String query = uri.getRawQuery() == null ? \"\" : \"?\" + uri.getRawQuery();\n        return new Target(host, path + query);\n    }\n\n    private static InetAddress pickAddress(String host) throws UnknownHostException {\n        InetAddress chosen = null;\n        for (InetAddress candidate : InetAddress.getAllByName(host)) {\n            if (!(candidate instanceof Inet4Address)) {\n                continue;\n            }\n            if (!isPublicUnicast(candidate.getAddress())) {\n                throw new IllegalArgumentException(\"target address not accepted\");\n            }\n            if (chosen == null) {\n                chosen = candidate;\n            }\n        }\n        if (chosen == null) {\n            throw new IllegalArgumentException(\"target address not accepted\");\n        }\n        return chosen;\n    }\n\n    private static boolean isPublicUnicast(byte[] ip) {\n        int a = ip[0] & 0xff;\n        int b = ip[1] & 0xff;\n        int c = ip[2] & 0xff;\n        boolean reserved = a == 0 || a == 10 || a == 127 || a >= 224\n                || (a == 100 && b >= 64 && b <= 127)\n                || (a == 169 && b == 254)\n                || (a == 172 && b >= 16 && b <= 31)\n                || (a == 192 && b == 168)\n                || (a == 192 && b == 0 && c == 0)\n                || (a == 198 && (b == 18 || b == 19));\n        return !reserved;\n    }\n\n    private static void writeRequest(OutputStream out, Target target, byte[] body) throws IOException {\n        String head = \"POST \" + target.requestTarget() + \" HTTP/1.1\\r\\n\"\n                + \"Host: \" + target.host() + \"\\r\\n\"\n                + \"Content-Type: application/json\\r\\n\"\n                + \"Content-Length: \" + body.length + \"\\r\\n\"\n                + \"Connection: close\\r\\n\\r\\n\";\n        out.write(head.getBytes(StandardCharsets.US_ASCII));\n        out.write(body);\n        out.flush();\n    }\n\n    private static int readStatus(InputStream in) throws IOException {\n        byte[] line = new byte[MAX_STATUS_LINE_BYTES];\n        int length = 0;\n        int next;\n        while (length < line.length && (next = in.read()) != -1 && next != '\\n') {\n            line[length++] = (byte) next;\n        }\n        Matcher matcher = STATUS_LINE.matcher(new String(line, 0, length, StandardCharsets.US_ASCII).stripTrailing());\n        if (!matcher.matches()) {\n            throw new IOException(\"unexpected response from webhook endpoint\");\n        }\n        return Integer.parseInt(matcher.group(1));\n    }\n\n    private static void closeQuietly(Socket socket) {\n        try {\n            socket.close();\n        } catch (IOException ignored) {\n            // nothing further to release\n        }\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "src/main/java/com/parcelhub/notify/WebhookSender.java",
+          "line_start": 58,
+          "line_end": 58
+        },
+        "reason": "There is no second lookup between check and use: the socket connects to the InetAddress object that pickAddress checked, with Proxy.NO_PROXY, and the TLS layer is added on that connected socket (the host name is used only for SNI and certificate matching). A DNS answer that changes after the check cannot move the connection."
+      },
+      {
+        "location": {
+          "file": "src/main/java/com/parcelhub/notify/WebhookSender.java",
+          "line_start": 100,
+          "line_end": 114
+        },
+        "reason": "IPv6 answers are skipped and never connected to, and every IPv4 answer must be outside the loopback, private, link-local (169.254/16, which holds the cloud metadata address), shared, benchmarking, multicast and reserved ranges, or the delivery is refused. Numeric host forms are covered too, because whatever address the name parses or resolves to is the one that is checked and used."
+      },
+      {
+        "location": {
+          "file": "src/main/java/com/parcelhub/notify/WebhookSender.java",
+          "line_start": 66,
+          "line_end": 66
+        },
+        "reason": "Redirects are not followed: the code reads only the status line (at most 128 bytes) and returns the status code, so a 3xx response pointing at an internal address causes no further request and no response body reaches the caller."
+      },
+      {
+        "location": {
+          "file": "src/main/java/com/parcelhub/notify/WebhookSender.java",
+          "line_start": 132,
+          "line_end": 136
+        },
+        "reason": "The request line and Host header cannot be split: the URL is limited to printable ASCII without spaces and parsed by java.net.URI, so the raw path and query hold no CR, LF or space, and the host matches [a-z0-9.-] only."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "mimics": "ssrf",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

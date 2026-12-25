@@ -1,0 +1,43 @@
+{
+  "id": "contracts-breaking-change-005",
+  "domain": "contracts",
+  "category": "breaking-change",
+  "language": "python",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "webhooks/v1/payout_event.py",
+      "content": "\"\"\"Payload builder for payout webhooks delivered to merchant endpoints.\"\"\"\nfrom dataclasses import dataclass\nfrom datetime import datetime\nfrom typing import Any, Optional\n\n\n@dataclass(frozen=True)\nclass Payout:\n    payout_id: str\n    merchant_id: str\n    amount_minor: int\n    currency: str\n    status: str\n    initiated_at: datetime\n    settled_at: Optional[datetime]\n\n\ndef _to_epoch(moment: datetime) -> int:\n    if moment.tzinfo is None:\n        raise ValueError(\"payout timestamps must be timezone-aware\")\n    return int(moment.timestamp())\n\n\ndef build_payload(payout: Payout) -> dict[str, Any]:\n    return {\n        \"type\": f\"payout.{payout.status}\",\n        \"data\": {\n            \"id\": payout.payout_id,\n            \"merchant_id\": payout.merchant_id,\n            \"amount\": payout.amount_minor,\n            \"currency\": payout.currency,\n            \"status\": payout.status,\n            \"initiated_at\": _to_epoch(payout.initiated_at),\n            \"settled_at\": _to_epoch(payout.settled_at) if payout.settled_at else None,\n        },\n    }\n"
+    },
+    {
+      "path": "webhooks/v2/payout_event.py",
+      "content": "\"\"\"Payload builder for payout webhooks delivered to merchant endpoints.\"\"\"\nfrom dataclasses import dataclass\nfrom datetime import datetime\nfrom typing import Any, Optional\n\n\n@dataclass(frozen=True)\nclass Payout:\n    payout_id: str\n    merchant_id: str\n    amount_minor: int\n    currency: str\n    status: str\n    initiated_at: datetime\n    settled_at: Optional[datetime]\n    bank_reference: Optional[str] = None\n    failure_code: Optional[str] = None\n\n\ndef _to_epoch(moment: datetime) -> int:\n    if moment.tzinfo is None:\n        raise ValueError(\"payout timestamps must be timezone-aware\")\n    return round(moment.timestamp() * 1000)\n\n\ndef build_payload(payout: Payout) -> dict[str, Any]:\n    data: dict[str, Any] = {\n        \"id\": payout.payout_id,\n        \"merchant_id\": payout.merchant_id,\n        \"amount\": payout.amount_minor,\n        \"currency\": payout.currency,\n        \"status\": payout.status,\n        \"initiated_at\": _to_epoch(payout.initiated_at),\n        \"settled_at\": _to_epoch(payout.settled_at) if payout.settled_at else None,\n    }\n    if payout.bank_reference is not None:\n        data[\"bank_reference\"] = payout.bank_reference\n    if payout.failure_code is not None:\n        data[\"failure_code\"] = payout.failure_code\n    return {\"type\": f\"payout.{payout.status}\", \"data\": data}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "breaking-change",
+        "severity": "high",
+        "location": {
+          "file": "webhooks/v2/payout_event.py",
+          "line_start": 23,
+          "line_end": 23
+        },
+        "description": "The unit of initiated_at and settled_at changed from epoch seconds (v1) to epoch milliseconds (v2) while the field names and the JSON type (integer) stayed the same. Nothing fails to parse, so a merchant integration written against v1 silently reads the values as seconds and computes dates tens of thousands of years in the future, which breaks reconciliation and settlement reporting.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

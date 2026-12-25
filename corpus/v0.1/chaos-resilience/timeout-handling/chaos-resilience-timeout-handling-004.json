@@ -1,0 +1,39 @@
+{
+  "id": "chaos-resilience-timeout-handling-004",
+  "domain": "chaos-resilience",
+  "category": "timeout-handling",
+  "language": "java",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/main/java/com/northwind/inventory/StockLevelClient.java",
+      "content": "package com.northwind.inventory;\n\nimport java.io.IOException;\nimport java.net.URI;\nimport java.net.URLEncoder;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.nio.charset.StandardCharsets;\nimport java.time.Duration;\nimport java.util.OptionalInt;\n\n/** Talks to the warehouse management system about stock on hand. */\npublic final class StockLevelClient {\n\n    private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(2);\n    private static final Duration RESERVE_TIMEOUT = Duration.ofSeconds(3);\n\n    private final HttpClient http;\n    private final URI baseUri;\n\n    public StockLevelClient(URI baseUri) {\n        this.http = HttpClient.newBuilder()\n                .connectTimeout(CONNECT_TIMEOUT)\n                .build();\n        this.baseUri = baseUri;\n    }\n\n    /** Units available for sale, or empty when the warehouse does not stock the SKU. */\n    public OptionalInt available(String sku, String warehouse) throws IOException, InterruptedException {\n        HttpRequest request = HttpRequest.newBuilder(stockUri(sku, warehouse))\n                .header(\"Accept\", \"text/plain\")\n                .GET()\n                .build();\n\n        HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());\n        if (response.statusCode() == 404) {\n            return OptionalInt.empty();\n        }\n        if (response.statusCode() != 200) {\n            throw new IOException(\"stock lookup for \" + sku + \" answered \" + response.statusCode());\n        }\n        try {\n            return OptionalInt.of(Integer.parseInt(response.body().trim()));\n        } catch (NumberFormatException e) {\n            throw new IOException(\"stock lookup for \" + sku + \" returned an unreadable quantity\", e);\n        }\n    }\n\n    /** Reserves units for an order; returns false when there is not enough stock. */\n    public boolean reserve(String sku, String warehouse, int quantity, String orderId)\n            throws IOException, InterruptedException {\n        if (quantity <= 0) {\n            throw new IllegalArgumentException(\"quantity must be positive\");\n        }\n        String form = \"quantity=\" + quantity + \"&order=\" + URLEncoder.encode(orderId, StandardCharsets.UTF_8);\n        HttpRequest request = HttpRequest.newBuilder(URI.create(stockUri(sku, warehouse) + \"/reservations\"))\n                .timeout(RESERVE_TIMEOUT)\n                .header(\"Content-Type\", \"application/x-www-form-urlencoded\")\n                .header(\"Idempotency-Key\", orderId + \":\" + sku)\n                .POST(HttpRequest.BodyPublishers.ofString(form))\n                .build();\n\n        HttpResponse<Void> response = http.send(request, HttpResponse.BodyHandlers.discarding());\n        if (response.statusCode() == 409) {\n            return false;\n        }\n        if (response.statusCode() != 201) {\n            throw new IOException(\"reservation for \" + sku + \" answered \" + response.statusCode());\n        }\n        return true;\n    }\n\n    private URI stockUri(String sku, String warehouse) {\n        String path = \"/v1/warehouses/\" + URLEncoder.encode(warehouse, StandardCharsets.UTF_8)\n                + \"/stock/\" + URLEncoder.encode(sku, StandardCharsets.UTF_8);\n        return baseUri.resolve(path);\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "timeout-handling",
+        "severity": "high",
+        "location": {
+          "file": "src/main/java/com/northwind/inventory/StockLevelClient.java",
+          "line_start": 31,
+          "line_end": 36
+        },
+        "description": "The request built in available() has no timeout(), unlike the one in reserve(). The connectTimeout of the HttpClient only limits establishing the connection; java.net.http has no default response timeout, so when the warehouse system accepts the connection and then stalls, send() blocks the calling thread indefinitely, and every further stock lookup ties up one more thread until the caller runs out of them. The request needs .timeout(...) as in reserve().",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

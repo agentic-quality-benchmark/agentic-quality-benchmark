@@ -1,0 +1,39 @@
+{
+  "id": "accessibility-keyboard-trap-002",
+  "domain": "accessibility",
+  "category": "keyboard-trap",
+  "language": "typescript",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "src/templates/TemplateEditor.tsx",
+      "content": "import React, { useLayoutEffect, useRef } from 'react';\n\nconst INDENT = '  ';\n\ninterface TemplateEditorProps {\n  id: string;\n  label: string;\n  value: string;\n  onChange: (next: string) => void;\n}\n\nexport function TemplateEditor({ id, label, value, onChange }: TemplateEditorProps) {\n  const textareaRef = useRef<HTMLTextAreaElement>(null);\n  const pendingCaret = useRef<number | null>(null);\n\n  // Restore the caret after React re-renders the textarea with the edited value.\n  useLayoutEffect(() => {\n    const caret = pendingCaret.current;\n    if (caret !== null && textareaRef.current) {\n      textareaRef.current.setSelectionRange(caret, caret);\n      pendingCaret.current = null;\n    }\n  }, [value]);\n\n  function indent(start: number, end: number) {\n    onChange(value.slice(0, start) + INDENT + value.slice(end));\n    pendingCaret.current = start + INDENT.length;\n  }\n\n  function outdent(start: number) {\n    const lineStart = value.lastIndexOf('\\n', start - 1) + 1;\n    if (!value.startsWith(INDENT, lineStart)) {\n      return;\n    }\n    onChange(value.slice(0, lineStart) + value.slice(lineStart + INDENT.length));\n    pendingCaret.current = Math.max(lineStart, start - INDENT.length);\n  }\n\n  function handleKeyDown(event: React.KeyboardEvent<HTMLTextAreaElement>) {\n    if (event.key !== 'Tab') {\n      return;\n    }\n    event.preventDefault();\n    const { selectionStart, selectionEnd } = event.currentTarget;\n    if (event.shiftKey) {\n      outdent(selectionStart);\n    } else {\n      indent(selectionStart, selectionEnd);\n    }\n  }\n\n  return (\n    <div className=\"template-editor\">\n      <label htmlFor={id}>{label}</label>\n      <textarea\n        id={id}\n        ref={textareaRef}\n        className=\"template-editor-input\"\n        rows={14}\n        spellCheck={false}\n        value={value}\n        aria-describedby={`${id}-help`}\n        onChange={(event) => onChange(event.target.value)}\n        onKeyDown={handleKeyDown}\n      />\n      <p id={`${id}-help`} className=\"template-editor-help\">\n        Use double braces for merge fields, for example {'{{ customer.first_name }}'}. Tab indents the current line.\n      </p>\n    </div>\n  );\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "WCAG-2.1.2",
+        "severity": "critical",
+        "location": {
+          "file": "src/templates/TemplateEditor.tsx",
+          "line_start": 40,
+          "line_end": 48
+        },
+        "description": "The textarea's keydown handler calls preventDefault() on every Tab and Shift+Tab press and turns them into indent and outdent. No other key releases focus (there is no Escape or other documented way to leave), so once a keyboard user tabs into the editor they cannot move focus to anything after or before it and are stuck in the field. WCAG 2.1.2 requires that focus can be moved away with the keyboard alone, and that users are told the method if it is not a standard key.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

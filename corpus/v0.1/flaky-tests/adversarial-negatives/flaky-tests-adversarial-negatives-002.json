@@ -1,0 +1,57 @@
+{
+  "id": "flaky-tests-adversarial-negatives-002",
+  "domain": "flaky-tests",
+  "category": "adversarial-negatives",
+  "language": "typescript",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "src/editor/autosave.ts",
+      "content": "export type SaveFn = (content: string) => Promise<void>;\n\n/** Saves the latest edit once the author has paused typing for `delayMs`. */\nexport class Autosaver {\n  private timer: ReturnType<typeof setTimeout> | undefined;\n  private pending: string | undefined;\n\n  constructor(\n    private readonly save: SaveFn,\n    private readonly onError: (error: unknown) => void,\n    private readonly delayMs = 800,\n  ) {}\n\n  edit(content: string): void {\n    this.pending = content;\n    this.clearTimer();\n    this.timer = setTimeout(() => {\n      this.flush().catch(this.onError);\n    }, this.delayMs);\n  }\n\n  /** Saves the pending edit now, if there is one. */\n  async flush(): Promise<void> {\n    this.clearTimer();\n    const content = this.pending;\n    if (content === undefined) {\n      return;\n    }\n    this.pending = undefined;\n    await this.save(content);\n  }\n\n  private clearTimer(): void {\n    if (this.timer !== undefined) {\n      clearTimeout(this.timer);\n      this.timer = undefined;\n    }\n  }\n}\n"
+    },
+    {
+      "path": "tests/editor/autosave.test.ts",
+      "content": "import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';\nimport { Autosaver } from '../../src/editor/autosave';\n\ndescribe('Autosaver', () => {\n  beforeEach(() => {\n    vi.useFakeTimers();\n  });\n\n  afterEach(() => {\n    vi.useRealTimers();\n  });\n\n  it('saves the latest edit after the pause', () => {\n    const save = vi.fn().mockResolvedValue(undefined);\n    const autosaver = new Autosaver(save, vi.fn(), 800);\n\n    autosaver.edit('Dear cust');\n    vi.advanceTimersByTime(500);\n    autosaver.edit('Dear customer,');\n    vi.advanceTimersByTime(799);\n    expect(save).not.toHaveBeenCalled();\n\n    vi.advanceTimersByTime(1);\n    expect(save).toHaveBeenCalledTimes(1);\n    expect(save).toHaveBeenCalledWith('Dear customer,');\n  });\n\n  it('does not save again when nothing changed', () => {\n    const save = vi.fn().mockResolvedValue(undefined);\n    const autosaver = new Autosaver(save, vi.fn(), 800);\n\n    autosaver.edit('draft');\n    vi.advanceTimersByTime(800);\n    vi.advanceTimersByTime(5000);\n\n    expect(save).toHaveBeenCalledTimes(1);\n  });\n\n  it('flush saves at once and cancels the scheduled save', async () => {\n    const save = vi.fn().mockResolvedValue(undefined);\n    const autosaver = new Autosaver(save, vi.fn(), 800);\n\n    autosaver.edit('draft');\n    await autosaver.flush();\n    expect(save).toHaveBeenCalledTimes(1);\n\n    vi.advanceTimersByTime(800);\n    expect(save).toHaveBeenCalledTimes(1);\n  });\n\n  it('reports a failed scheduled save', async () => {\n    const failure = new Error('503 from document service');\n    const save = vi.fn().mockRejectedValue(failure);\n    const onError = vi.fn();\n    const autosaver = new Autosaver(save, onError, 800);\n\n    autosaver.edit('draft');\n    await vi.advanceTimersByTimeAsync(800);\n\n    expect(onError).toHaveBeenCalledWith(failure);\n  });\n});\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "tests/editor/autosave.test.ts",
+          "line_start": 20,
+          "line_end": 23
+        },
+        "reason": "The 799 ms / 1 ms boundary is not a tight real-time margin: beforeEach installs fake timers, so the clock moves only when the test advances it and the timer fires at exactly 800 ms of virtual time."
+      },
+      {
+        "location": {
+          "file": "tests/editor/autosave.test.ts",
+          "line_start": 58,
+          "line_end": 60
+        },
+        "reason": "The assertion does not race the rejected save: advanceTimersByTimeAsync is awaited and flushes the promise jobs queued by the timer callback, so the catch handler has run before the expectation."
+      },
+      {
+        "location": {
+          "file": "tests/editor/autosave.test.ts",
+          "line_start": 6,
+          "line_end": 6
+        },
+        "reason": "Fake timers are not leaked to other tests or files: afterEach switches back to real timers after every test."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "mimics": "timing-dependent",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

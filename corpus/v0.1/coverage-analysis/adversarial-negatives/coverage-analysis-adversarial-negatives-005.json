@@ -1,0 +1,65 @@
+{
+  "id": "coverage-analysis-adversarial-negatives-005",
+  "domain": "coverage-analysis",
+  "category": "adversarial-negatives",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/notifications/channels.ts",
+      "content": "export type Channel = 'email' | 'sms' | 'webhook';\n\nexport interface Notice {\n  subject: string;\n  body: string;\n  /** Higher numbers are delivered first. */\n  priority: number;\n}\n\nexport interface Envelope {\n  channel: Channel;\n  to: string;\n  payload: string;\n}\n\ntype Renderer = (to: string, notice: Notice) => Envelope;\n\nfunction renderEmail(to: string, notice: Notice): Envelope {\n  return { channel: 'email', to, payload: `${notice.subject}\\n\\n${notice.body}` };\n}\n\nfunction renderSms(to: string, notice: Notice): Envelope {\n  const text = `${notice.subject}: ${notice.body}`.replace(/\\s+/g, ' ').trim();\n  return { channel: 'sms', to, payload: text };\n}\n\nfunction renderWebhook(to: string, notice: Notice): Envelope {\n  return { channel: 'webhook', to, payload: JSON.stringify({ subject: notice.subject, body: notice.body }) };\n}\n\nconst RENDERERS: Readonly<Record<Channel, Renderer>> = {\n  email: renderEmail,\n  sms: renderSms,\n  webhook: renderWebhook,\n};\n\nfunction byPriorityDescending(a: Notice, b: Notice): number {\n  return b.priority - a.priority;\n}\n\n/** Turns notices into envelopes for one recipient, most urgent first. */\nexport function render(channel: Channel, to: string, notices: readonly Notice[]): Envelope[] {\n  const renderOne = RENDERERS[channel];\n  return [...notices].sort(byPriorityDescending).map((notice) => renderOne(to, notice));\n}\n"
+    },
+    {
+      "path": "src/notifications/digest.ts",
+      "content": "import { render, type Channel, type Envelope, type Notice } from './channels';\n\nexport interface Subscriber {\n  address: string;\n  channel: Channel;\n}\n\nexport interface Transport {\n  deliver(envelope: Envelope): Promise<void>;\n}\n\n/** Sends the pending notices of one subscriber and returns how many went out. */\nexport async function sendDigest(\n  subscriber: Subscriber,\n  notices: readonly Notice[],\n  transport: Transport,\n): Promise<number> {\n  const envelopes = render(subscriber.channel, subscriber.address, notices);\n  for (const envelope of envelopes) {\n    await transport.deliver(envelope);\n  }\n  return envelopes.length;\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "src/notifications/channels.ts",
+          "line_start": 22,
+          "line_end": 24
+        },
+        "reason": "renderSms() has no direct call site, but it is the 'sms' entry of RENDERERS, and render() looks the renderer up by the channel argument. sendDigest() passes subscriber.channel, a runtime value that may be 'sms', so the function is live."
+      },
+      {
+        "location": {
+          "file": "src/notifications/channels.ts",
+          "line_start": 27,
+          "line_end": 28
+        },
+        "reason": "renderWebhook() is referenced from the RENDERERS table and is selected whenever render() is called with 'webhook', which sendDigest() does for subscribers on that channel. It is reachable although no code calls it by name."
+      },
+      {
+        "location": {
+          "file": "src/notifications/channels.ts",
+          "line_start": 37,
+          "line_end": 38
+        },
+        "reason": "byPriorityDescending() is never invoked with parentheses in this module because it is passed by reference to Array.prototype.sort in render(), which calls it for every comparison. It is used on every digest with two or more notices."
+      },
+      {
+        "location": {
+          "file": "src/notifications/channels.ts",
+          "line_start": 18,
+          "line_end": 19
+        },
+        "reason": "renderEmail() is the 'email' entry of RENDERERS and runs for every subscriber whose channel is 'email'; the lookup in render() is its call site."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "mimics": "dead-code",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

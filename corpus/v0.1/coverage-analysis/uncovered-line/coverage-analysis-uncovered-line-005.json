@@ -1,0 +1,73 @@
+{
+  "id": "coverage-analysis-uncovered-line-005",
+  "domain": "coverage-analysis",
+  "category": "uncovered-line",
+  "language": "java",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/main/java/com/clinic/scheduling/ReminderPolicy.java",
+      "content": "package com.clinic.scheduling;\n\nimport java.time.Instant;\nimport java.util.List;\n\n/** Decides when a patient is reminded of an appointment. */\n@FunctionalInterface\npublic interface ReminderPolicy {\n    List<Instant> remindersFor(Instant appointmentStart, Instant now);\n}\n"
+    },
+    {
+      "path": "src/main/java/com/clinic/scheduling/LeadTimeReminderPolicy.java",
+      "content": "package com.clinic.scheduling;\n\nimport java.time.Duration;\nimport java.time.Instant;\nimport java.util.ArrayList;\nimport java.util.Comparator;\nimport java.util.List;\n\n/** Reminds a fixed time ahead of the appointment, earliest reminder first. */\npublic final class LeadTimeReminderPolicy implements ReminderPolicy {\n    private final List<Duration> leadTimes;\n\n    public LeadTimeReminderPolicy(List<Duration> leadTimes) {\n        if (leadTimes.stream().anyMatch(lead -> lead.isZero() || lead.isNegative())) {\n            throw new IllegalArgumentException(\"lead times must be positive\");\n        }\n        this.leadTimes = leadTimes.stream().sorted(Comparator.reverseOrder()).toList();\n    }\n\n    @Override\n    public List<Instant> remindersFor(Instant appointmentStart, Instant now) {\n        List<Instant> due = new ArrayList<>();\n        for (Duration lead : leadTimes) {\n            Instant at = appointmentStart.minus(lead);\n            if (at.isAfter(now)) {\n                due.add(at);\n            }\n        }\n        return due;\n    }\n}\n"
+    },
+    {
+      "path": "src/main/java/com/clinic/scheduling/AppointmentBook.java",
+      "content": "package com.clinic.scheduling;\n\nimport java.time.Clock;\nimport java.time.Duration;\nimport java.time.Instant;\nimport java.util.ArrayList;\nimport java.util.Comparator;\nimport java.util.List;\nimport java.util.Objects;\n\n/** The appointments of one practitioner. Not for use from several threads. */\npublic final class AppointmentBook {\n\n    public record Appointment(String patientId, Instant start, Duration length) {\n        public Instant end() {\n            return start.plus(length);\n        }\n    }\n\n    private final Clock clock;\n    private final ReminderPolicy reminders;\n    private final List<Appointment> appointments = new ArrayList<>();\n\n    public AppointmentBook(Clock clock, ReminderPolicy reminders) {\n        this.clock = Objects.requireNonNull(clock, \"clock\");\n        this.reminders = Objects.requireNonNull(reminders, \"reminders\");\n    }\n\n    /** A book that reminds one day and two hours ahead. */\n    public static AppointmentBook withStandardReminders(Clock clock) {\n        List<Duration> leadTimes = List.of(Duration.ofDays(1), Duration.ofHours(2));\n        return new AppointmentBook(clock, new LeadTimeReminderPolicy(leadTimes));\n    }\n\n    /**\n     * Books a slot and returns the times at which the patient is to be reminded.\n     *\n     * @throws IllegalArgumentException if the slot is not in the future or has no length\n     * @throws IllegalStateException if the slot overlaps a booked appointment\n     */\n    public List<Instant> book(String patientId, Instant start, Duration length) {\n        Objects.requireNonNull(patientId, \"patientId\");\n        Instant now = clock.instant();\n        if (!start.isAfter(now)) {\n            throw new IllegalArgumentException(\"appointment must start in the future\");\n        }\n        if (length.isZero() || length.isNegative()) {\n            throw new IllegalArgumentException(\"appointment length must be positive\");\n        }\n        Appointment candidate = new Appointment(patientId, start, length);\n        for (Appointment booked : appointments) {\n            if (candidate.start().isBefore(booked.end()) && booked.start().isBefore(candidate.end())) {\n                throw new IllegalStateException(\"slot overlaps an appointment of \" + booked.patientId());\n            }\n        }\n        appointments.add(candidate);\n        return reminders.remindersFor(start, now);\n    }\n\n    /** Appointments that have not started yet, soonest first. */\n    public List<Appointment> upcoming() {\n        Instant now = clock.instant();\n        return appointments.stream()\n                .filter(appointment -> appointment.start().isAfter(now))\n                .sorted(Comparator.comparing(Appointment::start))\n                .toList();\n    }\n}\n"
+    },
+    {
+      "path": "src/test/java/com/clinic/scheduling/AppointmentBookTest.java",
+      "content": "package com.clinic.scheduling;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\n\nimport java.time.Clock;\nimport java.time.Duration;\nimport java.time.Instant;\nimport java.time.ZoneId;\nimport java.time.ZoneOffset;\nimport java.util.List;\nimport org.junit.jupiter.api.BeforeEach;\nimport org.junit.jupiter.api.Test;\n\nclass AppointmentBookTest {\n\n    private static final Instant NOON = Instant.parse(\"2026-03-02T12:00:00Z\");\n    private static final Duration HALF_HOUR = Duration.ofMinutes(30);\n\n    private static final class SettableClock extends Clock {\n        private Instant now = NOON;\n\n        @Override\n        public Instant instant() {\n            return now;\n        }\n\n        @Override\n        public ZoneId getZone() {\n            return ZoneOffset.UTC;\n        }\n\n        @Override\n        public Clock withZone(ZoneId zone) {\n            return this;\n        }\n    }\n\n    private SettableClock clock;\n    private AppointmentBook book;\n\n    @BeforeEach\n    void setUp() {\n        clock = new SettableClock();\n        book = new AppointmentBook(clock, (start, now) -> List.of(start.minus(Duration.ofHours(1))));\n    }\n\n    @Test\n    void bookingReturnsTheRemindersOfThePolicy() {\n        Instant start = NOON.plus(Duration.ofHours(5));\n\n        assertEquals(List.of(start.minus(Duration.ofHours(1))), book.book(\"p-17\", start, HALF_HOUR));\n    }\n\n    @Test\n    void rejectsASlotThatHasAlreadyStarted() {\n        assertThrows(IllegalArgumentException.class, () -> book.book(\"p-17\", NOON, HALF_HOUR));\n        assertThrows(IllegalArgumentException.class, () -> book.book(\"p-17\", NOON.minusSeconds(60), HALF_HOUR));\n    }\n\n    @Test\n    void rejectsASlotWithoutLength() {\n        Instant start = NOON.plus(Duration.ofHours(1));\n\n        assertThrows(IllegalArgumentException.class, () -> book.book(\"p-17\", start, Duration.ZERO));\n        assertThrows(IllegalArgumentException.class, () -> book.book(\"p-17\", start, Duration.ofMinutes(-10)));\n    }\n\n    @Test\n    void rejectsAnOverlappingSlotFromEitherSide() {\n        Instant start = NOON.plus(Duration.ofHours(2));\n        book.book(\"p-17\", start, HALF_HOUR);\n\n        assertThrows(IllegalStateException.class,\n                () -> book.book(\"p-20\", start.plus(Duration.ofMinutes(29)), HALF_HOUR));\n        assertThrows(IllegalStateException.class,\n                () -> book.book(\"p-21\", start.minus(Duration.ofMinutes(29)), HALF_HOUR));\n    }\n\n    @Test\n    void acceptsSlotsThatOnlyTouch() {\n        Instant start = NOON.plus(Duration.ofHours(2));\n        book.book(\"p-17\", start, HALF_HOUR);\n        book.book(\"p-20\", start.plus(HALF_HOUR), HALF_HOUR);\n        book.book(\"p-21\", start.minus(HALF_HOUR), HALF_HOUR);\n\n        assertEquals(3, book.upcoming().size());\n    }\n\n    @Test\n    void upcomingListsFutureAppointmentsSoonestFirst() {\n        Instant early = NOON.plus(Duration.ofHours(1));\n        Instant late = NOON.plus(Duration.ofHours(3));\n        book.book(\"p-20\", late, HALF_HOUR);\n        book.book(\"p-17\", early, HALF_HOUR);\n\n        assertEquals(List.of(\"p-17\", \"p-20\"),\n                book.upcoming().stream().map(AppointmentBook.Appointment::patientId).toList());\n\n        clock.now = early;\n\n        assertEquals(List.of(\"p-20\"),\n                book.upcoming().stream().map(AppointmentBook.Appointment::patientId).toList());\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "uncovered-line",
+        "severity": "high",
+        "location": {
+          "file": "src/main/java/com/clinic/scheduling/LeadTimeReminderPolicy.java",
+          "line_start": 13,
+          "line_end": 17
+        },
+        "description": "The constructor of LeadTimeReminderPolicy is never executed by the tests. AppointmentBookTest builds the book with a lambda in place of the policy, so the rejection of zero or negative lead times and the ordering of the lead times never run, although this is the policy production code gets from withStandardReminders().",
+        "fix_available": true
+      },
+      {
+        "type": "uncovered-line",
+        "severity": "high",
+        "location": {
+          "file": "src/main/java/com/clinic/scheduling/LeadTimeReminderPolicy.java",
+          "line_start": 21,
+          "line_end": 29
+        },
+        "description": "remindersFor() of LeadTimeReminderPolicy is never executed by the tests, because AppointmentBookTest replaces the policy with a lambda. The loop that computes each reminder time and drops reminders already in the past is the logic production appointments depend on, and none of its lines run.",
+        "fix_available": true
+      },
+      {
+        "type": "uncovered-line",
+        "severity": "medium",
+        "location": {
+          "file": "src/main/java/com/clinic/scheduling/AppointmentBook.java",
+          "line_start": 30,
+          "line_end": 32
+        },
+        "description": "The factory withStandardReminders() is never called by the tests, which always use the two-argument constructor, so its lines never run and the standard one-day and two-hour lead times are unverified.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

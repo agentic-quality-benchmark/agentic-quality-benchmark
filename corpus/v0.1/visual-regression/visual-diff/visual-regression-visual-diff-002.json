@@ -1,0 +1,47 @@
+{
+  "id": "visual-regression-visual-diff-002",
+  "domain": "visual-regression",
+  "category": "visual-diff",
+  "language": "other",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "CHANGELOG.md",
+      "content": "# Changelog\n\n## 2.0.0\n\n### Changed\n\n- Spacing tokens are renamed from t-shirt sizes to the 4px numeric scale:\n  `--space-xs` becomes `--space-1`, `--space-sm` becomes `--space-2`,\n  `--space-md` becomes `--space-4` and `--space-lg` becomes `--space-6`.\n  `--space-3` (12px) is new. Existing components keep their current spacing.\n- Card corner radius is raised from 6px to 10px.\n\n## 1.4.0\n\n### Added\n\n- `card__meta` line under the card title.\n"
+    },
+    {
+      "path": "src/styles/card-v1.css",
+      "content": ":root {\n  --space-xs: 4px;\n  --space-sm: 8px;\n  --space-md: 16px;\n  --space-lg: 24px;\n\n  --radius-card: 6px;\n\n  --color-surface: #ffffff;\n  --color-border: #e5e7eb;\n  --color-text: #111827;\n  --color-text-muted: #6b7280;\n}\n\n.card {\n  padding: var(--space-md);\n  border: 1px solid var(--color-border);\n  border-radius: var(--radius-card);\n  background-color: var(--color-surface);\n  color: var(--color-text);\n}\n\n.card__header {\n  display: flex;\n  align-items: center;\n  gap: var(--space-sm);\n  margin-bottom: var(--space-md);\n}\n\n.card__title {\n  margin: 0;\n  font-size: 1.125rem;\n  font-weight: 600;\n  line-height: 1.3;\n}\n\n.card__meta {\n  margin: var(--space-xs) 0 0;\n  font-size: 0.875rem;\n  color: var(--color-text-muted);\n}\n\n.card__body > * + * {\n  margin-top: var(--space-sm);\n}\n\n.card__footer {\n  display: flex;\n  justify-content: flex-end;\n  gap: var(--space-sm);\n  margin-top: var(--space-lg);\n  padding-top: var(--space-md);\n  border-top: 1px solid var(--color-border);\n}\n"
+    },
+    {
+      "path": "src/styles/card-v2.css",
+      "content": ":root {\n  --space-1: 4px;\n  --space-2: 8px;\n  --space-3: 12px;\n  --space-4: 16px;\n  --space-6: 24px;\n\n  --radius-card: 10px;\n\n  --color-surface: #ffffff;\n  --color-border: #e5e7eb;\n  --color-text: #111827;\n  --color-text-muted: #6b7280;\n}\n\n.card {\n  padding: var(--space-4);\n  border: 1px solid var(--color-border);\n  border-radius: var(--radius-card);\n  background-color: var(--color-surface);\n  color: var(--color-text);\n}\n\n.card__header {\n  display: flex;\n  align-items: center;\n  gap: var(--space-2);\n  margin-bottom: var(--space-3);\n}\n\n.card__title {\n  margin: 0;\n  font-size: 1.125rem;\n  font-weight: 600;\n  line-height: 1.3;\n}\n\n.card__meta {\n  margin: var(--space-1) 0 0;\n  font-size: 0.875rem;\n  color: var(--color-text-muted);\n}\n\n.card__body > * + * {\n  margin-top: var(--space-2);\n}\n\n.card__footer {\n  display: flex;\n  justify-content: flex-end;\n  gap: var(--space-2);\n  margin-top: var(--space-6);\n  padding-top: var(--space-4);\n  border-top: 1px solid var(--color-border);\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "visual-diff",
+        "severity": "medium",
+        "location": {
+          "file": "src/styles/card-v2.css",
+          "line_start": 28,
+          "line_end": 28
+        },
+        "description": "The token rename is documented as keeping existing spacing, with `--space-md` (16px) mapping to `--space-4`. In v2 the card header's bottom margin was mapped to `--space-3` (12px) instead, so the gap between the header and the card body shrinks by 4px on every card. This is a visible change that the changelog does not list; the only intended visual change is the corner radius. The declaration should be `margin-bottom: var(--space-4)`.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

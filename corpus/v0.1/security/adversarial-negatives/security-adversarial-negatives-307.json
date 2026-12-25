@@ -1,0 +1,61 @@
+{
+  "id": "security-adversarial-negatives-307",
+  "domain": "security",
+  "category": "adversarial-negatives",
+  "language": "java",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/main/java/com/marketsquare/reviews/ReviewPage.java",
+      "content": "package com.marketsquare.reviews;\n\nimport java.io.IOException;\nimport java.io.PrintWriter;\nimport java.net.URI;\nimport java.net.URISyntaxException;\nimport java.util.List;\nimport javax.servlet.http.HttpServletRequest;\nimport javax.servlet.http.HttpServletResponse;\nimport org.owasp.encoder.Encode;\n\n/** Writes the HTML for the product review list, with the search box above it. */\npublic final class ReviewPage {\n\n    /** A stored review. The string fields hold whatever the reviewer submitted. */\n    public record Review(String authorId, String authorName, String homepage, String body, int stars) {}\n\n    private static final int MAX_QUERY_LENGTH = 100;\n    private static final int MAX_LINK_LENGTH = 2048;\n\n    public void write(HttpServletRequest request, HttpServletResponse response, List<Review> reviews)\n            throws IOException {\n        String query = request.getParameter(\"q\");\n        if (query == null) {\n            query = \"\";\n        } else if (query.length() > MAX_QUERY_LENGTH) {\n            query = query.substring(0, MAX_QUERY_LENGTH);\n        }\n\n        response.setContentType(\"text/html; charset=UTF-8\");\n        response.setHeader(\"X-Content-Type-Options\", \"nosniff\");\n        PrintWriter out = response.getWriter();\n        out.println(\"<!DOCTYPE html>\");\n        out.println(\"<html lang=\\\"en\\\"><head><meta charset=\\\"utf-8\\\"><title>Reviews</title></head><body>\");\n        out.println(\"<form action=\\\"/reviews\\\" method=\\\"get\\\">\");\n        out.println(\"<input type=\\\"search\\\" name=\\\"q\\\" value=\\\"\" + Encode.forHtmlAttribute(query) + \"\\\">\");\n        out.println(\"</form>\");\n        if (!query.isEmpty()) {\n            out.println(\"<p>Reviews matching <strong>\" + Encode.forHtmlContent(query) + \"</strong></p>\");\n        }\n        for (Review review : reviews) {\n            writeReview(out, review);\n        }\n        out.println(\"</body></html>\");\n    }\n\n    private static void writeReview(PrintWriter out, Review review) {\n        out.println(\"<article data-stars=\\\"\" + review.stars() + \"\\\">\");\n        out.println(\"<h2><a href=\\\"/users/\" + Encode.forUriComponent(review.authorId()) + \"/reviews\\\">\"\n                + Encode.forHtmlContent(review.authorName()) + \"</a></h2>\");\n        String homepage = webLink(review.homepage());\n        if (homepage != null) {\n            out.println(\"<a rel=\\\"nofollow noopener ugc\\\" href=\\\"\" + Encode.forHtmlAttribute(homepage)\n                    + \"\\\">Website</a>\");\n        }\n        out.println(\"<p class=\\\"review-body\\\">\" + Encode.forHtmlContent(review.body()) + \"</p>\");\n        out.println(\"</article>\");\n    }\n\n    /** Returns the link in ASCII form when it is an absolute http or https URL, otherwise null. */\n    static String webLink(String candidate) {\n        if (candidate == null || candidate.length() > MAX_LINK_LENGTH) {\n            return null;\n        }\n        try {\n            URI uri = new URI(candidate.trim());\n            String scheme = uri.getScheme();\n            if (scheme == null || uri.getHost() == null) {\n                return null;\n            }\n            if (!scheme.equalsIgnoreCase(\"https\") && !scheme.equalsIgnoreCase(\"http\")) {\n                return null;\n            }\n            return uri.toASCIIString();\n        } catch (URISyntaxException e) {\n            return null;\n        }\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "src/main/java/com/marketsquare/reviews/ReviewPage.java",
+          "line_start": 36,
+          "line_end": 36
+        },
+        "reason": "The q parameter is reflected into a double-quoted attribute through Encode.forHtmlAttribute, which encodes quotes, ampersand and angle brackets, so the value cannot close the attribute or the tag."
+      },
+      {
+        "location": {
+          "file": "src/main/java/com/marketsquare/reviews/ReviewPage.java",
+          "line_start": 39,
+          "line_end": 39
+        },
+        "reason": "The same parameter is written into element content through Encode.forHtmlContent, which encodes ampersand and angle brackets; that is the encoding this context needs, and the response declares its charset."
+      },
+      {
+        "location": {
+          "file": "src/main/java/com/marketsquare/reviews/ReviewPage.java",
+          "line_start": 53,
+          "line_end": 54
+        },
+        "reason": "A reviewer-supplied URL in href would allow javascript: links if it were only HTML-encoded, but webLink has already rejected everything that is not an absolute http or https URI with a host, and the accepted value is then attribute-encoded."
+      },
+      {
+        "location": {
+          "file": "src/main/java/com/marketsquare/reviews/ReviewPage.java",
+          "line_start": 49,
+          "line_end": 50
+        },
+        "reason": "The author id is a path segment of a fixed same-site URL and goes through Encode.forUriComponent, whose output holds only unreserved characters and percent escapes, so it cannot leave the attribute or point outside the site (an id of '..' still resolves to a same-site path); the display name is content-encoded."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "mimics": "xss",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

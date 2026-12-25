@@ -1,0 +1,58 @@
+{
+  "id": "contracts-schema-violation-006",
+  "domain": "contracts",
+  "category": "schema-violation",
+  "language": "other",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "contracts/booking.schema.json",
+      "content": "{\n  \"$schema\": \"https://json-schema.org/draft/2020-12/schema\",\n  \"$id\": \"https://schemas.example.com/rail/booking.schema.json\",\n  \"title\": \"Booking\",\n  \"type\": \"object\",\n  \"additionalProperties\": false,\n  \"required\": [\"reference\", \"status\", \"journey\", \"passengers\", \"fare\"],\n  \"properties\": {\n    \"reference\": { \"type\": \"string\", \"pattern\": \"^[A-Z0-9]{6}$\" },\n    \"status\": { \"enum\": [\"held\", \"confirmed\", \"cancelled\"] },\n    \"journey\": {\n      \"type\": \"object\",\n      \"additionalProperties\": false,\n      \"required\": [\"origin\", \"destination\", \"departsAt\"],\n      \"properties\": {\n        \"origin\": { \"$ref\": \"#/$defs/stationCode\" },\n        \"destination\": { \"$ref\": \"#/$defs/stationCode\" },\n        \"departsAt\": { \"type\": \"string\", \"format\": \"date-time\" }\n      }\n    },\n    \"passengers\": {\n      \"type\": \"array\",\n      \"minItems\": 1,\n      \"maxItems\": 9,\n      \"items\": {\n        \"type\": \"object\",\n        \"additionalProperties\": false,\n        \"required\": [\"name\", \"category\"],\n        \"properties\": {\n          \"name\": { \"type\": \"string\", \"minLength\": 1 },\n          \"category\": { \"enum\": [\"adult\", \"child\", \"senior\"] },\n          \"seat\": { \"type\": \"string\", \"pattern\": \"^[0-9]{1,2}[A-D]$\" },\n          \"railcard\": { \"type\": \"string\" }\n        }\n      }\n    },\n    \"fare\": {\n      \"type\": \"object\",\n      \"additionalProperties\": false,\n      \"required\": [\"totalMinor\", \"currency\"],\n      \"properties\": {\n        \"totalMinor\": { \"type\": \"integer\", \"minimum\": 0 },\n        \"currency\": { \"type\": \"string\", \"pattern\": \"^[A-Z]{3}$\" }\n      }\n    },\n    \"cancellation\": {\n      \"type\": \"object\",\n      \"additionalProperties\": false,\n      \"required\": [\"cancelledAt\", \"refundMinor\"],\n      \"properties\": {\n        \"cancelledAt\": { \"type\": \"string\", \"format\": \"date-time\" },\n        \"refundMinor\": { \"type\": \"integer\", \"minimum\": 0 },\n        \"reason\": { \"type\": \"string\" }\n      }\n    }\n  },\n  \"if\": { \"properties\": { \"status\": { \"const\": \"cancelled\" } } },\n  \"then\": { \"required\": [\"cancellation\"] },\n  \"else\": { \"not\": { \"required\": [\"cancellation\"] } },\n  \"$defs\": {\n    \"stationCode\": { \"type\": \"string\", \"pattern\": \"^[A-Z]{3}$\" }\n  }\n}\n"
+    },
+    {
+      "path": "contracts/examples/booking-confirmed.json",
+      "content": "{\n  \"reference\": \"K7Q2MX\",\n  \"status\": \"confirmed\",\n  \"journey\": {\n    \"origin\": \"YRK\",\n    \"destination\": \"EDB\",\n    \"departsAt\": \"2026-05-14T09:32:00+01:00\"\n  },\n  \"passengers\": [\n    { \"name\": \"Amara Okafor\", \"category\": \"adult\", \"seat\": \"14C\", \"railcard\": \"two-together\" },\n    { \"name\": \"Joseph Okafor\", \"category\": \"adult\", \"seat\": \"14D\", \"railcard\": \"two-together\" },\n    { \"name\": \"Ngozi Okafor\", \"category\": \"child\", \"seat\": \"14E\" }\n  ],\n  \"fare\": {\n    \"totalMinor\": 11840,\n    \"currency\": \"GBP\"\n  }\n}\n"
+    },
+    {
+      "path": "contracts/examples/booking-cancelled.json",
+      "content": "{\n  \"reference\": \"B03HTW\",\n  \"status\": \"cancelled\",\n  \"journey\": {\n    \"origin\": \"BRI\",\n    \"destination\": \"PAD\",\n    \"departsAt\": \"2026-06-02T17:05:00+01:00\"\n  },\n  \"passengers\": [\n    { \"name\": \"Tomasz Zielinski\", \"category\": \"senior\" }\n  ],\n  \"fare\": {\n    \"totalMinor\": 3920,\n    \"currency\": \"GBP\"\n  },\n  \"cancellation\": {\n    \"cancelledAt\": \"2026-05-30T08:11:42Z\",\n    \"reason\": \"customer request\"\n  }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "schema-violation",
+        "severity": "medium",
+        "location": {
+          "file": "contracts/examples/booking-confirmed.json",
+          "line_start": 12,
+          "line_end": 12
+        },
+        "description": "The third passenger's seat is \"14E\", but the schema pattern for seat is ^[0-9]{1,2}[A-D]$, which only allows the letters A to D. The example document does not validate against the booking schema, so consumer tests built on it exercise a payload the provider may never send.",
+        "fix_available": true
+      },
+      {
+        "type": "schema-violation",
+        "severity": "medium",
+        "location": {
+          "file": "contracts/examples/booking-cancelled.json",
+          "line_start": 16,
+          "line_end": 18
+        },
+        "description": "The cancellation object has cancelledAt and reason but lacks refundMinor, which the schema lists as required for cancellation (required: [cancelledAt, refundMinor]). The cancelled example therefore fails validation, and a consumer developed against it will not handle the refund amount that real cancelled bookings always carry.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

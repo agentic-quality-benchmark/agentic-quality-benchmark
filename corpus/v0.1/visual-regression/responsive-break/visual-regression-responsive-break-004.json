@@ -1,0 +1,43 @@
+{
+  "id": "visual-regression-responsive-break-004",
+  "domain": "visual-regression",
+  "category": "responsive-break",
+  "language": "other",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "public/index.html",
+      "content": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=1024\">\n  <title>Harbour Dev Summit 2027</title>\n  <link rel=\"stylesheet\" href=\"/styles/site.css\">\n</head>\n<body>\n  <header class=\"masthead\">\n    <a class=\"masthead__logo\" href=\"/\">Harbour Dev Summit</a>\n    <nav class=\"masthead__nav\" aria-label=\"Primary\">\n      <a href=\"#schedule\">Schedule</a>\n      <a href=\"#speakers\">Speakers</a>\n      <a href=\"#venue\">Venue</a>\n      <a class=\"button\" href=\"/tickets\">Get tickets</a>\n    </nav>\n  </header>\n\n  <main>\n    <section class=\"intro\">\n      <h1>Two days of talks on the waterfront</h1>\n      <p>14 and 15 May 2027, Pier 4 Conference Hall. Forty sessions, four tracks, one harbour.</p>\n      <a class=\"button button--large\" href=\"/tickets\">Get tickets</a>\n    </section>\n\n    <section id=\"speakers\" class=\"speakers\">\n      <h2>Speakers</h2>\n      <ul class=\"speakers__grid\">\n        <li class=\"speaker\">\n          <img src=\"/img/speakers/amara-okafor.jpg\" alt=\"\" width=\"240\" height=\"240\">\n          <h3>Amara Okafor</h3>\n          <p>Staff engineer, payments infrastructure</p>\n        </li>\n        <li class=\"speaker\">\n          <img src=\"/img/speakers/jonas-lindqvist.jpg\" alt=\"\" width=\"240\" height=\"240\">\n          <h3>Jonas Lindqvist</h3>\n          <p>Maintainer of an open-source build tool</p>\n        </li>\n        <li class=\"speaker\">\n          <img src=\"/img/speakers/mei-tanaka.jpg\" alt=\"\" width=\"240\" height=\"240\">\n          <h3>Mei Tanaka</h3>\n          <p>Design systems lead</p>\n        </li>\n        <li class=\"speaker\">\n          <img src=\"/img/speakers/rafael-costa.jpg\" alt=\"\" width=\"240\" height=\"240\">\n          <h3>Rafael Costa</h3>\n          <p>Site reliability engineer</p>\n        </li>\n      </ul>\n    </section>\n  </main>\n\n  <footer class=\"footer\">\n    <p>Questions? Write to <a href=\"mailto:hello@harbourdevsummit.example\">hello@harbourdevsummit.example</a>.</p>\n  </footer>\n</body>\n</html>\n"
+    },
+    {
+      "path": "public/styles/site.css",
+      "content": "*,\n*::before,\n*::after {\n  box-sizing: border-box;\n}\n\nbody {\n  margin: 0;\n  font-family: system-ui, -apple-system, \"Segoe UI\", sans-serif;\n  line-height: 1.5;\n  color: #0b2540;\n}\n\n.masthead {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 16px;\n  padding: 16px 24px;\n}\n\n.masthead__logo {\n  font-size: 1.25rem;\n  font-weight: 700;\n  color: inherit;\n  text-decoration: none;\n}\n\n.masthead__nav {\n  display: flex;\n  align-items: center;\n  gap: 20px;\n}\n\n.masthead__nav a:not(.button) {\n  color: #0b2540;\n  text-decoration: none;\n}\n\n.button {\n  display: inline-block;\n  padding: 8px 16px;\n  border-radius: 6px;\n  background-color: #0b63ce;\n  color: #ffffff;\n  font-weight: 600;\n  text-decoration: none;\n}\n\n.button--large {\n  padding: 12px 24px;\n  font-size: 1.125rem;\n}\n\n.intro {\n  max-width: 960px;\n  margin: 0 auto;\n  padding: 72px 32px;\n  text-align: center;\n}\n\n.intro h1 {\n  margin: 0 0 16px;\n  font-size: 3rem;\n  line-height: 1.1;\n}\n\n.speakers {\n  max-width: 1120px;\n  margin: 0 auto;\n  padding: 0 32px 72px;\n}\n\n.speakers__grid {\n  display: grid;\n  grid-template-columns: repeat(4, minmax(0, 1fr));\n  gap: 24px;\n  margin: 0;\n  padding: 0;\n  list-style: none;\n}\n\n.speaker img {\n  display: block;\n  width: 100%;\n  height: auto;\n  border-radius: 8px;\n}\n\n.speaker h3 {\n  margin: 12px 0 4px;\n  font-size: 1rem;\n}\n\n.speaker p {\n  margin: 0;\n  font-size: 0.875rem;\n  color: #486581;\n}\n\n.footer {\n  padding: 24px 32px;\n  border-top: 1px solid #d9e2ec;\n  text-align: center;\n}\n\n@media (max-width: 900px) {\n  .speakers__grid {\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n  }\n}\n\n@media (max-width: 640px) {\n  .masthead {\n    flex-direction: column;\n    padding: 16px;\n  }\n\n  .masthead__nav {\n    flex-wrap: wrap;\n    justify-content: center;\n    gap: 12px 16px;\n  }\n\n  .intro {\n    padding: 40px 16px;\n  }\n\n  .intro h1 {\n    font-size: 2rem;\n  }\n\n  .speakers {\n    padding: 0 16px 40px;\n  }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "responsive-break",
+        "severity": "high",
+        "location": {
+          "file": "public/index.html",
+          "line_start": 5,
+          "line_end": 5
+        },
+        "description": "The viewport meta tag fixes the layout viewport at 1024 CSS pixels instead of `width=device-width`. A phone lays the page out as if it were 1024px wide and scales it down to fit, so the `max-width: 900px` and `max-width: 640px` media queries in site.css never match on a real device: visitors get the four-column desktop layout shrunk to roughly a third of its size, with unreadably small text and tap targets. Use `width=device-width, initial-scale=1`.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

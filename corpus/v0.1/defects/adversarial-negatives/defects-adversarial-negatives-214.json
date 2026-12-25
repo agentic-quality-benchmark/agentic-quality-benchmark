@@ -1,0 +1,31 @@
+{
+  "id": "defects-adversarial-negatives-214",
+  "domain": "defects",
+  "category": "adversarial-negatives",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/components/dot-loading/dot-loading.tsx",
+      "content": "import React, { memo } from 'react'\nimport { mergeProps } from '../../utils/with-default-props'\nimport { NativeProps, withNativeProps } from '../../utils/native-props'\nimport classNames from 'classnames'\n\nconst classPrefix = `adm-dot-loading`\n\nconst colorRecord: Record<string, string> = {\n  default: 'var(--adm-color-weak)',\n  primary: 'var(--adm-color-primary)',\n  white: 'var(--adm-color-white)',\n}\n\nexport type DotLoadingProps = {\n  color?: 'default' | 'primary' | 'white' | (string & {})\n} & NativeProps\n\nconst defaultProps = {\n  color: 'default',\n}\n\nexport const DotLoading = memo<DotLoadingProps>(p => {\n  const props = mergeProps(defaultProps, p)\n  return withNativeProps(\n    props,\n    <div\n      style={{\n        color: colorRecord[props.color] ?? props.color,\n      }}\n      className={classNames('adm-loading', classPrefix)}\n    >\n      <svg\n        height='1em'\n        viewBox='0 0 100 40'\n        style={{ verticalAlign: '-0.125em' }}\n      >\n        <g stroke='none' strokeWidth='1' fill='none' fillRule='evenodd'>\n          <g transform='translate(-100.000000, -71.000000)'>\n            <g transform='translate(95.000000, 71.000000)'>\n              <g transform='translate(5.000000, 0.000000)'>\n                {[0, 1, 2].map(i => (\n                  <rect\n                    key={i}\n                    fill='currentColor'\n                    x={20 + i * 26}\n                    y='16'\n                    width='8'\n                    height='8'\n                    rx='2'\n                  >\n                    <animate\n                      attributeName='y'\n                      from='16'\n                      to='16'\n                      dur='2s'\n                      begin={`${i * 0.2}s`}\n                      repeatCount='indefinite'\n                      values='16; 6; 26; 16; 16'\n                      keyTimes='0; 0.1; 0.3; 0.4; 1'\n                    />\n                  </rect>\n                ))}\n              </g>\n            </g>\n          </g>\n        </g>\n      </svg>\n    </div>\n  )\n})\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "stable-file:ant-design/ant-design-mobile:src/components/dot-loading/dot-loading.tsx@0ea2a592d9f4",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:project-history",
+      "importer:stable-files-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/ant-design/ant-design-mobile/blob/0ea2a592d9f47e66db99f79e48fbf20abe4089dd/src/components/dot-loading/dot-loading.tsx",
+    "source_date": "2023-04-20",
+    "unchanged_until": "2025-05-14"
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "id": "chaos-resilience-timeout-handling-002",
+  "domain": "chaos-resilience",
+  "category": "timeout-handling",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/statements/statement-renderer.ts",
+      "content": "export interface StatementLine {\n  postedOn: string;\n  description: string;\n  amountMinor: number;\n}\n\nexport interface Statement {\n  accountId: string;\n  period: { from: string; to: string };\n  currency: string;\n  lines: StatementLine[];\n}\n\nexport class RenderTimeoutError extends Error {\n  constructor(readonly timeoutMs: number) {\n    super(`statement rendering did not finish within ${timeoutMs} ms`);\n    this.name = 'RenderTimeoutError';\n  }\n}\n\nexport class RenderFailedError extends Error {\n  constructor(readonly status: number) {\n    super(`renderer answered ${status}`);\n    this.name = 'RenderFailedError';\n  }\n}\n\nconst RENDER_TIMEOUT_MS = 15_000;\n\n/** Turns a statement into a PDF through the document rendering service. */\nexport class StatementRenderer {\n  constructor(\n    private readonly rendererUrl: string,\n    private readonly serviceToken: string,\n  ) {}\n\n  async renderPdf(statement: Statement): Promise<Buffer> {\n    let timer: NodeJS.Timeout | undefined;\n    const deadline = new Promise<never>((_, reject) => {\n      timer = setTimeout(() => reject(new RenderTimeoutError(RENDER_TIMEOUT_MS)), RENDER_TIMEOUT_MS);\n    });\n\n    try {\n      return await Promise.race([this.requestPdf(statement), deadline]);\n    } finally {\n      clearTimeout(timer);\n    }\n  }\n\n  private async requestPdf(statement: Statement): Promise<Buffer> {\n    const response = await fetch(`${this.rendererUrl}/v1/render/statement`, {\n      method: 'POST',\n      headers: {\n        authorization: `Bearer ${this.serviceToken}`,\n        'content-type': 'application/json',\n        accept: 'application/pdf',\n      },\n      body: JSON.stringify(statement),\n    });\n\n    if (!response.ok) {\n      await response.body?.cancel();\n      throw new RenderFailedError(response.status);\n    }\n    return Buffer.from(await response.arrayBuffer());\n  }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "timeout-handling",
+        "severity": "medium",
+        "location": {
+          "file": "src/statements/statement-renderer.ts",
+          "line_start": 39,
+          "line_end": 44
+        },
+        "description": "The timeout is a timer raced against the request: when it fires, renderPdf rejects, but the fetch in requestPdf has no AbortSignal and keeps running. The connection stays open, the rendering service keeps working on a document nobody waits for, and the PDF is still downloaded and buffered when it arrives. If the renderer hangs the request never ends, so sockets and memory accumulate with each timed-out statement, and callers that retry add load to a renderer that is already slow. The deadline should abort the request (AbortSignal.timeout or an AbortController).",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

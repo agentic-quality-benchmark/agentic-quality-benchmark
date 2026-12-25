@@ -1,0 +1,43 @@
+{
+  "id": "accessibility-keyboard-trap-005",
+  "domain": "accessibility",
+  "category": "keyboard-trap",
+  "language": "javascript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "site/loan-calculator.html",
+      "content": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>Loan calculator - Ashdown Credit Union</title>\n  <link rel=\"stylesheet\" href=\"css/calculator.css\">\n</head>\n<body>\n  <main>\n    <h1>Loan calculator</h1>\n    <p>Choose how much you would like to borrow to see an estimate of your monthly repayment.</p>\n\n    <div class=\"amount\">\n      <span id=\"amount-label\" class=\"amount-label\">Loan amount</span>\n      <span id=\"amount-value\" class=\"amount-value\"></span>\n      <div id=\"amount-slider\" class=\"slider\" role=\"slider\" tabindex=\"0\"\n           aria-labelledby=\"amount-label\" aria-valuemin=\"500\" aria-valuemax=\"15000\"\n           aria-valuenow=\"5000\" aria-valuetext=\"£5,000\" data-step=\"250\">\n        <div class=\"slider-track\">\n          <div class=\"slider-fill\"></div>\n          <div class=\"slider-thumb\"></div>\n        </div>\n      </div>\n      <p>Estimated repayment over 36 months: <output id=\"repayment\"></output></p>\n    </div>\n\n    <p><a href=\"/loans/apply\">Apply for this loan</a></p>\n  </main>\n\n  <script type=\"module\">\n    import { initSlider } from './js/slider.js';\n\n    const MONTHS = 36;\n    const MONTHLY_RATE = 0.079 / 12;\n    const pounds = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP' });\n    const whole = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP', maximumFractionDigits: 0 });\n    const amountValue = document.getElementById('amount-value');\n    const repayment = document.getElementById('repayment');\n\n    initSlider(document.getElementById('amount-slider'), (amount) => {\n      amountValue.textContent = whole.format(amount);\n      const payment = (amount * MONTHLY_RATE) / (1 - (1 + MONTHLY_RATE) ** -MONTHS);\n      repayment.textContent = `${pounds.format(payment)} per month`;\n    });\n  </script>\n</body>\n</html>\n"
+    },
+    {
+      "path": "site/js/slider.js",
+      "content": "const wholePounds = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP', maximumFractionDigits: 0 });\n\nexport function initSlider(slider, onChange) {\n  const min = Number(slider.getAttribute('aria-valuemin'));\n  const max = Number(slider.getAttribute('aria-valuemax'));\n  const step = Number(slider.dataset.step);\n  const track = slider.querySelector('.slider-track');\n  const fill = slider.querySelector('.slider-fill');\n  const thumb = slider.querySelector('.slider-thumb');\n  let value = Number(slider.getAttribute('aria-valuenow'));\n\n  function setValue(next) {\n    const snapped = Math.round((next - min) / step) * step + min;\n    value = Math.min(max, Math.max(min, snapped));\n    const percent = ((value - min) / (max - min)) * 100;\n    slider.setAttribute('aria-valuenow', String(value));\n    slider.setAttribute('aria-valuetext', wholePounds.format(value));\n    fill.style.width = `${percent}%`;\n    thumb.style.left = `${percent}%`;\n    onChange(value);\n  }\n\n  function valueAt(clientX) {\n    const rect = track.getBoundingClientRect();\n    const ratio = (clientX - rect.left) / rect.width;\n    return min + ratio * (max - min);\n  }\n\n  slider.addEventListener('keydown', (event) => {\n    event.preventDefault();\n    switch (event.key) {\n      case 'ArrowRight':\n      case 'ArrowUp':\n        setValue(value + step);\n        break;\n      case 'ArrowLeft':\n      case 'ArrowDown':\n        setValue(value - step);\n        break;\n      case 'PageUp':\n        setValue(value + step * 4);\n        break;\n      case 'PageDown':\n        setValue(value - step * 4);\n        break;\n      case 'Home':\n        setValue(min);\n        break;\n      case 'End':\n        setValue(max);\n        break;\n    }\n  });\n\n  slider.addEventListener('pointerdown', (event) => {\n    slider.setPointerCapture(event.pointerId);\n    slider.focus();\n    setValue(valueAt(event.clientX));\n  });\n\n  slider.addEventListener('pointermove', (event) => {\n    if (slider.hasPointerCapture(event.pointerId)) {\n      setValue(valueAt(event.clientX));\n    }\n  });\n\n  setValue(value);\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "WCAG-2.1.2",
+        "severity": "critical",
+        "location": {
+          "file": "site/js/slider.js",
+          "line_start": 30,
+          "line_end": 30
+        },
+        "description": "The slider's keydown handler calls event.preventDefault() before it looks at which key was pressed, so the default action of every key is cancelled while the slider has focus, including Tab and Shift+Tab. The slider is in the tab order (tabindex=\"0\"), so a keyboard user who tabs onto it can change the amount but cannot move focus on to the Apply link or back out of the control. WCAG 2.1.2 requires that focus can be moved away using the keyboard; preventDefault() should be called only in the cases the slider handles.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

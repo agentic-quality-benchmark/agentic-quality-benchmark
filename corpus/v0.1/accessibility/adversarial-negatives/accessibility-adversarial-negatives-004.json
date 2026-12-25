@@ -1,0 +1,57 @@
+{
+  "id": "accessibility-adversarial-negatives-004",
+  "domain": "accessibility",
+  "category": "adversarial-negatives",
+  "language": "javascript",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "app/compose.html",
+      "content": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>New announcement - Staffroom</title>\n  <link rel=\"stylesheet\" href=\"css/compose.css\">\n</head>\n<body>\n  <main>\n    <h1>New announcement</h1>\n    <form action=\"/announcements\" method=\"post\">\n      <div class=\"field\">\n        <label for=\"subject\">Subject</label>\n        <input id=\"subject\" name=\"subject\" type=\"text\" required>\n      </div>\n      <div class=\"field\">\n        <label for=\"body\">Message</label>\n        <textarea id=\"body\" name=\"body\" rows=\"8\" required></textarea>\n      </div>\n      <button type=\"submit\">Publish</button>\n      <button type=\"button\" id=\"discard-open\">Discard draft</button>\n    </form>\n  </main>\n\n  <div id=\"discard-dialog\" class=\"dialog\" role=\"dialog\" aria-modal=\"true\"\n       aria-labelledby=\"discard-title\" aria-describedby=\"discard-text\" hidden>\n    <h2 id=\"discard-title\">Discard this draft?</h2>\n    <p id=\"discard-text\">The subject and message you have written will be deleted.</p>\n    <button type=\"button\" data-action=\"cancel\">Keep editing</button>\n    <a href=\"/announcements\" data-action=\"confirm\">Discard draft</a>\n  </div>\n\n  <script type=\"module\">\n    import { createDialog } from './js/dialog.js';\n\n    const dialog = createDialog(document.getElementById('discard-dialog'));\n    document.getElementById('discard-open').addEventListener('click', () => dialog.open());\n  </script>\n</body>\n</html>\n"
+    },
+    {
+      "path": "app/js/dialog.js",
+      "content": "const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled])';\n\nexport function createDialog(dialog) {\n  let returnTarget = null;\n  let lastInside = null;\n\n  function focusableItems() {\n    return Array.from(dialog.querySelectorAll(FOCUSABLE));\n  }\n\n  // Runs whenever focus lands anywhere in the document while the dialog is open.\n  function handleFocusIn(event) {\n    if (dialog.contains(event.target)) {\n      lastInside = event.target;\n      return;\n    }\n    const items = focusableItems();\n    const first = items[0];\n    const last = items[items.length - 1];\n    const next = lastInside === last ? first : last;\n    next.focus();\n  }\n\n  function handleKeyDown(event) {\n    if (event.key === 'Escape') {\n      event.preventDefault();\n      close();\n    }\n  }\n\n  function open() {\n    returnTarget = document.activeElement;\n    dialog.hidden = false;\n    document.addEventListener('focusin', handleFocusIn);\n    document.addEventListener('keydown', handleKeyDown);\n    focusableItems()[0].focus();\n  }\n\n  function close() {\n    document.removeEventListener('focusin', handleFocusIn);\n    document.removeEventListener('keydown', handleKeyDown);\n    dialog.hidden = true;\n    lastInside = null;\n    if (returnTarget instanceof HTMLElement) {\n      returnTarget.focus();\n    }\n    returnTarget = null;\n  }\n\n  dialog.querySelector('[data-action=\"cancel\"]').addEventListener('click', close);\n\n  return { open, close };\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "app/js/dialog.js",
+          "line_start": 12,
+          "line_end": 21
+        },
+        "reason": "Pulling focus back into the dialog is the expected behaviour of a modal dialog (aria-modal=\"true\"), not a keyboard trap. WCAG 2.1.2 is met because the user can leave with the keyboard alone at any time: Escape closes the dialog, the Keep editing button closes it, and the Discard draft link navigates away. close() removes the focusin listener, so focus is not held once the dialog is dismissed."
+      },
+      {
+        "location": {
+          "file": "app/js/dialog.js",
+          "line_start": 24,
+          "line_end": 27
+        },
+        "reason": "The document keydown listener cancels only the Escape key, and uses it to close the dialog. Tab, Shift+Tab and every other key keep their default behaviour, so keyboard navigation is not blocked."
+      },
+      {
+        "location": {
+          "file": "app/js/dialog.js",
+          "line_start": 32,
+          "line_end": 36
+        },
+        "reason": "Moving focus into the dialog when it opens is required for a modal dialog and is paired with restoring focus to the Discard draft button in close(), so the user is returned to where they were."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "mimics": "WCAG-2.1.2",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

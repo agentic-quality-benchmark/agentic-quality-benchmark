@@ -1,0 +1,31 @@
+{
+  "id": "defects-adversarial-negatives-271",
+  "domain": "defects",
+  "category": "adversarial-negatives",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "packages/create-swarmion-app/src/getProjectPath.ts",
+      "content": "import chalk from 'chalk';\nimport { program } from 'commander';\nimport path from 'path';\n// eslint-disable-next-line import/no-named-as-default\nimport prompts from 'prompts';\n\nimport { validateNpmName } from 'helpers';\n\nconst getProjectPath = async (\n  argProjectPath: string | undefined,\n): Promise<string> => {\n  let projectPath = argProjectPath;\n  if (typeof projectPath === 'string') {\n    projectPath = projectPath.trim();\n  }\n\n  if (projectPath === undefined || projectPath === '') {\n    const pathRes = await prompts({\n      type: 'text',\n      name: 'path',\n      message: 'What is your project named?',\n      initial: 'my-app',\n      validate: (name: string) => {\n        const validation = validateNpmName(path.basename(path.resolve(name)));\n        if (validation.valid) {\n          return true;\n        }\n\n        return `Invalid project name: ${validation.problems[0] ?? ''}`;\n      },\n    });\n\n    if (typeof pathRes.path === 'string') {\n      projectPath = pathRes.path.trim();\n    }\n  }\n\n  if (projectPath === undefined || projectPath === '') {\n    console.log(`\n          \n          Please specify the project directory:\n          ${chalk.cyan(program.name())} ${chalk.green('<project-directory>')}\n          \n          For example:\n          ${chalk.cyan(program.name())} ${chalk.green('my-swarmion-app')}\n          \n          Run ${chalk.cyan(`${program.name()} --help`)} to see all options.\n        `);\n    process.exit(1);\n  }\n\n  return projectPath;\n};\n\nexport default getProjectPath;\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "stable-file:swarmion/swarmion:packages/create-swarmion-app/src/getProjectPath.ts@fd92e4e62b47",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:project-history",
+      "importer:stable-files-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/swarmion/swarmion/blob/fd92e4e62b47492a1f68d5658c7c8c294202a742/packages/create-swarmion-app/src/getProjectPath.ts",
+    "source_date": "2023-06-02",
+    "unchanged_until": "2025-06-13"
+  }
+}

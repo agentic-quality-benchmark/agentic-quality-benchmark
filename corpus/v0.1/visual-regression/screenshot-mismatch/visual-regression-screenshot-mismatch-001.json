@@ -1,0 +1,54 @@
+{
+  "id": "visual-regression-screenshot-mismatch-001",
+  "domain": "visual-regression",
+  "category": "screenshot-mismatch",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/pages/Overview.tsx",
+      "content": "import { useEffect, useState } from 'react';\n\ninterface Summary {\n  activeUsers: number;\n  revenueCents: number;\n  openTickets: number;\n}\n\ninterface ActivityItem {\n  id: string;\n  actor: string;\n  action: string;\n}\n\nconst usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });\nconst count = new Intl.NumberFormat('en-US');\n\nasync function getJson<T>(url: string, signal: AbortSignal): Promise<T> {\n  const res = await fetch(url, { signal });\n  if (!res.ok) {\n    throw new Error(`${url} returned ${res.status}`);\n  }\n  return (await res.json()) as T;\n}\n\nexport function Overview() {\n  const [summary, setSummary] = useState<Summary | null>(null);\n  const [activity, setActivity] = useState<ActivityItem[] | null>(null);\n  const [failed, setFailed] = useState(false);\n\n  useEffect(() => {\n    const controller = new AbortController();\n\n    Promise.all([\n      getJson<Summary>('/api/metrics/summary', controller.signal),\n      getJson<ActivityItem[]>('/api/activity/recent?limit=8', controller.signal),\n    ])\n      .then(([nextSummary, nextActivity]) => {\n        setSummary(nextSummary);\n        setActivity(nextActivity);\n      })\n      .catch(() => {\n        if (!controller.signal.aborted) {\n          setFailed(true);\n        }\n      });\n\n    return () => controller.abort();\n  }, []);\n\n  if (failed) {\n    return <p role=\"alert\">The overview could not be loaded.</p>;\n  }\n  if (!summary || !activity) {\n    return <p role=\"status\">Loading overview…</p>;\n  }\n\n  return (\n    <main className=\"overview\">\n      <h1>Overview</h1>\n\n      <dl className=\"overview__summary\" data-testid=\"summary\">\n        <div>\n          <dt>Active users</dt>\n          <dd>{count.format(summary.activeUsers)}</dd>\n        </div>\n        <div>\n          <dt>Revenue this month</dt>\n          <dd>{usd.format(summary.revenueCents / 100)}</dd>\n        </div>\n        <div>\n          <dt>Open tickets</dt>\n          <dd>{count.format(summary.openTickets)}</dd>\n        </div>\n      </dl>\n\n      <section aria-labelledby=\"activity-heading\">\n        <h2 id=\"activity-heading\">Recent activity</h2>\n        <ul className=\"overview__activity\" data-testid=\"activity\">\n          {activity.map((item) => (\n            <li key={item.id}>\n              <strong>{item.actor}</strong> {item.action}\n            </li>\n          ))}\n        </ul>\n      </section>\n    </main>\n  );\n}\n"
+    },
+    {
+      "path": "tests/visual/overview.spec.ts",
+      "content": "import { expect, test } from '@playwright/test';\n\nconst summary = {\n  activeUsers: 1284,\n  revenueCents: 4512300,\n  openTickets: 17,\n};\n\ntest.describe('overview page', () => {\n  test.beforeEach(async ({ page }) => {\n    await page.route('**/api/metrics/summary', (route) => route.fulfill({ json: summary }));\n  });\n\n  test('shows the three summary figures', async ({ page }) => {\n    await page.goto('/overview');\n\n    const figures = page.getByTestId('summary');\n    await expect(figures.getByText('1,284')).toBeVisible();\n    await expect(figures.getByText('$45,123.00')).toBeVisible();\n    await expect(figures.getByText('17', { exact: true })).toBeVisible();\n  });\n\n  test('matches the approved screenshot', async ({ page }) => {\n    await page.goto('/overview');\n    await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();\n    await expect(page.getByTestId('activity')).toBeVisible();\n\n    await expect(page).toHaveScreenshot('overview.png', { fullPage: true });\n  });\n});\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "screenshot-mismatch",
+        "severity": "high",
+        "location": {
+          "file": "tests/visual/overview.spec.ts",
+          "line_start": 26,
+          "line_end": 28
+        },
+        "description": "The test stubs only `/api/metrics/summary`. Overview also fetches `/api/activity/recent?limit=8`, which is not routed, so the Recent activity list is filled with whatever the backend behind baseURL returns at the time of the run. The full-page screenshot includes that list and does not mask it, so the comparison with the approved image fails whenever the activity feed has changed (different text and a different number of rows), without any change to the UI. Fulfil the activity request with fixed data as well, or mask the list.",
+        "fix_available": true
+      },
+      {
+        "type": "screenshot-mismatch",
+        "severity": "high",
+        "location": {
+          "file": "tests/visual/overview.spec.ts",
+          "line_start": 11,
+          "line_end": 11
+        },
+        "description": "The other end of the same defect as the unmasked full-page screenshot: beforeEach routes only `/api/metrics/summary`. Overview also requests `/api/activity/recent?limit=8`, and with no route for it that request goes to the backend behind baseURL, so the Recent activity list captured by the screenshot test holds whatever the feed returns at the time of the run. The image then differs from the approved one whenever the feed has changed, with no UI change. A second `page.route` that fulfils the activity request with fixed data belongs here.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

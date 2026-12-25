@@ -1,0 +1,31 @@
+{
+  "id": "defects-adversarial-negatives-231",
+  "domain": "defects",
+  "category": "adversarial-negatives",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/config.ts",
+      "content": "export interface SimplifiedJSDocTag {\n  /**\n   * Name of the tag\n   *\n   * @ref tag.tagName.escapedText.toString()\n   */\n  name: string;\n\n  /**\n   * Value of the tag\n   *\n   * @ref tag.comment\n   */\n  value?: string;\n}\n\nexport type GetSchemaName = (identifier: string) => string;\nexport type NameFilter = (name: string) => boolean;\nexport type JSDocTagFilter = (tags: SimplifiedJSDocTag[]) => boolean;\n\n/**\n * @example\n *  {\n *    regex: \"^\\\\d{4}-\\\\d{2}-\\\\d{2}$\",\n *    errorMessage: \"Must be in YYYY-MM-DD format.\"\n *  }\n */\nexport type CustomJSDocFormatTypeAttributes = {\n  regex: string;\n  errorMessage?: string;\n};\n\nexport type CustomJSDocFormatType = string;\n\n/**\n * @example\n *  {\n *    \"phone-number\": \"^\\\\d{3}-\\\\d{3}-\\\\d{4}$\",\n *    date: {\n *      regex: \"^\\\\d{4}-\\\\d{2}-\\\\d{2}$\",\n *      errorMessage: \"Must be in YYYY-MM-DD format.\"\n *    }\n * }\n */\nexport type CustomJSDocFormatTypes = Record<\n  CustomJSDocFormatType,\n  string | CustomJSDocFormatTypeAttributes\n>;\n\nexport type Config = {\n  /**\n   * Path of the input file (types source)\n   */\n  input: string;\n\n  /**\n   * Path of the output file (generated zod schemas)\n   */\n  output: string;\n\n  /**\n   * Skip the validation step (not recommended)\n   */\n  skipValidation?: boolean;\n\n  /**\n   * Filter on type/interface name.\n   */\n  nameFilter?: NameFilter;\n\n  /**\n   * Filter on JSDocTag.\n   */\n  jsDocTagFilter?: JSDocTagFilter;\n\n  /**\n   * Schema name generator.\n   */\n  getSchemaName?: GetSchemaName;\n\n  /**\n   * Keep parameters comments.\n   * @default false\n   */\n  keepComments?: boolean;\n\n  /**\n   * Skip the creation of zod validators from JSDoc annotations\n   *\n   * @default false\n   */\n  skipParseJSDoc?: boolean;\n\n  /**\n   * Path of z.infer<> types file.\n   */\n  inferredTypes?: string;\n\n  /**\n   * A record of custom `@format` types with their corresponding regex patterns.\n   */\n  customJSDocFormatTypes?: CustomJSDocFormatTypes;\n};\n\nexport type Configs = Array<\n  Config & {\n    /**\n     * Name of the config.\n     *\n     * Usage: `ts-to-zod --config {name}`\n     */\n    name: string;\n  }\n>;\n\nexport type InputOutputMapping = Pick<\n  Config,\n  \"input\" | \"output\" | \"getSchemaName\"\n>;\n\nexport type TsToZodConfig = Config | Configs;\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "stable-file:fabien0102/ts-to-zod:src/config.ts@8aaf2b9e80a4",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:project-history",
+      "importer:stable-files-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/fabien0102/ts-to-zod/blob/8aaf2b9e80a4c3eae7115d9c49d0a43894372c1e/src/config.ts",
+    "source_date": "2024-04-10",
+    "unchanged_until": "2026-06-29"
+  }
+}

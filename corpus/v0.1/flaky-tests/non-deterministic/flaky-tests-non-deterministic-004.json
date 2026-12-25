@@ -1,0 +1,43 @@
+{
+  "id": "flaky-tests-non-deterministic-004",
+  "domain": "flaky-tests",
+  "category": "non-deterministic",
+  "language": "python",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "app/tickets/tagging.py",
+      "content": "from __future__ import annotations\n\nfrom collections import Counter\nfrom dataclasses import dataclass\nfrom typing import Iterable\n\n\n@dataclass(frozen=True)\nclass Ticket:\n    id: int\n    subject: str\n    tags: frozenset[str] = frozenset()\n\n\ndef distinct_tags(tickets: Iterable[Ticket]) -> list[str]:\n    \"\"\"Return every tag carried by at least one ticket, each tag once, in no particular order.\"\"\"\n    seen: set[str] = set()\n    for ticket in tickets:\n        seen.update(ticket.tags)\n    return list(seen)\n\n\ndef tickets_with_tag(tickets: Iterable[Ticket], tag: str) -> list[Ticket]:\n    \"\"\"Return the tickets carrying the tag, in the order they were given.\"\"\"\n    return [ticket for ticket in tickets if tag in ticket.tags]\n\n\ndef tag_counts(tickets: Iterable[Ticket]) -> dict[str, int]:\n    \"\"\"Return how many tickets carry each tag.\"\"\"\n    counts: Counter[str] = Counter()\n    for ticket in tickets:\n        counts.update(ticket.tags)\n    return dict(counts)\n"
+    },
+    {
+      "path": "tests/tickets/test_tagging.py",
+      "content": "import pytest\n\nfrom app.tickets.tagging import Ticket, distinct_tags, tag_counts, tickets_with_tag\n\n\n@pytest.fixture\ndef tickets():\n    return [\n        Ticket(101, \"Charged twice for March\", frozenset({\"billing\", \"refund\"})),\n        Ticket(102, \"Dashboard returns 502\", frozenset({\"outage\"})),\n        Ticket(103, \"Invoice shows old address\", frozenset({\"billing\"})),\n        Ticket(104, \"How do I export my data?\"),\n    ]\n\n\ndef test_distinct_tags_lists_each_tag_once(tickets):\n    tags = distinct_tags(tickets)\n    assert tags == [\"billing\", \"refund\", \"outage\"]\n\n\ndef test_distinct_tags_of_untagged_tickets_is_empty():\n    assert distinct_tags([Ticket(1, \"Hello\"), Ticket(2, \"Hello again\")]) == []\n\n\ndef test_tickets_with_tag_keeps_input_order(tickets):\n    matches = tickets_with_tag(tickets, \"billing\")\n    assert [ticket.id for ticket in matches] == [101, 103]\n\n\ndef test_tickets_with_unused_tag_is_empty(tickets):\n    assert tickets_with_tag(tickets, \"legal\") == []\n\n\ndef test_tag_counts(tickets):\n    assert tag_counts(tickets) == {\"billing\": 2, \"refund\": 1, \"outage\": 1}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "non-deterministic",
+        "severity": "high",
+        "location": {
+          "file": "tests/tickets/test_tagging.py",
+          "line_start": 17,
+          "line_end": 18
+        },
+        "description": "distinct_tags builds its result with list() over a set of strings and documents that the order is unspecified, yet the test compares it with a list in one fixed order. String hashes are randomised per interpreter process (PYTHONHASHSEED), so the iteration order of the set changes between runs and the test passes only when the three tags happen to come out in that order. The assertion should compare sorted lists or sets.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

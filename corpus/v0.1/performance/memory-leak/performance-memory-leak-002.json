@@ -1,0 +1,39 @@
+{
+  "id": "performance-memory-leak-002",
+  "domain": "performance",
+  "category": "memory-leak",
+  "language": "python",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "app/quotes/pricing.py",
+      "content": "from collections.abc import Sequence\nfrom dataclasses import dataclass\nfrom datetime import date\nfrom decimal import ROUND_HALF_UP, Decimal\nfrom functools import lru_cache\nfrom typing import Protocol\n\nCENT = Decimal(\"0.01\")\n\n\n@dataclass(frozen=True)\nclass QuoteLine:\n    sku: str\n    quantity: int\n\n\n@dataclass(frozen=True)\nclass QuoteTotals:\n    line_totals: tuple[Decimal, ...]\n    total: Decimal\n\n\n@dataclass(frozen=True)\nclass Tier:\n    min_quantity: int\n    unit_price: Decimal\n\n\nclass PriceList(Protocol):\n    def base_price(self, sku: str) -> Decimal: ...\n\n    def tiers(self, sku: str) -> Sequence[Tier]:\n        \"\"\"Volume tiers for the SKU, highest minimum quantity first.\"\"\"\n        ...\n\n\nclass PriceListRepository(Protocol):\n    def load(self, price_list_id: str, as_of: date) -> PriceList: ...\n\n\n@dataclass(frozen=True)\nclass Customer:\n    id: str\n    price_list_id: str\n    discount_rate: Decimal\n\n\nclass CustomerRepository(Protocol):\n    def get(self, customer_id: str) -> Customer: ...\n\n\nclass PriceCalculator:\n    \"\"\"Prices the lines of one quote against the customer's price list.\"\"\"\n\n    def __init__(self, price_list: PriceList, discount_rate: Decimal) -> None:\n        self._price_list = price_list\n        self._discount_rate = discount_rate\n\n    @lru_cache(maxsize=None)\n    def unit_price(self, sku: str, quantity: int) -> Decimal:\n        price = self._price_list.base_price(sku)\n        for tier in self._price_list.tiers(sku):\n            if quantity >= tier.min_quantity:\n                price = tier.unit_price\n                break\n        discounted = price * (Decimal(1) - self._discount_rate)\n        return discounted.quantize(CENT, rounding=ROUND_HALF_UP)\n\n    def line_total(self, line: QuoteLine) -> Decimal:\n        return self.unit_price(line.sku, line.quantity) * line.quantity\n\n\nclass QuoteService:\n    def __init__(self, customers: CustomerRepository, price_lists: PriceListRepository) -> None:\n        self._customers = customers\n        self._price_lists = price_lists\n\n    def price_quote(self, customer_id: str, lines: Sequence[QuoteLine], as_of: date) -> QuoteTotals:\n        if not lines:\n            raise ValueError(\"a quote needs at least one line\")\n        if any(line.quantity < 1 for line in lines):\n            raise ValueError(\"line quantities must be positive\")\n\n        customer = self._customers.get(customer_id)\n        price_list = self._price_lists.load(customer.price_list_id, as_of)\n        calculator = PriceCalculator(price_list, customer.discount_rate)\n\n        line_totals = tuple(calculator.line_total(line) for line in lines)\n        return QuoteTotals(line_totals=line_totals, total=sum(line_totals, Decimal(0)))\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "memory-leak",
+        "severity": "high",
+        "location": {
+          "file": "app/quotes/pricing.py",
+          "line_start": 59,
+          "line_end": 60
+        },
+        "description": "lru_cache is applied to an instance method with maxsize=None. The cache belongs to the function on the class, not to an instance, and each key contains self, so the cache holds a strong reference to every PriceCalculator that ever priced a line, together with its loaded price list. QuoteService.price_quote creates a new calculator for every quote, so none of them can be collected and the cache gains entries for each request without limit. Memory of the process grows for as long as it runs. A per-instance dict (or a bounded cache not keyed by self) keeps the memoisation for the life of one quote only.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

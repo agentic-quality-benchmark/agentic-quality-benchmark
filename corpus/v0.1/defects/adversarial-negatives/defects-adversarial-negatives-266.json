@@ -1,0 +1,31 @@
+{
+  "id": "defects-adversarial-negatives-266",
+  "domain": "defects",
+  "category": "adversarial-negatives",
+  "language": "rust",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "bindgen/parse.rs",
+      "content": "//! Common traits and types related to parsing our IR from Clang cursors.\n#![deny(clippy::missing_docs_in_private_items)]\n\nuse crate::clang;\nuse crate::ir::context::{BindgenContext, ItemId};\n\n/// Not so much an error in the traditional sense, but a control flow message\n/// when walking over Clang's AST with a cursor.\n#[derive(Debug)]\npub(crate) enum ParseError {\n    /// Recurse down the current AST node's children.\n    Recurse,\n    /// Continue on to the next sibling AST node, or back up to the parent's\n    /// siblings if we've exhausted all of this node's siblings (and so on).\n    Continue,\n}\n\n/// The result of parsing a Clang AST node.\n#[derive(Debug)]\npub(crate) enum ParseResult<T> {\n    /// We've already resolved this item before, here is the extant `ItemId` for\n    /// it.\n    AlreadyResolved(ItemId),\n\n    /// This is a newly parsed item. If the cursor is `Some`, it points to the\n    /// AST node where the new `T` was declared.\n    New(T, Option<clang::Cursor>),\n}\n\n/// An intermediate representation \"sub-item\" (i.e. one of the types contained\n/// inside an `ItemKind` variant) that can be parsed from a Clang cursor.\npub(crate) trait ClangSubItemParser: Sized {\n    /// Attempt to parse this type from the given cursor.\n    ///\n    /// The fact that is a reference guarantees it's held by the context, and\n    /// allow returning already existing types.\n    fn parse(\n        cursor: clang::Cursor,\n        context: &mut BindgenContext,\n    ) -> Result<ParseResult<Self>, ParseError>;\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "stable-file:rust-lang/rust-bindgen:bindgen/parse.rs@8fffbf85e98e",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:project-history",
+      "importer:stable-files-v1"
+    ],
+    "license": "BSD-3-Clause",
+    "source_url": "https://github.com/rust-lang/rust-bindgen/blob/8fffbf85e98e75f38e438002d74988b97afde7ee/bindgen/parse.rs",
+    "source_date": "2024-01-12",
+    "unchanged_until": "2026-11-23"
+  }
+}

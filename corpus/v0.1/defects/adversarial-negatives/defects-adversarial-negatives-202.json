@@ -1,0 +1,31 @@
+{
+  "id": "defects-adversarial-negatives-202",
+  "domain": "defects",
+  "category": "adversarial-negatives",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "dev/fixGrammarTypes.ts",
+      "content": "/**\n * The purpose of this script is to clean up the type definition files generated\n * by tsc for the antlr-generated grammar js files (src/import/generated). Type definition files\n * are needed for fsh-sushi to be usable as an import, but the type definition files produced\n * by tsc contain errors. This is because the antlr-generated js files use function-style\n * class declarations.\n *\n * Fortunately, the errors exhibit two regular patterns:\n *\n * 1. Extraneous constructor types added to class definitions. These are simply removed.\n *\n * 2. Exported types are exported as a var rather than as a class and constructor function.\n * The original \"export var\" is removed, and the empty object export that shows up at the end\n * of each file is populated with the names of the types to export.\n */\n\nimport fs from 'fs-extra';\nimport path from 'path';\nimport readline from 'readline';\nimport { EOL } from 'os';\n\nconst generatedPath = path.join(__dirname, '..', 'dist', 'import', 'generated');\nconst exportRe = /^export var ([^:]+):.*$/;\nconst constructorRe = /^\\s*constructor: .*$/;\nconst emptyExportRe = /^export {}/;\n\nfor (const gfile of fs.readdirSync(generatedPath)) {\n  if (gfile.endsWith('.d.ts')) {\n    fixTypes(gfile);\n  }\n}\n\n// mostly copied from official documentation:\n// https://nodejs.org/api/readline.html#readline_example_read_file_stream_line_by_line\nasync function fixTypes(filename: string) {\n  const inputStream = fs.createReadStream(path.join(generatedPath, filename));\n  const reader = readline.createInterface({\n    input: inputStream\n  });\n  const desiredExports: string[] = [];\n  const outputLines: string[] = [];\n\n  for await (const line of reader) {\n    const exportMatch = line.match(exportRe);\n    if (exportMatch) {\n      desiredExports.push(exportMatch[1]);\n    } else if (!line.match(constructorRe) && !line.match(emptyExportRe)) {\n      outputLines.push(line);\n    }\n  }\n\n  outputLines.push(`export { ${desiredExports.join(', ')} }`);\n\n  inputStream.close();\n  fs.writeFileSync(path.join(generatedPath, filename), outputLines.join(EOL));\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "stable-file:FHIR/sushi:dev/fixGrammarTypes.ts@41bf2d8ef292",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:project-history",
+      "importer:stable-files-v1"
+    ],
+    "license": "Apache-2.0",
+    "source_url": "https://github.com/FHIR/sushi/blob/41bf2d8ef292377bd0aef82ba198a9eae038e3a9/dev/fixGrammarTypes.ts",
+    "source_date": "2022-06-27",
+    "unchanged_until": "2024-07-23"
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "id": "performance-n-plus-one-007",
+  "domain": "performance",
+  "category": "n-plus-one",
+  "language": "java",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "src/main/java/com/acme/fulfilment/Order.java",
+      "content": "package com.acme.fulfilment;\n\nimport jakarta.persistence.Column;\nimport jakarta.persistence.Entity;\nimport jakarta.persistence.EnumType;\nimport jakarta.persistence.Enumerated;\nimport jakarta.persistence.FetchType;\nimport jakarta.persistence.GeneratedValue;\nimport jakarta.persistence.GenerationType;\nimport jakarta.persistence.Id;\nimport jakarta.persistence.JoinColumn;\nimport jakarta.persistence.ManyToOne;\nimport jakarta.persistence.OneToMany;\nimport jakarta.persistence.OrderBy;\nimport jakarta.persistence.Table;\nimport java.time.Instant;\nimport java.util.ArrayList;\nimport java.util.Collections;\nimport java.util.List;\n\n@Entity\n@Table(name = \"orders\")\npublic class Order {\n\n    @Id\n    @GeneratedValue(strategy = GenerationType.IDENTITY)\n    private Long id;\n\n    @Enumerated(EnumType.STRING)\n    @Column(nullable = false)\n    private OrderStatus status;\n\n    @Column(name = \"placed_at\", nullable = false)\n    private Instant placedAt;\n\n    @ManyToOne(fetch = FetchType.LAZY, optional = false)\n    @JoinColumn(name = \"customer_id\")\n    private Customer customer;\n\n    @OneToMany(mappedBy = \"order\", fetch = FetchType.LAZY)\n    @OrderBy(\"position ASC\")\n    private List<OrderLine> lines = new ArrayList<>();\n\n    protected Order() {\n    }\n\n    public Long getId() {\n        return id;\n    }\n\n    public OrderStatus getStatus() {\n        return status;\n    }\n\n    public Instant getPlacedAt() {\n        return placedAt;\n    }\n\n    public Customer getCustomer() {\n        return customer;\n    }\n\n    public List<OrderLine> getLines() {\n        return Collections.unmodifiableList(lines);\n    }\n}\n"
+    },
+    {
+      "path": "src/main/java/com/acme/fulfilment/OrderRepository.java",
+      "content": "package com.acme.fulfilment;\n\nimport java.util.List;\nimport org.springframework.data.jpa.repository.JpaRepository;\n\npublic interface OrderRepository extends JpaRepository<Order, Long> {\n\n    List<Order> findTop500ByStatusOrderByPlacedAtAsc(OrderStatus status);\n\n    long countByStatus(OrderStatus status);\n}\n"
+    },
+    {
+      "path": "src/main/java/com/acme/fulfilment/PickListService.java",
+      "content": "package com.acme.fulfilment;\n\nimport java.util.ArrayList;\nimport java.util.List;\nimport org.springframework.stereotype.Service;\nimport org.springframework.transaction.annotation.Transactional;\n\n@Service\npublic class PickListService {\n\n    public record PickLine(String sku, int quantity, String binLocation) {}\n\n    public record PickList(long orderId, String customerName, List<PickLine> lines) {}\n\n    private final OrderRepository orders;\n\n    public PickListService(OrderRepository orders) {\n        this.orders = orders;\n    }\n\n    /** Builds the pick lists for the next wave of paid orders, oldest order first. */\n    @Transactional(readOnly = true)\n    public List<PickList> nextWave() {\n        List<Order> wave = orders.findTop500ByStatusOrderByPlacedAtAsc(OrderStatus.PAID);\n        List<PickList> pickLists = new ArrayList<>(wave.size());\n        for (Order order : wave) {\n            List<PickLine> pickLines = new ArrayList<>();\n            for (OrderLine line : order.getLines()) {\n                pickLines.add(new PickLine(line.getSku(), line.getQuantity(), line.getBinLocation()));\n            }\n            pickLists.add(new PickList(order.getId(), order.getCustomer().getName(), pickLines));\n        }\n        return pickLists;\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "n-plus-one",
+        "severity": "high",
+        "location": {
+          "file": "src/main/java/com/acme/fulfilment/PickListService.java",
+          "line_start": 28,
+          "line_end": 31
+        },
+        "description": "Order.lines and Order.customer are mapped with FetchType.LAZY, and the derived repository query findTop500ByStatusOrderByPlacedAtAsc selects only the orders: it has no fetch join or entity graph, and the mappings declare no batch fetching. Inside the loop, iterating order.getLines() initialises the collection with one SELECT per order, and order.getCustomer().getName() loads the customer proxy with another SELECT for each customer not yet in the session. A wave of 500 orders therefore runs up to 1,001 queries. The associations should be loaded with the orders, for example through an @EntityGraph or a JOIN FETCH query.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

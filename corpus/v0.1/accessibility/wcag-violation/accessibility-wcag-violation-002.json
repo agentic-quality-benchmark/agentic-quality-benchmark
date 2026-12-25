@@ -1,0 +1,39 @@
+{
+  "id": "accessibility-wcag-violation-002",
+  "domain": "accessibility",
+  "category": "wcag-violation",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/components/RoomPicker.tsx",
+      "content": "import React, { useState } from 'react';\n\nexport interface MeetingRoom {\n  id: string;\n  name: string;\n  capacity: number;\n  hourlyRate: number;\n  planFile: string;\n}\n\ninterface RoomPickerProps {\n  rooms: MeetingRoom[];\n  onReserve: (roomId: string) => void;\n}\n\nconst currency = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP' });\n\nexport function RoomPicker({ rooms, onReserve }: RoomPickerProps) {\n  const [selectedId, setSelectedId] = useState<string | null>(null);\n  const selected = rooms.find((room) => room.id === selectedId) ?? null;\n\n  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {\n    event.preventDefault();\n    if (selected) {\n      onReserve(selected.id);\n    }\n  }\n\n  return (\n    <form onSubmit={handleSubmit} aria-labelledby=\"room-picker-heading\">\n      <h2 id=\"room-picker-heading\">Reserve a meeting room</h2>\n      <fieldset className=\"room-list\">\n        <legend>Choose a room</legend>\n        {rooms.map((room) => (\n          <div key={room.id} className=\"room-card\">\n            <label>\n              <input\n                type=\"radio\"\n                name=\"room\"\n                value={room.id}\n                checked={room.id === selectedId}\n                onChange={() => setSelectedId(room.id)}\n              />\n              {room.name}\n            </label>\n            <img\n              className=\"room-plan\"\n              src={`/static/floor-plans/${room.planFile}`}\n              alt={room.planFile}\n              width={320}\n              height={200}\n            />\n            <p>\n              Seats {room.capacity}, {currency.format(room.hourlyRate)} per hour\n            </p>\n          </div>\n        ))}\n      </fieldset>\n      <p role=\"status\">\n        {selected ? `${selected.name} selected.` : 'No room selected.'}\n      </p>\n      <button type=\"submit\" disabled={!selected}>\n        Reserve room\n      </button>\n    </form>\n  );\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "WCAG-1.1.1",
+        "severity": "high",
+        "location": {
+          "file": "src/components/RoomPicker.tsx",
+          "line_start": 48,
+          "line_end": 49
+        },
+        "description": "The floor plan image uses its own file name as the text alternative (alt={room.planFile}, the same value that builds the src). A file name such as a .png path does not describe the room layout the image shows, so a screen reader user hears a meaningless file name and gets none of the information the plan gives sighted users when comparing rooms. WCAG 1.1.1 requires a text alternative that serves the same purpose as the image.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

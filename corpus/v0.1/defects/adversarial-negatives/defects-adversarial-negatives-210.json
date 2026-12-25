@@ -1,0 +1,31 @@
+{
+  "id": "defects-adversarial-negatives-210",
+  "domain": "defects",
+  "category": "adversarial-negatives",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/interpreter/reference.ts",
+      "content": "import { AiScriptIndexOutOfRangeError } from '../error.js';\nimport { assertArray, assertObject } from './util.js';\nimport { ARR, NULL, OBJ } from './value.js';\nimport type { VArr, VObj, Value } from './value.js';\nimport type { Scope } from './scope.js';\n\nexport interface Reference {\n\ttype: 'reference';\n\n\tget(): Value;\n\n\tset(value: Value): void;\n}\n\nexport const Reference = {\n\tvariable(name: string, scope: Scope): Reference {\n\t\treturn new VariableReference(name, scope);\n\t},\n\n\tindex(target: VArr, index: number): Reference {\n\t\treturn new IndexReference(target.value, index);\n\t},\n\n\tprop(target: VObj, name: string): Reference {\n\t\treturn new PropReference(target.value, name);\n\t},\n\n\tarr(dest: readonly Reference[]): Reference {\n\t\treturn new ArrReference(dest);\n\t},\n\n\tobj(dest: ReadonlyMap<string, Reference>): Reference {\n\t\treturn new ObjReference(dest);\n\t},\n};\n\nclass VariableReference implements Reference {\n\tconstructor(private name: string, private scope: Scope) {\n\t\tthis.type = 'reference';\n\t}\n\n\ttype: 'reference';\n\n\tget(): Value {\n\t\treturn this.scope.get(this.name);\n\t}\n\n\tset(value: Value): void {\n\t\tthis.scope.assign(this.name, value);\n\t}\n}\n\nclass IndexReference implements Reference {\n\tconstructor(private target: Value[], private index: number) {\n\t\tthis.type = 'reference';\n\t}\n\n\ttype: 'reference';\n\n\tget(): Value {\n\t\tthis.assertIndexInRange();\n\t\treturn this.target[this.index]!;\n\t}\n\n\tset(value: Value): void {\n\t\tthis.assertIndexInRange();\n\t\tthis.target[this.index] = value;\n\t}\n\n\tprivate assertIndexInRange(): void {\n\t\tconst index = this.index;\n\t\tif (index < 0 || this.target.length <= index) {\n\t\t\tthrow new AiScriptIndexOutOfRangeError(`Index out of range. index: ${this.index} max: ${this.target.length - 1}`);\n\t\t}\n\t}\n}\n\nclass PropReference implements Reference {\n\tconstructor(private target: Map<string, Value>, private index: string) {\n\t\tthis.type = 'reference';\n\t}\n\n\ttype: 'reference';\n\n\tget(): Value {\n\t\treturn this.target.get(this.index) ?? NULL;\n\t}\n\n\tset(value: Value): void {\n\t\tthis.target.set(this.index, value);\n\t}\n}\n\nclass ArrReference implements Reference {\n\tconstructor(private items: readonly Reference[]) {\n\t\tthis.type = 'reference';\n\t}\n\n\ttype: 'reference';\n\n\tget(): Value {\n\t\treturn ARR(this.items.map((item) => item.get()));\n\t}\n\n\tset(value: Value): void {\n\t\tassertArray(value);\n\t\tfor (const [index, item] of this.items.entries()) {\n\t\t\titem.set(value.value[index] ?? NULL);\n\t\t}\n\t}\n}\n\nclass ObjReference implements Reference {\n\tconstructor(private entries: ReadonlyMap<string, Reference>) {\n\t\tthis.type = 'reference';\n\t}\n\n\ttype: 'reference';\n\n\tget(): Value {\n\t\treturn OBJ(new Map([...this.entries].map(([key, item]) => [key, item.get()])));\n\t}\n\n\tset(value: Value): void {\n\t\tassertObject(value);\n\t\tfor (const [key, item] of this.entries.entries()) {\n\t\t\titem.set(value.value.get(key) ?? NULL);\n\t\t}\n\t}\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "stable-file:aiscript-dev/aiscript:src/interpreter/reference.ts@952e92121418",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:project-history",
+      "importer:stable-files-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/aiscript-dev/aiscript/blob/952e92121418881855965233353b6726344804f3/src/interpreter/reference.ts",
+    "source_date": "2024-11-26",
+    "unchanged_until": "2026-12-09"
+  }
+}

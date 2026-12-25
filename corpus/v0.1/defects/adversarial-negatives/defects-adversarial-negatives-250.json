@@ -1,0 +1,31 @@
+{
+  "id": "defects-adversarial-negatives-250",
+  "domain": "defects",
+  "category": "adversarial-negatives",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/Query/Explain/Explanation.ts",
+      "content": "/**\n * An Explanation object stores a text description of a Query instruction, or a component of one.\n *\n * It supports Boolean combinations via the {@link children} field.\n *\n * Initially, the {@link description} will simply restate the instruction filter.\n * Later, more human-readable descriptions will be generated.\n */\nexport class Explanation {\n    public readonly description: string;\n    public readonly symbol: string; // AND, OR, NOT, XOR\n    public readonly children: Explanation[];\n\n    constructor(description: string, children: Explanation[] = [], symbol: string = '') {\n        this.description = description;\n        this.symbol = symbol;\n        this.children = children;\n    }\n\n    /**\n     * Create an Explanation object representing Boolean AND\n     * @param children\n     */\n    public static booleanAnd(children: Explanation[]) {\n        return this.combineOrCreateExplanation('All of', children, 'AND');\n    }\n\n    /**\n     * Create an Explanation object representing Boolean OR\n     * @param children\n     */\n    public static booleanOr(children: Explanation[]) {\n        return this.combineOrCreateExplanation('At least one of', children, 'OR');\n    }\n\n    /**\n     * Create an Explanation object representing Boolean NOT\n     * @param children\n     */\n    public static booleanNot(children: Explanation[]) {\n        return new Explanation('None of', children, 'NOT');\n    }\n\n    /**\n     * Create an Explanation object representing Boolean XOR\n     * @param children\n     */\n    public static booleanXor(children: Explanation[]) {\n        return new Explanation('Exactly one of', children, 'XOR');\n    }\n\n    /**\n     * Create a string representation of the Explanation.\n     *\n     * Note that it will not have a final end-of-line character at the end.\n     *\n     * @param currentIndentation - This is an implementation detail. Users can ignore it.\n     */\n    public asString(currentIndentation: string = '') {\n        if (this.children.length == 0) {\n            return currentIndentation + this.description;\n        }\n\n        let result = currentIndentation;\n\n        if (this.symbol === '') {\n            // If the symbol was not set, add the description and just indent\n            result += this.description;\n        } else {\n            // Otherwise we need detailed explanation with logic\n            result += this.symbol;\n\n            // We have children, so concatenate them together\n            if (this.children.length > 1) {\n                // The descriptions like 'All of', 'None of' are one really meaningful\n                // if there is more than one filter. Otherwise, they are just confusing.\n                result += ` (${this.description})`;\n            }\n            result += ':';\n        }\n\n        const newIndentation = currentIndentation + '  ';\n        for (let i = 0; i < this.children.length; i++) {\n            result += `\\n${this.children[i].asString(newIndentation)}`;\n        }\n        return result;\n    }\n\n    private static combineOrCreateExplanation(description: string, children: Explanation[], symbol: string) {\n        if (children.length === 2) {\n            const child0 = children[0];\n            const child1 = children[1];\n            if (child0.symbol === symbol && child1.symbol === '') {\n                child0.children.push(child1);\n                return child0;\n            }\n        }\n        return new Explanation(description, children, symbol);\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "stable-file:obsidian-tasks-group/obsidian-tasks:src/Query/Explain/Explanation.ts@e1a8a1c97b68",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:project-history",
+      "importer:stable-files-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/obsidian-tasks-group/obsidian-tasks/blob/e1a8a1c97b684f392f07dbfc506b6fcdf7a90040/src/Query/Explain/Explanation.ts",
+    "source_date": "2024-11-01",
+    "unchanged_until": "2026-11-29"
+  }
+}

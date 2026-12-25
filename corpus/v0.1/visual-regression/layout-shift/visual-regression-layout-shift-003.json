@@ -1,0 +1,43 @@
+{
+  "id": "visual-regression-layout-shift-003",
+  "domain": "visual-regression",
+  "category": "layout-shift",
+  "language": "other",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "src/pages/destination.html",
+      "content": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>Lisbon city guide | Wayline Travel</title>\n  <link rel=\"stylesheet\" href=\"../styles/destination.css\">\n</head>\n<body>\n  <header class=\"site-header\">\n    <a class=\"site-header__brand\" href=\"/\">\n      <img src=\"/img/wayline-logo.svg\" alt=\"Wayline Travel\" width=\"132\" height=\"32\">\n    </a>\n    <nav class=\"site-header__nav\" aria-label=\"Primary\">\n      <a href=\"/destinations\">Destinations</a>\n      <a href=\"/trips\">My trips</a>\n      <a href=\"/help\">Help</a>\n    </nav>\n  </header>\n\n  <main>\n    <picture class=\"hero\">\n      <source media=\"(max-width: 600px)\" srcset=\"/img/lisbon/hero-portrait-800x1000.jpg\">\n      <source media=\"(max-width: 1100px)\" srcset=\"/img/lisbon/hero-wide-1200x675.jpg\">\n      <img src=\"/img/lisbon/hero-wide-1600x900.jpg\" alt=\"Tram climbing a steep street in Alfama at dusk\"\n           width=\"1600\" height=\"900\" fetchpriority=\"high\">\n    </picture>\n\n    <article class=\"guide\">\n      <h1 class=\"guide__title\">Lisbon in three days</h1>\n      <p class=\"guide__lede\">\n        Seven hills, one river and more custard tarts than is sensible. This route keeps the\n        climbing to the mornings and leaves the evenings for the viewpoints.\n      </p>\n\n      <h2>Day one: Alfama and the castle</h2>\n      <p>\n        Start at the cathedral before the tour groups arrive, then follow the tram tracks uphill.\n        The castle walls open at nine and the queue is short until ten.\n      </p>\n\n      <section class=\"gallery\" aria-label=\"Photos from the route\">\n        <figure class=\"gallery__item\">\n          <img src=\"/img/lisbon/miradouro-800x600.jpg\" alt=\"View over terracotta roofs to the river\"\n               width=\"800\" height=\"600\" loading=\"lazy\">\n          <figcaption>Miradouro de Santa Luzia</figcaption>\n        </figure>\n        <figure class=\"gallery__item\">\n          <img src=\"/img/lisbon/tiles-800x600.jpg\" alt=\"Blue and white tiled house front\"\n               width=\"800\" height=\"600\" loading=\"lazy\">\n          <figcaption>Tile fronts on Rua dos Remedios</figcaption>\n        </figure>\n        <figure class=\"gallery__item\">\n          <img src=\"/img/lisbon/market-800x600.jpg\" alt=\"Fruit stall inside the covered market\"\n               width=\"800\" height=\"600\" loading=\"lazy\">\n          <figcaption>Mercado de Campo de Ourique</figcaption>\n        </figure>\n      </section>\n\n      <h2>Day two: Belem by tram</h2>\n      <p>\n        Take the 15E from Praca da Figueira. Sit on the left for the river, and get off one stop\n        early to walk the last stretch along the waterfront.\n      </p>\n    </article>\n  </main>\n</body>\n</html>\n"
+    },
+    {
+      "path": "src/styles/destination.css",
+      "content": "body {\n  margin: 0;\n  font-family: system-ui, -apple-system, \"Segoe UI\", sans-serif;\n  line-height: 1.6;\n  color: #1f2933;\n}\n\n.site-header {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  height: 64px;\n  padding: 0 20px;\n  border-bottom: 1px solid #e4e7eb;\n}\n\n.site-header__brand img {\n  display: block;\n}\n\n.site-header__nav {\n  display: flex;\n  gap: 20px;\n}\n\n.site-header__nav a {\n  color: #334e68;\n  text-decoration: none;\n}\n\n.hero {\n  display: block;\n}\n\n.hero img {\n  display: block;\n  width: 100%;\n  height: auto;\n}\n\n.guide {\n  max-width: 720px;\n  margin: 0 auto;\n  padding: 24px 20px 64px;\n}\n\n.guide__title {\n  margin: 0 0 12px;\n  font-size: 2rem;\n  line-height: 1.2;\n}\n\n.guide__lede {\n  margin: 0 0 32px;\n  font-size: 1.125rem;\n  color: #486581;\n}\n\n.gallery {\n  display: grid;\n  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));\n  gap: 16px;\n  margin: 24px 0;\n}\n\n.gallery__item {\n  margin: 0;\n}\n\n.gallery__item img {\n  display: block;\n  width: 100%;\n  height: auto;\n  border-radius: 6px;\n}\n\n.gallery__item figcaption {\n  margin-top: 6px;\n  font-size: 0.875rem;\n  color: #627d98;\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "layout-shift",
+        "severity": "high",
+        "location": {
+          "file": "src/pages/destination.html",
+          "line_start": 23,
+          "line_end": 23
+        },
+        "description": "The hero picture switches to a 4:5 portrait crop (800x1000) at widths up to 600px, but that <source> has no width and height attributes, so the browser reserves space from the <img> attributes, 1600x900 (16:9). With `.hero img { width: 100%; height: auto }` the box is first laid out at 56% of the viewport width and then grows to 125% of it when the portrait file arrives, pushing the title and the whole article down on phones. The 1200x675 source keeps the 16:9 ratio and is not affected. Give the portrait <source> its own width=\"800\" height=\"1000\".",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

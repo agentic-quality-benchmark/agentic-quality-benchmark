@@ -1,0 +1,39 @@
+{
+  "id": "chaos-resilience-circuit-breaker-004",
+  "domain": "chaos-resilience",
+  "category": "circuit-breaker",
+  "language": "python",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "checkout/risk_scoring.py",
+      "content": "\"\"\"Client for the risk scoring service consulted while an order is being placed.\"\"\"\nfrom __future__ import annotations\n\nimport logging\nimport random\nimport time\nfrom dataclasses import dataclass\n\nimport requests\n\nlog = logging.getLogger(__name__)\n\nACTIONS = frozenset({\"approve\", \"review\", \"decline\"})\n\n\n@dataclass(frozen=True)\nclass RiskDecision:\n    action: str\n    score: float | None\n\n\n# Used when no score can be obtained: the order is accepted and queued for manual review.\nFALLBACK_DECISION = RiskDecision(action=\"review\", score=None)\n\n\nclass RiskScoringClient:\n    def __init__(\n        self,\n        base_url: str,\n        session: requests.Session,\n        *,\n        attempts: int = 3,\n        connect_timeout: float = 0.5,\n        read_timeout: float = 2.0,\n    ) -> None:\n        self._url = base_url.rstrip(\"/\") + \"/v1/evaluations\"\n        self._session = session\n        self._attempts = attempts\n        self._timeout = (connect_timeout, read_timeout)\n\n    def score(self, order_id: str, customer_id: str, amount_cents: int) -> RiskDecision:\n        \"\"\"Called synchronously from the place-order request handler.\"\"\"\n        payload = {\"order_id\": order_id, \"customer_id\": customer_id, \"amount_cents\": amount_cents}\n        for attempt in range(self._attempts):\n            if attempt:\n                time.sleep(random.uniform(0, 0.2 * 2**attempt))\n            try:\n                response = self._session.post(\n                    self._url,\n                    json=payload,\n                    headers={\"Idempotency-Key\": order_id},\n                    timeout=self._timeout,\n                )\n            except requests.RequestException as exc:\n                log.warning(\"risk scoring attempt %d for order %s failed: %s\", attempt + 1, order_id, exc)\n                continue\n            if response.status_code >= 500:\n                log.warning(\n                    \"risk scoring attempt %d for order %s answered %d\", attempt + 1, order_id, response.status_code\n                )\n                continue\n            decision = self._parse(response) if response.status_code == 200 else None\n            if decision is not None:\n                return decision\n            log.error(\"risk scoring gave no usable answer for order %s (status %d)\", order_id, response.status_code)\n            return FALLBACK_DECISION\n\n        log.error(\"risk scoring unavailable for order %s; routing to manual review\", order_id)\n        return FALLBACK_DECISION\n\n    @staticmethod\n    def _parse(response: requests.Response) -> RiskDecision | None:\n        try:\n            body = response.json()\n        except ValueError:\n            return None\n        if not isinstance(body, dict):\n            return None\n        action = body.get(\"action\")\n        score = body.get(\"score\")\n        if action not in ACTIONS or isinstance(score, bool) or not isinstance(score, (int, float)):\n            return None\n        return RiskDecision(action=action, score=float(score))\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "circuit-breaker-missing",
+        "severity": "high",
+        "location": {
+          "file": "checkout/risk_scoring.py",
+          "line_start": 44,
+          "line_end": 57
+        },
+        "description": "The client keeps no memory of the scoring service being down: every place-order request runs the full retry loop again. During an outage each checkout blocks for up to three attempts of 2.5 s plus backoff (about 8 s) before it gets the fallback decision that was available from the start, so request threads pile up and checkout latency collapses, while the struggling service keeps receiving three requests per order. A circuit breaker that opens after repeated failures and returns FALLBACK_DECISION immediately is missing.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

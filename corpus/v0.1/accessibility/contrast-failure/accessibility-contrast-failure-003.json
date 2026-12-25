@@ -1,0 +1,39 @@
+{
+  "id": "accessibility-contrast-failure-003",
+  "domain": "accessibility",
+  "category": "contrast-failure",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/components/StatusBadge.tsx",
+      "content": "import React from 'react';\n\nexport type ShipmentStatus = 'delivered' | 'in_transit' | 'delayed' | 'failed' | 'draft';\n\ninterface Tone {\n  background: string;\n  text: string;\n}\n\nconst TONES: Record<ShipmentStatus, Tone> = {\n  delivered: { background: '#d1fae5', text: '#065f46' },\n  in_transit: { background: '#dbeafe', text: '#1e40af' },\n  delayed: { background: '#fef3c7', text: '#d97706' },\n  failed: { background: '#fee2e2', text: '#991b1b' },\n  draft: { background: '#f3f4f6', text: '#374151' },\n};\n\nconst LABELS: Record<ShipmentStatus, string> = {\n  delivered: 'Delivered',\n  in_transit: 'In transit',\n  delayed: 'Delayed',\n  failed: 'Delivery failed',\n  draft: 'Draft',\n};\n\ninterface StatusBadgeProps {\n  status: ShipmentStatus;\n}\n\nexport function StatusBadge({ status }: StatusBadgeProps) {\n  const tone = TONES[status];\n\n  return (\n    <span\n      className=\"status-badge\"\n      style={{\n        display: 'inline-block',\n        padding: '2px 8px',\n        borderRadius: 9999,\n        backgroundColor: tone.background,\n        color: tone.text,\n        fontSize: 12,\n        fontWeight: 600,\n        lineHeight: '18px',\n      }}\n    >\n      {LABELS[status]}\n    </span>\n  );\n}\n\ninterface ShipmentRowProps {\n  reference: string;\n  destination: string;\n  status: ShipmentStatus;\n}\n\nexport function ShipmentRow({ reference, destination, status }: ShipmentRowProps) {\n  return (\n    <tr>\n      <th scope=\"row\">{reference}</th>\n      <td>{destination}</td>\n      <td>\n        <StatusBadge status={status} />\n      </td>\n    </tr>\n  );\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "WCAG-1.4.3",
+        "severity": "medium",
+        "location": {
+          "file": "src/components/StatusBadge.tsx",
+          "line_start": 13,
+          "line_end": 13
+        },
+        "description": "The 'delayed' tone renders #d97706 text on a #fef3c7 background, a contrast ratio of 2.86:1. The badge text is 12px at weight 600, which is normal-size text and needs at least 4.5:1 under WCAG 1.4.3. The other four tones are between 6.7:1 and 9.4:1. The Delayed label is the status a user most needs to notice, and users with low vision will struggle to read it.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

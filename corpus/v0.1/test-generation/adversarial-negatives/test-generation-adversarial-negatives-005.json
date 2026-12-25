@@ -1,0 +1,65 @@
+{
+  "id": "test-generation-adversarial-negatives-005",
+  "domain": "test-generation",
+  "category": "adversarial-negatives",
+  "language": "java",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/main/java/com/portal/auth/PasswordPolicy.java",
+      "content": "package com.portal.auth;\n\nimport java.util.Collections;\nimport java.util.EnumSet;\nimport java.util.Locale;\nimport java.util.Objects;\nimport java.util.Set;\n\n/** Rules a new password has to meet before it is accepted. */\npublic final class PasswordPolicy {\n\n    public enum Violation {\n        TOO_SHORT,\n        TOO_LONG,\n        NO_LETTER,\n        NO_DIGIT,\n        CONTAINS_USERNAME\n    }\n\n    public static final int MIN_LENGTH = 12;\n    public static final int MAX_LENGTH = 128;\n\n    /**\n     * Returns every rule the password breaks; an empty set means it is accepted.\n     * Length is counted in Unicode code points and may be 12 to 128 inclusive.\n     * The username rule ignores case and is skipped for a blank username.\n     */\n    public Set<Violation> check(String username, String password) {\n        Objects.requireNonNull(username, \"username\");\n        Objects.requireNonNull(password, \"password\");\n\n        EnumSet<Violation> violations = EnumSet.noneOf(Violation.class);\n        int length = password.codePointCount(0, password.length());\n        if (length < MIN_LENGTH) {\n            violations.add(Violation.TOO_SHORT);\n        }\n        if (length > MAX_LENGTH) {\n            violations.add(Violation.TOO_LONG);\n        }\n        if (password.codePoints().noneMatch(Character::isLetter)) {\n            violations.add(Violation.NO_LETTER);\n        }\n        if (password.codePoints().noneMatch(Character::isDigit)) {\n            violations.add(Violation.NO_DIGIT);\n        }\n        if (!username.isBlank()\n                && password.toLowerCase(Locale.ROOT).contains(username.strip().toLowerCase(Locale.ROOT))) {\n            violations.add(Violation.CONTAINS_USERNAME);\n        }\n        return Collections.unmodifiableSet(violations);\n    }\n}\n"
+    },
+    {
+      "path": "src/test/java/com/portal/auth/PasswordPolicyTest.java",
+      "content": "package com.portal.auth;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\nimport static org.junit.jupiter.api.Assertions.assertFalse;\nimport static org.junit.jupiter.api.Assertions.assertThrows;\nimport static org.junit.jupiter.api.Assertions.assertTrue;\n\nimport com.portal.auth.PasswordPolicy.Violation;\nimport java.util.Set;\nimport org.junit.jupiter.api.Test;\nimport org.junit.jupiter.params.ParameterizedTest;\nimport org.junit.jupiter.params.provider.ValueSource;\n\nclass PasswordPolicyTest {\n\n    private static final String USER = \"mkovacs\";\n    private static final String GLOBE = new String(Character.toChars(0x1F30D));\n\n    private final PasswordPolicy policy = new PasswordPolicy();\n\n    /** A password of the given length with letters and one digit. */\n    private static String ofLength(int length) {\n        return \"q\".repeat(length - 1) + \"7\";\n    }\n\n    @ParameterizedTest\n    @ValueSource(ints = {12, 13, 64, 127, 128})\n    void acceptsEveryLengthInRange(int length) {\n        assertEquals(Set.of(), policy.check(USER, ofLength(length)));\n    }\n\n    @ParameterizedTest\n    @ValueSource(ints = {2, 6, 11})\n    void reportsOnlyTooShortBelowTheMinimum(int length) {\n        assertEquals(Set.of(Violation.TOO_SHORT), policy.check(USER, ofLength(length)));\n    }\n\n    @ParameterizedTest\n    @ValueSource(ints = {129, 130, 4096})\n    void reportsOnlyTooLongAboveTheMaximum(int length) {\n        assertEquals(Set.of(Violation.TOO_LONG), policy.check(USER, ofLength(length)));\n    }\n\n    @Test\n    void emptyPasswordBreaksLengthLetterAndDigitRules() {\n        assertEquals(Set.of(Violation.TOO_SHORT, Violation.NO_LETTER, Violation.NO_DIGIT), policy.check(USER, \"\"));\n    }\n\n    @Test\n    void countsASupplementaryCharacterAsOne() {\n        String elevenPlusGlobe = ofLength(11) + GLOBE;\n        String oneHundredTwentyEightPlusGlobe = ofLength(128) + GLOBE;\n\n        assertEquals(13, elevenPlusGlobe.length());\n        assertEquals(Set.of(), policy.check(USER, elevenPlusGlobe));\n        assertEquals(Set.of(), policy.check(USER, ofLength(127) + GLOBE));\n        assertEquals(Set.of(Violation.TOO_LONG), policy.check(USER, oneHundredTwentyEightPlusGlobe));\n    }\n\n    @Test\n    void requiresALetter() {\n        assertEquals(Set.of(Violation.NO_LETTER), policy.check(USER, \"4815162342-0731\"));\n        assertEquals(Set.of(), policy.check(USER, \"4815162342-073x\"));\n    }\n\n    @Test\n    void requiresADigit() {\n        assertEquals(Set.of(Violation.NO_DIGIT), policy.check(USER, \"violet-horse-staple\"));\n        assertEquals(Set.of(), policy.check(USER, \"violet-horse-stapl3\"));\n    }\n\n    @Test\n    void acceptsLettersAndDigitsOutsideAscii() {\n        assertEquals(Set.of(), policy.check(USER, \"пароль-длинный-٣\"));\n    }\n\n    @Test\n    void rejectsThePasswordThatContainsTheUsernameInAnyCase() {\n        assertEquals(Set.of(Violation.CONTAINS_USERNAME), policy.check(USER, \"2026-MKovacs-pass\"));\n        assertEquals(Set.of(Violation.CONTAINS_USERNAME), policy.check(\"  MKOVACS \", \"2026-mkovacs-pass\"));\n    }\n\n    @Test\n    void acceptsAPasswordThatOnlyResemblesTheUsername() {\n        assertEquals(Set.of(), policy.check(USER, \"2026-mkovac-pass\"));\n    }\n\n    @ParameterizedTest\n    @ValueSource(strings = {\"\", \" \", \"\\t \"})\n    void skipsTheUsernameRuleForABlankUsername(String username) {\n        assertEquals(Set.of(), policy.check(username, \"a long pass 2026\"));\n    }\n\n    @Test\n    void reportsEveryBrokenRuleAtOnce() {\n        Set<Violation> violations = policy.check(USER, \"mkovacs\");\n\n        assertEquals(Set.of(Violation.TOO_SHORT, Violation.NO_DIGIT, Violation.CONTAINS_USERNAME), violations);\n        assertFalse(violations.contains(Violation.NO_LETTER));\n    }\n\n    @Test\n    void rejectsNullArguments() {\n        assertEquals(\"username\", assertThrows(NullPointerException.class, () -> policy.check(null, ofLength(12))).getMessage());\n        assertEquals(\"password\", assertThrows(NullPointerException.class, () -> policy.check(USER, null)).getMessage());\n    }\n\n    @Test\n    void returnsASetTheCallerCannotChange() {\n        Set<Violation> violations = policy.check(USER, ofLength(12));\n\n        assertTrue(violations.isEmpty());\n        assertThrows(UnsupportedOperationException.class, () -> violations.add(Violation.TOO_LONG));\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "src/main/java/com/portal/auth/PasswordPolicy.java",
+          "line_start": 34,
+          "line_end": 35
+        },
+        "reason": "The minimum-length boundary is tested on both sides. No test contains a literal 12-character string, but ofLength() builds one: the parameterized tests check length 11 (TOO_SHORT) and lengths 12 and 13 (accepted), and the supplementary-character test checks 12 code points held in 13 chars."
+      },
+      {
+        "location": {
+          "file": "src/main/java/com/portal/auth/PasswordPolicy.java",
+          "line_start": 37,
+          "line_end": 38
+        },
+        "reason": "The maximum-length boundary is tested on both sides: lengths 127 and 128 are accepted and 129 and 130 report TOO_LONG, and the code-point variant checks 128 and 129 code points as well."
+      },
+      {
+        "location": {
+          "file": "src/main/java/com/portal/auth/PasswordPolicy.java",
+          "line_start": 29,
+          "line_end": 30
+        },
+        "reason": "Null handling is tested: rejectsNullArguments passes null for each argument in turn and asserts both the NullPointerException and the argument name in its message."
+      },
+      {
+        "location": {
+          "file": "src/main/java/com/portal/auth/PasswordPolicy.java",
+          "line_start": 46,
+          "line_end": 48
+        },
+        "reason": "The username rule is tested in every direction: a match in different case, a username with surrounding whitespace, a near match that must pass, and empty and whitespace-only usernames for which the rule is skipped. The empty password is covered by its own test."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "mimics": "boundary-condition",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

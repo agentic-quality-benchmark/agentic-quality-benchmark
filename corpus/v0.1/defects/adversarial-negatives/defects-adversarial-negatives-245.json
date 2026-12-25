@@ -1,0 +1,31 @@
+{
+  "id": "defects-adversarial-negatives-245",
+  "domain": "defects",
+  "category": "adversarial-negatives",
+  "language": "rust",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "apistos-models/src/components.rs",
+      "content": "use crate::paths::{Callback, Example, Header, Link, Parameter, RequestBody, Response};\nuse crate::reference_or::ReferenceOr;\nuse crate::security::SecurityScheme;\nuse indexmap::IndexMap;\nuse schemars::schema::Schema;\nuse serde::Serialize;\nuse serde_json::Value;\nuse std::collections::BTreeMap;\n\n/// Holds a set of reusable objects for different aspects of the OAS. All objects defined within the components object will have no effect on the API unless they are explicitly referenced from properties outside the components object.\n#[derive(Serialize, Clone, Debug, Default)]\n#[cfg_attr(any(test, feature = \"deserialize\"), derive(serde::Deserialize, PartialEq))]\n#[serde(rename_all = \"camelCase\")]\npub struct Components {\n  /// An object to hold reusable [Schema Objects](https://github.com/OAI/OpenAPI-Specification/blob/main/versions/3.0.3.md#schema-object).\n  #[serde(skip_serializing_if = \"BTreeMap::is_empty\", default)]\n  pub schemas: BTreeMap<String, ReferenceOr<Schema>>,\n  /// An object to hold reusable [Response Objects](https://github.com/OAI/OpenAPI-Specification/blob/main/versions/3.0.3.md#response-object).\n  #[serde(skip_serializing_if = \"BTreeMap::is_empty\", default)]\n  pub responses: BTreeMap<String, ReferenceOr<Response>>,\n  /// An object to hold reusable [Parameter Objects](https://github.com/OAI/OpenAPI-Specification/blob/main/versions/3.0.3.md#parameter-object).\n  #[serde(skip_serializing_if = \"BTreeMap::is_empty\", default)]\n  pub parameters: BTreeMap<String, ReferenceOr<Parameter>>,\n  /// An object to hold reusable [Example Objects](https://github.com/OAI/OpenAPI-Specification/blob/main/versions/3.0.3.md#example-object).\n  #[serde(skip_serializing_if = \"BTreeMap::is_empty\", default)]\n  pub examples: BTreeMap<String, ReferenceOr<Example>>,\n  /// An object to hold reusable [Request Body Objects](https://github.com/OAI/OpenAPI-Specification/blob/main/versions/3.0.3.md#request-body-object).\n  #[serde(skip_serializing_if = \"BTreeMap::is_empty\", default)]\n  pub request_bodies: BTreeMap<String, ReferenceOr<RequestBody>>,\n  /// An object to hold reusable [Header Objects](https://github.com/OAI/OpenAPI-Specification/blob/main/versions/3.0.3.md#header-object).\n  #[serde(skip_serializing_if = \"BTreeMap::is_empty\", default)]\n  pub headers: BTreeMap<String, ReferenceOr<Header>>,\n  /// An object to hold reusable [Security Scheme Objects](https://github.com/OAI/OpenAPI-Specification/blob/main/versions/3.0.3.md#security-scheme-object).\n  #[serde(skip_serializing_if = \"BTreeMap::is_empty\", default)]\n  pub security_schemes: BTreeMap<String, ReferenceOr<SecurityScheme>>,\n  /// An object to hold reusable [Link Objects](https://github.com/OAI/OpenAPI-Specification/blob/main/versions/3.0.3.md#link-object).\n  #[serde(skip_serializing_if = \"BTreeMap::is_empty\", default)]\n  pub links: BTreeMap<String, ReferenceOr<Link>>,\n  /// An object to hold reusable [Callback Objects](https://github.com/OAI/OpenAPI-Specification/blob/main/versions/3.0.3.md#callback-object).\n  #[serde(skip_serializing_if = \"BTreeMap::is_empty\", default)]\n  pub callbacks: BTreeMap<String, ReferenceOr<Callback>>,\n  /// This object MAY be extended with [Specification Extensions](https://github.com/OAI/OpenAPI-Specification/blob/main/versions/3.0.3.md#specification-extensions).\n  #[serde(flatten, skip_serializing_if = \"IndexMap::is_empty\", skip_deserializing)]\n  pub extensions: IndexMap<String, Value>,\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "stable-file:netwo-io/apistos:apistos-models/src/components.rs@c8da7e2eb56c",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:project-history",
+      "importer:stable-files-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/netwo-io/apistos/blob/c8da7e2eb56c338aeec4fbe56e8d8c07be684e20/apistos-models/src/components.rs",
+    "source_date": "2024-08-04",
+    "unchanged_until": "2026-09-18"
+  }
+}

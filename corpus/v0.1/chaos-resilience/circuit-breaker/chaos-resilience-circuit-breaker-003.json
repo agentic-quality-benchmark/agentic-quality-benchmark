@@ -1,0 +1,43 @@
+{
+  "id": "chaos-resilience-circuit-breaker-003",
+  "domain": "chaos-resilience",
+  "category": "circuit-breaker",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/resilience/circuit-breaker.ts",
+      "content": "export class CircuitOpenError extends Error {\n  constructor(readonly circuit: string) {\n    super(`circuit \"${circuit}\" is open`);\n    this.name = 'CircuitOpenError';\n  }\n}\n\nexport interface BreakerOptions {\n  /** Consecutive failures after which the circuit opens. */\n  failureThreshold: number;\n  /** How long the circuit stays open before one trial call is let through. */\n  openMs: number;\n  /** Decides whether a rejected call counts against the dependency. Defaults to every rejection. */\n  isFailure?: (error: unknown) => boolean;\n}\n\ntype State = 'closed' | 'open' | 'half-open';\n\nexport class CircuitBreaker {\n  private state: State = 'closed';\n  private consecutiveFailures = 0;\n  private openedAt = 0;\n  private trialInFlight = false;\n\n  constructor(\n    private readonly name: string,\n    private readonly options: BreakerOptions,\n    private readonly now: () => number = Date.now,\n  ) {}\n\n  async run<T>(operation: () => Promise<T>): Promise<T> {\n    if (this.state === 'open') {\n      if (this.now() - this.openedAt < this.options.openMs) {\n        throw new CircuitOpenError(this.name);\n      }\n      this.state = 'half-open';\n    }\n    if (this.state === 'half-open') {\n      if (this.trialInFlight) {\n        throw new CircuitOpenError(this.name);\n      }\n      this.trialInFlight = true;\n    }\n\n    try {\n      const result = await operation();\n      this.onSuccess();\n      return result;\n    } catch (error) {\n      const isFailure = this.options.isFailure ?? (() => true);\n      if (isFailure(error)) {\n        this.onFailure();\n      } else {\n        this.onSuccess();\n      }\n      throw error;\n    }\n  }\n\n  private onSuccess(): void {\n    if (this.state === 'open') {\n      return;\n    }\n    this.state = 'closed';\n    this.consecutiveFailures = 0;\n    this.trialInFlight = false;\n  }\n\n  private onFailure(): void {\n    this.consecutiveFailures += 1;\n    if (this.state === 'half-open' || this.consecutiveFailures >= this.options.failureThreshold) {\n      this.state = 'open';\n      this.openedAt = this.now();\n    }\n    this.trialInFlight = false;\n  }\n}\n"
+    },
+    {
+      "path": "src/search/search-client.ts",
+      "content": "import { CircuitBreaker, CircuitOpenError } from '../resilience/circuit-breaker';\n\nexport interface SearchQuery {\n  text: string;\n  page: number;\n  pageSize: number;\n}\n\nexport interface SearchPage {\n  hits: Array<{ id: string; title: string; score: number }>;\n  total: number;\n  degraded: boolean;\n}\n\nclass BackendError extends Error {\n  constructor(readonly status: number) {\n    super(`search backend answered ${status}`);\n    this.name = 'BackendError';\n  }\n}\n\nconst SEARCH_TIMEOUT_MS = 2_000;\nconst SUGGEST_TIMEOUT_MS = 1_000;\n\nexport class SearchClient {\n  private readonly breaker = new CircuitBreaker('search-backend', {\n    failureThreshold: 5,\n    openMs: 15_000,\n    isFailure: (error) => !(error instanceof BackendError) || error.status >= 500 || error.status === 429,\n  });\n\n  constructor(private readonly baseUrl: string) {}\n\n  /** Full-text search for the results page. An empty page marked as degraded is returned while the circuit is open. */\n  async search(query: SearchQuery): Promise<SearchPage> {\n    const params = { q: query.text, page: String(query.page), size: String(query.pageSize) };\n    try {\n      const page = await this.breaker.run(() =>\n        this.getJson<Omit<SearchPage, 'degraded'>>('/v2/search', params, SEARCH_TIMEOUT_MS),\n      );\n      return { ...page, degraded: false };\n    } catch (error) {\n      if (error instanceof CircuitOpenError) {\n        return { hits: [], total: 0, degraded: true };\n      }\n      throw error;\n    }\n  }\n\n  /** Completions for the search box; requested on every keystroke after the second character. */\n  async suggest(prefix: string): Promise<string[]> {\n    const params = { q: prefix, limit: '8' };\n    const body = await this.getJson<{ suggestions: string[] }>('/v2/suggest', params, SUGGEST_TIMEOUT_MS);\n    return body.suggestions;\n  }\n\n  private async getJson<T>(path: string, params: Record<string, string>, timeoutMs: number): Promise<T> {\n    const url = new URL(path, this.baseUrl);\n    url.search = new URLSearchParams(params).toString();\n    const response = await fetch(url, {\n      headers: { accept: 'application/json' },\n      signal: AbortSignal.timeout(timeoutMs),\n    });\n    if (!response.ok) {\n      await response.body?.cancel();\n      throw new BackendError(response.status);\n    }\n    return (await response.json()) as T;\n  }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "circuit-breaker-missing",
+        "severity": "high",
+        "location": {
+          "file": "src/search/search-client.ts",
+          "line_start": 52,
+          "line_end": 53
+        },
+        "description": "suggest() calls the search backend directly through getJson and never goes through this.breaker, unlike search(). It is the highest-volume call (one request per keystroke) to the same backend, so when the backend is failing the breaker opens for search() while suggest() keeps sending every request and holding each for up to one second. The failing backend still receives most of the traffic and its failures are not counted by the breaker either. suggest() should run inside the breaker and return an empty list while the circuit is open.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

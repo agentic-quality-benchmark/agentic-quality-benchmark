@@ -1,0 +1,54 @@
+{
+  "id": "test-generation-error-path-004",
+  "domain": "test-generation",
+  "category": "error-path",
+  "language": "go",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "pkg/stockimport/importer.go",
+      "content": "// Package stockimport loads stock counts from a CSV export into a store.\npackage stockimport\n\nimport (\n\t\"context\"\n\t\"encoding/csv\"\n\t\"errors\"\n\t\"fmt\"\n\t\"io\"\n\t\"strconv\"\n\t\"strings\"\n)\n\nvar (\n\tErrHeader           = errors.New(\"stockimport: first line must be sku,quantity\")\n\tErrEmptySKU         = errors.New(\"sku is empty\")\n\tErrBadQuantity      = errors.New(\"quantity is not a whole number\")\n\tErrNegativeQuantity = errors.New(\"quantity is negative\")\n)\n\n// Store persists the counted quantity of one SKU.\ntype Store interface {\n\tUpsert(ctx context.Context, sku string, quantity int) error\n}\n\n// RowError reports the input line that stopped an import.\ntype RowError struct {\n\tLine int\n\tErr  error\n}\n\nfunc (e *RowError) Error() string {\n\treturn fmt.Sprintf(\"stockimport: line %d: %v\", e.Line, e.Err)\n}\n\nfunc (e *RowError) Unwrap() error {\n\treturn e.Err\n}\n\n// Import writes every row to the store, in order, and stops at the first\n// row it cannot read, parse or store. It returns the number of rows stored\n// before that point; rows stored earlier are kept.\nfunc Import(ctx context.Context, r io.Reader, store Store) (int, error) {\n\treader := csv.NewReader(r)\n\treader.FieldsPerRecord = 2\n\n\theader, err := reader.Read()\n\tif errors.Is(err, io.EOF) {\n\t\treturn 0, ErrHeader\n\t}\n\tif err != nil {\n\t\treturn 0, fmt.Errorf(\"stockimport: read header: %w\", err)\n\t}\n\tif header[0] != \"sku\" || header[1] != \"quantity\" {\n\t\treturn 0, ErrHeader\n\t}\n\n\tstored := 0\n\tfor {\n\t\trecord, err := reader.Read()\n\t\tif errors.Is(err, io.EOF) {\n\t\t\treturn stored, nil\n\t\t}\n\t\tif err != nil {\n\t\t\treturn stored, fmt.Errorf(\"stockimport: read row: %w\", err)\n\t\t}\n\t\tline, _ := reader.FieldPos(0)\n\n\t\tsku := strings.TrimSpace(record[0])\n\t\tif sku == \"\" {\n\t\t\treturn stored, &RowError{Line: line, Err: ErrEmptySKU}\n\t\t}\n\t\tquantity, err := strconv.Atoi(strings.TrimSpace(record[1]))\n\t\tif err != nil {\n\t\t\treturn stored, &RowError{Line: line, Err: fmt.Errorf(\"%w: %q\", ErrBadQuantity, record[1])}\n\t\t}\n\t\tif quantity < 0 {\n\t\t\treturn stored, &RowError{Line: line, Err: ErrNegativeQuantity}\n\t\t}\n\t\tif err := store.Upsert(ctx, sku, quantity); err != nil {\n\t\t\treturn stored, &RowError{Line: line, Err: err}\n\t\t}\n\t\tstored++\n\t}\n}\n"
+    },
+    {
+      "path": "pkg/stockimport/importer_test.go",
+      "content": "package stockimport\n\nimport (\n\t\"context\"\n\t\"encoding/csv\"\n\t\"errors\"\n\t\"strings\"\n\t\"testing\"\n)\n\ntype memoryStore struct {\n\tlevels map[string]int\n}\n\nfunc newMemoryStore() *memoryStore {\n\treturn &memoryStore{levels: make(map[string]int)}\n}\n\nfunc (m *memoryStore) Upsert(_ context.Context, sku string, quantity int) error {\n\tm.levels[sku] = quantity\n\treturn nil\n}\n\nfunc TestImportStoresEveryRow(t *testing.T) {\n\tstore := newMemoryStore()\n\tinput := \"sku,quantity\\nBOLT-M8, 120\\nNUT-M8,0\\n\\\"WASHER, M8\\\",15\\n\"\n\n\tstored, err := Import(context.Background(), strings.NewReader(input), store)\n\tif err != nil {\n\t\tt.Fatalf(\"Import: %v\", err)\n\t}\n\tif stored != 3 {\n\t\tt.Errorf(\"stored = %d, want 3\", stored)\n\t}\n\twant := map[string]int{\"BOLT-M8\": 120, \"NUT-M8\": 0, \"WASHER, M8\": 15}\n\tif len(store.levels) != len(want) {\n\t\tt.Fatalf(\"store holds %v, want %v\", store.levels, want)\n\t}\n\tfor sku, quantity := range want {\n\t\tif got, ok := store.levels[sku]; !ok || got != quantity {\n\t\t\tt.Errorf(\"level of %q = %d (present %t), want %d\", sku, got, ok, quantity)\n\t\t}\n\t}\n}\n\nfunc TestImportOfHeaderOnlyStoresNothing(t *testing.T) {\n\tstored, err := Import(context.Background(), strings.NewReader(\"sku,quantity\\n\"), newMemoryStore())\n\tif err != nil || stored != 0 {\n\t\tt.Errorf(\"Import = %d, %v; want 0, nil\", stored, err)\n\t}\n}\n\nfunc TestImportRejectsHeader(t *testing.T) {\n\tinputs := map[string]string{\n\t\t\"empty input\":   \"\",\n\t\t\"other columns\": \"id,count\\nBOLT-M8,5\\n\",\n\t\t\"swapped\":       \"quantity,sku\\n5,BOLT-M8\\n\",\n\t}\n\tfor name, input := range inputs {\n\t\tt.Run(name, func(t *testing.T) {\n\t\t\tstore := newMemoryStore()\n\t\t\tstored, err := Import(context.Background(), strings.NewReader(input), store)\n\t\t\tif !errors.Is(err, ErrHeader) {\n\t\t\t\tt.Errorf(\"err = %v, want ErrHeader\", err)\n\t\t\t}\n\t\t\tif stored != 0 || len(store.levels) != 0 {\n\t\t\t\tt.Errorf(\"stored = %d, store holds %v; want nothing stored\", stored, store.levels)\n\t\t\t}\n\t\t})\n\t}\n}\n\nfunc TestImportReportsUnreadableHeader(t *testing.T) {\n\t_, err := Import(context.Background(), strings.NewReader(\"sku\\nBOLT-M8\\n\"), newMemoryStore())\n\tif !errors.Is(err, csv.ErrFieldCount) {\n\t\tt.Errorf(\"err = %v, want csv.ErrFieldCount\", err)\n\t}\n\tif errors.Is(err, ErrHeader) {\n\t\tt.Errorf(\"err = %v, must not be ErrHeader\", err)\n\t}\n}\n\nfunc TestImportStopsAtInvalidRow(t *testing.T) {\n\tcases := []struct {\n\t\tname       string\n\t\tinput      string\n\t\twantErr    error\n\t\twantLine   int\n\t\twantStored int\n\t}{\n\t\t{\"blank sku\", \"sku,quantity\\n  ,4\\n\", ErrEmptySKU, 2, 0},\n\t\t{\"quantity is text\", \"sku,quantity\\nBOLT-M8,7\\nNUT-M8,many\\n\", ErrBadQuantity, 3, 1},\n\t\t{\"quantity is a fraction\", \"sku,quantity\\nBOLT-M8,7.5\\n\", ErrBadQuantity, 2, 0},\n\t\t{\"negative quantity\", \"sku,quantity\\nBOLT-M8,7\\nNUT-M8,3\\nWASHER,-1\\nPIN,9\\n\", ErrNegativeQuantity, 4, 2},\n\t}\n\tfor _, c := range cases {\n\t\tt.Run(c.name, func(t *testing.T) {\n\t\t\tstore := newMemoryStore()\n\t\t\tstored, err := Import(context.Background(), strings.NewReader(c.input), store)\n\n\t\t\tvar rowErr *RowError\n\t\t\tif !errors.As(err, &rowErr) {\n\t\t\t\tt.Fatalf(\"err = %v, want a *RowError\", err)\n\t\t\t}\n\t\t\tif !errors.Is(err, c.wantErr) || rowErr.Line != c.wantLine {\n\t\t\t\tt.Errorf(\"err = %v, want %v at line %d\", err, c.wantErr, c.wantLine)\n\t\t\t}\n\t\t\tif stored != c.wantStored || len(store.levels) != c.wantStored {\n\t\t\t\tt.Errorf(\"stored = %d, store holds %v; want %d rows\", stored, store.levels, c.wantStored)\n\t\t\t}\n\t\t})\n\t}\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "error-path",
+        "severity": "high",
+        "location": {
+          "file": "pkg/stockimport/importer.go",
+          "line_start": 80,
+          "line_end": 81
+        },
+        "description": "No test makes the store fail. The only Store in the tests is memoryStore, whose Upsert always returns nil, so the path that wraps a storage error in a RowError, reports the line, and returns the count of rows already stored is never run. A test with a store that fails on the n-th call is needed to check the wrapped error (errors.Is), the line number and the partial count.",
+        "fix_available": true
+      },
+      {
+        "type": "error-path",
+        "severity": "medium",
+        "location": {
+          "file": "pkg/stockimport/importer.go",
+          "line_start": 65,
+          "line_end": 65
+        },
+        "description": "No test feeds a data row that the CSV reader itself rejects, such as a row with three fields or an unterminated quote after valid rows. The header variant of this failure is tested, but the 'read row' error path, including the count of rows stored before it, is not.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

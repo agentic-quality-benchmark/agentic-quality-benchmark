@@ -1,0 +1,43 @@
+{
+  "id": "flaky-tests-order-dependent-003",
+  "domain": "flaky-tests",
+  "category": "order-dependent",
+  "language": "python",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "app/config/region.py",
+      "content": "import os\n\nDEFAULT_REGION = \"us-east\"\nSUPPORTED_REGIONS = (\"us-east\", \"eu-west\", \"ap-south\")\n\n\ndef current_region() -> str:\n    \"\"\"Return the deployment region named by DEPLOY_REGION, or the default when it is unset.\"\"\"\n    region = os.environ.get(\"DEPLOY_REGION\", DEFAULT_REGION)\n    if region not in SUPPORTED_REGIONS:\n        raise ValueError(f\"unsupported region: {region!r}\")\n    return region\n\n\ndef bucket_name(tenant: str) -> str:\n    \"\"\"Return the name of the tenant's asset bucket in the current region.\"\"\"\n    if not tenant or not tenant.isalnum():\n        raise ValueError(f\"tenant must be alphanumeric, got {tenant!r}\")\n    return f\"{tenant.lower()}-assets-{current_region()}\"\n"
+    },
+    {
+      "path": "tests/config/test_region.py",
+      "content": "import os\n\nimport pytest\n\nfrom app.config.region import bucket_name, current_region\n\n\ndef test_unset_variable_falls_back_to_default(monkeypatch):\n    monkeypatch.delenv(\"DEPLOY_REGION\", raising=False)\n    assert current_region() == \"us-east\"\n\n\ndef test_unsupported_region_is_rejected(monkeypatch):\n    monkeypatch.setenv(\"DEPLOY_REGION\", \"mars-north\")\n    with pytest.raises(ValueError, match=\"mars-north\"):\n        current_region()\n\n\ndef test_bucket_name_uses_default_region():\n    assert bucket_name(\"Acme\") == \"acme-assets-us-east\"\n\n\ndef test_region_is_read_from_environment():\n    os.environ[\"DEPLOY_REGION\"] = \"eu-west\"\n    assert current_region() == \"eu-west\"\n\n\ndef test_bucket_name_follows_region(monkeypatch):\n    monkeypatch.setenv(\"DEPLOY_REGION\", \"ap-south\")\n    assert bucket_name(\"acme\") == \"acme-assets-ap-south\"\n\n\n@pytest.mark.parametrize(\"tenant\", [\"\", \"acme corp\", \"acme/../etc\"])\ndef test_bucket_name_rejects_malformed_tenant(monkeypatch, tenant):\n    monkeypatch.setenv(\"DEPLOY_REGION\", \"eu-west\")\n    with pytest.raises(ValueError):\n        bucket_name(tenant)\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "order-dependent",
+        "severity": "medium",
+        "location": {
+          "file": "tests/config/test_region.py",
+          "line_start": 19,
+          "line_end": 25
+        },
+        "description": "test_region_is_read_from_environment assigns os.environ[\"DEPLOY_REGION\"] directly and never restores it, unlike the other tests, which use monkeypatch. The value stays set for the rest of the process. test_bucket_name_uses_default_region expects the default region without clearing the variable, so it passes only when it runs before that test; with random ordering, or when re-running the two in the opposite order, it gets \"acme-assets-eu-west\" and fails.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

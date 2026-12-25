@@ -1,0 +1,43 @@
+{
+  "id": "accessibility-aria-misuse-003",
+  "domain": "accessibility",
+  "category": "aria-misuse",
+  "language": "javascript",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "public/returns-help.html",
+      "content": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>Returns help - Larkspur Outdoor</title>\n  <link rel=\"stylesheet\" href=\"/css/help.css\">\n</head>\n<body>\n  <main>\n    <h1>Returns help</h1>\n    <p>Answers to the questions we are asked most often about sending an order back.</p>\n\n    <div class=\"faq\" data-disclosure-group>\n      <h2>\n        <button type=\"button\" class=\"faq-question\" aria-expanded=\"false\" aria-controls=\"faq-window\">\n          How long do I have to return an item?\n        </button>\n      </h2>\n      <div id=\"faq-window\" class=\"faq-answer\" hidden>\n        <p>You can return unused items within 60 days of delivery. Sale items can be returned within 30 days.</p>\n      </div>\n\n      <h2>\n        <button type=\"button\" class=\"faq-question\" aria-expanded=\"false\" aria-controls=\"faq-label\">\n          How do I get a returns label?\n        </button>\n      </h2>\n      <div id=\"faq-label\" class=\"faq-answer\" hidden>\n        <p>\n          Open the order in <a href=\"/account/orders\">your account</a> and choose the items you want to send back.\n          We email a prepaid label within a few minutes.\n        </p>\n      </div>\n\n      <h2>\n        <button type=\"button\" class=\"faq-question\" aria-expanded=\"false\" aria-controls=\"faq-refund\">\n          When will I get my refund?\n        </button>\n      </h2>\n      <div id=\"faq-refund\" class=\"faq-answer\" hidden>\n        <p>Refunds are paid to the original payment method within 5 working days of the parcel reaching our warehouse.</p>\n      </div>\n    </div>\n\n    <p>Still stuck? <a href=\"/contact\">Contact our support team</a>.</p>\n  </main>\n\n  <script type=\"module\">\n    import { initDisclosures } from '/js/disclosure.js';\n\n    document.querySelectorAll('[data-disclosure-group]').forEach(initDisclosures);\n  </script>\n</body>\n</html>\n"
+    },
+    {
+      "path": "public/js/disclosure.js",
+      "content": "function panelFor(button) {\n  return document.getElementById(button.getAttribute('aria-controls'));\n}\n\nfunction toggle(button) {\n  const panel = panelFor(button);\n  const willOpen = panel.hidden;\n  panel.hidden = !willOpen;\n  button.classList.toggle('is-open', willOpen);\n}\n\nexport function initDisclosures(group) {\n  const buttons = Array.from(group.querySelectorAll('button[aria-controls]'));\n\n  buttons.forEach((button) => {\n    button.addEventListener('click', () => toggle(button));\n  });\n\n  // Open the answer named in the URL fragment, for links that point at one question.\n  const target = window.location.hash.slice(1);\n  if (target) {\n    const linked = buttons.find((button) => button.getAttribute('aria-controls') === target);\n    if (linked && panelFor(linked).hidden) {\n      toggle(linked);\n    }\n  }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "WCAG-4.1.2",
+        "severity": "medium",
+        "location": {
+          "file": "public/js/disclosure.js",
+          "line_start": 5,
+          "line_end": 9
+        },
+        "description": "toggle() shows and hides the answer panel and flips a CSS class, but it never updates the button's aria-expanded attribute, which the markup sets to \"false\" on every question. After a question is opened, assistive technology still reports the button as collapsed, and it keeps doing so however often it is toggled, so a screen reader user cannot tell whether an answer is showing. WCAG 4.1.2 requires the expanded state to be programmatically determinable and kept in step with the UI; set aria-expanded to String(willOpen) in toggle().",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

@@ -6,8 +6,8 @@
   "difficulty": 4,
   "files": [
     {
-      "path": "src/main/java/com/example/utils/ExhaustiveMapper.java",
-      "content": "package com.example.utils;\n\nimport java.util.Objects;\n\n/**\n * Exhaustive pattern matching using sealed interface (Java 17+).\n * All cases are handled; no default fallthrough needed.\n */\npublic final class ExhaustiveMapper {\n\n    public sealed interface Shape permits Circle, Square, Triangle {}\n\n    public record Circle(double radius) implements Shape {\n        public Circle {\n            if (radius < 0) throw new IllegalArgumentException(\"radius must be non-negative\");\n        }\n    }\n\n    public record Square(double side) implements Shape {\n        public Square {\n            if (side < 0) throw new IllegalArgumentException(\"side must be non-negative\");\n        }\n    }\n\n    public record Triangle(double base, double height) implements Shape {\n        public Triangle {\n            if (base < 0 || height < 0) throw new IllegalArgumentException(\"dimensions must be non-negative\");\n        }\n    }\n\n    /**\n     * Computes area for any Shape. Exhaustive: the sealed interface guarantees\n     * that Circle, Square, and Triangle are the only possible subtypes.\n     */\n    public static double area(Shape shape) {\n        Objects.requireNonNull(shape, \"shape must not be null\");\n        if (shape instanceof Circle c) {\n            return Math.PI * c.radius() * c.radius();\n        } else if (shape instanceof Square s) {\n            return s.side() * s.side();\n        } else if (shape instanceof Triangle t) {\n            return 0.5 * t.base() * t.height();\n        }\n        // Unreachable for sealed interface with all permits listed above\n        throw new AssertionError(\"Exhaustive match failed: \" + shape.getClass());\n    }\n\n    /**\n     * Returns a human-readable description for any Shape.\n     */\n    public static String describe(Shape shape) {\n        Objects.requireNonNull(shape, \"shape must not be null\");\n        if (shape instanceof Circle c) {\n            return String.format(\"Circle with radius %.2f\", c.radius());\n        } else if (shape instanceof Square s) {\n            return String.format(\"Square with side %.2f\", s.side());\n        } else if (shape instanceof Triangle t) {\n            return String.format(\"Triangle with base %.2f and height %.2f\", t.base(), t.height());\n        }\n        throw new AssertionError(\"Exhaustive match failed: \" + shape.getClass());\n    }\n}\n"
+      "path": "src/main/java/com/example/utils/ShapeMapper.java",
+      "content": "package com.example.utils;\n\nimport java.util.Objects;\n\n/**\n * Pattern matching over a sealed interface (Java 17+).\n * Area and description for each shape.\n */\npublic final class ShapeMapper {\n\n    public sealed interface Shape permits Circle, Square, Triangle {}\n\n    public record Circle(double radius) implements Shape {\n        public Circle {\n            if (radius < 0) throw new IllegalArgumentException(\"radius must be non-negative\");\n        }\n    }\n\n    public record Square(double side) implements Shape {\n        public Square {\n            if (side < 0) throw new IllegalArgumentException(\"side must be non-negative\");\n        }\n    }\n\n    public record Triangle(double base, double height) implements Shape {\n        public Triangle {\n            if (base < 0 || height < 0) throw new IllegalArgumentException(\"dimensions must be non-negative\");\n        }\n    }\n\n    /**\n     * Computes area for any Shape. The sealed interface permits\n     * Circle, Square, and Triangle as its only subtypes.\n     */\n    public static double area(Shape shape) {\n        Objects.requireNonNull(shape, \"shape must not be null\");\n        if (shape instanceof Circle c) {\n            return Math.PI * c.radius() * c.radius();\n        } else if (shape instanceof Square s) {\n            return s.side() * s.side();\n        } else if (shape instanceof Triangle t) {\n            return 0.5 * t.base() * t.height();\n        }\n        // Unreachable for sealed interface with all permits listed above\n        throw new AssertionError(\"Exhaustive match failed: \" + shape.getClass());\n    }\n\n    /**\n     * Returns a human-readable description for any Shape.\n     */\n    public static String describe(Shape shape) {\n        Objects.requireNonNull(shape, \"shape must not be null\");\n        if (shape instanceof Circle c) {\n            return String.format(\"Circle with radius %.2f\", c.radius());\n        } else if (shape instanceof Square s) {\n            return String.format(\"Square with side %.2f\", s.side());\n        } else if (shape instanceof Triangle t) {\n            return String.format(\"Triangle with base %.2f and height %.2f\", t.base(), t.height());\n        }\n        throw new AssertionError(\"Exhaustive match failed: \" + shape.getClass());\n    }\n}\n"
     }
   ],
   "ground_truth": {
@@ -15,7 +15,7 @@
     "false_positives": [
       {
         "location": {
-          "file": "src/main/java/com/example/utils/ExhaustiveMapper.java",
+          "file": "src/main/java/com/example/utils/ShapeMapper.java",
           "line_start": 35,
           "line_end": 44
         },
@@ -23,7 +23,7 @@
       },
       {
         "location": {
-          "file": "src/main/java/com/example/utils/ExhaustiveMapper.java",
+          "file": "src/main/java/com/example/utils/ShapeMapper.java",
           "line_start": 13,
           "line_end": 28
         },

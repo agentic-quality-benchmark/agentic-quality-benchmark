@@ -1,0 +1,54 @@
+{
+  "id": "contracts-breaking-change-004",
+  "domain": "contracts",
+  "category": "breaking-change",
+  "language": "other",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "proto/released/fleet/telemetry/v1/reading.proto",
+      "content": "syntax = \"proto3\";\n\npackage fleet.telemetry.v1;\n\nimport \"google/protobuf/timestamp.proto\";\n\noption go_package = \"example.com/fleet/gen/telemetry/v1;telemetryv1\";\n\nenum PowerSource {\n  POWER_SOURCE_UNSPECIFIED = 0;\n  POWER_SOURCE_BATTERY = 1;\n  POWER_SOURCE_MAINS = 2;\n  POWER_SOURCE_SOLAR = 3;\n}\n\nmessage GeoPoint {\n  double latitude = 1;\n  double longitude = 2;\n}\n\nmessage DeviceReading {\n  string device_id = 1;\n  google.protobuf.Timestamp recorded_at = 2;\n  double temperature_celsius = 3;\n  int32 battery_millivolts = 4;\n  PowerSource power_source = 5;\n  GeoPoint position = 6;\n  uint32 sequence = 7;\n}\n\nmessage ReadingBatch {\n  string gateway_id = 1;\n  repeated DeviceReading readings = 2;\n}\n\nmessage SubmitBatchResponse {\n  uint32 accepted = 1;\n  uint32 rejected = 2;\n}\n\nservice TelemetryIngest {\n  rpc SubmitBatch(ReadingBatch) returns (SubmitBatchResponse);\n}\n"
+    },
+    {
+      "path": "proto/next/fleet/telemetry/v1/reading.proto",
+      "content": "syntax = \"proto3\";\n\npackage fleet.telemetry.v1;\n\nimport \"google/protobuf/timestamp.proto\";\n\noption go_package = \"example.com/fleet/gen/telemetry/v1;telemetryv1\";\n\nenum PowerSource {\n  POWER_SOURCE_UNSPECIFIED = 0;\n  POWER_SOURCE_BATTERY = 1;\n  POWER_SOURCE_USB = 2;\n  POWER_SOURCE_MAINS = 3;\n  POWER_SOURCE_SOLAR = 4;\n}\n\nmessage GeoPoint {\n  double latitude = 1;\n  double longitude = 2;\n}\n\nmessage DeviceReading {\n  string device_id = 1;\n  google.protobuf.Timestamp recorded_at = 2;\n  double temperature_celsius = 3;\n  string firmware_version = 4;\n  PowerSource power_source = 5;\n  GeoPoint position = 6;\n  uint32 sequence = 7;\n  double humidity_percent = 8;\n}\n\nmessage ReadingBatch {\n  string gateway_id = 1;\n  repeated DeviceReading readings = 2;\n}\n\nmessage SubmitBatchResponse {\n  uint32 accepted = 1;\n  uint32 rejected = 2;\n  repeated string rejection_reasons = 3;\n}\n\nservice TelemetryIngest {\n  rpc SubmitBatch(ReadingBatch) returns (SubmitBatchResponse);\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "breaking-change",
+        "severity": "critical",
+        "location": {
+          "file": "proto/next/fleet/telemetry/v1/reading.proto",
+          "line_start": 26,
+          "line_end": 26
+        },
+        "description": "Field number 4 of DeviceReading is reused within the same package: the released schema has int32 battery_millivolts = 4 (varint wire type), the next revision removes it and assigns tag 4 to string firmware_version (length-delimited). Devices and consumers built from the released schema fail to parse messages from the other side or misread the field; the removed field's number and name should have been reserved and the new field given a fresh tag.",
+        "fix_available": true
+      },
+      {
+        "type": "breaking-change",
+        "severity": "high",
+        "location": {
+          "file": "proto/next/fleet/telemetry/v1/reading.proto",
+          "line_start": 12,
+          "line_end": 12
+        },
+        "description": "POWER_SOURCE_USB was inserted with number 2, which renumbers the existing enum values: MAINS moves from 2 to 3 and SOLAR from 3 to 4. Enum values travel as numbers, so a reading sent as MAINS by a released device is decoded as USB by new code, and SOLAR as MAINS. The new value should have taken the next free number (4).",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

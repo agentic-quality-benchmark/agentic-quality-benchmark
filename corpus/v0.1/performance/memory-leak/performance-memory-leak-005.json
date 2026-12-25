@@ -1,0 +1,39 @@
+{
+  "id": "performance-memory-leak-005",
+  "domain": "performance",
+  "category": "memory-leak",
+  "language": "go",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "internal/pricing/service.go",
+      "content": "package pricing\n\nimport (\n\t\"context\"\n\t\"errors\"\n\t\"fmt\"\n\t\"time\"\n)\n\ntype Request struct {\n\tCustomerID string\n\tSKU        string\n\tQuantity   int\n}\n\nfunc (r Request) Validate() error {\n\tswitch {\n\tcase r.CustomerID == \"\":\n\t\treturn errors.New(\"pricing: customer id is required\")\n\tcase r.SKU == \"\":\n\t\treturn errors.New(\"pricing: sku is required\")\n\tcase r.Quantity < 1:\n\t\treturn errors.New(\"pricing: quantity must be positive\")\n\t}\n\treturn nil\n}\n\ntype Quote struct {\n\tUnitPriceCents int64\n\tTotalCents     int64\n\tRuleIDs        []string\n}\n\n// Engine evaluates the contract pricing rules for a request. Evaluation is\n// CPU-bound and takes no context.\ntype Engine interface {\n\tCompute(req Request) (Quote, error)\n}\n\ntype Service struct {\n\tengine  Engine\n\ttimeout time.Duration\n}\n\nfunc NewService(engine Engine, timeout time.Duration) *Service {\n\treturn &Service{engine: engine, timeout: timeout}\n}\n\n// Quote prices a request, giving up when the service timeout or the caller's\n// deadline passes first.\nfunc (s *Service) Quote(ctx context.Context, req Request) (Quote, error) {\n\tif err := req.Validate(); err != nil {\n\t\treturn Quote{}, err\n\t}\n\n\tctx, cancel := context.WithTimeout(ctx, s.timeout)\n\tdefer cancel()\n\n\ttype outcome struct {\n\t\tquote Quote\n\t\terr   error\n\t}\n\tdone := make(chan outcome)\n\tgo func() {\n\t\tquote, err := s.engine.Compute(req)\n\t\tdone <- outcome{quote: quote, err: err}\n\t}()\n\n\tselect {\n\tcase out := <-done:\n\t\tif out.err != nil {\n\t\t\treturn Quote{}, fmt.Errorf(\"pricing: compute quote: %w\", out.err)\n\t\t}\n\t\treturn out.quote, nil\n\tcase <-ctx.Done():\n\t\treturn Quote{}, fmt.Errorf(\"pricing: quote for customer %s: %w\", req.CustomerID, ctx.Err())\n\t}\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "memory-leak",
+        "severity": "high",
+        "location": {
+          "file": "internal/pricing/service.go",
+          "line_start": 63,
+          "line_end": 66
+        },
+        "description": "The result channel is unbuffered. When the context expires first, Quote returns through the ctx.Done() case and nothing ever receives from done, so the goroutine blocks forever on the send once Compute finishes. Each timed-out or cancelled request leaks one goroutine together with its stack, the request and the computed quote. Timeouts happen most when the engine is slow, so under load the number of stuck goroutines and the memory they hold grow without limit. A channel with a buffer of one lets the goroutine finish after the caller has gone.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "id": "defects-adversarial-negatives-264",
+  "domain": "defects",
+  "category": "adversarial-negatives",
+  "language": "rust",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "crates/cargo-platform/src/error.rs",
+      "content": "use std::fmt;\n\n#[derive(Debug)]\npub struct ParseError {\n    kind: ParseErrorKind,\n    orig: String,\n}\n\n#[non_exhaustive]\n#[derive(Debug)]\npub enum ParseErrorKind {\n    UnterminatedString,\n    UnexpectedChar(char),\n    UnexpectedToken {\n        expected: &'static str,\n        found: &'static str,\n    },\n    IncompleteExpr(&'static str),\n    UnterminatedExpression(String),\n    InvalidTarget(String),\n}\n\nimpl fmt::Display for ParseError {\n    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {\n        write!(\n            f,\n            \"failed to parse `{}` as a cfg expression: {}\",\n            self.orig, self.kind\n        )\n    }\n}\n\nimpl fmt::Display for ParseErrorKind {\n    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {\n        use ParseErrorKind::*;\n        match self {\n            UnterminatedString => write!(f, \"unterminated string in cfg\"),\n            UnexpectedChar(ch) => write!(\n                f,\n                \"unexpected character `{}` in cfg, expected parens, a comma, \\\n                 an identifier, or a string\",\n                ch\n            ),\n            UnexpectedToken { expected, found } => {\n                write!(f, \"expected {}, found {}\", expected, found)\n            }\n            IncompleteExpr(expected) => {\n                write!(f, \"expected {}, but cfg expression ended\", expected)\n            }\n            UnterminatedExpression(s) => {\n                write!(f, \"unexpected content `{}` found after cfg expression\", s)\n            }\n            InvalidTarget(s) => write!(f, \"invalid target specifier: {}\", s),\n        }\n    }\n}\n\nimpl std::error::Error for ParseError {}\n\nimpl ParseError {\n    pub fn new(orig: &str, kind: ParseErrorKind) -> ParseError {\n        ParseError {\n            kind,\n            orig: orig.to_string(),\n        }\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "stable-file:rust-lang/cargo:crates/cargo-platform/src/error.rs@88edf01fe39d",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:project-history",
+      "importer:stable-files-v1"
+    ],
+    "license": "Apache-2.0",
+    "source_url": "https://github.com/rust-lang/cargo/blob/88edf01fe39d6d15c8e15dbf4ea478661b7b85e3/crates/cargo-platform/src/error.rs",
+    "source_date": "2024-11-22",
+    "unchanged_until": "2026-12-21"
+  }
+}

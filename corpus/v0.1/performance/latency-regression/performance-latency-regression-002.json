@@ -1,0 +1,39 @@
+{
+  "id": "performance-latency-regression-002",
+  "domain": "performance",
+  "category": "latency-regression",
+  "language": "typescript",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "src/shipping/quote-service.ts",
+      "content": "export interface Address {\n  postalCode: string;\n  countryCode: string;\n}\n\nexport interface Parcel {\n  weightGrams: number;\n  lengthCm: number;\n  widthCm: number;\n  heightCm: number;\n}\n\nexport interface Quote {\n  carrier: string;\n  service: string;\n  amountCents: number;\n  transitDays: number;\n}\n\nexport interface CarrierClient {\n  readonly name: string;\n  fetchQuotes(origin: Address, destination: Address, parcel: Parcel, signal: AbortSignal): Promise<Quote[]>;\n}\n\nexport interface QuoteLogger {\n  warn(message: string, fields: Record<string, unknown>): void;\n}\n\nconst CARRIER_TIMEOUT_MS = 2500;\nconst MAX_QUOTES = 20;\n\nexport class QuoteService {\n  constructor(\n    private readonly carriers: readonly CarrierClient[],\n    private readonly logger: QuoteLogger,\n  ) {}\n\n  /** Returns the cheapest quotes across all configured carriers, cheapest first. */\n  async cheapestQuotes(origin: Address, destination: Address, parcel: Parcel, limit: number): Promise<Quote[]> {\n    assertValidParcel(parcel);\n    if (!Number.isInteger(limit) || limit < 1 || limit > MAX_QUOTES) {\n      throw new RangeError(`limit must be an integer between 1 and ${MAX_QUOTES}`);\n    }\n\n    const quotes: Quote[] = [];\n    for (const carrier of this.carriers) {\n      const carrierQuotes = await this.quotesFrom(carrier, origin, destination, parcel);\n      quotes.push(...carrierQuotes);\n    }\n\n    quotes.sort((a, b) => a.amountCents - b.amountCents || a.transitDays - b.transitDays);\n    return quotes.slice(0, limit);\n  }\n\n  private async quotesFrom(\n    carrier: CarrierClient,\n    origin: Address,\n    destination: Address,\n    parcel: Parcel,\n  ): Promise<Quote[]> {\n    const controller = new AbortController();\n    const timer = setTimeout(() => controller.abort(), CARRIER_TIMEOUT_MS);\n    try {\n      return await carrier.fetchQuotes(origin, destination, parcel, controller.signal);\n    } catch (error) {\n      this.logger.warn('carrier quote request failed', { carrier: carrier.name, error: String(error) });\n      return [];\n    } finally {\n      clearTimeout(timer);\n    }\n  }\n}\n\nfunction assertValidParcel(parcel: Parcel): void {\n  const dimensions = [parcel.weightGrams, parcel.lengthCm, parcel.widthCm, parcel.heightCm];\n  if (dimensions.some((value) => !Number.isFinite(value) || value <= 0)) {\n    throw new RangeError('parcel weight and dimensions must be positive numbers');\n  }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "latency-regression",
+        "severity": "medium",
+        "location": {
+          "file": "src/shipping/quote-service.ts",
+          "line_start": 46,
+          "line_end": 48
+        },
+        "description": "The carriers are queried one after another: each iteration awaits quotesFrom() before the next carrier is asked, although the requests are independent of each other. The response time of cheapestQuotes is therefore the sum of all carrier response times, and each slow or unreachable carrier adds up to the 2.5 s timeout, so the latency grows with every carrier that is configured. Starting all requests together (Promise.all over quotesFrom, which already converts failures to an empty list) bounds the wait by the slowest carrier.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "id": "security-adversarial-negatives-304",
+  "domain": "security",
+  "category": "adversarial-negatives",
+  "language": "go",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "internal/manuals/server.go",
+      "content": "// Package manuals serves the published product manuals over HTTP.\npackage manuals\n\nimport (\n\t\"net/http\"\n\t\"os\"\n\t\"path\"\n\t\"strings\"\n)\n\nconst maxNameLength = 255\n\nvar contentTypes = map[string]string{\n\t\".pdf\": \"application/pdf\",\n\t\".png\": \"image/png\",\n\t\".txt\": \"text/plain; charset=utf-8\",\n}\n\n// Server serves files below one directory. Register it on a pattern that\n// ends in a {name...} wildcard, for example \"GET /manuals/{name...}\".\ntype Server struct {\n\troot *os.Root\n}\n\n// NewServer opens dir, which stays open until Close is called.\nfunc NewServer(dir string) (*Server, error) {\n\troot, err := os.OpenRoot(dir)\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\treturn &Server{root: root}, nil\n}\n\n// Close releases the directory handle.\nfunc (s *Server) Close() error {\n\treturn s.root.Close()\n}\n\nfunc (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {\n\tif r.Method != http.MethodGet && r.Method != http.MethodHead {\n\t\tw.Header().Set(\"Allow\", \"GET, HEAD\")\n\t\thttp.Error(w, \"method not allowed\", http.StatusMethodNotAllowed)\n\t\treturn\n\t}\n\n\tname := r.PathValue(\"name\")\n\tcontentType, known := contentTypes[strings.ToLower(path.Ext(name))]\n\tif !known || len(name) > maxNameLength || hasDotSegment(name) {\n\t\thttp.NotFound(w, r)\n\t\treturn\n\t}\n\n\tfile, err := s.root.Open(name)\n\tif err != nil {\n\t\thttp.NotFound(w, r)\n\t\treturn\n\t}\n\tdefer file.Close()\n\n\tinfo, err := file.Stat()\n\tif err != nil || !info.Mode().IsRegular() {\n\t\thttp.NotFound(w, r)\n\t\treturn\n\t}\n\n\tw.Header().Set(\"Content-Type\", contentType)\n\tw.Header().Set(\"X-Content-Type-Options\", \"nosniff\")\n\thttp.ServeContent(w, r, \"\", info.ModTime(), file)\n}\n\n// hasDotSegment reports whether any element of name starts with a dot.\nfunc hasDotSegment(name string) bool {\n\tfor _, segment := range strings.Split(name, \"/\") {\n\t\tif strings.HasPrefix(segment, \".\") {\n\t\t\treturn true\n\t\t}\n\t}\n\treturn false\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "internal/manuals/server.go",
+          "line_start": 53,
+          "line_end": 53
+        },
+        "reason": "The name comes from the URL and is not cleaned or prefix-checked by hand, but it is opened through an os.Root (Go 1.24). Root.Open refuses absolute names, names that climb out with dot-dot and symbolic links that point outside the directory, and it does so during the open itself, so there is no gap between a check and the use."
+      },
+      {
+        "location": {
+          "file": "internal/manuals/server.go",
+          "line_start": 46,
+          "line_end": 46
+        },
+        "reason": "PathValue returns the percent-decoded wildcard, so an encoded ../ does arrive here as ../ ; hasDotSegment turns every name with an element starting with a dot into a 404, and os.Root would refuse the escape in any case."
+      },
+      {
+        "location": {
+          "file": "internal/manuals/server.go",
+          "line_start": 68,
+          "line_end": 68
+        },
+        "reason": "Only regular files with one of three listed extensions reach this call, the Content-Type is set from that list with nosniff, and the handle served is the one that was opened and checked, so the response cannot be a directory listing, a dotfile or a different file swapped in after the check."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "mimics": "path-traversal",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "id": "quality-maintainability-005",
+  "domain": "quality",
+  "category": "maintainability",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/inventory/stock-ledger.ts",
+      "content": "export interface StockLevel {\n  sku: string;\n  onHand: number;\n  reserved: number;\n}\n\nexport class StockError extends Error {\n  constructor(\n    message: string,\n    readonly sku: string,\n  ) {\n    super(message);\n    this.name = 'StockError';\n  }\n}\n\nexport type AdjustResult = { ok: true; onHand: number } | { ok: false; reason: string };\n\nexport type ShipFailure = 'UNKNOWN_SKU' | 'INVALID_QUANTITY' | 'NOT_RESERVED';\n\nfunction isPositiveInteger(value: number): boolean {\n  return Number.isInteger(value) && value > 0;\n}\n\n/** In-memory stock levels of one warehouse, keyed by SKU. */\nexport class StockLedger {\n  private readonly levels = new Map<string, StockLevel>();\n\n  constructor(initial: readonly StockLevel[]) {\n    for (const level of initial) {\n      this.levels.set(level.sku, { ...level });\n    }\n  }\n\n  /** Units that can still be reserved; undefined when the SKU is not stocked here. */\n  available(sku: string): number | undefined {\n    const level = this.levels.get(sku);\n    return level ? level.onHand - level.reserved : undefined;\n  }\n\n  /** Sets units aside for an order. */\n  reserve(sku: string, quantity: number): void {\n    const level = this.levels.get(sku);\n    if (!level) throw new StockError('Unknown SKU', sku);\n    if (!isPositiveInteger(quantity)) throw new StockError('Quantity must be a positive integer', sku);\n    if (level.onHand - level.reserved < quantity) throw new StockError('Not enough stock', sku);\n    level.reserved += quantity;\n  }\n\n  /** Returns reserved units to the available stock. */\n  release(sku: string, quantity: number): boolean {\n    const level = this.levels.get(sku);\n    if (!level || !isPositiveInteger(quantity) || quantity > level.reserved) return false;\n    level.reserved -= quantity;\n    return true;\n  }\n\n  /** Changes the units on hand after a stock count or a goods receipt. */\n  adjust(sku: string, delta: number): AdjustResult {\n    const level = this.levels.get(sku);\n    if (!level) return { ok: false, reason: 'Unknown SKU' };\n    if (!Number.isInteger(delta)) return { ok: false, reason: 'Delta must be an integer' };\n    if (level.onHand + delta < level.reserved) return { ok: false, reason: 'Fewer units than reserved' };\n    level.onHand += delta;\n    return { ok: true, onHand: level.onHand };\n  }\n\n  /** Removes reserved units that have left the warehouse. */\n  ship(sku: string, quantity: number): ShipFailure | null {\n    const level = this.levels.get(sku);\n    if (!level) return 'UNKNOWN_SKU';\n    if (!isPositiveInteger(quantity)) return 'INVALID_QUANTITY';\n    if (quantity > level.reserved) return 'NOT_RESERVED';\n    level.reserved -= quantity;\n    level.onHand -= quantity;\n    return null;\n  }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "maintainability",
+        "severity": "medium",
+        "location": {
+          "file": "src/inventory/stock-ledger.ts",
+          "line_start": 42,
+          "line_end": 76
+        },
+        "description": "The four mutating methods of StockLedger report the same kinds of failure (unknown SKU, invalid quantity, not enough units) in four different ways: reserve throws a StockError, release returns false without a reason, adjust returns an { ok, reason } result object and ship returns an error code string or null. A caller has to remember a different convention for every method, a missed check on release or ship fails silently while reserve aborts the call, and the failures cannot be handled or logged uniformly. The class should use one convention for all four, for example a shared result type or StockError throughout.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

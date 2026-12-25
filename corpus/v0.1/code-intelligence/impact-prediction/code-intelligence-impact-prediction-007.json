@@ -1,0 +1,47 @@
+{
+  "id": "code-intelligence-impact-prediction-007",
+  "domain": "code-intelligence",
+  "category": "impact-prediction",
+  "language": "typescript",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "src/config/env.ts",
+      "content": "function readNumber(name: string, fallback: number): number {\n  const raw = process.env[name];\n  if (raw === undefined || raw.trim() === '') {\n    return fallback;\n  }\n  const value = Number(raw);\n  if (!Number.isFinite(value) || value <= 0) {\n    throw new Error(`${name} must be a positive number, got \"${raw}\"`);\n  }\n  return value;\n}\n\nexport const config = {\n  port: readNumber('PORT', 8080),\n  maxUploadBytes: readNumber('MAX_UPLOAD_MB', 25),\n  tenantQuotaBytes: readNumber('TENANT_QUOTA_GB', 50) * 1024 ** 3,\n  uploadTimeoutMs: readNumber('UPLOAD_TIMEOUT_SECONDS', 120) * 1000,\n} as const;\n"
+    },
+    {
+      "path": "src/routes/upload.ts",
+      "content": "import { Request, Response, Router } from 'express';\nimport { config } from '../config/env';\nimport { logger } from '../logging/logger';\nimport { saveStream, tenantUsageBytes } from '../storage/object-store';\n\nexport const uploadRouter = Router();\n\nuploadRouter.put('/tenants/:tenantId/files/:name', async (req: Request, res: Response) => {\n  const { tenantId, name } = req.params;\n  const size = Number(req.headers['content-length']);\n  if (!Number.isInteger(size) || size <= 0) {\n    res.status(411).json({ error: 'Content-Length is required' });\n    return;\n  }\n  if (size > config.maxUploadBytes) {\n    res.status(413).json({ error: 'file too large', maxBytes: config.maxUploadBytes });\n    return;\n  }\n\n  try {\n    const used = await tenantUsageBytes(tenantId);\n    if (used + size > config.tenantQuotaBytes) {\n      res.status(507).json({ error: 'tenant quota exceeded' });\n      return;\n    }\n    req.setTimeout(config.uploadTimeoutMs);\n    const stored = await saveStream(tenantId, name, req, size);\n    res.status(201).json({ name, bytes: stored.bytes, etag: stored.etag });\n  } catch (error) {\n    logger.error({ err: error, tenantId, name }, 'upload failed');\n    res.status(500).json({ error: 'upload failed' });\n  }\n});\n"
+    },
+    {
+      "path": "src/routes/limits.ts",
+      "content": "import { Request, Response, Router } from 'express';\nimport { config } from '../config/env';\nimport { logger } from '../logging/logger';\nimport { tenantUsageBytes } from '../storage/object-store';\n\nexport const limitsRouter = Router();\n\n// The web client reads these values to validate a file before it starts an upload.\nlimitsRouter.get('/tenants/:tenantId/limits', async (req: Request, res: Response) => {\n  try {\n    const usedBytes = await tenantUsageBytes(req.params.tenantId);\n    res.json({\n      maxUploadBytes: config.maxUploadBytes,\n      quotaBytes: config.tenantQuotaBytes,\n      remainingBytes: Math.max(0, config.tenantQuotaBytes - usedBytes),\n    });\n  } catch (error) {\n    logger.error({ err: error, tenantId: req.params.tenantId }, 'limits lookup failed');\n    res.status(500).json({ error: 'limits unavailable' });\n  }\n});\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "high-impact-change",
+        "severity": "high",
+        "location": {
+          "file": "src/config/env.ts",
+          "line_start": 15,
+          "line_end": 15
+        },
+        "description": "config.maxUploadBytes is filled from MAX_UPLOAD_MB without converting megabytes to bytes, unlike the two neighbouring settings, which are converted to the unit in their name. The value is therefore 25 where 26,214,400 is meant. Every consumer of the shared config reads it as bytes: the upload route compares it with Content-Length and answers 413 for any file larger than 25 bytes, and the limits route publishes the same number to the web client, which rejects files before upload. One wrong line in the shared config disables uploads in all dependents; the value needs * 1024 * 1024.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

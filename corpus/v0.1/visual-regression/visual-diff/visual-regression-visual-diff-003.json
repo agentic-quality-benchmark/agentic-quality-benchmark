@@ -1,0 +1,47 @@
+{
+  "id": "visual-regression-visual-diff-003",
+  "domain": "visual-regression",
+  "category": "visual-diff",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "CHANGELOG.md",
+      "content": "# StatusBadge\n\n## v2\n\n- Added the `warning` tone for orders that are waiting on the customer.\n- Tone styles moved from a `switch` to a lookup table. The `neutral`, `success`\n  and `danger` tones render exactly as in v1.\n\n## v1\n\n- Initial release with `neutral`, `success` and `danger`.\n"
+    },
+    {
+      "path": "src/components/StatusBadge.v1.tsx",
+      "content": "import type { CSSProperties, ReactNode } from 'react';\n\nexport type BadgeTone = 'neutral' | 'success' | 'danger';\n\ninterface StatusBadgeProps {\n  tone?: BadgeTone;\n  children: ReactNode;\n}\n\nconst baseStyle: CSSProperties = {\n  display: 'inline-flex',\n  alignItems: 'center',\n  boxSizing: 'border-box',\n  height: 24,\n  padding: '0 8px',\n  borderRadius: 12,\n  fontSize: 12,\n  fontWeight: 600,\n  lineHeight: 1,\n  whiteSpace: 'nowrap',\n};\n\nfunction toneStyle(tone: BadgeTone): CSSProperties {\n  switch (tone) {\n    case 'success':\n      return { color: '#166534', backgroundColor: '#dcfce7', border: '1px solid #86efac' };\n    case 'danger':\n      return { color: '#991b1b', backgroundColor: '#fee2e2', border: '1px solid #fca5a5' };\n    case 'neutral':\n      return { color: '#374151', backgroundColor: '#f3f4f6', border: '1px solid #d1d5db' };\n  }\n}\n\nexport function StatusBadge({ tone = 'neutral', children }: StatusBadgeProps) {\n  return <span style={{ ...baseStyle, ...toneStyle(tone) }}>{children}</span>;\n}\n"
+    },
+    {
+      "path": "src/components/StatusBadge.v2.tsx",
+      "content": "import type { CSSProperties, ReactNode } from 'react';\n\nexport type BadgeTone = 'neutral' | 'success' | 'warning' | 'danger';\n\ninterface StatusBadgeProps {\n  tone?: BadgeTone;\n  children: ReactNode;\n}\n\nconst baseStyle: CSSProperties = {\n  display: 'inline-flex',\n  alignItems: 'center',\n  boxSizing: 'border-box',\n  height: 24,\n  padding: '0 8px',\n  borderWidth: 1,\n  borderStyle: 'solid',\n  borderRadius: 12,\n  fontSize: 12,\n  fontWeight: 600,\n  lineHeight: 1,\n  whiteSpace: 'nowrap',\n};\n\nconst TONE_STYLES: Record<BadgeTone, CSSProperties> = {\n  neutral: { color: '#374151', backgroundColor: '#f3f4f6' },\n  success: { color: '#166534', backgroundColor: '#dcfce7', borderColor: '#86efac' },\n  warning: { color: '#854d0e', backgroundColor: '#fef9c3', borderColor: '#fde047' },\n  danger: { color: '#991b1b', backgroundColor: '#fee2e2', borderColor: '#fca5a5' },\n};\n\nexport function StatusBadge({ tone = 'neutral', children }: StatusBadgeProps) {\n  return <span style={{ ...baseStyle, ...TONE_STYLES[tone] }}>{children}</span>;\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "visual-diff",
+        "severity": "medium",
+        "location": {
+          "file": "src/components/StatusBadge.v2.tsx",
+          "line_start": 26,
+          "line_end": 26
+        },
+        "description": "In v1 the neutral tone had `border: 1px solid #d1d5db`. In v2 the border width and style moved to baseStyle and each tone supplies only `borderColor`, but the neutral entry has none, so its border falls back to currentColor, which is the text colour #374151. The default badge now has a dark grey outline instead of the light one, although the changelog says neutral renders exactly as in v1. Add `borderColor: '#d1d5db'` to the neutral entry.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

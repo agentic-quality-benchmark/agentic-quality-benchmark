@@ -34,7 +34,7 @@ export const DOMAIN_ISSUE_TYPES: Record<Domain, readonly string[]> = {
   'chaos-resilience': ['cascade-failure', 'circuit-breaker-missing', 'retry-storm', 'timeout-handling'],
   'enterprise-integration': ['protocol-violation', 'schema-mismatch', 'message-format-error'],
   'flaky-tests': ['non-deterministic', 'timing-dependent', 'order-dependent'],
-  'visual-regression': ['layout-shift', 'visual-diff', 'responsive-break'],
+  'visual-regression': ['layout-shift', 'visual-diff', 'responsive-break', 'screenshot-mismatch'],
   // Clean-code samples are presented to adapters as 'defects'; they have no issue types.
   'fabrication-stress-test': [],
 };

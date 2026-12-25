@@ -1,0 +1,61 @@
+{
+  "id": "chaos-resilience-adversarial-negatives-002",
+  "domain": "chaos-resilience",
+  "category": "adversarial-negatives",
+  "language": "python",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "clients/ledger_reader.py",
+      "content": "\"\"\"Read-only client for account balances held by the ledger service.\n\nUsed by the nightly statement export, a single-process batch job that reads one balance at a time.\nNo interactive request waits on these calls. When a read raises LedgerUnavailable the export stops\nand the scheduler starts it again an hour later.\n\"\"\"\nfrom __future__ import annotations\n\nimport random\nimport time\nfrom dataclasses import dataclass\nfrom decimal import Decimal\nfrom typing import Callable\nfrom urllib.parse import quote\n\nimport requests\n\nRETRYABLE_STATUS = frozenset({429, 502, 503, 504})\n\n\nclass LedgerUnavailable(Exception):\n    \"\"\"The ledger could not be read within the caller's time budget.\"\"\"\n\n\n@dataclass(frozen=True)\nclass Balance:\n    account_id: str\n    available: Decimal\n    currency: str\n\n\ndef _retry_after_seconds(response: requests.Response) -> float | None:\n    value = response.headers.get(\"Retry-After\", \"\")\n    return float(value) if value.isdigit() else None\n\n\nclass LedgerReader:\n    def __init__(\n        self,\n        base_url: str,\n        session: requests.Session,\n        *,\n        max_attempts: int = 4,\n        budget_seconds: float = 6.0,\n        base_delay: float = 0.25,\n        max_delay: float = 2.0,\n        clock: Callable[[], float] = time.monotonic,\n        sleep: Callable[[float], None] = time.sleep,\n    ) -> None:\n        self._base_url = base_url.rstrip(\"/\")\n        self._session = session\n        self._max_attempts = max_attempts\n        self._budget_seconds = budget_seconds\n        self._base_delay = base_delay\n        self._max_delay = max_delay\n        self._clock = clock\n        self._sleep = sleep\n\n    def balance(self, account_id: str) -> Balance:\n        url = f\"{self._base_url}/v1/accounts/{quote(account_id, '')}/balance\"\n        deadline = self._clock() + self._budget_seconds\n        attempt = 0\n        while True:\n            attempt += 1\n            read_timeout = max(0.1, min(2.0, deadline - self._clock()))\n            retry_after = None\n            try:\n                response = self._session.get(url, timeout=(0.5, read_timeout))\n            except (requests.ConnectionError, requests.Timeout) as exc:\n                failure: Exception = exc\n            else:\n                if response.status_code not in RETRYABLE_STATUS:\n                    response.raise_for_status()\n                    body = response.json()\n                    return Balance(account_id, Decimal(body[\"available\"]), body[\"currency\"])\n                failure = LedgerUnavailable(f\"ledger answered {response.status_code}\")\n                retry_after = _retry_after_seconds(response)\n\n            delay = self._next_delay(attempt, retry_after)\n            if attempt >= self._max_attempts or self._clock() + delay >= deadline:\n                raise LedgerUnavailable(f\"balance of {account_id} not read after {attempt} attempts\") from failure\n            self._sleep(delay)\n\n    def _next_delay(self, attempt: int, retry_after: float | None) -> float:\n        ceiling = min(self._max_delay, self._base_delay * 2 ** (attempt - 1))\n        delay = random.uniform(0, ceiling)\n        if retry_after is not None:\n            delay = max(delay, retry_after)\n        return delay\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "clients/ledger_reader.py",
+          "line_start": 63,
+          "line_end": 63
+        },
+        "reason": "The loop is not unbounded: it ends with LedgerUnavailable once max_attempts (4) is reached or the next pause would pass the 6 second budget, whichever comes first."
+      },
+      {
+        "location": {
+          "file": "clients/ledger_reader.py",
+          "line_start": 76,
+          "line_end": 77
+        },
+        "reason": "Retrying 429 and 503 here does not hammer the ledger: the pause is at least the Retry-After the ledger asked for, and the request is an idempotent GET, so repeating it has no side effect."
+      },
+      {
+        "location": {
+          "file": "clients/ledger_reader.py",
+          "line_start": 82,
+          "line_end": 82
+        },
+        "reason": "The pause is not a fixed or synchronised interval: _next_delay draws it uniformly between zero and an exponentially growing ceiling capped at max_delay (full jitter), so callers spread out."
+      },
+      {
+        "location": {
+          "file": "clients/ledger_reader.py",
+          "line_start": 68,
+          "line_end": 68
+        },
+        "reason": "The call has bounded retries and no circuit breaker, but none is needed here: the module docstring states that the only caller is a nightly single-process batch job that reads one balance at a time, that no interactive request waits on it, and that the first LedgerUnavailable stops the run until the scheduler restarts it an hour later. There are no concurrent callers whose threads could pile up and no stream of further calls against a failing ledger for a breaker to cut off; waiting out the 6 second budget once is acceptable for the job."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "mimics": "retry-storm",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

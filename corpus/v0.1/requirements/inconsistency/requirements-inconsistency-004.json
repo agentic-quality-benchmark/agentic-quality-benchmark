@@ -1,0 +1,50 @@
+{
+  "id": "requirements-inconsistency-004",
+  "domain": "requirements",
+  "category": "inconsistency",
+  "language": "other",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "specs/subscription-billing.md",
+      "content": "# Subscription Billing\n\n## Scope\n\nRecurring charges, failed payments, suspension and refunds for monthly subscriptions.\nAnnual plans and tax calculation are specified elsewhere.\n\n## Roles\n\n- **Support agent**: handles customer requests and issues refunds.\n- **Finance officer**: approves refunds where this document requires an approval.\n\n## Requirements\n\n### REQ-SUB-001: Billing Cycle\n\nA subscription shall be charged monthly in advance on its billing day, which is the day of the month on which the\ncustomer signed up. In a month that does not have that day, the billing day shall be the last day of the month.\nThe charge shall be attempted at 06:00 UTC on the billing day.\n\n### REQ-SUB-002: Failed Charge\n\nWhen the charge fails, the subscription status shall change from Active to Past due and the customer shall be\ninformed by email within 1 hour.\nThe charge shall be retried 1 day, 3 days and 7 days after the failed charge, each time at 06:00 UTC.\nWhen a retry succeeds, the status shall change back to Active and no further retry shall be made.\n\n### REQ-SUB-003: Suspension\n\nWhen the third retry fails, the status shall change to Suspended and access to paid features shall be removed\nwithin 5 minutes. A subscription shall not be suspended at any earlier point.\n\n### REQ-SUB-004: Customer Notice\n\nWhile a subscription is Past due, the account page shall show a banner with the amount due and the date on which the\nsubscription will be suspended. That date shall be calculated as 5 days after the failed charge.\n\n### REQ-SUB-005: Reactivation\n\nA Suspended subscription shall change to Active when the customer pays the amount due in full. Access to paid\nfeatures shall be restored within 5 minutes of the payment.\nA subscription that has been Suspended for 60 days shall change to Cancelled and the amount due shall be written off.\n\n### REQ-SUB-006: Refunds\n\nA support agent shall be able to refund a charge in full or in part within 90 days of the charge.\nA refund of up to EUR 500.00 shall be paid out without approval.\nA refund of more than EUR 500.00 shall be paid out only after a finance officer has approved it.\n\n### REQ-SUB-007: Refund Records\n\nEvery refund shall be recorded with the support agent, the amount, the reason and the time in UTC.\nThe record of every refund of more than EUR 200.00 shall also name the finance officer who approved the refund.\nRefund records shall be kept for 10 years.\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "inconsistency",
+        "severity": "high",
+        "location": {
+          "file": "specs/subscription-billing.md",
+          "line_start": 36,
+          "line_end": 36
+        },
+        "description": "REQ-SUB-003 suspends a subscription only when the third retry fails, which REQ-SUB-002 schedules 7 days after the failed charge, and forbids any earlier suspension. REQ-SUB-004 tells the customer the suspension date is 5 days after the failed charge. The banner therefore announces a date two days before the suspension can happen, and on that date a retry is still outstanding.",
+        "fix_available": true
+      },
+      {
+        "type": "inconsistency",
+        "severity": "high",
+        "location": {
+          "file": "specs/subscription-billing.md",
+          "line_start": 53,
+          "line_end": 53
+        },
+        "description": "REQ-SUB-006 pays refunds of up to EUR 500.00 without approval, but REQ-SUB-007 requires the record of every refund above EUR 200.00 to name the finance officer who approved it. For a refund between EUR 200.01 and EUR 500.00 no approval exists, so the two requirements cannot both be met: the approval threshold is EUR 500.00 in one and EUR 200.00 in the other.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

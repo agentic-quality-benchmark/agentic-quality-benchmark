@@ -1,0 +1,61 @@
+{
+  "id": "chaos-resilience-adversarial-negatives-003",
+  "domain": "chaos-resilience",
+  "category": "adversarial-negatives",
+  "language": "go",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "internal/blobstore/client.go",
+      "content": "package blobstore\n\nimport (\n\t\"context\"\n\t\"encoding/json\"\n\t\"fmt\"\n\t\"io\"\n\t\"net\"\n\t\"net/http\"\n\t\"net/url\"\n\t\"time\"\n)\n\nconst (\n\tstatTimeout     = 5 * time.Second\n\tmaxManifestSize = 1 << 20\n)\n\n// Manifest describes a stored build artifact.\ntype Manifest struct {\n\tKey       string    `json:\"key\"`\n\tSizeBytes int64     `json:\"size_bytes\"`\n\tSHA256    string    `json:\"sha256\"`\n\tCreatedAt time.Time `json:\"created_at\"`\n}\n\n// Client reads build artifacts, which range from a few kilobytes to several gigabytes.\ntype Client struct {\n\tbaseURL     string\n\thttp        *http.Client\n\tidleTimeout time.Duration\n}\n\nfunc NewClient(baseURL string, idleTimeout time.Duration) *Client {\n\ttransport := &http.Transport{\n\t\tDialContext:           (&net.Dialer{Timeout: 3 * time.Second, KeepAlive: 30 * time.Second}).DialContext,\n\t\tTLSHandshakeTimeout:   3 * time.Second,\n\t\tResponseHeaderTimeout: 10 * time.Second,\n\t\tIdleConnTimeout:       90 * time.Second,\n\t\tMaxIdleConnsPerHost:   16,\n\t}\n\treturn &Client{baseURL: baseURL, http: &http.Client{Transport: transport}, idleTimeout: idleTimeout}\n}\n\n// Stat fetches the manifest of an artifact.\nfunc (c *Client) Stat(ctx context.Context, key string) (Manifest, error) {\n\tctx, cancel := context.WithTimeout(ctx, statTimeout)\n\tdefer cancel()\n\n\tresp, err := c.get(ctx, \"/manifests/\"+url.PathEscape(key))\n\tif err != nil {\n\t\treturn Manifest{}, fmt.Errorf(\"stat %s: %w\", key, err)\n\t}\n\tdefer resp.Body.Close()\n\n\tvar manifest Manifest\n\tif err := json.NewDecoder(io.LimitReader(resp.Body, maxManifestSize)).Decode(&manifest); err != nil {\n\t\treturn Manifest{}, fmt.Errorf(\"decode manifest of %s: %w\", key, err)\n\t}\n\treturn manifest, nil\n}\n\n// Download streams an artifact to w and returns the number of bytes written.\n// The transfer is abandoned when no data arrives for the client's idle timeout.\nfunc (c *Client) Download(ctx context.Context, key string, w io.Writer) (int64, error) {\n\tctx, cancel := context.WithCancel(ctx)\n\tdefer cancel()\n\tidle := time.AfterFunc(c.idleTimeout, cancel)\n\tdefer idle.Stop()\n\n\tresp, err := c.get(ctx, \"/blobs/\"+url.PathEscape(key))\n\tif err != nil {\n\t\treturn 0, fmt.Errorf(\"download %s: %w\", key, err)\n\t}\n\tdefer resp.Body.Close()\n\n\tvar written int64\n\tbuf := make([]byte, 64<<10)\n\tfor {\n\t\tn, readErr := resp.Body.Read(buf)\n\t\tif n > 0 {\n\t\t\t// The idle timer measures the wait for data only, not the time w takes to accept it.\n\t\t\tidle.Stop()\n\t\t\tif _, err := w.Write(buf[:n]); err != nil {\n\t\t\t\treturn written, fmt.Errorf(\"write %s: %w\", key, err)\n\t\t\t}\n\t\t\twritten += int64(n)\n\t\t\tidle.Reset(c.idleTimeout)\n\t\t}\n\t\tif readErr == io.EOF {\n\t\t\treturn written, nil\n\t\t}\n\t\tif readErr != nil {\n\t\t\treturn written, fmt.Errorf(\"read %s after %d bytes: %w\", key, written, readErr)\n\t\t}\n\t}\n}\n\nfunc (c *Client) get(ctx context.Context, path string) (*http.Response, error) {\n\treq, err := http.NewRequestWithContext(ctx, http.MethodGet, c.baseURL+path, nil)\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\tresp, err := c.http.Do(req)\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\tif resp.StatusCode != http.StatusOK {\n\t\tresp.Body.Close()\n\t\treturn nil, fmt.Errorf(\"unexpected status %s\", resp.Status)\n\t}\n\treturn resp, nil\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "internal/blobstore/client.go",
+          "line_start": 42,
+          "line_end": 42
+        },
+        "reason": "http.Client.Timeout is left at zero on purpose: it would cap whole multi-gigabyte downloads. Dial, TLS handshake and response-header waits are bounded on the Transport, and each call bounds the rest through its context."
+      },
+      {
+        "location": {
+          "file": "internal/blobstore/client.go",
+          "line_start": 66,
+          "line_end": 68
+        },
+        "reason": "Download has no fixed overall deadline but it cannot hang: the AfterFunc timer cancels the request context when no data has arrived for idleTimeout, and it is re-armed after every chunk that has been read and written."
+      },
+      {
+        "location": {
+          "file": "internal/blobstore/client.go",
+          "line_start": 80,
+          "line_end": 80
+        },
+        "reason": "The body read is tied to the request context, which the idle timer cancels after idleTimeout without data, so a stalled server makes Read return an error instead of blocking forever."
+      },
+      {
+        "location": {
+          "file": "internal/blobstore/client.go",
+          "line_start": 84,
+          "line_end": 84
+        },
+        "reason": "The write goes to the caller's writer, not to the blob store. The idle timer is stopped for its duration on purpose, so that a slow local sink does not cancel a download whose server is still sending; how long the sink may take is the concern of the caller who supplied it."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "mimics": "timeout-handling",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

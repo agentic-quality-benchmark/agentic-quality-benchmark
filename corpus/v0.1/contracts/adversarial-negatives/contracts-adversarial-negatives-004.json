@@ -1,0 +1,65 @@
+{
+  "id": "contracts-adversarial-negatives-004",
+  "domain": "contracts",
+  "category": "adversarial-negatives",
+  "language": "python",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "reservations/api.py",
+      "content": "\"\"\"HTTP API of the stock reservation service.\"\"\"\nfrom flask import Blueprint, jsonify, request\n\nfrom .service import Reservation, ReservationService\n\n\ndef _view(reservation: Reservation) -> dict:\n    return {\n        \"id\": reservation.id,\n        \"sku\": reservation.sku,\n        \"quantity\": reservation.quantity,\n        \"state\": reservation.state,\n        \"warehouse\": reservation.warehouse,\n        \"expires_at\": reservation.expires_at.isoformat(),\n    }\n\n\ndef create_blueprint(service: ReservationService) -> Blueprint:\n    blueprint = Blueprint(\"reservations\", __name__, url_prefix=\"/reservations\")\n\n    @blueprint.post(\"\")\n    def create():\n        body = request.get_json(silent=True)\n        if not isinstance(body, dict):\n            return jsonify(error=\"invalid_json\"), 400\n        sku = body.get(\"sku\")\n        quantity = body.get(\"quantity\")\n        if not isinstance(sku, str) or not sku or type(quantity) is not int or quantity < 1:\n            return jsonify(error=\"invalid_request\"), 422\n        reservation, created = service.reserve(sku, quantity, request.headers.get(\"Idempotency-Key\"))\n        return jsonify(_view(reservation)), 201 if created else 200\n\n    @blueprint.get(\"/<reservation_id>\")\n    def fetch(reservation_id: str):\n        reservation = service.find(reservation_id)\n        if reservation is None:\n            return jsonify(error=\"reservation_not_found\"), 404\n        return jsonify(_view(reservation))\n\n    @blueprint.delete(\"/<reservation_id>\")\n    def release(reservation_id: str):\n        service.release(reservation_id)\n        return \"\", 204\n\n    return blueprint\n"
+    },
+    {
+      "path": "checkout/reservation_client.py",
+      "content": "\"\"\"Client of the stock reservation service, used by checkout.\"\"\"\nfrom dataclasses import dataclass\nfrom datetime import datetime\nfrom typing import Any, Optional\nfrom urllib.parse import quote\n\nimport requests\n\n\nclass ReservationError(RuntimeError):\n    pass\n\n\n@dataclass(frozen=True)\nclass Reservation:\n    id: str\n    sku: str\n    quantity: int\n    state: str\n    expires_at: datetime\n\n\ndef _parse(body: dict[str, Any]) -> Reservation:\n    return Reservation(\n        id=body[\"id\"],\n        sku=body[\"sku\"],\n        quantity=body[\"quantity\"],\n        state=body[\"state\"],\n        expires_at=datetime.fromisoformat(body[\"expires_at\"]),\n    )\n\n\nclass ReservationClient:\n    def __init__(self, base_url: str, session: requests.Session, timeout: float = 5.0) -> None:\n        self._base_url = base_url.rstrip(\"/\")\n        self._session = session\n        self._timeout = timeout\n\n    def reserve(self, sku: str, quantity: int, idempotency_key: str) -> Reservation:\n        response = self._session.post(\n            f\"{self._base_url}/reservations\",\n            json={\"sku\": sku, \"quantity\": quantity},\n            headers={\"Idempotency-Key\": idempotency_key},\n            timeout=self._timeout,\n        )\n        if response.status_code not in (200, 201):\n            raise ReservationError(f\"reservation of {sku} failed with status {response.status_code}\")\n        return _parse(response.json())\n\n    def get(self, reservation_id: str) -> Optional[Reservation]:\n        response = self._session.get(self._url(reservation_id), timeout=self._timeout)\n        if response.status_code == 404:\n            return None\n        response.raise_for_status()\n        return _parse(response.json())\n\n    def release(self, reservation_id: str) -> None:\n        response = self._session.delete(self._url(reservation_id), timeout=self._timeout)\n        response.raise_for_status()\n\n    def _url(self, reservation_id: str) -> str:\n        return f\"{self._base_url}/reservations/{quote(reservation_id, '')}\"\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "checkout/reservation_client.py",
+          "line_start": 23,
+          "line_end": 29
+        },
+        "reason": "The client's Reservation has no warehouse field although the provider returns one, but _parse reads only the keys it needs and ignores the rest, so the extra property is harmless. Every key the client does read (id, sku, quantity, state, expires_at) is always present in the provider's view."
+      },
+      {
+        "location": {
+          "file": "checkout/reservation_client.py",
+          "line_start": 46,
+          "line_end": 46
+        },
+        "reason": "The provider answers a reservation with 201 when it creates one and 200 when the idempotency key matches an earlier request, both with the same body. The client accepts exactly these two codes, so neither outcome is misreported as a failure."
+      },
+      {
+        "location": {
+          "file": "checkout/reservation_client.py",
+          "line_start": 29,
+          "line_end": 29
+        },
+        "reason": "The provider formats expires_at with datetime.isoformat() and the client parses it with datetime.fromisoformat(), which accepts every string isoformat() produces, with or without a UTC offset or fractional seconds. The two sides agree on the representation."
+      },
+      {
+        "location": {
+          "file": "checkout/reservation_client.py",
+          "line_start": 58,
+          "line_end": 59
+        },
+        "reason": "The provider replies to DELETE with 204 and an empty body. The client only checks the status with raise_for_status(), which treats 204 as success, and never tries to decode a body, so the empty response is handled as intended."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "mimics": "api-incompatibility",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

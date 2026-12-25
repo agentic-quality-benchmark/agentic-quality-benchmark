@@ -1,0 +1,39 @@
+{
+  "id": "performance-latency-regression-007",
+  "domain": "performance",
+  "category": "latency-regression",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/pricing/price-sync.ts",
+      "content": "export interface PriceRow {\n  sku: string;\n  amountCents: number;\n  currency: string;\n}\n\nexport type PriceChange =\n  | { kind: 'added'; sku: string; after: PriceRow }\n  | { kind: 'changed'; sku: string; before: PriceRow; after: PriceRow }\n  | { kind: 'removed'; sku: string; before: PriceRow };\n\nexport interface PriceStore {\n  loadSupplierPrices(supplierId: string): Promise<PriceRow[]>;\n  applyChanges(supplierId: string, changes: readonly PriceChange[]): Promise<void>;\n}\n\n/**\n * Compares the stored prices of a supplier with a new feed. A feed always\n * carries the supplier's full catalogue, so a SKU absent from it is removed.\n */\nexport function diffPrices(current: readonly PriceRow[], incoming: readonly PriceRow[]): PriceChange[] {\n  const currentBySku = new Map<string, PriceRow>();\n  for (const row of current) {\n    currentBySku.set(row.sku, row);\n  }\n\n  const incomingSkus = new Set<string>();\n  const upserts = incoming.reduce<PriceChange[]>((changes, row) => {\n    if (incomingSkus.has(row.sku)) {\n      throw new Error(`feed lists SKU ${row.sku} more than once`);\n    }\n    incomingSkus.add(row.sku);\n\n    const before = currentBySku.get(row.sku);\n    if (before === undefined) {\n      return [...changes, { kind: 'added', sku: row.sku, after: row }];\n    }\n    if (before.amountCents !== row.amountCents || before.currency !== row.currency) {\n      return [...changes, { kind: 'changed', sku: row.sku, before, after: row }];\n    }\n    return changes;\n  }, []);\n\n  const removals: PriceChange[] = [];\n  for (const row of current) {\n    if (!incomingSkus.has(row.sku)) {\n      removals.push({ kind: 'removed', sku: row.sku, before: row });\n    }\n  }\n\n  return upserts.concat(removals);\n}\n\nexport async function syncSupplierPrices(\n  store: PriceStore,\n  supplierId: string,\n  feed: readonly PriceRow[],\n): Promise<number> {\n  for (const row of feed) {\n    if (!Number.isInteger(row.amountCents) || row.amountCents < 0) {\n      throw new RangeError(`feed price for SKU ${row.sku} is not a non-negative integer`);\n    }\n  }\n  const current = await store.loadSupplierPrices(supplierId);\n  const changes = diffPrices(current, feed);\n  if (changes.length > 0) {\n    await store.applyChanges(supplierId, changes);\n  }\n  return changes.length;\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "latency-regression",
+        "severity": "medium",
+        "location": {
+          "file": "src/pricing/price-sync.ts",
+          "line_start": 36,
+          "line_end": 39
+        },
+        "description": "The reducer returns a new array built with a spread of the accumulated changes each time a row is added or changed, so every change copies all changes found so far. The cost is quadratic in the number of changes: a first import or a general price update of a supplier with 100,000 SKUs copies about 5 billion elements and allocates 100,000 arrays, which blocks the event loop for a long time, where pushing onto one array would be linear.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

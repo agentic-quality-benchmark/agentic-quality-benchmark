@@ -1,0 +1,43 @@
+{
+  "id": "contracts-api-incompatibility-004",
+  "domain": "contracts",
+  "category": "api-incompatibility",
+  "language": "go",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "services/flags/handler.go",
+      "content": "package flags\n\nimport (\n\t\"context\"\n\t\"encoding/json\"\n\t\"log/slog\"\n\t\"net/http\"\n\t\"time\"\n)\n\n// Flag is a feature flag as stored by the flag service.\ntype Flag struct {\n\tKey            string\n\tEnabled        bool\n\tRolloutPercent int\n\tUpdatedAt      time.Time\n}\n\ntype Store interface {\n\tGet(ctx context.Context, key string) (flag Flag, found bool, err error)\n}\n\ntype flagResponse struct {\n\tKey            string `json:\"key\"`\n\tEnabled        bool   `json:\"enabled\"`\n\tRolloutPercent int    `json:\"rollout_percent\"`\n\tUpdatedAt      int64  `json:\"updated_at\"`\n}\n\ntype errorResponse struct {\n\tCode string `json:\"code\"`\n}\n\n// NewHandler serves GET /v1/flags/{key}.\nfunc NewHandler(store Store, logger *slog.Logger) http.Handler {\n\tmux := http.NewServeMux()\n\tmux.HandleFunc(\"GET /v1/flags/{key}\", func(w http.ResponseWriter, r *http.Request) {\n\t\tflag, found, err := store.Get(r.Context(), r.PathValue(\"key\"))\n\t\tif err != nil {\n\t\t\tlogger.ErrorContext(r.Context(), \"flag lookup failed\", \"error\", err)\n\t\t\twriteJSON(w, logger, http.StatusInternalServerError, errorResponse{Code: \"internal_error\"})\n\t\t\treturn\n\t\t}\n\t\tif !found {\n\t\t\twriteJSON(w, logger, http.StatusNotFound, errorResponse{Code: \"flag_not_found\"})\n\t\t\treturn\n\t\t}\n\t\twriteJSON(w, logger, http.StatusOK, flagResponse{\n\t\t\tKey:            flag.Key,\n\t\t\tEnabled:        flag.Enabled,\n\t\t\tRolloutPercent: flag.RolloutPercent,\n\t\t\tUpdatedAt:      flag.UpdatedAt.Unix(),\n\t\t})\n\t})\n\treturn mux\n}\n\nfunc writeJSON(w http.ResponseWriter, logger *slog.Logger, status int, body any) {\n\tw.Header().Set(\"Content-Type\", \"application/json\")\n\tw.WriteHeader(status)\n\tif err := json.NewEncoder(w).Encode(body); err != nil {\n\t\tlogger.Error(\"write response\", \"error\", err)\n\t}\n}\n"
+    },
+    {
+      "path": "pkg/flagclient/client.go",
+      "content": "package flagclient\n\nimport (\n\t\"context\"\n\t\"encoding/json\"\n\t\"errors\"\n\t\"fmt\"\n\t\"net/http\"\n\t\"net/url\"\n\t\"time\"\n)\n\n// ErrNotFound is returned when the flag service has no flag with the requested key.\nvar ErrNotFound = errors.New(\"flag not found\")\n\n// Flag mirrors the body of GET /v1/flags/{key}.\ntype Flag struct {\n\tKey            string    `json:\"key\"`\n\tEnabled        bool      `json:\"enabled\"`\n\tRolloutPercent int       `json:\"rollout_percent\"`\n\tUpdatedAt      time.Time `json:\"updated_at\"`\n}\n\ntype Client struct {\n\tbaseURL string\n\thttp    *http.Client\n}\n\nfunc New(baseURL string, httpClient *http.Client) *Client {\n\treturn &Client{baseURL: baseURL, http: httpClient}\n}\n\n// GetFlag fetches one flag by key.\nfunc (c *Client) GetFlag(ctx context.Context, key string) (*Flag, error) {\n\tendpoint := c.baseURL + \"/v1/flags/\" + url.PathEscape(key)\n\treq, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)\n\tif err != nil {\n\t\treturn nil, fmt.Errorf(\"build request for flag %q: %w\", key, err)\n\t}\n\treq.Header.Set(\"Accept\", \"application/json\")\n\n\tresp, err := c.http.Do(req)\n\tif err != nil {\n\t\treturn nil, fmt.Errorf(\"get flag %q: %w\", key, err)\n\t}\n\tdefer resp.Body.Close()\n\n\tswitch resp.StatusCode {\n\tcase http.StatusOK:\n\tcase http.StatusNotFound:\n\t\treturn nil, ErrNotFound\n\tdefault:\n\t\treturn nil, fmt.Errorf(\"get flag %q: unexpected status %d\", key, resp.StatusCode)\n\t}\n\n\tvar flag Flag\n\tif err := json.NewDecoder(resp.Body).Decode(&flag); err != nil {\n\t\treturn nil, fmt.Errorf(\"decode flag %q: %w\", key, err)\n\t}\n\treturn &flag, nil\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "api-incompatibility",
+        "severity": "high",
+        "location": {
+          "file": "pkg/flagclient/client.go",
+          "line_start": 21,
+          "line_end": 21
+        },
+        "description": "The provider serializes updated_at as a JSON number of Unix seconds (int64 from flag.UpdatedAt.Unix()), but the client decodes the same property into time.Time, whose UnmarshalJSON only accepts a quoted RFC 3339 string. Decoding fails for every 200 response, so GetFlag returns a decode error for each flag that exists and the client cannot read any flag.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

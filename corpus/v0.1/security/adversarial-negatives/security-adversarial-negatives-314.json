@@ -1,0 +1,53 @@
+{
+  "id": "security-adversarial-negatives-314",
+  "domain": "security",
+  "category": "adversarial-negatives",
+  "language": "python",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "portal/views/signin.py",
+      "content": "\"\"\"Sign-in view for the clinic scheduling portal.\"\"\"\nfrom flask import Blueprint, redirect, render_template, request, session\nfrom flask_login import current_user, login_user\nfrom flask_wtf import FlaskForm\nfrom wtforms import EmailField, PasswordField\nfrom wtforms.validators import DataRequired, Length\n\nfrom portal.accounts import verify_credentials\nfrom portal.extensions import limiter\n\nbp = Blueprint(\"signin\", __name__)\n\nDEFAULT_LANDING = \"/appointments\"\nMAX_TARGET_LENGTH = 512\n\n\nclass SignInForm(FlaskForm):\n    email = EmailField(validators=[DataRequired(), Length(max=254)])\n    password = PasswordField(validators=[DataRequired(), Length(max=128)])\n\n\ndef landing_path(requested: str | None) -> str:\n    \"\"\"Return the requested value when it is a path on this site, otherwise the default page.\"\"\"\n    if not requested or len(requested) > MAX_TARGET_LENGTH:\n        return DEFAULT_LANDING\n    if not requested.isascii() or not requested.isprintable() or \"\\\\\" in requested:\n        return DEFAULT_LANDING\n    if not requested.startswith(\"/\") or requested.startswith(\"//\"):\n        return DEFAULT_LANDING\n    return requested\n\n\n@bp.route(\"/signin\", methods=[\"GET\", \"POST\"])\n@limiter.limit(\"10 per minute\", methods=[\"POST\"])\ndef signin():\n    target = landing_path(request.args.get(\"next\"))\n    if current_user.is_authenticated:\n        return redirect(target)\n\n    form = SignInForm()\n    if form.validate_on_submit():\n        account = verify_credentials(form.email.data, form.password.data)\n        if account is not None:\n            session.clear()\n            login_user(account)\n            return redirect(target, code=303)\n        form.password.errors.append(\"Email or password not recognised.\")\n\n    status = 400 if form.is_submitted() else 200\n    return render_template(\"signin.html\", form=form, next_path=target), status\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "portal/views/signin.py",
+          "line_start": 46,
+          "line_end": 46
+        },
+        "reason": "The target is the output of landing_path, which returns the request value only when it is printable ASCII of at most 512 characters, starts with a single slash and has no backslash; anything else becomes /appointments. Such a value is a path-absolute reference, which a browser resolves against the current origin."
+      },
+      {
+        "location": {
+          "file": "portal/views/signin.py",
+          "line_start": 28,
+          "line_end": 28
+        },
+        "reason": "A prefix test is enough here because the line above already removed the inputs that defeat it: backslashes (/\\host), tabs and other control characters that browsers strip (/<TAB>/host) and non-ASCII look-alike slashes. Scheme-relative //host is rejected on this line."
+      },
+      {
+        "location": {
+          "file": "portal/views/signin.py",
+          "line_start": 37,
+          "line_end": 38
+        },
+        "reason": "The redirect for an already signed-in user uses the same checked target, so a crafted sign-in link can only send the user to another path on this site."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "mimics": "open-redirect",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

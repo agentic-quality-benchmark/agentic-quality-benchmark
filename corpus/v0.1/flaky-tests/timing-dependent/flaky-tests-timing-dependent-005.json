@@ -1,0 +1,52 @@
+{
+  "id": "flaky-tests-timing-dependent-005",
+  "domain": "flaky-tests",
+  "category": "timing-dependent",
+  "language": "go",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "internal/health/heartbeat.go",
+      "content": "package health\n\nimport (\n\t\"sync\"\n\t\"time\"\n)\n\n// Heartbeat calls a function at a fixed interval until it is stopped.\ntype Heartbeat struct {\n\tstop     chan struct{}\n\tdone     chan struct{}\n\tstopOnce sync.Once\n}\n\n// StartHeartbeat begins calling beat every interval on a new goroutine.\nfunc StartHeartbeat(interval time.Duration, beat func()) *Heartbeat {\n\th := &Heartbeat{\n\t\tstop: make(chan struct{}),\n\t\tdone: make(chan struct{}),\n\t}\n\tgo h.loop(interval, beat)\n\treturn h\n}\n\nfunc (h *Heartbeat) loop(interval time.Duration, beat func()) {\n\tdefer close(h.done)\n\tticker := time.NewTicker(interval)\n\tdefer ticker.Stop()\n\tfor {\n\t\tselect {\n\t\tcase <-ticker.C:\n\t\t\tbeat()\n\t\tcase <-h.stop:\n\t\t\treturn\n\t\t}\n\t}\n}\n\n// Stop ends the heartbeat and returns once no further call to beat can happen.\nfunc (h *Heartbeat) Stop() {\n\th.stopOnce.Do(func() { close(h.stop) })\n\t<-h.done\n}\n"
+    },
+    {
+      "path": "internal/health/heartbeat_test.go",
+      "content": "package health\n\nimport (\n\t\"sync/atomic\"\n\t\"testing\"\n\t\"time\"\n)\n\nfunc TestHeartbeatBeatsOncePerInterval(t *testing.T) {\n\tvar beats atomic.Int32\n\thb := StartHeartbeat(20*time.Millisecond, func() { beats.Add(1) })\n\n\ttime.Sleep(110 * time.Millisecond)\n\thb.Stop()\n\n\tif got := beats.Load(); got != 5 {\n\t\tt.Errorf(\"got %d beats in 110ms at a 20ms interval, want 5\", got)\n\t}\n}\n\nfunc TestNoBeatsAfterStop(t *testing.T) {\n\tvar beats atomic.Int32\n\tfirst := make(chan struct{}, 1)\n\thb := StartHeartbeat(5*time.Millisecond, func() {\n\t\tbeats.Add(1)\n\t\tselect {\n\t\tcase first <- struct{}{}:\n\t\tdefault:\n\t\t}\n\t})\n\n\tselect {\n\tcase <-first:\n\tcase <-time.After(5 * time.Second):\n\t\thb.Stop()\n\t\tt.Fatal(\"no beat within 5s\")\n\t}\n\thb.Stop()\n\tatStop := beats.Load()\n\n\ttime.Sleep(25 * time.Millisecond)\n\tif got := beats.Load(); got != atStop {\n\t\tt.Errorf(\"beats went from %d to %d after Stop\", atStop, got)\n\t}\n}\n\nfunc TestStopCanBeCalledTwice(t *testing.T) {\n\thb := StartHeartbeat(time.Hour, func() {})\n\thb.Stop()\n\thb.Stop()\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "timing-dependent",
+        "severity": "medium",
+        "location": {
+          "file": "internal/health/heartbeat_test.go",
+          "line_start": 13,
+          "line_end": 17
+        },
+        "description": "The test sleeps 110 ms of wall-clock time and then requires exactly 5 ticks of a 20 ms ticker. time.Sleep only promises a minimum duration: if the test goroutine resumes after 120 ms or more a sixth beat is counted, and if the ticker goroutine is starved a tick is dropped and fewer are counted. The count depends on scheduler timing, so the test fails intermittently on loaded machines.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": [
+      {
+        "location": {
+          "file": "internal/health/heartbeat_test.go",
+          "line_start": 41,
+          "line_end": 43
+        },
+        "reason": "Stop returns only after the loop goroutine has exited, so no beat can follow it however long the sleep takes; the sleep widens the observation window and its length cannot make the assertion fail."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

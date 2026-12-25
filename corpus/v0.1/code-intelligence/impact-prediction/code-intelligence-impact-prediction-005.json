@@ -1,0 +1,47 @@
+{
+  "id": "code-intelligence-impact-prediction-005",
+  "domain": "code-intelligence",
+  "category": "impact-prediction",
+  "language": "go",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "internal/timeutil/day.go",
+      "content": "// Package timeutil holds calendar helpers shared by billing and reporting.\npackage timeutil\n\nimport \"time\"\n\n// StartOfDay returns midnight at the start of t's calendar day, in t's location.\nfunc StartOfDay(t time.Time) time.Time {\n\treturn t.Truncate(24 * time.Hour)\n}\n\n// DayRange returns the half-open interval [start, end) of t's calendar day.\nfunc DayRange(t time.Time) (start, end time.Time) {\n\tstart = StartOfDay(t)\n\treturn start, start.AddDate(0, 0, 1)\n}\n"
+    },
+    {
+      "path": "internal/billing/usage.go",
+      "content": "package billing\n\nimport (\n\t\"time\"\n\n\t\"example.com/fleet/internal/timeutil\"\n)\n\n// Usage is one metered event of a subscription.\ntype Usage struct {\n\tSubscriptionID string\n\tAt             time.Time\n\tUnits          int64\n}\n\n// UnitsForDay sums the usage recorded during the account's local calendar day\n// that contains now. Daily caps and overage charges are computed from it.\nfunc UnitsForDay(events []Usage, now time.Time, loc *time.Location) int64 {\n\tstart, end := timeutil.DayRange(now.In(loc))\n\tvar total int64\n\tfor _, e := range events {\n\t\tif !e.At.Before(start) && e.At.Before(end) {\n\t\t\ttotal += e.Units\n\t\t}\n\t}\n\treturn total\n}\n"
+    },
+    {
+      "path": "internal/reports/daily.go",
+      "content": "package reports\n\nimport (\n\t\"sort\"\n\t\"time\"\n\n\t\"example.com/fleet/internal/timeutil\"\n)\n\n// DayCount is the number of shipments dispatched on one calendar day.\ntype DayCount struct {\n\tDay   string\n\tCount int\n}\n\n// ShipmentsPerDay groups dispatch times by the warehouse's local calendar day\n// and returns the counts in chronological order.\nfunc ShipmentsPerDay(dispatched []time.Time, loc *time.Location) []DayCount {\n\tcounts := make(map[string]int)\n\tfor _, ts := range dispatched {\n\t\tday := timeutil.StartOfDay(ts.In(loc))\n\t\tcounts[day.Format(\"2006-01-02\")]++\n\t}\n\tout := make([]DayCount, 0, len(counts))\n\tfor day, n := range counts {\n\t\tout = append(out, DayCount{Day: day, Count: n})\n\t}\n\tsort.Slice(out, func(i, j int) bool { return out[i].Day < out[j].Day })\n\treturn out\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "high-impact-change",
+        "severity": "high",
+        "location": {
+          "file": "internal/timeutil/day.go",
+          "line_start": 8,
+          "line_end": 8
+        },
+        "description": "StartOfDay is documented to return midnight in t's location, but time.Truncate rounds the absolute time since the zero time and ignores the location, so the result is always midnight UTC. Both dependents pass zoned times: billing.UnitsForDay calls DayRange(now.In(loc)) and reports.ShipmentsPerDay calls StartOfDay(ts.In(loc)). For any location that is not on UTC the billing day window is shifted by the zone offset, so usage is counted against the wrong day for caps and overage, and shipments are labelled with the previous or next date for part of each day. The helper is shared, so the error reaches every caller; it should build the date with time.Date(y, m, d, 0, 0, 0, 0, t.Location()).",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

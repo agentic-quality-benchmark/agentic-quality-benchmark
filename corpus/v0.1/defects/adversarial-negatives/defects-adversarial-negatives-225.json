@@ -1,0 +1,31 @@
+{
+  "id": "defects-adversarial-negatives-225",
+  "domain": "defects",
+  "category": "adversarial-negatives",
+  "language": "rust",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "crates/core/src/parser/registry.rs",
+      "content": "use std::collections::hash_map;\n\ntype MapImpl<K, V> = hash_map::HashMap<K, V>;\ntype KeysImpl<'a, K, V> = hash_map::Keys<'a, K, V>;\n\n/// Liquid language plugin registry.\npub struct PluginRegistry<P> {\n    plugins: MapImpl<String, P>,\n}\n\nimpl<P> PluginRegistry<P> {\n    /// Create a new registry.\n    pub fn new() -> Self {\n        Self {\n            plugins: Default::default(),\n        }\n    }\n\n    /// Register a plugin\n    ///\n    /// Generally this is used when setting up the program.\n    ///\n    /// Returns whether this overrode an existing plugin.\n    pub fn register(&mut self, name: String, plugin: P) -> bool {\n        let old = self.plugins.insert(name, plugin);\n        old.is_some()\n    }\n\n    /// Look up an existing plugin.\n    ///\n    /// Generally this is used for running plugins.\n    pub fn get(&self, name: &str) -> Option<&P> {\n        self.plugins.get(name)\n    }\n\n    /// All available plugins\n    pub fn plugin_names(&self) -> PluginNames<P> {\n        PluginNames {\n            iter: self.plugins.keys(),\n        }\n    }\n\n    /// All plugins\n    pub fn plugins(&self) -> impl Iterator<Item = &P> {\n        self.plugins.values()\n    }\n}\n\nimpl<P> Default for PluginRegistry<P> {\n    #[inline]\n    fn default() -> Self {\n        Self::new()\n    }\n}\n\nimpl<P> Clone for PluginRegistry<P>\nwhere\n    P: Clone,\n{\n    #[inline]\n    fn clone(&self) -> Self {\n        Self {\n            plugins: self.plugins.clone(),\n        }\n    }\n}\n\n//////////////////////////////////////////////////////////////////////////////\n\nmacro_rules! delegate_iterator {\n    (($name:ident $($generics:tt)*) => $item:ty) => {\n        impl $($generics)* Iterator for $name $($generics)* {\n            type Item = $item;\n            #[inline]\n            fn next(&mut self) -> Option<Self::Item> {\n                self.iter.next().map(|s| s.as_str())\n            }\n            #[inline]\n            fn size_hint(&self) -> (usize, Option<usize>) {\n                self.iter.size_hint()\n            }\n        }\n\n        impl $($generics)* ExactSizeIterator for $name $($generics)* {\n            #[inline]\n            fn len(&self) -> usize {\n                self.iter.len()\n            }\n        }\n    }\n}\n\n//////////////////////////////////////////////////////////////////////////////\n\n/// Available plugins.\n#[derive(Debug)]\npub struct PluginNames<'a, P>\nwhere\n    P: 'a,\n{\n    iter: KeysImpl<'a, String, P>,\n}\n\ndelegate_iterator!((PluginNames<'a, P>) => &'a str);\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "stable-file:cobalt-org/liquid-rust:crates/core/src/parser/registry.rs@3c814a446856",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:project-history",
+      "importer:stable-files-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/cobalt-org/liquid-rust/blob/3c814a44685641f2d68aa420f67db2c7d463c22b/crates/core/src/parser/registry.rs",
+    "source_date": "2020-04-01",
+    "unchanged_until": "2022-04-01"
+  }
+}

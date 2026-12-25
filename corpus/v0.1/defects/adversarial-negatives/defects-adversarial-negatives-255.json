@@ -1,0 +1,31 @@
+{
+  "id": "defects-adversarial-negatives-255",
+  "domain": "defects",
+  "category": "adversarial-negatives",
+  "language": "rust",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "rlp/src/error.rs",
+      "content": "// Copyright 2020 Parity Technologies\n//\n// Licensed under the Apache License, Version 2.0 <LICENSE-APACHE or\n// http://www.apache.org/licenses/LICENSE-2.0> or the MIT license\n// <LICENSE-MIT or http://opensource.org/licenses/MIT>, at your\n// option. This file may not be copied, modified, or distributed\n// except according to those terms.\n\nuse core::fmt;\n#[cfg(feature = \"std\")]\nuse std::error::Error as StdError;\n\n#[derive(Debug, PartialEq, Eq, Clone)]\n/// Error concerning the RLP decoder.\npub enum DecoderError {\n\t/// Data has additional bytes at the end of the valid RLP fragment.\n\tRlpIsTooBig,\n\t/// Data has too few bytes for valid RLP.\n\tRlpIsTooShort,\n\t/// Expect an encoded list, RLP was something else.\n\tRlpExpectedToBeList,\n\t/// Expect encoded data, RLP was something else.\n\tRlpExpectedToBeData,\n\t/// Expected a different size list.\n\tRlpIncorrectListLen,\n\t/// Data length number has a prefixed zero byte, invalid for numbers.\n\tRlpDataLenWithZeroPrefix,\n\t/// List length number has a prefixed zero byte, invalid for numbers.\n\tRlpListLenWithZeroPrefix,\n\t/// Non-canonical (longer than necessary) representation used for data or list.\n\tRlpInvalidIndirection,\n\t/// Declared length is inconsistent with data specified after.\n\tRlpInconsistentLengthAndData,\n\t/// Declared length is invalid and results in overflow\n\tRlpInvalidLength,\n\t/// Custom rlp decoding error.\n\tCustom(&'static str),\n}\n\n#[cfg(feature = \"std\")]\nimpl StdError for DecoderError {\n\tfn description(&self) -> &str {\n\t\t\"builder error\"\n\t}\n}\n\nimpl fmt::Display for DecoderError {\n\tfn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {\n\t\tfmt::Debug::fmt(&self, f)\n\t}\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "stable-file:paritytech/parity-common:rlp/src/error.rs@2d571df7fee9",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:project-history",
+      "importer:stable-files-v1"
+    ],
+    "license": "Apache-2.0",
+    "source_url": "https://github.com/paritytech/parity-common/blob/2d571df7fee92b85b47b49cf14aa3a7641f2f3b9/rlp/src/error.rs",
+    "source_date": "2021-07-05",
+    "unchanged_until": "2023-07-12"
+  }
+}

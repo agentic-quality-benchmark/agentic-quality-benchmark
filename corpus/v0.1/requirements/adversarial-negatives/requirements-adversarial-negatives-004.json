@@ -1,0 +1,53 @@
+{
+  "id": "requirements-adversarial-negatives-004",
+  "domain": "requirements",
+  "category": "adversarial-negatives",
+  "language": "other",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "specs/meeting-room-booking.md",
+      "content": "# Meeting Room Booking\n\n## Scope\n\nBooking of meeting rooms in the Hamburg office through the intranet by any signed-in employee.\nCatering and equipment orders are out of scope. A booking cannot be edited: to change it, the organizer cancels it\nand creates a new one.\n\n## Definitions\n\n- **Auditorium**: the bookable room \"Elbe\" with 80 seats.\n- **Standard room**: any bookable room other than the auditorium.\n- **Office hours**: 07:00 to 20:00 Europe/Berlin time, Monday to Friday.\n- **Organizer**: the employee who created the booking.\n- **Future booking**: a booking whose start time has not been reached.\n\n## Requirements\n\n### REQ-MRB-001: Booking Window\n\nA requested booking shall start and end on a quarter hour (:00, :15, :30 or :45) and shall lie within office hours of one day.\nA booking shall be created at most 60 days before its start time and not for a start time that has passed.\nA request that does not meet these conditions shall be rejected with the message \"This time cannot be booked.\"\n\n### REQ-MRB-002: Duration\n\nA booking of a standard room shall last at least 15 minutes and at most 4 hours.\nA booking of the auditorium shall last at least 30 minutes and at most 8 hours.\nA request outside these limits shall be rejected with the message \"Duration not allowed for this room.\"\n\n### REQ-MRB-003: Conflicts\n\nTwo bookings of the same room shall not overlap. A booking that ends at the minute at which another one starts\ndoes not overlap with it.\nA request that overlaps with a stored booking shall be rejected with the message \"Room already booked for this time.\"\nOf two overlapping requests that arrive together, the one stored first shall be kept and the other shall be rejected.\n\n### REQ-MRB-004: Check-in\n\nThe organizer shall be able to check in at the room panel from 5 minutes before the start time until less than\n10 minutes have passed since the start time; a check-in exactly 10 minutes after the start time is too late.\nA booking of a standard room without a check-in 10 minutes after its start time shall be released: it ends at that\nmoment, the room can be booked again, and the organizer shall receive an email about the release within 2 minutes.\nA booking of the auditorium shall not be released; it stays in place whether or not the organizer checks in.\n\n### REQ-MRB-005: Cancellation\n\nThe organizer shall be able to cancel a booking at any time before its start time.\nAfter the start time a booking cannot be cancelled; it ends at its end time or by a release under REQ-MRB-004.\n\n### REQ-MRB-006: Limits per Employee\n\nAn employee shall have at most 5 future bookings of standard rooms at any time.\nBookings of the auditorium shall not count towards this limit. An employee shall have at most 2 future bookings of\nthe auditorium at any time.\nA request that would exceed one of the two limits shall be rejected with the message\n\"You have reached the limit of open bookings.\"\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "specs/meeting-room-booking.md",
+          "line_start": 27,
+          "line_end": 28
+        },
+        "reason": "The two duration limits do not contradict each other: they apply to two disjoint room classes that the Definitions section separates (the auditorium by name, standard rooms as all others), and an 8-hour booking fits into the 13 office hours of REQ-MRB-001."
+      },
+      {
+        "location": {
+          "file": "specs/meeting-room-booking.md",
+          "line_start": 42,
+          "line_end": 44
+        },
+        "reason": "The release rule is stated for standard rooms only and the auditorium sentence is an explicit, separately scoped rule, not a conflict. A release 10 minutes after a quarter-hour start also agrees with REQ-MRB-001, since the next bookable start is 5 minutes later, and with REQ-MRB-005, which names release as one of the two ways a started booking ends."
+      },
+      {
+        "location": {
+          "file": "specs/meeting-room-booking.md",
+          "line_start": 53,
+          "line_end": 55
+        },
+        "reason": "The limits of 5 and 2 are two separate counters for the two room classes; the text says auditorium bookings do not count towards the first limit, so an employee with 5 standard and 2 auditorium bookings meets both sentences."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "mimics": "inconsistency",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

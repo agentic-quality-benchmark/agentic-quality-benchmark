@@ -1,0 +1,31 @@
+{
+  "id": "defects-adversarial-negatives-216",
+  "domain": "defects",
+  "category": "adversarial-negatives",
+  "language": "rust",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "crates/apollo-parser/src/limit.rs",
+      "content": "use std::fmt;\n\n/// A LimitTracker enforces a particular limit within the parser. It keeps\n/// track of utilization so that we can report how close to a limit we\n/// approached over the lifetime of the tracker.\n/// ```rust\n/// use apollo_parser::Parser;\n///\n/// let query = \"\n/// {\n///     animal\n///     ...snackSelection\n///     ... on Pet {\n///       playmates {\n///         count\n///       }\n///     }\n/// }\n/// \";\n/// // Create a new instance of a parser given a query and a\n/// // recursion limit\n/// let parser = Parser::new(query).recursion_limit(4);\n/// // Parse the query, and return a SyntaxTree.\n/// let cst = parser.parse();\n/// // Retrieve the limits\n/// let usage = cst.recursion_limit();\n/// // Print out some of the usage details to see what happened during\n/// // our parse. `limit` just reports the limit we set, `high` is the\n/// // high-water mark of recursion usage.\n/// println!(\"{:?}\", usage);\n/// println!(\"{:?}\", usage.limit);\n/// println!(\"{:?}\", usage.high);\n/// // Check that are no errors. These are not part of the CST.\n/// assert_eq!(0, cst.errors().len());\n///\n/// // Get the document root node\n/// let doc = cst.document();\n/// // ... continue\n/// ```\n#[derive(PartialEq, Eq, Clone, Copy)]\npub struct LimitTracker {\n    pub(crate) current: usize,\n    /// High Water mark for this limit\n    pub high: usize,\n    /// Limit.\n    pub limit: usize,\n}\n\nimpl LimitTracker {\n    pub fn new(limit: usize) -> Self {\n        Self {\n            current: 0,\n            high: 0,\n            limit,\n        }\n    }\n\n    /// Return whether the limit was reached\n    #[must_use]\n    pub fn check_and_increment(&mut self) -> bool {\n        self.current += 1;\n        if self.current > self.high {\n            self.high = self.current;\n        }\n        let reached = self.current > self.limit;\n        if reached {\n            // Caller is gonna return early, keep increments and decrements balanced:\n            self.decrement()\n        }\n        reached\n    }\n\n    pub fn decrement(&mut self) {\n        self.current -= 1;\n    }\n}\n\nimpl fmt::Debug for LimitTracker {\n    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {\n        write!(f, \"recursion limit: {}, high: {}\", self.limit, self.high)\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "stable-file:apollographql/apollo-rs:crates/apollo-parser/src/limit.rs@0960e582adce",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:project-history",
+      "importer:stable-files-v1"
+    ],
+    "license": "Apache-2.0",
+    "source_url": "https://github.com/apollographql/apollo-rs/blob/0960e582adce7a471ddeffd40d895e9a7f1b6523/crates/apollo-parser/src/limit.rs",
+    "source_date": "2023-11-15",
+    "unchanged_until": "2025-12-08"
+  }
+}

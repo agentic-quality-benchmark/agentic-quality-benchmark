@@ -1,0 +1,53 @@
+{
+  "id": "accessibility-adversarial-negatives-005",
+  "domain": "accessibility",
+  "category": "adversarial-negatives",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/shipments/ShipmentCard.tsx",
+      "content": "import React from 'react';\n\nexport interface ShipmentSummary {\n  id: string;\n  reference: string;\n  origin: string;\n  destination: string;\n  eta: string;\n  watched: boolean;\n}\n\ninterface ShipmentCardProps {\n  shipment: ShipmentSummary;\n  navigate: (path: string) => void;\n  prefetch: (path: string) => void;\n  onToggleWatch: (shipmentId: string, watched: boolean) => void;\n}\n\nconst etaFormat = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' });\n\nexport function ShipmentCard({ shipment, navigate, prefetch, onToggleWatch }: ShipmentCardProps) {\n  const detailPath = `/shipments/${shipment.id}`;\n\n  function handleCardClick(event: React.MouseEvent<HTMLElement>) {\n    // The link and the button inside the card handle their own clicks.\n    if ((event.target as HTMLElement).closest('a, button')) {\n      return;\n    }\n    navigate(detailPath);\n  }\n\n  function handleLinkClick(event: React.MouseEvent<HTMLAnchorElement>) {\n    if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) {\n      return;\n    }\n    event.preventDefault();\n    navigate(detailPath);\n  }\n\n  return (\n    <article className=\"shipment-card\" onClick={handleCardClick} onMouseEnter={() => prefetch(detailPath)}>\n      <h3 className=\"shipment-card-title\">\n        <a href={detailPath} onClick={handleLinkClick} onFocus={() => prefetch(detailPath)}>\n          Shipment {shipment.reference}\n        </a>\n      </h3>\n      <dl className=\"shipment-card-facts\">\n        <div>\n          <dt>From</dt>\n          <dd>{shipment.origin}</dd>\n        </div>\n        <div>\n          <dt>To</dt>\n          <dd>{shipment.destination}</dd>\n        </div>\n        <div>\n          <dt>Estimated arrival</dt>\n          <dd>\n            <time dateTime={shipment.eta}>{etaFormat.format(new Date(shipment.eta))}</time>\n          </dd>\n        </div>\n      </dl>\n      <button\n        type=\"button\"\n        aria-pressed={shipment.watched}\n        aria-label={`Watch shipment ${shipment.reference}`}\n        onClick={() => onToggleWatch(shipment.id, !shipment.watched)}\n      >\n        Watch\n      </button>\n    </article>\n  );\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "src/shipments/ShipmentCard.tsx",
+          "line_start": 41,
+          "line_end": 41
+        },
+        "reason": "The article has a click handler and no tabIndex, role or key handler, but the click only enlarges the pointer target. The same action, opening the shipment detail page, is available to keyboard users through the real link in the card heading, which is focusable and activates with Enter, so WCAG 2.1.1 is met. Making the article focusable as well would add a duplicate tab stop."
+      },
+      {
+        "location": {
+          "file": "src/shipments/ShipmentCard.tsx",
+          "line_start": 24,
+          "line_end": 29
+        },
+        "reason": "handleCardClick is a mouse-only handler, but it calls the same navigate(detailPath) that the heading link performs, and it ignores clicks that land on the link or the Watch button. No functionality depends on it alone."
+      },
+      {
+        "location": {
+          "file": "src/shipments/ShipmentCard.tsx",
+          "line_start": 41,
+          "line_end": 41
+        },
+        "reason": "The hover handler only warms a cache for the detail page; it shows nothing and offers no function to the user, so there is nothing for the keyboard to be unable to do. The link's onFocus handler prefetches for keyboard users in the same way."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "mimics": "WCAG-2.1.1",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

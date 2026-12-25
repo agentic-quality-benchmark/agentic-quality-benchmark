@@ -1,0 +1,43 @@
+{
+  "id": "accessibility-contrast-failure-002",
+  "domain": "accessibility",
+  "category": "contrast-failure",
+  "language": "other",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "public/pricing.html",
+      "content": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>Pricing - Tallybook</title>\n  <link rel=\"stylesheet\" href=\"/css/pricing.css\">\n</head>\n<body>\n  <main class=\"pricing\">\n    <h1 class=\"pricing-title\">Simple pricing for small teams</h1>\n    <p class=\"pricing-lead\">Every plan includes unlimited invoices and bank feeds.</p>\n\n    <div class=\"plan-grid\">\n      <section class=\"plan-card\" aria-labelledby=\"plan-starter\">\n        <h2 id=\"plan-starter\" class=\"plan-name\">Starter</h2>\n        <p class=\"plan-price\">£9 per month</p>\n        <ul class=\"plan-features\">\n          <li>1 user</li>\n          <li>Receipt capture</li>\n          <li>VAT returns</li>\n        </ul>\n        <p class=\"plan-note\">Billed annually. Prices exclude VAT. Cancel within 14 days for a full refund.</p>\n        <a class=\"plan-button\" href=\"/signup?plan=starter\">Choose Starter</a>\n      </section>\n\n      <section class=\"plan-card\" aria-labelledby=\"plan-team\">\n        <h2 id=\"plan-team\" class=\"plan-name\">Team</h2>\n        <p class=\"plan-price\">£24 per month</p>\n        <ul class=\"plan-features\">\n          <li>Up to 10 users</li>\n          <li>Payroll for 5 employees</li>\n          <li>Multi-currency invoices</li>\n        </ul>\n        <p class=\"plan-note\">Billed annually. Prices exclude VAT. Extra employees cost £2 each per month.</p>\n        <a class=\"plan-button\" href=\"/signup?plan=team\">Choose Team</a>\n      </section>\n    </div>\n  </main>\n</body>\n</html>\n"
+    },
+    {
+      "path": "public/css/pricing.css",
+      "content": "body {\n  margin: 0;\n  background: #f4f5f7;\n  color: #1f2933;\n  font-family: \"Inter\", system-ui, sans-serif;\n  font-size: 1rem;\n  line-height: 1.5;\n}\n\n.pricing {\n  max-width: 56rem;\n  margin: 0 auto;\n  padding: 3rem 1.5rem;\n}\n\n.pricing-title {\n  margin: 0 0 0.5rem;\n  font-size: 2rem;\n}\n\n.pricing-lead {\n  margin: 0 0 2rem;\n  color: #52606d;\n}\n\n.plan-grid {\n  display: grid;\n  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));\n  gap: 1.5rem;\n}\n\n.plan-card {\n  padding: 1.5rem;\n  border-radius: 0.5rem;\n  background: #ffffff;\n}\n\n.plan-name {\n  margin: 0;\n  font-size: 1.25rem;\n}\n\n.plan-price {\n  margin: 0.25rem 0 1rem;\n  color: #52606d;\n  font-weight: 600;\n}\n\n.plan-features {\n  margin: 0 0 1rem;\n  padding-left: 1.25rem;\n}\n\n.plan-note {\n  margin: 0 0 1.5rem;\n  color: #9aa3ad;\n  font-size: 0.8125rem;\n}\n\n.plan-button {\n  display: inline-block;\n  padding: 0.625rem 1.25rem;\n  border-radius: 0.375rem;\n  background: #1d4ed8;\n  color: #ffffff;\n  font-weight: 600;\n  text-decoration: none;\n}\n\n.plan-button:hover,\n.plan-button:focus-visible {\n  background: #1e3a8a;\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "WCAG-1.4.3",
+        "severity": "high",
+        "location": {
+          "file": "public/css/pricing.css",
+          "line_start": 56,
+          "line_end": 56
+        },
+        "description": "The plan note text is #9aa3ad on the white (#ffffff) .plan-card background, a contrast ratio of 2.56:1. At 0.8125rem (13px, regular weight) it is normal-size text, which needs at least 4.5:1 under WCAG 1.4.3. The note carries the billing terms (annual billing, VAT, refund window, per-employee charge), so users with low vision are likely to miss conditions that affect what they pay.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

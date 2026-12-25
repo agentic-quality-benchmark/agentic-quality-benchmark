@@ -1,0 +1,39 @@
+{
+  "id": "chaos-resilience-circuit-breaker-005",
+  "domain": "chaos-resilience",
+  "category": "circuit-breaker",
+  "language": "java",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "src/main/java/com/meridian/fx/ExchangeRateClient.java",
+      "content": "package com.meridian.fx;\n\nimport java.io.IOException;\nimport java.math.BigDecimal;\nimport java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.time.Clock;\nimport java.time.Duration;\nimport java.time.Instant;\nimport java.util.Currency;\n\n/** Fetches spot rates from the rate provider, failing fast while the provider's circuit is open. */\npublic final class ExchangeRateClient {\n\n    private static final int FAILURE_THRESHOLD = 5;\n    private static final Duration OPEN_INTERVAL = Duration.ofSeconds(20);\n    private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(2);\n\n    private final HttpClient http;\n    private final URI baseUri;\n    private final Clock clock;\n\n    private int consecutiveFailures;\n    private Instant openedAt;\n    private boolean trialInFlight;\n\n    public ExchangeRateClient(HttpClient http, URI baseUri, Clock clock) {\n        this.http = http;\n        this.baseUri = baseUri;\n        this.clock = clock;\n    }\n\n    public BigDecimal rate(Currency base, Currency quote) throws IOException, InterruptedException {\n        if (!tryAcquire()) {\n            throw new RateUnavailableException(\"rate provider circuit is open\");\n        }\n\n        String path = \"/v1/rates/\" + base.getCurrencyCode() + \"/\" + quote.getCurrencyCode();\n        HttpRequest request = HttpRequest.newBuilder(baseUri.resolve(path))\n                .timeout(REQUEST_TIMEOUT)\n                .header(\"Accept\", \"text/plain\")\n                .GET()\n                .build();\n\n        HttpResponse<String> response;\n        try {\n            response = http.send(request, HttpResponse.BodyHandlers.ofString());\n        } catch (IOException e) {\n            recordFailure();\n            throw e;\n        } catch (InterruptedException e) {\n            releaseTrial();\n            throw e;\n        }\n\n        recordSuccess();\n        if (response.statusCode() != 200) {\n            throw new RateUnavailableException(\"rate provider answered \" + response.statusCode());\n        }\n        try {\n            return new BigDecimal(response.body().trim());\n        } catch (NumberFormatException e) {\n            throw new RateUnavailableException(\"rate provider sent an unreadable rate\");\n        }\n    }\n\n    private synchronized boolean tryAcquire() {\n        if (openedAt == null) {\n            return true;\n        }\n        if (trialInFlight || clock.instant().isBefore(openedAt.plus(OPEN_INTERVAL))) {\n            return false;\n        }\n        trialInFlight = true;\n        return true;\n    }\n\n    private synchronized void recordSuccess() {\n        consecutiveFailures = 0;\n        openedAt = null;\n        trialInFlight = false;\n    }\n\n    private synchronized void recordFailure() {\n        consecutiveFailures++;\n        if (trialInFlight || consecutiveFailures >= FAILURE_THRESHOLD) {\n            openedAt = clock.instant();\n        }\n        trialInFlight = false;\n    }\n\n    private synchronized void releaseTrial() {\n        trialInFlight = false;\n    }\n\n    public static final class RateUnavailableException extends IOException {\n        private static final long serialVersionUID = 1L;\n\n        public RateUnavailableException(String message) {\n            super(message);\n        }\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "circuit-breaker-missing",
+        "severity": "high",
+        "location": {
+          "file": "src/main/java/com/meridian/fx/ExchangeRateClient.java",
+          "line_start": 58,
+          "line_end": 59
+        },
+        "description": "recordSuccess() runs for every HTTP response before the status code is examined, so a 500, 503 or 429 answer resets the failure counter and closes the circuit. Only IOExceptions count as failures; a provider that is overloaded and answers with 5xx never opens the breaker, and a half-open trial that gets a 503 closes it again. Callers keep sending every request to the failing provider and the breaker gives no fail-fast. Server errors and 429 must be recorded as failures, and success only for a usable answer.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

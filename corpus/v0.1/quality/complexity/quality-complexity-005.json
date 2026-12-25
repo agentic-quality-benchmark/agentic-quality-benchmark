@@ -1,0 +1,39 @@
+{
+  "id": "quality-complexity-005",
+  "domain": "quality",
+  "category": "complexity",
+  "language": "rust",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/alerts/evaluator.rs",
+      "content": "use std::collections::HashMap;\nuse std::time::Duration;\n\n#[derive(Debug, Clone, Copy, PartialEq, Eq)]\npub enum Severity {\n    Info,\n    Warning,\n    Critical,\n}\n\n#[derive(Debug, Clone, Copy, PartialEq)]\npub enum Comparison {\n    Above(f64),\n    Below(f64),\n    Outside { low: f64, high: f64 },\n}\n\n#[derive(Debug, Clone)]\npub struct Rule {\n    pub metric: String,\n    pub comparison: Comparison,\n    /// How long a breach must last before an alert is raised.\n    pub sustain: Duration,\n    pub severity: Severity,\n    /// Breach duration after which the severity is raised by one step.\n    pub escalate_after: Option<Duration>,\n    pub muted_sites: Vec<String>,\n}\n\n#[derive(Debug, Clone)]\npub struct Reading {\n    pub site: String,\n    pub metric: String,\n    pub value: f64,\n    /// Time of measurement as an offset from the Unix epoch.\n    pub at: Duration,\n}\n\n#[derive(Debug, Clone, PartialEq)]\npub struct Alert {\n    pub site: String,\n    pub metric: String,\n    pub severity: Severity,\n    pub held_for: Duration,\n}\n\n/// Applies alert rules to readings and tracks how long each breach has lasted.\n#[derive(Debug)]\npub struct Evaluator {\n    rules: Vec<Rule>,\n    breach_started: HashMap<(usize, String), Duration>,\n}\n\nimpl Evaluator {\n    pub fn new(rules: Vec<Rule>) -> Self {\n        Self {\n            rules,\n            breach_started: HashMap::new(),\n        }\n    }\n\n    /// Returns the alerts that are active for the site and metric of this reading.\n    pub fn evaluate(&mut self, reading: &Reading) -> Vec<Alert> {\n        let mut alerts = Vec::new();\n        for (index, rule) in self.rules.iter().enumerate() {\n            if rule.metric == reading.metric {\n                if !rule.muted_sites.contains(&reading.site) {\n                    let key = (index, reading.site.clone());\n                    let breached = match rule.comparison {\n                        Comparison::Above(limit) => reading.value > limit,\n                        Comparison::Below(limit) => reading.value < limit,\n                        Comparison::Outside { low, high } => {\n                            reading.value < low || reading.value > high\n                        }\n                    };\n                    if breached {\n                        let started = *self.breach_started.entry(key).or_insert(reading.at);\n                        let held_for = reading.at.saturating_sub(started);\n                        if held_for >= rule.sustain {\n                            let mut severity = rule.severity;\n                            if let Some(limit) = rule.escalate_after {\n                                if held_for >= limit {\n                                    if severity == Severity::Info {\n                                        severity = Severity::Warning;\n                                    } else if severity == Severity::Warning {\n                                        severity = Severity::Critical;\n                                    }\n                                }\n                            }\n                            alerts.push(Alert {\n                                site: reading.site.clone(),\n                                metric: reading.metric.clone(),\n                                severity,\n                                held_for,\n                            });\n                        }\n                    } else {\n                        self.breach_started.remove(&key);\n                    }\n                }\n            }\n        }\n        alerts\n    }\n\n    /// Number of rule and site pairs that are in breach at the moment.\n    pub fn open_breaches(&self) -> usize {\n        self.breach_started.len()\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "complexity",
+        "severity": "medium",
+        "location": {
+          "file": "src/alerts/evaluator.rs",
+          "line_start": 65,
+          "line_end": 98
+        },
+        "description": "Evaluator::evaluate nests eight levels of control flow in one loop body: the metric filter, the mute filter, the breach test, the sustain test, the optional escalation, its duration test and an if/else chain on the severity. Rule matching, breach bookkeeping, escalation and alert construction are all interleaved in the innermost blocks, so no path can be read or unit-tested on its own and every new rule option adds another level. Guard clauses with `continue` and helpers such as `Comparison::is_breached` and `Severity::escalated` would flatten it to two levels.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

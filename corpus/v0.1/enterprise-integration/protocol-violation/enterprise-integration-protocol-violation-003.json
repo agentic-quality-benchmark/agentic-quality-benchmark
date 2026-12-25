@@ -1,0 +1,39 @@
+{
+  "id": "enterprise-integration-protocol-violation-003",
+  "domain": "enterprise-integration",
+  "category": "protocol-violation",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/consumers/shipment-status-consumer.ts",
+      "content": "import { Consumer, EachMessagePayload, Kafka, Producer } from 'kafkajs';\n\nexport interface ShipmentStatus {\n  shipmentId: string;\n  status: 'picked_up' | 'in_transit' | 'delivered' | 'returned';\n  scannedAt: string;\n  depotCode: string;\n}\n\nexport interface ShipmentStore {\n  applyStatus(update: ShipmentStatus): Promise<void>;\n}\n\nconst TOPIC = 'logistics.shipment-status.v1';\nconst DEAD_LETTER_TOPIC = 'logistics.shipment-status.v1.dlq';\nconst STATUSES = new Set(['picked_up', 'in_transit', 'delivered', 'returned']);\n\nfunction parseStatus(raw: Buffer): ShipmentStatus | null {\n  let candidate: unknown;\n  try {\n    candidate = JSON.parse(raw.toString('utf8'));\n  } catch {\n    return null;\n  }\n  if (typeof candidate !== 'object' || candidate === null) {\n    return null;\n  }\n  const { shipmentId, status, scannedAt, depotCode } = candidate as Record<string, unknown>;\n  if (\n    typeof shipmentId !== 'string' ||\n    typeof status !== 'string' ||\n    !STATUSES.has(status) ||\n    typeof scannedAt !== 'string' ||\n    typeof depotCode !== 'string'\n  ) {\n    return null;\n  }\n  return { shipmentId, status: status as ShipmentStatus['status'], scannedAt, depotCode };\n}\n\nexport class ShipmentStatusConsumer {\n  private readonly consumer: Consumer;\n\n  constructor(\n    kafka: Kafka,\n    private readonly store: ShipmentStore,\n    private readonly deadLetters: Producer,\n  ) {\n    this.consumer = kafka.consumer({ groupId: 'shipment-projection', sessionTimeout: 30_000 });\n  }\n\n  async start(): Promise<void> {\n    await this.consumer.connect();\n    await this.consumer.subscribe({ topic: TOPIC, fromBeginning: true });\n    await this.consumer.run({\n      autoCommit: false,\n      eachMessage: (payload) => this.handle(payload),\n    });\n  }\n\n  async stop(): Promise<void> {\n    await this.consumer.disconnect();\n  }\n\n  private async handle({ topic, partition, message }: EachMessagePayload): Promise<void> {\n    if (message.value !== null) {\n      const update = parseStatus(message.value);\n      if (update === null) {\n        await this.deadLetters.send({\n          topic: DEAD_LETTER_TOPIC,\n          messages: [\n            {\n              key: message.key,\n              value: message.value,\n              headers: { 'source-partition': String(partition), 'source-offset': message.offset },\n            },\n          ],\n        });\n      } else {\n        await this.store.applyStatus(update);\n      }\n    }\n    await this.consumer.commitOffsets([{ topic, partition, offset: message.offset }]);\n  }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "protocol-violation",
+        "severity": "medium",
+        "location": {
+          "file": "src/consumers/shipment-status-consumer.ts",
+          "line_start": 83,
+          "line_end": 83
+        },
+        "description": "With autoCommit disabled the handler commits the offset of the message it has just processed. A committed Kafka offset is the position of the next message to read, so the group must commit message.offset + 1. As written, the committed position always points at the last handled message: after every restart or rebalance each partition's last status update is delivered and applied (or dead-lettered) a second time.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

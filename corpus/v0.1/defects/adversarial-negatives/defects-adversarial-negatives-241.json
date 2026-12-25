@@ -1,0 +1,31 @@
+{
+  "id": "defects-adversarial-negatives-241",
+  "domain": "defects",
+  "category": "adversarial-negatives",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/_internal/utils.ts",
+      "content": "import type { Iter } from \"../types/Utils\";\n\nexport function isIterable<T = unknown>(\n  a: Iter<T> | unknown,\n): a is Iterable<T> {\n  return typeof (a as any)?.[Symbol.iterator] === \"function\";\n}\n\nexport function isAsyncIterable<T = unknown>(\n  a: Iter<T> | unknown,\n): a is AsyncIterable<T> {\n  return typeof (a as any)?.[Symbol.asyncIterator] === \"function\";\n}\n\nexport function isIterator<T = unknown>(\n  a: Iter<T> | unknown,\n): a is Iterator<T> | Iterator<Promise<T>> | AsyncIterator<T> {\n  return typeof (a as any)?.next === \"function\";\n}\n\nexport function toIterator<T>(iterable: Iterable<T>): Iterator<T>;\nexport function toIterator<T>(iterable: AsyncIterable<T>): AsyncIterator<T>;\nexport function toIterator<T>(iterable: Iterable<T> | AsyncIterable<T>) {\n  if (isIterable(iterable)) {\n    return iterable[Symbol.iterator]();\n  }\n  if (isAsyncIterable(iterable)) {\n    return iterable[Symbol.asyncIterator]();\n  }\n  throw new TypeError(\n    \"toIterator: iterable must be type of Iterable or AsyncIterable\",\n  );\n}\n\n// eslint-disable-next-line @typescript-eslint/no-empty-function\nexport const empty = function* () {};\n\n// eslint-disable-next-line @typescript-eslint/no-empty-function\nexport const asyncEmpty = async function* () {};\n\nexport const isNotNullable = <T>(a: T): a is NonNullable<T> =>\n  a !== null && a !== undefined;\n\nexport const isPromise = <T>(a: Promise<T> | T): a is Promise<T> => {\n  if (a instanceof Promise) {\n    return true;\n  }\n\n  if (\n    a !== null &&\n    typeof a === \"object\" &&\n    typeof (a as any).then === \"function\" &&\n    typeof (a as any).catch === \"function\"\n  ) {\n    return true;\n  }\n\n  return false;\n};\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "stable-file:marpple/FxTS:src/_internal/utils.ts@208e0ddfed6c",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:project-history",
+      "importer:stable-files-v1"
+    ],
+    "license": "Apache-2.0",
+    "source_url": "https://github.com/marpple/FxTS/blob/208e0ddfed6c9ccd6c72af12dee9a607af85d0af/src/_internal/utils.ts",
+    "source_date": "2024-03-19",
+    "unchanged_until": "2026-03-27"
+  }
+}

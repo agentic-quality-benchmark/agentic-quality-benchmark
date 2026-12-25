@@ -1,0 +1,31 @@
+{
+  "id": "defects-adversarial-negatives-228",
+  "domain": "defects",
+  "category": "adversarial-negatives",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/chai-plugin/formatter.ts",
+      "content": "'use strict';\n\n// import { createMatcher as match } from '@sinonjs/samsam';\nimport { diffJson } from 'diff';\nimport { inspect } from 'util';\nimport { WatchableFunctionLogic } from '../logic/watchable-function-logic';\nimport { convertStructToPojo, humanizeTimes, isStruct } from '../utils';\nimport * as color from './color';\n\nfunction sinonFormat(...args: any[]) {\n  return (inspect as any)(...args);\n}\n\nfunction colorSinonMatchText(matcher: any, calledArg: any, calledArgMessage: any) {\n  var calledArgumentMessage = calledArgMessage;\n  if (!matcher.test(calledArg)) {\n    matcher.message = color.red(matcher.message);\n    if (calledArgumentMessage) {\n      calledArgumentMessage = color.green(calledArgumentMessage);\n    }\n  }\n  return `${calledArgumentMessage} ${matcher.message}`;\n}\n\nfunction colorDiffText(diff: any) {\n  var objects = diff.map((part: any) => {\n    var text = part.value;\n    if (part.added) {\n      text = color.green(text);\n    } else if (part.removed) {\n      text = color.red(text);\n    }\n    if (diff.length === 2) {\n      text += ' '; // format simple diffs\n    }\n    return text;\n  });\n  return objects.join('');\n}\n\nfunction quoteStringValue(value: any) {\n  if (typeof value === 'string') {\n    return JSON.stringify(value);\n  }\n  return value;\n}\n\nexport const formatters: { [key: string]: (watchableContract: WatchableFunctionLogic, args: unknown[]) => string } = {\n  c: (watchableContract) => {\n    return humanizeTimes(watchableContract.getCallCount());\n  },\n\n  n: (watchableContract) => {\n    return watchableContract.getName();\n  },\n\n  D: (watchableContract, args: unknown[]) => {\n    var message = '';\n\n    for (var i = 0, l = watchableContract.getCallCount(); i < l; ++i) {\n      // describe multiple calls\n      if (l > 1) {\n        message += `\\nCall ${i + 1}:`;\n      }\n      var calledArgs = watchableContract.getCall(i).args;\n      var expectedArgs = args.slice();\n\n      for (var j = 0; j < calledArgs.length || j < expectedArgs.length; ++j) {\n        let parsedCalledArgs = calledArgs[j];\n        let parsedExpectedArgs = expectedArgs[j];\n\n        if (parsedCalledArgs) {\n          if (isStruct(parsedCalledArgs)) {\n            parsedCalledArgs = convertStructToPojo(parsedCalledArgs);\n          }\n\n          parsedCalledArgs = quoteStringValue(parsedCalledArgs);\n        }\n\n        if (parsedExpectedArgs) {\n          parsedExpectedArgs = quoteStringValue(parsedExpectedArgs);\n        }\n\n        message += '\\n';\n\n        var calledArgMessage = j < calledArgs.length ? sinonFormat(parsedCalledArgs) : '';\n        // TODO: what is this\n        // if (match.isMatcher(parsedExpectedArgs)) {\n        //   message += colorSinonMatchText(parsedExpectedArgs, parsedCalledArgs, calledArgMessage);\n        // } else {\n        var expectedArgMessage = j < expectedArgs.length ? sinonFormat(parsedExpectedArgs) : '';\n        var diff = diffJson(calledArgMessage, expectedArgMessage);\n        message += colorDiffText(diff);\n        // }\n      }\n    }\n\n    return message;\n  },\n\n  C: (watchableContract) => {\n    let calls: any[] = [];\n\n    for (var i = 0, l = watchableContract.getCallCount(); i < l; ++i) {\n      // eslint-disable-next-line @sinonjs/no-prototype-methods/no-prototype-methods\n      // TODO: var stringifiedCall = `    ${watchableContract.getCall(i).toString()}`;\n      var stringifiedCall = `    `;\n      if (/\\n/.test(calls[i - 1])) {\n        stringifiedCall = `\\n${stringifiedCall}`;\n      }\n      calls.push(stringifiedCall);\n    }\n\n    return calls.length > 0 ? `\\n${calls.join('\\n')}` : '';\n  },\n\n  t: (watchableContract) => {\n    let objects: string[] = [];\n\n    for (var i = 0, l = watchableContract.getCallCount(); i < l; ++i) {\n      // TODO: objects.push(sinonFormat(watchableContract.thisValues[i]));\n    }\n\n    return objects.join(', ');\n  },\n\n  '*': (watchableContract, args) => {\n    return args.map((arg: any) => sinonFormat(arg)).join(', ');\n  },\n};\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "stable-file:defi-wonderland/smock:src/chai-plugin/formatter.ts@277378d6d22f",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:project-history",
+      "importer:stable-files-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/defi-wonderland/smock/blob/277378d6d22fe42ce5c1217dfc615f4e160cc686/src/chai-plugin/formatter.ts",
+    "source_date": "2021-09-29",
+    "unchanged_until": "2025-05-13"
+  }
+}

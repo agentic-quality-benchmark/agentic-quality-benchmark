@@ -1,0 +1,43 @@
+{
+  "id": "contracts-schema-violation-004",
+  "domain": "contracts",
+  "category": "schema-violation",
+  "language": "go",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "schemas/entry-posted.schema.json",
+      "content": "{\n  \"$schema\": \"https://json-schema.org/draft/2020-12/schema\",\n  \"$id\": \"https://schemas.example.com/ledger/entry-posted.schema.json\",\n  \"title\": \"LedgerEntryPosted\",\n  \"type\": \"object\",\n  \"additionalProperties\": false,\n  \"required\": [\n    \"entry_id\",\n    \"account_id\",\n    \"kind\",\n    \"amount_minor\",\n    \"balance_after_minor\",\n    \"currency\",\n    \"posted_at\"\n  ],\n  \"properties\": {\n    \"entry_id\": { \"type\": \"string\", \"minLength\": 1 },\n    \"account_id\": { \"type\": \"string\", \"minLength\": 1 },\n    \"kind\": { \"enum\": [\"credit\", \"debit\"] },\n    \"amount_minor\": { \"type\": \"integer\", \"exclusiveMinimum\": 0 },\n    \"balance_after_minor\": { \"type\": \"integer\" },\n    \"currency\": { \"type\": \"string\", \"pattern\": \"^[A-Z]{3}$\" },\n    \"posted_at\": { \"type\": \"string\", \"format\": \"date-time\" },\n    \"memo\": { \"type\": \"string\", \"maxLength\": 140 },\n    \"reference\": { \"type\": \"string\" }\n  }\n}\n"
+    },
+    {
+      "path": "internal/events/ledger_entry.go",
+      "content": "package events\n\nimport (\n\t\"context\"\n\t\"encoding/json\"\n\t\"errors\"\n\t\"fmt\"\n\t\"regexp\"\n\t\"time\"\n\t\"unicode/utf8\"\n)\n\nconst entryPostedTopic = \"ledger.entry-posted\"\n\nvar currencyCode = regexp.MustCompile(`^[A-Z]{3}$`)\n\n// LedgerEntry is the wire form of a posted ledger entry.\ntype LedgerEntry struct {\n\tEntryID           string    `json:\"entry_id\"`\n\tAccountID         string    `json:\"account_id\"`\n\tKind              string    `json:\"kind\"`\n\tAmountMinor       int64     `json:\"amount_minor\"`\n\tBalanceAfterMinor int64     `json:\"balance_after_minor,omitempty\"`\n\tCurrency          string    `json:\"currency\"`\n\tPostedAt          time.Time `json:\"posted_at\"`\n\tMemo              string    `json:\"memo,omitempty\"`\n\tReference         string    `json:\"reference,omitempty\"`\n}\n\n// Sink delivers an encoded event to the message bus.\ntype Sink interface {\n\tPublish(ctx context.Context, topic string, body []byte) error\n}\n\ntype Publisher struct {\n\tsink Sink\n}\n\nfunc NewPublisher(sink Sink) *Publisher {\n\treturn &Publisher{sink: sink}\n}\n\nfunc (e LedgerEntry) validate() error {\n\tswitch {\n\tcase e.EntryID == \"\" || e.AccountID == \"\":\n\t\treturn errors.New(\"entry_id and account_id are required\")\n\tcase e.Kind != \"credit\" && e.Kind != \"debit\":\n\t\treturn fmt.Errorf(\"unknown kind %q\", e.Kind)\n\tcase e.AmountMinor <= 0:\n\t\treturn errors.New(\"amount_minor must be positive\")\n\tcase !currencyCode.MatchString(e.Currency):\n\t\treturn fmt.Errorf(\"malformed currency %q\", e.Currency)\n\tcase e.PostedAt.IsZero():\n\t\treturn errors.New(\"posted_at is required\")\n\tcase utf8.RuneCountInString(e.Memo) > 140:\n\t\treturn errors.New(\"memo is longer than 140 characters\")\n\t}\n\treturn nil\n}\n\n// PublishEntry validates and publishes one posted entry.\nfunc (p *Publisher) PublishEntry(ctx context.Context, entry LedgerEntry) error {\n\tif err := entry.validate(); err != nil {\n\t\treturn fmt.Errorf(\"ledger entry %q: %w\", entry.EntryID, err)\n\t}\n\tbody, err := json.Marshal(entry)\n\tif err != nil {\n\t\treturn fmt.Errorf(\"encode ledger entry %q: %w\", entry.EntryID, err)\n\t}\n\treturn p.sink.Publish(ctx, entryPostedTopic, body)\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "schema-violation",
+        "severity": "high",
+        "location": {
+          "file": "internal/events/ledger_entry.go",
+          "line_start": 23,
+          "line_end": 23
+        },
+        "description": "balance_after_minor is a required property in the schema, but the struct tag carries omitempty, so encoding/json drops the field whenever the value is 0. An entry that brings an account to a zero balance (a legitimate value, the schema allows any integer) is published without the field and fails validation; consumers that default a missing balance also lose the information that the account was emptied.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

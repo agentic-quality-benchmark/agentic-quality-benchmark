@@ -1,0 +1,39 @@
+{
+  "id": "enterprise-integration-message-format-005",
+  "domain": "enterprise-integration",
+  "category": "message-format",
+  "language": "go",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "internal/hl7/adt_builder.go",
+      "content": "package hl7\n\nimport (\n\t\"errors\"\n\t\"fmt\"\n\t\"strings\"\n\t\"time\"\n)\n\nconst (\n\tsegmentTerminator = \"\\r\"\n\ttimestampLayout   = \"20060102150405-0700\"\n\tdateLayout        = \"20060102\"\n)\n\nvar escaper = strings.NewReplacer(`\\`, `\\E\\`, `|`, `\\F\\`, `^`, `\\S\\`, `&`, `\\T\\`, `~`, `\\R\\`)\n\nfunc escape(value string) string {\n\treturn escaper.Replace(value)\n}\n\n// Registration is an outpatient registration reported to the laboratory system.\ntype Registration struct {\n\tControlID         string\n\tSendingFacility   string\n\tReceivingFacility string\n\tPatientID         string\n\tFamilyName        string\n\tGivenName         string\n\tBirthDate         time.Time\n\tSex               string\n\tClinic            string\n\tRegisteredAt      time.Time\n}\n\nfunc (r Registration) validate() error {\n\tif r.ControlID == \"\" || len(r.ControlID) > 20 {\n\t\treturn errors.New(\"control id must have 1 to 20 characters\")\n\t}\n\tif r.PatientID == \"\" {\n\t\treturn errors.New(\"patient id is required\")\n\t}\n\tswitch r.Sex {\n\tcase \"F\", \"M\", \"O\", \"U\":\n\tdefault:\n\t\treturn fmt.Errorf(\"unsupported administrative sex %q\", r.Sex)\n\t}\n\treturn nil\n}\n\n// BuildA04 renders an HL7 v2.5 ADT^A04 (register a patient) message.\nfunc BuildA04(r Registration, now time.Time) (string, error) {\n\tif err := r.validate(); err != nil {\n\t\treturn \"\", err\n\t}\n\tmsh := strings.Join([]string{\n\t\t\"MSH\", `^~\\&`, \"ADMISSIONS\", escape(r.SendingFacility), \"LABSYS\", escape(r.ReceivingFacility),\n\t\tnow.Format(time.RFC3339), \"\", \"ADT^A04^ADT_A01\", escape(r.ControlID), \"P\", \"2.5\",\n\t}, \"|\")\n\tbirthDate := \"\"\n\tif !r.BirthDate.IsZero() {\n\t\tbirthDate = r.BirthDate.Format(dateLayout)\n\t}\n\tevn := strings.Join([]string{\"EVN\", \"A04\", r.RegisteredAt.Format(timestampLayout)}, \"|\")\n\tpid := strings.Join([]string{\n\t\t\"PID\", \"1\", \"\",\n\t\tescape(r.PatientID) + \"^^^\" + escape(r.SendingFacility) + \"^MR\",\n\t\t\"\",\n\t\tescape(r.FamilyName) + \"^\" + escape(r.GivenName),\n\t\t\"\",\n\t\tbirthDate,\n\t\tr.Sex,\n\t}, \"|\")\n\tpv1 := strings.Join([]string{\"PV1\", \"1\", \"O\", escape(r.Clinic)}, \"|\")\n\n\tsegments := []string{msh, evn, pid, pv1}\n\treturn strings.Join(segments, segmentTerminator) + segmentTerminator, nil\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "message-format-error",
+        "severity": "high",
+        "location": {
+          "file": "internal/hl7/adt_builder.go",
+          "line_start": 58,
+          "line_end": 58
+        },
+        "description": "MSH-7 (date/time of message) is written in RFC 3339 form such as 2026-03-04T10:15:00+01:00. HL7 v2 timestamps use the TS format YYYYMMDDHHMMSS[+/-ZZZZ] without separators, which the same file uses for EVN-2 through timestampLayout. Receivers that validate the MSH segment reject the message, and lenient ones cannot read the message time.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

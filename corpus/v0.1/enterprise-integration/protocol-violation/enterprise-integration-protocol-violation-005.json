@@ -1,0 +1,39 @@
+{
+  "id": "enterprise-integration-protocol-violation-005",
+  "domain": "enterprise-integration",
+  "category": "protocol-violation",
+  "language": "python",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "workers/stock_reservation_worker.py",
+      "content": "\"\"\"Consumes stock reservation requests from RabbitMQ and applies them to the inventory ledger.\"\"\"\nimport json\nimport logging\n\nimport pika\n\nfrom inventory.ledger import InsufficientStock, Ledger\n\nlog = logging.getLogger(__name__)\n\nQUEUE = \"inventory.reservations\"\nDEAD_LETTER_EXCHANGE = \"inventory.dlx\"\n\n\nclass ReservationWorker:\n    def __init__(self, params: pika.ConnectionParameters, ledger: Ledger) -> None:\n        self._params = params\n        self._ledger = ledger\n\n    def run(self) -> None:\n        connection = pika.BlockingConnection(self._params)\n        try:\n            channel = connection.channel()\n            channel.queue_declare(\n                queue=QUEUE,\n                durable=True,\n                arguments={\"x-dead-letter-exchange\": DEAD_LETTER_EXCHANGE},\n            )\n            channel.basic_qos(prefetch_count=20)\n            channel.basic_consume(queue=QUEUE, on_message_callback=self._on_message)\n            channel.start_consuming()\n        finally:\n            if connection.is_open:\n                connection.close()\n\n    def _on_message(self, channel, method, properties, body: bytes) -> None:\n        tag = method.delivery_tag\n        try:\n            request = json.loads(body)\n            order_id = str(request[\"order_id\"])\n            sku = str(request[\"sku\"])\n            quantity = int(request[\"quantity\"])\n            if quantity <= 0:\n                raise ValueError(\"quantity must be positive\")\n        except (ValueError, KeyError, TypeError) as exc:\n            log.warning(\"rejecting malformed reservation %s: %s\", properties.message_id, exc)\n            channel.basic_reject(delivery_tag=tag, requeue=False)\n            return\n\n        try:\n            self._ledger.reserve(order_id=order_id, sku=sku, quantity=quantity)\n        except InsufficientStock:\n            log.info(\"no stock for order %s, sku %s; dead-lettering\", order_id, sku)\n            channel.basic_reject(delivery_tag=tag, requeue=False)\n        channel.basic_ack(delivery_tag=tag)\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "protocol-violation",
+        "severity": "high",
+        "location": {
+          "file": "workers/stock_reservation_worker.py",
+          "line_start": 55,
+          "line_end": 55
+        },
+        "description": "When the ledger raises InsufficientStock the handler rejects the delivery and then falls through to basic_ack for the same delivery tag. AMQP allows a delivery to be settled once; the second settlement is an unknown delivery tag, so RabbitMQ closes the channel with 406 PRECONDITION_FAILED. The worker stops consuming and up to 20 prefetched, unacknowledged reservations are requeued and redelivered. The except branch needs a return (or the ack belongs in an else).",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

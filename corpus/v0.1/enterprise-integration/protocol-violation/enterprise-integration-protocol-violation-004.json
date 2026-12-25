@@ -1,0 +1,39 @@
+{
+  "id": "enterprise-integration-protocol-violation-004",
+  "domain": "enterprise-integration",
+  "category": "protocol-violation",
+  "language": "java",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/main/java/com/meridian/billing/InvoiceRequestWorker.java",
+      "content": "package com.meridian.billing;\n\nimport javax.jms.Connection;\nimport javax.jms.ConnectionFactory;\nimport javax.jms.JMSException;\nimport javax.jms.Message;\nimport javax.jms.MessageConsumer;\nimport javax.jms.MessageProducer;\nimport javax.jms.Queue;\nimport javax.jms.Session;\nimport javax.jms.TextMessage;\nimport org.slf4j.Logger;\nimport org.slf4j.LoggerFactory;\n\n/** Renders invoice documents for requests arriving on the billing request queue. */\npublic final class InvoiceRequestWorker implements Runnable {\n\n    private static final Logger log = LoggerFactory.getLogger(InvoiceRequestWorker.class);\n    private static final long RECEIVE_TIMEOUT_MS = 2_000;\n\n    private final ConnectionFactory connectionFactory;\n    private final InvoiceRenderer renderer;\n    private volatile boolean running = true;\n\n    public InvoiceRequestWorker(ConnectionFactory connectionFactory, InvoiceRenderer renderer) {\n        this.connectionFactory = connectionFactory;\n        this.renderer = renderer;\n    }\n\n    public void shutdown() {\n        running = false;\n    }\n\n    @Override\n    public void run() {\n        try (Connection connection = connectionFactory.createConnection()) {\n            Session session = connection.createSession(true, Session.SESSION_TRANSACTED);\n            Queue requests = session.createQueue(\"billing.invoice.requests\");\n            Queue results = session.createQueue(\"billing.invoice.results\");\n            MessageConsumer consumer = session.createConsumer(requests);\n            MessageProducer producer = session.createProducer(results);\n            connection.start();\n            while (running) {\n                Message message = consumer.receive(RECEIVE_TIMEOUT_MS);\n                if (message != null) {\n                    process(session, producer, message);\n                }\n            }\n        } catch (JMSException e) {\n            log.error(\"invoice worker stopped\", e);\n        }\n    }\n\n    private void process(Session session, MessageProducer producer, Message message) throws JMSException {\n        if (!(message instanceof TextMessage)) {\n            log.warn(\"discarding non-text message {}\", message.getJMSMessageID());\n            session.commit();\n            return;\n        }\n        try {\n            String document = renderer.render(((TextMessage) message).getText());\n            TextMessage result = session.createTextMessage(document);\n            result.setJMSCorrelationID(message.getJMSMessageID());\n            producer.send(result);\n            message.acknowledge();\n        } catch (RenderException e) {\n            log.warn(\"render failed for {}, rolling back\", message.getJMSMessageID(), e);\n            session.rollback();\n        }\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "protocol-violation",
+        "severity": "high",
+        "location": {
+          "file": "src/main/java/com/meridian/billing/InvoiceRequestWorker.java",
+          "line_start": 65,
+          "line_end": 65
+        },
+        "description": "The session is created transacted (createSession(true, SESSION_TRANSACTED)), and in a transacted JMS session Message.acknowledge() is ignored: receipts and sends only take effect on session.commit(). The success path never commits, so rendered results are not delivered to billing.invoice.results and the requests stay unconsumed. They are only committed by accident when a non-text message arrives, are thrown away together with earlier successful work on the next rollback, and are redelivered when the connection closes.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

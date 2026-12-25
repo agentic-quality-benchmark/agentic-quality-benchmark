@@ -1,0 +1,31 @@
+{
+  "id": "defects-adversarial-negatives-262",
+  "domain": "defects",
+  "category": "adversarial-negatives",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/rules/rrd/bigVif.ts",
+      "content": "import type { SFCTemplateBlock } from '@vue/compiler-sfc'\nimport type { FileCheckResult, Offense } from '../../types'\nimport getLineNumber from '../getLineNumber'\n\nconst results: FileCheckResult[] = []\n\nconst resetResults = () => (results.length = 0)\n\nconst checkBigVif = (template: SFCTemplateBlock | null, filePath: string, maxVifLines: number) => {\n  if (!template) {\n    return\n  }\n\n  // eslint-disable-next-line regexp/no-super-linear-backtracking, regexp/optimal-quantifier-concatenation\n  const vifRegex = /<([a-z0-9-]+)[^>]*v-if[^>]*>[\\s\\S]*?<\\/\\1>|<[^>]*v-if[^>]*\\/>/gi\n  const vifMatches = template.content.match(vifRegex) || []\n\n  vifMatches.forEach((vifMatch) => {\n    const lineCount = vifMatch.split('\\n').length\n\n    const lineNumber = getLineNumber(template.content, vifMatch)\n    if (lineCount > maxVifLines * 2) {\n      results.push({\n        filePath,\n        message: `line #${lineNumber} <bg_err>has a v-if with ${lineCount} lines</bg_err>`,\n      })\n      return\n    }\n    if (lineCount > maxVifLines) {\n      results.push({\n        filePath,\n        message: `line #${lineNumber} <bg_warn>has a v-if with ${lineCount} lines</bg_warn>`,\n      })\n    }\n  })\n}\n\nconst reportBigVif = () => {\n  const offenses: Offense[] = []\n\n  if (results.length > 0) {\n    results.forEach((result) => {\n      offenses.push({\n        file: result.filePath,\n        rule: `<text_info>rrd ~ big v-if</text_info>`,\n        description: `👉 <text_warn>Big v-if can be moved out to its own component.</text_warn> See: https://vue-mess-detector.webmania.cc/rules/rrd/big-vif.html`,\n        message: `${result.message} 🚨`,\n      })\n    })\n  }\n  resetResults()\n\n  return offenses\n}\n\nexport { checkBigVif, reportBigVif }\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "stable-file:rrd108/vue-mess-detector:src/rules/rrd/bigVif.ts@d6bd0f1d6388",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:project-history",
+      "importer:stable-files-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/rrd108/vue-mess-detector/blob/d6bd0f1d6388ea5de1132329998485f6b634b30b/src/rules/rrd/bigVif.ts",
+    "source_date": "2024-09-27",
+    "unchanged_until": "2026-12-19"
+  }
+}

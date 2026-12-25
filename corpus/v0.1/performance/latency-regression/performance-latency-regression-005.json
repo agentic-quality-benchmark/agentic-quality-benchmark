@@ -1,0 +1,39 @@
+{
+  "id": "performance-latency-regression-005",
+  "domain": "performance",
+  "category": "latency-regression",
+  "language": "go",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "internal/geocode/client.go",
+      "content": "package geocode\n\nimport (\n\t\"context\"\n\t\"crypto/tls\"\n\t\"encoding/json\"\n\t\"errors\"\n\t\"fmt\"\n\t\"io\"\n\t\"net/http\"\n\t\"net/url\"\n\t\"strings\"\n\t\"time\"\n)\n\n// ErrNotFound is returned when the provider has no match for an address.\nvar ErrNotFound = errors.New(\"geocode: address not found\")\n\ntype Point struct {\n\tLat float64 `json:\"lat\"`\n\tLng float64 `json:\"lng\"`\n}\n\n// Client calls the address geocoding provider. One Client is shared by the\n// checkout and delivery-planning handlers.\ntype Client struct {\n\tbaseURL string\n\tapiKey  string\n\ttimeout time.Duration\n}\n\nfunc NewClient(baseURL, apiKey string, timeout time.Duration) *Client {\n\treturn &Client{\n\t\tbaseURL: strings.TrimRight(baseURL, \"/\"),\n\t\tapiKey:  apiKey,\n\t\ttimeout: timeout,\n\t}\n}\n\n// Lookup resolves a postal address to coordinates.\nfunc (c *Client) Lookup(ctx context.Context, address string) (Point, error) {\n\tif strings.TrimSpace(address) == \"\" {\n\t\treturn Point{}, errors.New(\"geocode: empty address\")\n\t}\n\n\ttransport := &http.Transport{\n\t\tTLSClientConfig:     &tls.Config{MinVersion: tls.VersionTLS12},\n\t\tMaxIdleConnsPerHost: 8,\n\t\tIdleConnTimeout:     90 * time.Second,\n\t}\n\thttpClient := &http.Client{Transport: transport, Timeout: c.timeout}\n\n\tendpoint := c.baseURL + \"/v2/geocode?q=\" + url.QueryEscape(address)\n\treq, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)\n\tif err != nil {\n\t\treturn Point{}, fmt.Errorf(\"geocode: build request: %w\", err)\n\t}\n\treq.Header.Set(\"Authorization\", \"Bearer \"+c.apiKey)\n\treq.Header.Set(\"Accept\", \"application/json\")\n\n\tresp, err := httpClient.Do(req)\n\tif err != nil {\n\t\treturn Point{}, fmt.Errorf(\"geocode: request: %w\", err)\n\t}\n\tdefer resp.Body.Close()\n\n\tswitch resp.StatusCode {\n\tcase http.StatusOK:\n\tcase http.StatusNotFound:\n\t\treturn Point{}, ErrNotFound\n\tdefault:\n\t\treturn Point{}, fmt.Errorf(\"geocode: unexpected status %d\", resp.StatusCode)\n\t}\n\n\tvar body struct {\n\t\tResults []Point `json:\"results\"`\n\t}\n\tif err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&body); err != nil {\n\t\treturn Point{}, fmt.Errorf(\"geocode: decode response: %w\", err)\n\t}\n\tif len(body.Results) == 0 {\n\t\treturn Point{}, ErrNotFound\n\t}\n\treturn body.Results[0], nil\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "latency-regression",
+        "severity": "high",
+        "location": {
+          "file": "internal/geocode/client.go",
+          "line_start": 46,
+          "line_end": 51
+        },
+        "description": "Lookup builds a new http.Transport and http.Client on every call. Connection reuse lives in the Transport, so no lookup can reuse a connection made by an earlier one: every call pays a fresh TCP and TLS handshake to the provider before the request is sent, which adds a round trip of several tens of milliseconds or more to each lookup. Each discarded transport also keeps its idle connection open until the 90 second idle timeout, so under load sockets pile up. The transport and client should be created once in NewClient and shared.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

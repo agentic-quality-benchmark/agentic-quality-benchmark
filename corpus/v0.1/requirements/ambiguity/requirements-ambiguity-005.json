@@ -1,0 +1,50 @@
+{
+  "id": "requirements-ambiguity-005",
+  "domain": "requirements",
+  "category": "ambiguity",
+  "language": "other",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "specs/delivery-slot-booking.md",
+      "content": "# Delivery Slot Booking\n\n## Scope\n\nThis specification covers booking, moving and cancelling home-delivery slots in the grocery web shop.\nPayment collection and order picking are specified in separate documents.\n\n## Definitions\n\n- **Slot**: a two-hour delivery window at one depot, identified by the depot and its start time.\n- **Slot start**: the first minute of the window, in the local time of the depot.\n- **Calendar month**: from 00:00 on the first day to 24:00 on the last day of a month, in the local time of the depot.\n- **Plus member**: a customer whose account has an active Plus membership at the moment of the request.\n\n## Requirements\n\n### REQ-DSB-001: Slot Offer\n\nThe shop shall offer slots starting at every even hour from 08:00 to 20:00 for each of the next 14 calendar days,\nthe current day included.\nA slot shall accept at most 12 bookings. A slot with 12 bookings shall be shown as \"Full\" and shall not be selectable.\n\n### REQ-DSB-002: Booking Cut-off\n\nA slot shall close for new bookings 3 hours before slot start.\nA request to book a closed slot shall be rejected with the message \"This slot is no longer available.\"\n\n### REQ-DSB-003: Delivery Fee\n\nThe delivery fee shall be EUR 4.90 per booking.\nThe fee shall be waived when the customer is a Plus member and the slot starts before 10:00\nor the slot is on a Tuesday.\n\n### REQ-DSB-004: Moving a Booking\n\nA customer shall be able to move a booking to any slot that is open and not full, until 3 hours before the slot start\nof the booking being moved.\nA customer may make 2 moves per calendar month free of charge. Each further move in the same calendar month shall\ncost EUR 2.00. A move is counted in the calendar month in which the customer makes it.\n\n### REQ-DSB-005: Cancellation\n\nA customer shall be able to cancel a booking until 3 hours before slot start.\nOn cancellation the delivery fee paid for the booking shall be refunded in full to the original payment method\nwithin 72 hours.\nA cancellation request made later than 3 hours before slot start shall be rejected with the message\n\"This delivery can no longer be cancelled.\"\n\n### REQ-DSB-006: Recurring Bookings\n\nA Plus member shall be able to turn a booking into a recurring booking that repeats weekly or bi-weekly\nat the same start time.\nEach further occurrence shall be created as a normal booking, with the fee of REQ-DSB-003, 7 days before its slot start.\nIf the slot is full or the customer is no longer a Plus member at that moment, the occurrence shall be skipped and\nthe customer shall be informed by email within 15 minutes.\nA recurring booking shall continue until the customer ends it on the account page.\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "ambiguity",
+        "severity": "high",
+        "location": {
+          "file": "specs/delivery-slot-booking.md",
+          "line_start": 31,
+          "line_end": 32
+        },
+        "description": "REQ-DSB-003 joins three conditions with 'and ... or' and no grouping. Read as (Plus member and slot before 10:00) or Tuesday slot, every customer gets free delivery on Tuesdays; read as Plus member and (slot before 10:00 or Tuesday slot), only Plus members ever get the waiver. The two readings charge different customers, so developers and testers can each implement a different rule.",
+        "fix_available": true
+      },
+      {
+        "type": "ambiguity",
+        "severity": "medium",
+        "location": {
+          "file": "specs/delivery-slot-booking.md",
+          "line_start": 51,
+          "line_end": 51
+        },
+        "description": "REQ-DSB-006 uses 'bi-weekly', which means both every two weeks and twice a week, and nothing else in the requirement settles it. The readings differ by a factor of four in the number of deliveries and fees created for the customer, and the twice-a-week reading would also need a second weekday that the requirement does not mention, while 'at the same start time' fits both.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

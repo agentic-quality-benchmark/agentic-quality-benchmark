@@ -1,0 +1,39 @@
+{
+  "id": "performance-latency-regression-003",
+  "domain": "performance",
+  "category": "latency-regression",
+  "language": "python",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "app/thumbnails/handler.py",
+      "content": "import asyncio\nimport io\nimport re\nimport urllib.error\nimport urllib.request\n\nfrom aiohttp import web\nfrom PIL import Image\n\nASSET_BASE_URL = \"http://assets.internal:8080\"\nASSET_ID = re.compile(r\"[0-9a-f]{32}\")\nALLOWED_WIDTHS = (64, 128, 256, 512)\nMAX_SOURCE_BYTES = 20 * 1024 * 1024\nFETCH_TIMEOUT_SECONDS = 10\n\n\nclass SourceTooLarge(Exception):\n    pass\n\n\ndef _fetch_original(asset_id: str) -> bytes:\n    url = f\"{ASSET_BASE_URL}/assets/{asset_id}/original\"\n    with urllib.request.urlopen(url, timeout=FETCH_TIMEOUT_SECONDS) as response:\n        data = response.read(MAX_SOURCE_BYTES + 1)\n    if len(data) > MAX_SOURCE_BYTES:\n        raise SourceTooLarge(asset_id)\n    return data\n\n\ndef _resize(data: bytes, width: int) -> bytes:\n    with Image.open(io.BytesIO(data)) as source:\n        rgb = source.convert(\"RGB\")\n    height = max(1, round(rgb.height * width / rgb.width))\n    resized = rgb.resize((width, height), Image.Resampling.LANCZOS)\n    out = io.BytesIO()\n    resized.save(out, format=\"JPEG\", quality=85)\n    return out.getvalue()\n\n\nasync def get_thumbnail(request: web.Request) -> web.Response:\n    asset_id = request.match_info[\"asset_id\"]\n    if not ASSET_ID.fullmatch(asset_id):\n        raise web.HTTPBadRequest(text=\"invalid asset id\")\n    try:\n        width = int(request.query.get(\"w\", \"256\"))\n    except ValueError:\n        raise web.HTTPBadRequest(text=\"invalid width\") from None\n    if width not in ALLOWED_WIDTHS:\n        raise web.HTTPBadRequest(text=\"unsupported width\")\n\n    try:\n        original = _fetch_original(asset_id)\n    except urllib.error.HTTPError as exc:\n        if exc.code == 404:\n            raise web.HTTPNotFound(text=\"asset not found\") from None\n        raise web.HTTPBadGateway(text=\"asset store error\") from None\n    except OSError:\n        raise web.HTTPBadGateway(text=\"asset store unreachable\") from None\n    except SourceTooLarge:\n        raise web.HTTPUnprocessableEntity(text=\"source image too large\") from None\n\n    loop = asyncio.get_running_loop()\n    try:\n        body = await loop.run_in_executor(None, _resize, original, width)\n    except OSError:\n        raise web.HTTPUnprocessableEntity(text=\"source is not a decodable image\") from None\n\n    return web.Response(\n        body=body,\n        content_type=\"image/jpeg\",\n        headers={\"Cache-Control\": \"public, max-age=86400\"},\n    )\n\n\ndef create_app() -> web.Application:\n    app = web.Application()\n    app.router.add_get(\"/thumbnails/{asset_id}\", get_thumbnail)\n    return app\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "latency-regression",
+        "severity": "high",
+        "location": {
+          "file": "app/thumbnails/handler.py",
+          "line_start": 52,
+          "line_end": 52
+        },
+        "description": "The coroutine get_thumbnail calls _fetch_original directly, and that function performs a blocking urllib.request.urlopen and read with a 10 second timeout. While the download runs the aiohttp event loop is blocked, so no other request on this worker is served: one slow asset stalls every concurrent request for up to 10 seconds and throughput drops to one download at a time. The resize step is already passed to an executor; the download needs the same treatment or an asynchronous HTTP client.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

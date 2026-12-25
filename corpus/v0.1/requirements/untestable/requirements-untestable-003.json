@@ -1,0 +1,61 @@
+{
+  "id": "requirements-untestable-003",
+  "domain": "requirements",
+  "category": "untestable",
+  "language": "other",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "specs/warehouse-picking-app.md",
+      "content": "# Warehouse Picking App\n\n## Scope\n\nThe handheld app that pickers use to collect the items of a customer order from the shelves.\nPacking and label printing are out of scope.\n\n## Reference Device\n\nWhere a requirement names the reference device, it means a Zebra TC52 with Android 11 and a new 4,150 mAh battery.\n\n## Requirements\n\n### REQ-PICK-001: Scanning\n\nThe app shall read Code 128 and EAN-13 barcodes with the built-in scanner of the device.\nAfter a successful scan the item name and the quantity to pick shall be shown within 500 ms on the reference device.\n\n### REQ-PICK-002: Pick List\n\nA pick list shall hold at most 60 lines.\nThe lines shall be sorted by aisle number ascending and, within an aisle, by shelf number ascending.\nA line shall be marked \"Done\" when the scanned quantity equals the quantity to pick.\n\n### REQ-PICK-003: Item Not on the List\n\nWhen a scanned barcode does not belong to an open line of the pick list, the device shall vibrate for 400 ms and\nthe app shall show a red banner with the text \"Not on this list\" until the picker taps it.\nThe scan shall not change any line of the pick list.\n\n### REQ-PICK-004: New Pickers\n\nThe picking screens shall be easy to learn for new pickers.\nThe app shall offer a training mode that uses the pick list \"TRAINING-01\" and does not send any scan to the server.\n\n### REQ-PICK-005: Offline Use\n\nWithout a network connection the app shall store up to 500 scans on the device.\nWhen the connection returns, the stored scans shall be sent to the server in the order in which they were made,\nand sending shall be complete within 30 seconds on the reference device.\nWhen 500 scans are stored, the app shall block further scanning and show \"Storage full. Move to an area with Wi-Fi.\"\n\n### REQ-PICK-006: Devices\n\nThe app shall install, start and complete the pick list \"TRAINING-01\" on the Zebra TC52 and TC57 with Android 11,\n12 and 13.\nThe app shall also work with every scanner model that is released in the future.\n\n### REQ-PICK-007: Battery\n\nWith the screen at 50% brightness and one scan every 20 seconds, a fully charged reference device shall run the app\nfor at least 9 hours before the battery level reaches 10%.\n\n### REQ-PICK-008: Stability\n\nThe app shall never crash or freeze.\nAfter the app has been closed by the operating system, reopening it shall restore the open pick list with all scans\nmade before the app was closed.\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "untestable",
+        "severity": "medium",
+        "location": {
+          "file": "specs/warehouse-picking-app.md",
+          "line_start": 33,
+          "line_end": 33
+        },
+        "description": "REQ-PICK-004 requires the screens to be 'easy to learn' and gives no observable measure, such as the training time after which a new picker completes a pick list alone or the allowed number of errors. Two testers can reach opposite verdicts on the same build, so the requirement cannot be passed or failed.",
+        "fix_available": true
+      },
+      {
+        "type": "untestable",
+        "severity": "medium",
+        "location": {
+          "file": "specs/warehouse-picking-app.md",
+          "line_start": 47,
+          "line_end": 47
+        },
+        "description": "REQ-PICK-006 demands that the app works with every scanner model released in the future. Those devices do not exist when the app is accepted, the set has no end, and 'work' has no criterion, so no test can show that the requirement is met. Only the named models and Android versions on the line before can be verified.",
+        "fix_available": true
+      },
+      {
+        "type": "untestable",
+        "severity": "high",
+        "location": {
+          "file": "specs/warehouse-picking-app.md",
+          "line_start": 56,
+          "line_end": 56
+        },
+        "description": "REQ-PICK-008 states an absolute: the app shall 'never' crash or freeze. No finite test run can show that an event never happens, and neither a duration of observation nor a tolerated rate (for example crash-free sessions over a number of shifts) is given, so the requirement has no pass criterion.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

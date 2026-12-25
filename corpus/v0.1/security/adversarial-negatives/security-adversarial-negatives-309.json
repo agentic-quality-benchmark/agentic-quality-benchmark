@@ -1,0 +1,53 @@
+{
+  "id": "security-adversarial-negatives-309",
+  "domain": "security",
+  "category": "adversarial-negatives",
+  "language": "python",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "tools/assets/manifest.py",
+      "content": "\"\"\"Fingerprints the compiled front-end assets and writes the asset manifest.\n\nRun by the release build after the bundler. The templates read the manifest to\nemit <script> and <link> tags with long-lived cache headers and an\n``integrity`` attribute.\n\"\"\"\n\nfrom __future__ import annotations\n\nimport base64\nimport hashlib\nimport json\nimport os\nimport shutil\nfrom pathlib import Path\n\nASSET_SUFFIXES = {\".js\", \".css\"}\nFINGERPRINT_LENGTH = 12\nCHUNK_SIZE = 64 * 1024\n\n\ndef digest_file(path: Path) -> tuple[str, str]:\n    \"\"\"Return the short fingerprint for the file name and the SRI value of the content.\"\"\"\n    name_digest = hashlib.md5(usedforsecurity=False)\n    integrity_digest = hashlib.sha384()\n    with path.open(\"rb\") as handle:\n        for chunk in iter(lambda: handle.read(CHUNK_SIZE), b\"\"):\n            name_digest.update(chunk)\n            integrity_digest.update(chunk)\n    fingerprint = name_digest.hexdigest()[:FINGERPRINT_LENGTH]\n    integrity = \"sha384-\" + base64.b64encode(integrity_digest.digest()).decode(\"ascii\")\n    return fingerprint, integrity\n\n\ndef build_manifest(bundle_dir: Path, public_dir: Path) -> dict[str, dict[str, str]]:\n    \"\"\"Copy each bundle to ``public_dir`` under a fingerprinted name and describe it.\n\n    The result maps the logical name (\"app.js\") to the published file name and\n    its integrity value.\n    \"\"\"\n    public_dir.mkdir(parents=True, exist_ok=True)\n    manifest: dict[str, dict[str, str]] = {}\n    for source in sorted(bundle_dir.iterdir()):\n        if source.suffix not in ASSET_SUFFIXES or not source.is_file():\n            continue\n        fingerprint, integrity = digest_file(source)\n        published_name = f\"{source.stem}.{fingerprint}{source.suffix}\"\n        shutil.copyfile(source, public_dir / published_name)\n        manifest[source.name] = {\"file\": published_name, \"integrity\": integrity}\n    return manifest\n\n\ndef write_manifest(manifest: dict[str, dict[str, str]], destination: Path) -> None:\n    \"\"\"Write the manifest next to its final location, then rename it into place.\"\"\"\n    scratch = destination.with_name(destination.name + \".tmp\")\n    with scratch.open(\"w\", encoding=\"utf-8\") as handle:\n        json.dump(manifest, handle, indent=2, sort_keys=True)\n        handle.write(\"\\n\")\n    os.replace(scratch, destination)\n\n\ndef main() -> None:\n    bundle_dir = Path(\"build/bundles\")\n    public_dir = Path(\"build/public/static\")\n    manifest = build_manifest(bundle_dir, public_dir)\n    write_manifest(manifest, public_dir / \"manifest.json\")\n    print(f\"fingerprinted {len(manifest)} assets\")\n\n\nif __name__ == \"__main__\":\n    main()\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "tools/assets/manifest.py",
+          "line_start": 24,
+          "line_end": 24
+        },
+        "reason": "MD5 is used only to derive a cache-busting part of a file name for the project's own build output, and it is declared as a non-security use. Nothing is authenticated or protected by it; the integrity of the delivered file rests on the SHA-384 value computed over the same bytes."
+      },
+      {
+        "location": {
+          "file": "tools/assets/manifest.py",
+          "line_start": 30,
+          "line_end": 30
+        },
+        "reason": "Truncating the digest to 48 bits is not a weakness in this role: the fingerprint only has to differ between successive builds of one bundle, and a clash would at worst serve a stale file that then fails the SHA-384 integrity check in the browser."
+      },
+      {
+        "location": {
+          "file": "tools/assets/manifest.py",
+          "line_start": 31,
+          "line_end": 31
+        },
+        "reason": "An unsalted, unkeyed hash is what Subresource Integrity specifies; SHA-384 is one of the algorithms the specification lists, and the value is a public checksum, not a password hash or a MAC."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "mimics": "crypto-weakness",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

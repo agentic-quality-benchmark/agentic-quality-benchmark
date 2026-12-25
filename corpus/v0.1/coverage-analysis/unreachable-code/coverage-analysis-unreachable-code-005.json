@@ -1,0 +1,39 @@
+{
+  "id": "coverage-analysis-unreachable-code-005",
+  "domain": "coverage-analysis",
+  "category": "unreachable-code",
+  "language": "python",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/billing/rate_overrides.py",
+      "content": "\"\"\"Per-tenant exchange-rate overrides, kept as a small JSON file.\"\"\"\n\nimport json\nfrom decimal import ROUND_HALF_EVEN, Decimal, InvalidOperation\nfrom pathlib import Path\n\n\nclass RateFileError(Exception):\n    \"\"\"The override file exists but cannot be used.\"\"\"\n\n\nclass UnknownCurrency(KeyError):\n    pass\n\n\ndef load_overrides(path: Path) -> dict[str, Decimal]:\n    \"\"\"Read ``{\"EUR\": \"1.0842\", ...}``. A tenant without a file has no overrides.\"\"\"\n    try:\n        raw = path.read_bytes()\n    except FileNotFoundError:\n        return {}\n    except OSError as exc:\n        raise RateFileError(f\"cannot read {path}: {exc.strerror}\") from exc\n    except PermissionError as exc:\n        raise RateFileError(f\"{path} is not readable by the billing service account\") from exc\n\n    try:\n        payload = json.loads(raw)\n    except ValueError as exc:\n        raise RateFileError(f\"{path} does not hold valid JSON: {exc}\") from exc\n    if not isinstance(payload, dict):\n        raise RateFileError(f\"{path} must hold a JSON object\")\n\n    overrides: dict[str, Decimal] = {}\n    for code, value in payload.items():\n        try:\n            rate = Decimal(str(value))\n        except InvalidOperation as exc:\n            raise RateFileError(f\"{path}: rate for {code} is not a number\") from exc\n        if not rate.is_finite() or rate <= 0:\n            raise RateFileError(f\"{path}: rate for {code} must be a positive number\")\n        overrides[code.upper()] = rate\n    return overrides\n\n\ndef convert_minor(amount_minor: int, currency: str, rates: dict[str, Decimal]) -> int:\n    \"\"\"Convert an amount in minor units of the base currency, rounding half to even.\"\"\"\n    try:\n        rate = rates[currency.upper()]\n    except KeyError:\n        raise UnknownCurrency(currency) from None\n    return int((Decimal(amount_minor) * rate).quantize(Decimal(1), rounding=ROUND_HALF_EVEN))\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "unreachable-code",
+        "severity": "medium",
+        "location": {
+          "file": "src/billing/rate_overrides.py",
+          "line_start": 24,
+          "line_end": 25
+        },
+        "description": "The `except PermissionError` handler in load_overrides() can never run. PermissionError is a subclass of OSError, and the `except OSError` clause above it is tried first and catches every PermissionError, so the specific message about the service account is never produced and no test can cover this handler.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

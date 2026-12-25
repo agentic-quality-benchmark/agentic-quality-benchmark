@@ -1,0 +1,43 @@
+{
+  "id": "contracts-breaking-change-003",
+  "domain": "contracts",
+  "category": "breaking-change",
+  "language": "typescript",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "src/routes/v1/shipments.ts",
+      "content": "import { NextFunction, Request, Response, Router } from 'express';\nimport { Shipment, ShipmentStore } from '../../store/shipment-store';\n\nexport interface ShipmentDto {\n  id: string;\n  carrier: string;\n  status: 'created' | 'in_transit' | 'delivered';\n  destinationPostcode: string;\n  updatedAt: string;\n}\n\ntype AsyncHandler = (req: Request, res: Response) => Promise<void>;\n\nfunction wrap(handler: AsyncHandler) {\n  return (req: Request, res: Response, next: NextFunction): void => {\n    handler(req, res).catch(next);\n  };\n}\n\nfunction toDto(shipment: Shipment): ShipmentDto {\n  return {\n    id: shipment.id,\n    carrier: shipment.carrier,\n    status: shipment.status,\n    destinationPostcode: shipment.destination.postcode,\n    updatedAt: shipment.updatedAt.toISOString(),\n  };\n}\n\nexport function shipmentRoutes(store: ShipmentStore): Router {\n  const router = Router();\n\n  router.get(\n    '/v1/shipments',\n    wrap(async (req, res) => {\n      const carrier = typeof req.query.carrier === 'string' ? req.query.carrier : undefined;\n      const shipments = await store.list({ carrier });\n      res.json(shipments.map(toDto));\n    }),\n  );\n\n  router.get(\n    '/v1/shipments/:id',\n    wrap(async (req, res) => {\n      const shipment = await store.findById(req.params.id);\n      if (!shipment) {\n        res.status(404).json({ error: 'shipment_not_found' });\n        return;\n      }\n      res.json(toDto(shipment));\n    }),\n  );\n\n  return router;\n}\n"
+    },
+    {
+      "path": "src/routes/v2/shipments.ts",
+      "content": "import { NextFunction, Request, Response, Router } from 'express';\nimport { Shipment, ShipmentStore } from '../../store/shipment-store';\n\nconst MAX_PAGE_SIZE = 200;\n\nexport interface ShipmentDto {\n  id: string;\n  carrier: string;\n  status: 'created' | 'in_transit' | 'delivered';\n  destinationPostcode: string;\n  updatedAt: string;\n  estimatedDelivery?: string;\n}\n\ntype AsyncHandler = (req: Request, res: Response) => Promise<void>;\n\nfunction wrap(handler: AsyncHandler) {\n  return (req: Request, res: Response, next: NextFunction): void => {\n    handler(req, res).catch(next);\n  };\n}\n\nfunction toDto(shipment: Shipment): ShipmentDto {\n  return {\n    id: shipment.id,\n    carrier: shipment.carrier,\n    status: shipment.status,\n    destinationPostcode: shipment.destination.postcode,\n    updatedAt: shipment.updatedAt.toISOString(),\n    ...(shipment.estimatedDelivery && { estimatedDelivery: shipment.estimatedDelivery.toISOString() }),\n  };\n}\n\nexport function shipmentRoutes(store: ShipmentStore): Router {\n  const router = Router();\n\n  router.get(\n    '/v2/shipments',\n    wrap(async (req, res) => {\n      const carrier = typeof req.query.carrier === 'string' ? req.query.carrier : undefined;\n      const cursor = typeof req.query.cursor === 'string' ? req.query.cursor : undefined;\n      let limit: number | undefined;\n      if (req.query.limit !== undefined) {\n        limit = typeof req.query.limit === 'string' ? Number(req.query.limit) : NaN;\n        if (!Number.isInteger(limit) || limit < 1 || limit > MAX_PAGE_SIZE) {\n          res.status(400).json({ error: 'invalid_limit' });\n          return;\n        }\n      }\n      const page = await store.listPage({ carrier, cursor, limit });\n      res.json({ data: page.items.map(toDto), nextCursor: page.nextCursor });\n    }),\n  );\n\n  router.get(\n    '/v2/shipments/:id',\n    wrap(async (req, res) => {\n      const shipment = await store.findById(req.params.id);\n      if (!shipment) {\n        res.status(404).json({ error: 'shipment_not_found' });\n        return;\n      }\n      res.json(toDto(shipment));\n    }),\n  );\n\n  return router;\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "breaking-change",
+        "severity": "high",
+        "location": {
+          "file": "src/routes/v2/shipments.ts",
+          "line_start": 51,
+          "line_end": 51
+        },
+        "description": "The list endpoint's response body changed shape: v1 returns a bare JSON array of shipments, v2 returns an object { data, nextCursor } that wraps the array. A v1 consumer that iterates or indexes the response as an array gets an object instead, so its loops yield nothing or throw. The other v2 changes (optional limit and cursor parameters, optional estimatedDelivery field) are additive.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

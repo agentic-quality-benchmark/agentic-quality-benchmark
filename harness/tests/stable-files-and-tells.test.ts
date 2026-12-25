@@ -1,0 +1,269 @@
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { gitBlobId, importStableFiles, isSecurityPath } from '../src/importers/stable-files.js';
+import type { StableFile } from '../src/importers/stable-files.js';
+import { commentLines, findVerdictWords, pathWords, verdictWordWarnings } from '../src/corpus/tells.js';
+import { loadCorpusFromDirectory, loadManifest } from '../src/corpus/loader.js';
+import { validateCorpus, validateSample } from '../src/corpus/validator.js';
+import { MIN_ADVERSARIAL_RATIO } from '../src/corpus/rules.js';
+import type { CorpusSample } from '../src/types.js';
+
+const CORPUS_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../corpus/v0.1');
+
+// ─── Verdict words ──────────────────────────────────────────────────────────
+
+describe('verdict words', () => {
+  it('splits a path into words at separators and camelCase', () => {
+    expect(pathWords('src/utils/ThreadSafeCounter.java')).toEqual(['src', 'utils', 'thread', 'safe', 'counter', 'java']);
+  });
+
+  it('flags a file name that states a verdict, as a whole word only', () => {
+    expect(findVerdictWords([{ path: 'src/safe-math.ts', content: '' }])).toEqual([{ file: 'src/safe-math.ts', line: 0, word: 'safe' }]);
+    expect(findVerdictWords([{ path: 'src/safety/unsafely.ts', content: '' }])).toEqual([]);
+    expect(findVerdictWords([{ path: 'src/goods/badge.ts', content: '' }])).toEqual([]);
+  });
+
+  it('flags a reassuring comment and a comment that announces a defect', () => {
+    const content = ['const a = 1; // thread-safe by design', 'const b = 2;', '// FIXME: wrong for empty input'].join('\n');
+    const hits = findVerdictWords([{ path: 'a.ts', content }]);
+    expect(hits.map((h) => [h.line, h.word])).toEqual([[1, 'thread-safe'], [3, 'fixme']]);
+  });
+
+  it('reads code, strings in code and URLs as code, not as comments', () => {
+    const content = ['const unsafe = load("https://example.org/safe");', 'function preventDefault() { return avoid; }'].join('\n');
+    expect(findVerdictWords([{ path: 'a.ts', content }])).toEqual([]);
+  });
+
+  it('follows block comments, docstrings and markup comments across lines', () => {
+    expect([...commentLines('a.java', '/**\n * Proven to end.\n */\nint x;').keys()]).toEqual([1, 2]);
+    expect([...commentLines('a.py', 'def f():\n    """Avoids overflow.\n    More."""\n    return 1  # ok').keys()]).toEqual([2, 3, 4]);
+    expect([...commentLines('a.html', '<p>x</p>\n<!-- secure -->').keys()]).toEqual([2]);
+    expect(findVerdictWords([{ path: 'a.py', content: 'def f():\n    """Avoids overflow."""\n    return 1' }])).toHaveLength(1);
+  });
+
+  it('does not treat # in a C-like file or // in Python as a comment', () => {
+    expect(commentLines('a.ts', 'const c = "#bug";').size).toBe(0);
+    expect(commentLines('a.py', 'x = 7 // 2').size).toBe(0);
+  });
+
+  it('checks samples written for AQB and leaves imported code alone', () => {
+    const files = [{ path: 'src/a.ts', content: '// avoids the race\nexport const a = 1;\n' }];
+    const synthetic = { id: 's-1', files, metadata: { source: 'synthetic' } };
+    const imported = { id: 's-2', files, metadata: { source: 'swe-rebench-v2:x@1' } };
+    expect(verdictWordWarnings(synthetic)).toEqual([
+      { sample_id: 's-1', field: 'verdict_word', message: 'Comment at src/a.ts:1 states a verdict ("avoids")' },
+    ]);
+    expect(verdictWordWarnings(imported)).toEqual([]);
+  });
+
+  it('is reported by validateSample as a warning, not an error', () => {
+    const sample = {
+      id: 'defects-null-deref-900', domain: 'defects', category: 'null-deref', language: 'typescript', difficulty: 2,
+      files: [{ path: 'src/safe.ts', content: 'export const a = 1;\n' }],
+      ground_truth: { issues: [{ type: 'null-deref', severity: 'low', location: { file: 'src/safe.ts', line_start: 1, line_end: 1 }, description: 'x', fix_available: true }], false_positives: [] },
+      metadata: { source: 'synthetic', sourcing_method: 'synthetic', human_verified: false, verification_date: '2026-12-25', verified_by: ['a', 'b'] },
+    };
+    const result = validateSample(sample);
+    expect(result.errors).toEqual([]);
+    expect(result.warnings.map((w) => w.field)).toEqual(['verdict_word']);
+  });
+});
+
+// ─── The committed corpus ───────────────────────────────────────────────────
+
+describe('corpus v0.1', () => {
+  const samples = loadCorpusFromDirectory(CORPUS_ROOT);
+  const result = validateCorpus(samples, loadManifest(CORPUS_ROOT));
+
+  it('is valid and has no warning left', () => {
+    expect(result.errors).toEqual([]);
+    expect(result.warnings).toEqual([]);
+  });
+
+  it('holds at least 20% clean samples in every domain', () => {
+    for (const [domain, ratio] of Object.entries(result.stats.adversarial_negative_ratio)) {
+      expect(ratio, domain).toBeGreaterThanOrEqual(MIN_ADVERSARIAL_RATIO);
+    }
+  });
+
+  it('holds more than 20 samples in every domain but the clean-code stress set', () => {
+    const counts = new Map<string, number>();
+    for (const s of samples) counts.set(s.domain, (counts.get(s.domain) ?? 0) + 1);
+    for (const [domain, count] of counts) {
+      if (domain !== 'fabrication-stress-test') expect(count, domain).toBeGreaterThan(20);
+    }
+  });
+
+  it('has a sample in every category of the manifest', () => {
+    const manifest = JSON.parse(fs.readFileSync(path.join(CORPUS_ROOT, 'manifest.json'), 'utf-8')) as {
+      domains: Record<string, { categories: string[] }>;
+    };
+    const present = new Set(samples.map((s) => `${s.domain}/${s.category}`));
+    const missing = Object.entries(manifest.domains)
+      .flatMap(([domain, entry]) => entry.categories.map((c) => `${domain}/${c}`))
+      .filter((key) => !present.has(key));
+    expect(missing).toEqual([]);
+  });
+
+  it('has clean real code beside the real bugs, in each of their languages', () => {
+    const real = samples.filter((s) => s.domain === 'defects' && /^(stable-file|swe-|bugsinpy)/.test(s.metadata.source));
+    for (const language of ['rust', 'typescript', 'python']) {
+      const mine = real.filter((s) => s.language === language);
+      const clean = mine.filter((s) => s.ground_truth.issues.length === 0);
+      expect(clean.length, language).toBeGreaterThan(0);
+      expect(clean.length / mine.length, language).toBeGreaterThan(0.1);
+    }
+  });
+
+  it('keeps every issue inside the file it points at', () => {
+    const outside: string[] = [];
+    for (const s of samples) {
+      for (const issue of s.ground_truth.issues) {
+        const file = s.files.find((f) => f.path === issue.location.file);
+        if (!file || issue.location.line_end > file.content.split('\n').length) outside.push(s.id);
+      }
+    }
+    expect(outside).toEqual([]);
+  });
+});
+
+// ─── Importer ───────────────────────────────────────────────────────────────
+
+function sourceFile(name: string, lines = 60): string {
+  return Array.from({ length: lines }, (_, i) => `export const ${name}${i} = ${i};`).join('\n') + '\n';
+}
+
+describe('importStableFiles', () => {
+  let dir: string;
+  let corpus: string;
+  let source: string;
+  const contents = new Map<string, string>();
+
+  const row = (repo: string, filePath: string, extra: Partial<StableFile> = {}): StableFile => {
+    const content = sourceFile(filePath.replace(/\W/g, '_'));
+    const full: StableFile = {
+      repo, language: 'typescript', license: 'MIT', path: filePath, blob: gitBlobId(content), bytes: content.length,
+      base_commit: 'a'.repeat(40), base_date: '2022-01-10', until_commit: 'b'.repeat(40), until_date: '2024-02-01', ...extra,
+    };
+    contents.set(`https://raw.githubusercontent.com/${repo}/${full.base_commit}/${filePath}`, content);
+    return full;
+  };
+  const write = (rows: StableFile[]): void => {
+    fs.writeFileSync(path.join(source, 'stable-files.jsonl'), rows.map((r) => JSON.stringify(r)).join('\n') + '\n');
+  };
+  const run = (quota = { defects: { typescript: 10 }, security: { typescript: 10 } }) =>
+    importStableFiles({ sourceDir: source, corpusDir: corpus, cacheDir: path.join(dir, 'cache'), quota, fetchText: async (url) => contents.get(url) ?? null });
+  const read = (domain: string): CorpusSample[] => {
+    const folder = path.join(corpus, domain, 'adversarial-negatives');
+    if (!fs.existsSync(folder)) return [];
+    return fs.readdirSync(folder).sort().map((f) => JSON.parse(fs.readFileSync(path.join(folder, f), 'utf-8')) as CorpusSample);
+  };
+
+  beforeEach(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aqb-stable-'));
+    corpus = path.join(dir, 'corpus');
+    source = path.join(dir, 'snapshot');
+    fs.mkdirSync(corpus);
+    fs.mkdirSync(source);
+    contents.clear();
+    fs.writeFileSync(path.join(corpus, 'manifest.json'), JSON.stringify({
+      domains: {
+        defects: { categories: ['adversarial-negatives'], current_samples: 0 },
+        security: { categories: ['adversarial-negatives'], current_samples: 0 },
+      },
+      total_current_samples: 0,
+    }));
+  });
+  afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+  it('computes the id git gives a blob', () => {
+    expect(gitBlobId('hello\n')).toBe('ce013625030ba8dba906f756967f9e9ca394464a');
+  });
+
+  it('tells a security-relevant path by whole words', () => {
+    expect(isSecurityPath('src/auth/tokenStore.ts')).toBe(true);
+    expect(isSecurityPath('src/PasswordField.tsx')).toBe(true);
+    expect(isSecurityPath('src/author/tokenizer.ts')).toBe(false);
+  });
+
+  it('writes a clean sample with the evidence in its metadata', async () => {
+    write([row('acme/lib', 'src/format.ts')]);
+    const report = await run();
+    expect(report.written).toBe(1);
+    const [sample] = read('defects');
+    expect(sample.id).toBe('defects-adversarial-negatives-201');
+    expect(sample.ground_truth).toEqual({ issues: [], false_positives: [] });
+    expect(sample.files[0].path).toBe('src/format.ts');
+    expect(sample.metadata).toMatchObject({
+      source: 'stable-file:acme/lib:src/format.ts@aaaaaaaaaaaa',
+      sourcing_method: 'adversarial_negative',
+      human_verified: false,
+      license: 'MIT',
+      source_date: '2022-01-10',
+      unchanged_until: '2024-02-01',
+    });
+    expect(validateSample(sample as unknown as Record<string, unknown>).errors).toEqual([]);
+    expect(JSON.parse(fs.readFileSync(path.join(corpus, 'manifest.json'), 'utf-8')).total_current_samples).toBe(1);
+  });
+
+  it('sends security-relevant paths to the security domain until its quota is full', async () => {
+    write([row('acme/a', 'src/auth/session.ts'), row('acme/b', 'src/crypto/hash.ts'), row('acme/c', 'src/list.ts')]);
+    await run({ defects: { typescript: 10 }, security: { typescript: 1 } });
+    expect(read('security').map((s) => s.files[0].path)).toEqual(['src/auth/session.ts']);
+    expect(read('defects').map((s) => s.files[0].path).sort()).toEqual(['src/crypto/hash.ts', 'src/list.ts']);
+  });
+
+  it('takes one file per project in each round and stops at the per-project limit', async () => {
+    write([
+      row('acme/a', 'src/a1.ts'), row('acme/a', 'src/a2.ts'), row('acme/a', 'src/a3.ts'), row('acme/a', 'src/a4.ts'), row('acme/a', 'src/a5.ts'),
+      row('acme/b', 'src/b1.ts'),
+    ]);
+    await run({ defects: { typescript: 3 }, security: {} });
+    expect(read('defects').map((s) => s.files[0].path).sort()).toEqual(['src/a1.ts', 'src/a2.ts', 'src/b1.ts']);
+
+    fs.rmSync(path.join(corpus, 'defects'), { recursive: true });
+    await run({ defects: { typescript: 10 }, security: {} });
+    expect(read('defects').map((s) => s.files[0].path).sort()).toEqual(['src/a1.ts', 'src/a2.ts', 'src/a3.ts', 'src/a4.ts', 'src/b1.ts']);
+  });
+
+  it('rejects a file that is not the recorded blob, too short, generated, unlicensed or unchanged too briefly', async () => {
+    const tampered = row('acme/t', 'src/t.ts');
+    contents.set(`https://raw.githubusercontent.com/acme/t/${tampered.base_commit}/src/t.ts`, sourceFile('other'));
+    const short = row('acme/s', 'src/s.ts');
+    const shortText = sourceFile('s', 5);
+    contents.set(`https://raw.githubusercontent.com/acme/s/${short.base_commit}/src/s.ts`, shortText);
+    short.blob = gitBlobId(shortText);
+    const generated = row('acme/g', 'src/g.ts');
+    const generatedText = `// Code generated by tool. DO NOT EDIT.\n${sourceFile('g')}`;
+    contents.set(`https://raw.githubusercontent.com/acme/g/${generated.base_commit}/src/g.ts`, generatedText);
+    generated.blob = gitBlobId(generatedText);
+    write([
+      tampered, short, generated,
+      row('acme/l', 'src/l.ts', { license: 'GPL-3.0' }),
+      row('acme/y', 'src/y.ts', { until_date: '2023-06-01' }),
+      { ...row('acme/m', 'src/m.ts'), path: 'src/missing.ts' },
+    ]);
+    const report = await run();
+    expect(report.written).toBe(0);
+    expect(report.rejected.map((r) => r.reason).sort()).toEqual([
+      'fetched file is not the blob the snapshot records',
+      'file is generated',
+      'file is too short',
+      'file not found at the recorded commit',
+      'licence does not allow redistribution',
+      'unchanged for too short a time',
+    ]);
+  });
+
+  it('writes nothing new when run again', async () => {
+    write([row('acme/a', 'src/a.ts'), row('acme/b', 'src/auth.ts')]);
+    await run();
+    const again = await run();
+    expect(again.written).toBe(0);
+    expect(again.unchanged).toBe(2);
+  });
+});

@@ -1,0 +1,43 @@
+{
+  "id": "chaos-resilience-cascade-failure-006",
+  "domain": "chaos-resilience",
+  "category": "cascade-failure",
+  "language": "typescript",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "src/http/retrying-fetch.ts",
+      "content": "export interface RetryOptions {\n  attempts?: number;\n  baseDelayMs?: number;\n  maxDelayMs?: number;\n  timeoutMs?: number;\n}\n\nconst RETRYABLE_STATUS = new Set([429, 502, 503, 504]);\n\nexport class HttpStatusError extends Error {\n  constructor(\n    readonly status: number,\n    url: string,\n  ) {\n    super(`HTTP ${status} from ${url}`);\n    this.name = 'HttpStatusError';\n  }\n}\n\nexport const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));\n\nfunction backoffDelay(retry: number, baseDelayMs: number, maxDelayMs: number): number {\n  const ceiling = Math.min(maxDelayMs, baseDelayMs * 2 ** retry);\n  return Math.random() * ceiling;\n}\n\n/** GET a JSON document, repeating the request on network errors and on 429/502/503/504. */\nexport async function fetchJsonWithRetry<T>(url: string, options: RetryOptions = {}): Promise<T> {\n  const { attempts = 4, baseDelayMs = 200, maxDelayMs = 5_000, timeoutMs = 3_000 } = options;\n\n  let lastError: unknown;\n  for (let attempt = 0; attempt < attempts; attempt++) {\n    if (attempt > 0) {\n      await sleep(backoffDelay(attempt - 1, baseDelayMs, maxDelayMs));\n    }\n\n    let response: Response;\n    try {\n      response = await fetch(url, {\n        headers: { accept: 'application/json' },\n        signal: AbortSignal.timeout(timeoutMs),\n      });\n    } catch (error) {\n      lastError = error;\n      continue;\n    }\n\n    if (response.ok) {\n      return (await response.json()) as T;\n    }\n    await response.body?.cancel();\n    lastError = new HttpStatusError(response.status, url);\n    if (!RETRYABLE_STATUS.has(response.status)) {\n      break;\n    }\n  }\n  throw lastError;\n}\n"
+    },
+    {
+      "path": "src/geocoding/geocode-service.ts",
+      "content": "import { fetchJsonWithRetry, HttpStatusError, sleep } from '../http/retrying-fetch';\n\nexport interface Coordinates {\n  lat: number;\n  lon: number;\n}\n\nexport interface CoordinateCache {\n  get(key: string): Promise<Coordinates | undefined>;\n  set(key: string, value: Coordinates, ttlSeconds: number): Promise<void>;\n}\n\ninterface GeocodeResponse {\n  results: Array<{ lat: number; lon: number; confidence: number }>;\n}\n\nconst MAX_LOOKUP_ATTEMPTS = 4;\nconst LOOKUP_PAUSE_MS = 500;\nconst MIN_CONFIDENCE = 0.6;\nconst CACHE_TTL_SECONDS = 30 * 24 * 60 * 60;\n\nfunction normalise(address: string): string {\n  return address.trim().replace(/\\s+/g, ' ').toLowerCase();\n}\n\nexport class GeocodeService {\n  constructor(\n    private readonly baseUrl: string,\n    private readonly cache: CoordinateCache,\n  ) {}\n\n  /** Resolves a delivery address to coordinates, or null when the provider has no confident match. */\n  async resolve(address: string): Promise<Coordinates | null> {\n    const key = normalise(address);\n    const cached = await this.cache.get(key);\n    if (cached) {\n      return cached;\n    }\n\n    let lastError: unknown;\n    for (let attempt = 1; attempt <= MAX_LOOKUP_ATTEMPTS; attempt++) {\n      let coordinates: Coordinates | null;\n      try {\n        coordinates = await this.lookup(key);\n      } catch (error) {\n        if (error instanceof HttpStatusError && error.status < 500 && error.status !== 429) {\n          throw error;\n        }\n        lastError = error;\n        if (attempt < MAX_LOOKUP_ATTEMPTS) {\n          await sleep(LOOKUP_PAUSE_MS * attempt * (0.5 + Math.random() / 2));\n        }\n        continue;\n      }\n      if (coordinates) {\n        await this.cache.set(key, coordinates, CACHE_TTL_SECONDS);\n      }\n      return coordinates;\n    }\n    throw lastError;\n  }\n\n  private async lookup(key: string): Promise<Coordinates | null> {\n    const url = `${this.baseUrl}/v1/geocode?q=${encodeURIComponent(key)}&limit=1`;\n    const body = await fetchJsonWithRetry<GeocodeResponse>(url, { timeoutMs: 2_000 });\n    const best = body.results[0];\n    if (!best || best.confidence < MIN_CONFIDENCE) {\n      return null;\n    }\n    return { lat: best.lat, lon: best.lon };\n  }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "retry-storm",
+        "severity": "high",
+        "location": {
+          "file": "src/geocoding/geocode-service.ts",
+          "line_start": 41,
+          "line_end": 53
+        },
+        "description": "resolve() retries lookup() up to four times, and lookup() calls fetchJsonWithRetry, which already makes four attempts for the same network errors and 429/502/503/504 answers. The two layers multiply: one address lookup sends up to 16 requests to the geocoding provider while it is failing or rate limiting, instead of the four the HTTP helper was configured for, which prolongs the overload and the time a caller waits. Retrying belongs in one layer only; the outer loop should be removed or the helper called with attempts: 1.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

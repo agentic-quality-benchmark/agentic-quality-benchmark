@@ -1,0 +1,43 @@
+{
+  "id": "coverage-analysis-dead-code-005",
+  "domain": "coverage-analysis",
+  "category": "dead-code",
+  "language": "typescript",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "src/telemetry/metric-formatter.ts",
+      "content": "export type Labels = Readonly<Record<string, string>>;\n\ninterface MetricBase {\n  name: string;\n  labels: Labels;\n}\n\nexport interface ScalarMetric extends MetricBase {\n  kind: 'counter' | 'gauge';\n  value: number;\n}\n\nexport interface HistogramMetric extends MetricBase {\n  kind: 'histogram';\n  /** Cumulative counts, ordered by ascending upper bound. */\n  buckets: ReadonlyArray<{ le: number; count: number }>;\n  sum: number;\n  count: number;\n}\n\nexport type Metric = ScalarMetric | HistogramMetric;\n\nfunction escapeLabelValue(value: string): string {\n  return value.replace(/\\\\/g, '\\\\\\\\').replace(/\"/g, '\\\\\"').replace(/\\n/g, '\\\\n');\n}\n\nfunction renderLabels(labels: Labels, extra?: readonly [string, string]): string {\n  const pairs = Object.entries(labels).map(([key, value]) => `${key}=\"${escapeLabelValue(value)}\"`);\n  if (extra) {\n    pairs.push(`${extra[0]}=\"${escapeLabelValue(extra[1])}\"`);\n  }\n  return pairs.length > 0 ? `{${pairs.join(',')}}` : '';\n}\n\nfunction formatHistogram(metric: HistogramMetric): string[] {\n  const lines = metric.buckets.map(\n    (bucket) => `${metric.name}_bucket${renderLabels(metric.labels, ['le', String(bucket.le)])} ${bucket.count}`,\n  );\n  lines.push(`${metric.name}_bucket${renderLabels(metric.labels, ['le', '+Inf'])} ${metric.count}`);\n  lines.push(`${metric.name}_sum${renderLabels(metric.labels)} ${metric.sum}`);\n  lines.push(`${metric.name}_count${renderLabels(metric.labels)} ${metric.count}`);\n  return lines;\n}\n\nconst SUMMARY_QUANTILES = [0.5, 0.9, 0.99] as const;\n\nfunction formatSummary(name: string, labels: Labels, sortedValues: readonly number[]): string[] {\n  if (sortedValues.length === 0) {\n    return [];\n  }\n  return SUMMARY_QUANTILES.map((quantile) => {\n    const index = Math.min(sortedValues.length - 1, Math.floor(quantile * sortedValues.length));\n    return `${name}${renderLabels(labels, ['quantile', String(quantile)])} ${sortedValues[index]}`;\n  });\n}\n\n/** Renders one metric as lines of the text exposition format. */\nexport function formatMetric(metric: Metric): string[] {\n  switch (metric.kind) {\n    case 'counter':\n    case 'gauge':\n      return [`${metric.name}${renderLabels(metric.labels)} ${metric.value}`];\n    case 'histogram':\n      return formatHistogram(metric);\n  }\n}\n"
+    },
+    {
+      "path": "src/telemetry/text-exporter.ts",
+      "content": "import { formatMetric, type Metric } from './metric-formatter';\n\nexport type MetricSource = () => readonly Metric[];\n\n/** Serves the current metrics of a process as one scrape body. */\nexport class TextExporter {\n  constructor(private readonly source: MetricSource) {}\n\n  render(): string {\n    const lines = this.source().flatMap((metric) => formatMetric(metric));\n    return lines.length > 0 ? `${lines.join('\\n')}\\n` : '';\n  }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "dead-code",
+        "severity": "low",
+        "location": {
+          "file": "src/telemetry/metric-formatter.ts",
+          "line_start": 45,
+          "line_end": 54
+        },
+        "description": "formatSummary() is not exported and nothing in the module calls it: formatMetric() dispatches only counter, gauge and histogram, and the Metric union has no summary kind. The function and the SUMMARY_QUANTILES constant that only it reads are dead code that no test going through formatMetric() can execute.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

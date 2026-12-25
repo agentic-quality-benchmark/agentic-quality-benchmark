@@ -1,0 +1,50 @@
+{
+  "id": "coverage-analysis-unreachable-code-004",
+  "domain": "coverage-analysis",
+  "category": "unreachable-code",
+  "language": "typescript",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "src/fulfilment/order-state.ts",
+      "content": "export type OrderStatus = 'pending' | 'picked' | 'packed' | 'shipped' | 'cancelled';\n\nexport interface Order {\n  readonly id: string;\n  readonly status: OrderStatus;\n  /** True when picked items have to go back on the shelf. */\n  readonly restock: boolean;\n  readonly labelVoided: boolean;\n  readonly shippedAt: Date | null;\n  readonly updatedAt: Date;\n}\n\nconst TRANSITIONS: Readonly<Record<OrderStatus, readonly OrderStatus[]>> = {\n  pending: ['picked', 'cancelled'],\n  picked: ['packed', 'cancelled'],\n  packed: ['shipped'],\n  shipped: [],\n  cancelled: [],\n};\n\nexport class TransitionError extends Error {\n  constructor(\n    readonly from: OrderStatus,\n    readonly to: OrderStatus,\n  ) {\n    super(`an order cannot go from ${from} to ${to}`);\n    this.name = 'TransitionError';\n  }\n}\n\nexport function isTerminal(status: OrderStatus): boolean {\n  return TRANSITIONS[status].length === 0;\n}\n\nexport function canAdvance(order: Order, to: OrderStatus): boolean {\n  return TRANSITIONS[order.status].includes(to);\n}\n\n/** Returns the order in its new status; the given order is left untouched. */\nexport function advance(order: Order, to: OrderStatus, now: Date): Order {\n  if (!canAdvance(order, to)) {\n    throw new TransitionError(order.status, to);\n  }\n\n  if (to === 'pending') {\n    return { ...order, status: to, restock: false, labelVoided: false, updatedAt: now };\n  }\n\n  if (to === 'cancelled') {\n    if (order.status === 'packed') {\n      return { ...order, status: to, restock: true, labelVoided: true, updatedAt: now };\n    }\n    return { ...order, status: to, restock: order.status === 'picked', updatedAt: now };\n  }\n\n  if (to === 'shipped') {\n    return { ...order, status: to, shippedAt: now, updatedAt: now };\n  }\n\n  return { ...order, status: to, updatedAt: now };\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "unreachable-code",
+        "severity": "medium",
+        "location": {
+          "file": "src/fulfilment/order-state.ts",
+          "line_start": 45,
+          "line_end": 46
+        },
+        "description": "The `to === 'pending'` branch of advance() is unreachable. No entry of TRANSITIONS lists 'pending' as a target, so canAdvance() is false for every order and advance() has already thrown TransitionError before this line; no test can cover the return inside it.",
+        "fix_available": true
+      },
+      {
+        "type": "unreachable-code",
+        "severity": "high",
+        "location": {
+          "file": "src/fulfilment/order-state.ts",
+          "line_start": 50,
+          "line_end": 51
+        },
+        "description": "The packed-order case inside the cancellation branch is unreachable. TRANSITIONS allows 'cancelled' only from 'pending' and 'picked'; packed -> cancelled is rejected by the canAdvance() check at the top, so the code that voids the label and restocks a packed order can never run, and labelVoided is never set to true by this function.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

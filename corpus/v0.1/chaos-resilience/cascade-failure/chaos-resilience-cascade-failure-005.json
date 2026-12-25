@@ -1,0 +1,39 @@
+{
+  "id": "chaos-resilience-cascade-failure-005",
+  "domain": "chaos-resilience",
+  "category": "cascade-failure",
+  "language": "go",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "internal/health/handler.go",
+      "content": "package health\n\nimport (\n\t\"context\"\n\t\"database/sql\"\n\t\"encoding/json\"\n\t\"log/slog\"\n\t\"net/http\"\n\t\"sync/atomic\"\n\t\"time\"\n)\n\n// Pinger is implemented by the clients of services that every request of this process needs.\ntype Pinger interface {\n\tPing(ctx context.Context) error\n}\n\ntype Handler struct {\n\tdb       *sql.DB\n\tledger   Pinger\n\ttimeout  time.Duration\n\tdraining atomic.Bool\n}\n\nfunc NewHandler(db *sql.DB, ledger Pinger, timeout time.Duration) *Handler {\n\treturn &Handler{db: db, ledger: ledger, timeout: timeout}\n}\n\n// Drain is called at the start of a graceful shutdown.\nfunc (h *Handler) Drain() {\n\th.draining.Store(true)\n}\n\nfunc (h *Handler) Register(mux *http.ServeMux) {\n\tmux.HandleFunc(\"GET /livez\", h.live)\n\tmux.HandleFunc(\"GET /readyz\", h.ready)\n}\n\ntype report struct {\n\tStatus string            `json:\"status\"`\n\tChecks map[string]string `json:\"checks,omitempty\"`\n}\n\n// live answers the kubelet liveness probe.\nfunc (h *Handler) live(w http.ResponseWriter, r *http.Request) {\n\tchecks, ok := h.checkDependencies(r.Context())\n\tif !ok {\n\t\twriteReport(w, http.StatusServiceUnavailable, report{Status: \"unavailable\", Checks: checks})\n\t\treturn\n\t}\n\twriteReport(w, http.StatusOK, report{Status: \"ok\", Checks: checks})\n}\n\n// ready answers the kubelet readiness probe.\nfunc (h *Handler) ready(w http.ResponseWriter, r *http.Request) {\n\tif h.draining.Load() {\n\t\twriteReport(w, http.StatusServiceUnavailable, report{Status: \"draining\"})\n\t\treturn\n\t}\n\tchecks, ok := h.checkDependencies(r.Context())\n\tif !ok {\n\t\twriteReport(w, http.StatusServiceUnavailable, report{Status: \"unavailable\", Checks: checks})\n\t\treturn\n\t}\n\twriteReport(w, http.StatusOK, report{Status: \"ok\", Checks: checks})\n}\n\nfunc (h *Handler) checkDependencies(ctx context.Context) (map[string]string, bool) {\n\tctx, cancel := context.WithTimeout(ctx, h.timeout)\n\tdefer cancel()\n\n\tprobes := []struct {\n\t\tname string\n\t\tping func(context.Context) error\n\t}{\n\t\t{\"database\", h.db.PingContext},\n\t\t{\"ledger\", h.ledger.Ping},\n\t}\n\n\tchecks := make(map[string]string, len(probes))\n\tok := true\n\tfor _, probe := range probes {\n\t\tif err := probe.ping(ctx); err != nil {\n\t\t\tslog.WarnContext(ctx, \"dependency check failed\", \"dependency\", probe.name, \"error\", err)\n\t\t\tchecks[probe.name] = \"failed\"\n\t\t\tok = false\n\t\t\tcontinue\n\t\t}\n\t\tchecks[probe.name] = \"ok\"\n\t}\n\treturn checks, ok\n}\n\nfunc writeReport(w http.ResponseWriter, status int, body report) {\n\tw.Header().Set(\"Content-Type\", \"application/json\")\n\tw.WriteHeader(status)\n\tif err := json.NewEncoder(w).Encode(body); err != nil {\n\t\tslog.Warn(\"health report not written\", \"error\", err)\n\t}\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "cascade-failure",
+        "severity": "high",
+        "location": {
+          "file": "internal/health/handler.go",
+          "line_start": 45,
+          "line_end": 48
+        },
+        "description": "The liveness probe pings the database and the ledger service and answers 503 when either fails. A failing liveness probe makes the kubelet restart the container, so an outage or slowdown of a shared dependency restarts every replica at once, repeatedly, although restarting cannot repair the dependency. In-flight requests are killed, the pods end in crash-loop backoff and the service stays down after the dependency has recovered. Liveness should only report on the process itself; dependency checks belong to the readiness probe.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

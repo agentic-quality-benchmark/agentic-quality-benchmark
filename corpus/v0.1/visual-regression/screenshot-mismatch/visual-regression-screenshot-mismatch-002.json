@@ -1,0 +1,43 @@
+{
+  "id": "visual-regression-screenshot-mismatch-002",
+  "domain": "visual-regression",
+  "category": "screenshot-mismatch",
+  "language": "typescript",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "playwright.config.ts",
+      "content": "import { defineConfig, devices } from '@playwright/test';\n\nconst PORT = 4173;\nconst baseURL = process.env.BASE_URL ?? `http://127.0.0.1:${PORT}`;\n\nexport default defineConfig({\n  testDir: './tests/visual',\n  snapshotPathTemplate: '{testDir}/__screenshots__/{testFilePath}/{arg}{ext}',\n  fullyParallel: true,\n  forbidOnly: !!process.env.CI,\n  reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',\n  expect: {\n    toHaveScreenshot: { maxDiffPixelRatio: 0.01 },\n  },\n  use: {\n    baseURL,\n    trace: 'retain-on-failure',\n  },\n  projects: [\n    {\n      name: 'desktop',\n      use: { ...devices['Desktop Chrome'] },\n    },\n    {\n      name: 'phone',\n      use: { ...devices['Pixel 7'] },\n    },\n  ],\n  webServer: {\n    command: `npm run preview -- --port ${PORT} --strictPort`,\n    url: baseURL,\n    reuseExistingServer: !process.env.CI,\n  },\n});\n"
+    },
+    {
+      "path": "tests/visual/checkout.spec.ts",
+      "content": "import { expect, test } from '@playwright/test';\n\nconst cart = {\n  id: 'cart_7f3a',\n  currency: 'EUR',\n  lines: [\n    { sku: 'KB-TKL-01', name: 'Tenkeyless keyboard', quantity: 1, unitPriceCents: 8900 },\n    { sku: 'MS-ERG-04', name: 'Vertical mouse', quantity: 2, unitPriceCents: 4500 },\n  ],\n  shippingCents: 590,\n  totalCents: 18490,\n};\n\ntest.beforeEach(async ({ page }) => {\n  await page.route('**/api/cart', (route) => route.fulfill({ json: cart }));\n  await page.goto('/checkout');\n  await expect(page.getByRole('heading', { name: 'Checkout' })).toBeVisible();\n  await expect(page.getByText('Vertical mouse')).toBeVisible();\n});\n\ntest('order summary', async ({ page }) => {\n  await expect(page.getByTestId('order-summary')).toHaveScreenshot('order-summary.png');\n});\n\ntest('payment form, empty', async ({ page }) => {\n  await expect(page.getByTestId('payment-form')).toHaveScreenshot('payment-form-empty.png');\n});\n\ntest('payment form, validation errors', async ({ page }) => {\n  await page.getByRole('button', { name: 'Pay €184.90' }).click();\n  await expect(page.getByText('Enter the name on the card')).toBeVisible();\n\n  await expect(page.getByTestId('payment-form')).toHaveScreenshot('payment-form-errors.png');\n});\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "screenshot-mismatch",
+        "severity": "high",
+        "location": {
+          "file": "playwright.config.ts",
+          "line_start": 8,
+          "line_end": 8
+        },
+        "description": "The custom snapshot path contains only the test file path and the screenshot name, with no `{projectName}` token. The config runs every spec in two projects, `desktop` (Desktop Chrome, 1280x720 at scale factor 1) and `phone` (Pixel 7, a 412px-wide viewport at scale factor 2.625), so both resolve `order-summary.png` and the other names to the same baseline file. Whichever project recorded the baseline, the other one compares a screenshot of a different size and layout against it and fails with no UI change. Add `{projectName}` (for example `{arg}-{projectName}{ext}`) so each project has its own baselines.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "id": "visual-regression-layout-shift-004",
+  "domain": "visual-regression",
+  "category": "layout-shift",
+  "language": "typescript",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "src/features/usage/UsagePanel.tsx",
+      "content": "import { useEffect, useState } from 'react';\nimport { UsageChart } from './UsageChart';\nimport styles from './UsagePanel.module.css';\n\nexport interface UsagePoint {\n  day: string;\n  requests: number;\n}\n\ntype LoadState =\n  | { status: 'loading' }\n  | { status: 'ready'; points: UsagePoint[] }\n  | { status: 'failed' };\n\ninterface UsagePanelProps {\n  projectId: string;\n}\n\nexport function UsagePanel({ projectId }: UsagePanelProps) {\n  const [state, setState] = useState<LoadState>({ status: 'loading' });\n\n  useEffect(() => {\n    const controller = new AbortController();\n    setState({ status: 'loading' });\n\n    fetch(`/api/projects/${encodeURIComponent(projectId)}/usage?days=30`, {\n      signal: controller.signal,\n    })\n      .then((res) => {\n        if (!res.ok) {\n          throw new Error(`usage request returned ${res.status}`);\n        }\n        return res.json() as Promise<UsagePoint[]>;\n      })\n      .then((points) => setState({ status: 'ready', points }))\n      .catch(() => {\n        if (!controller.signal.aborted) {\n          setState({ status: 'failed' });\n        }\n      });\n\n    return () => controller.abort();\n  }, [projectId]);\n\n  return (\n    <section className={styles.panel} aria-labelledby=\"usage-heading\">\n      <h2 id=\"usage-heading\" className={styles.heading}>\n        Requests, last 30 days\n      </h2>\n\n      {state.status === 'loading' && (\n        <div className={styles.placeholder} role=\"status\">\n          Loading usage…\n        </div>\n      )}\n\n      {state.status === 'failed' && (\n        <div className={styles.placeholder} role=\"alert\">\n          Usage data could not be loaded.\n        </div>\n      )}\n\n      {state.status === 'ready' && (\n        <div className={styles.chart}>\n          <UsageChart points={state.points} />\n        </div>\n      )}\n    </section>\n  );\n}\n"
+    },
+    {
+      "path": "src/features/usage/UsagePanel.module.css",
+      "content": ".panel {\n  margin-bottom: 24px;\n  padding: 20px 24px;\n  border: 1px solid #e2e8f0;\n  border-radius: 8px;\n  background-color: #ffffff;\n}\n\n.heading {\n  margin: 0 0 16px;\n  font-size: 1rem;\n  font-weight: 600;\n  line-height: 1.5;\n  color: #0f172a;\n}\n\n.placeholder {\n  display: grid;\n  place-items: center;\n  height: 96px;\n  border-radius: 6px;\n  background-color: #f8fafc;\n  font-size: 0.875rem;\n  color: #64748b;\n}\n\n.chart {\n  height: 320px;\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "layout-shift",
+        "severity": "medium",
+        "location": {
+          "file": "src/features/usage/UsagePanel.module.css",
+          "line_start": 20,
+          "line_end": 20
+        },
+        "description": "The loading placeholder that UsagePanel renders while the usage request is in flight is 96px tall, but the `.chart` box that replaces it once the data arrives is 320px tall. The panel therefore grows by 224px on every load (and again each time projectId changes and the state returns to loading), which pushes everything below the panel down. The placeholder should reserve the same 320px as the chart.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

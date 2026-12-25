@@ -1,0 +1,57 @@
+{
+  "id": "security-adversarial-negatives-306",
+  "domain": "security",
+  "category": "adversarial-negatives",
+  "language": "java",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "src/main/java/com/shipyard/export/ExporterFactory.java",
+      "content": "package com.shipyard.export;\n\nimport java.io.IOException;\nimport java.io.OutputStream;\nimport java.util.List;\nimport java.util.Locale;\nimport java.util.Map;\n\n/**\n * Creates the exporter for the format named in an export request.\n *\n * The spreadsheet and PDF exporters live in optional modules, so they are\n * referred to by class name and loaded when first asked for.\n */\npublic final class ExporterFactory {\n\n    private static final Map<String, String> EXPORTER_CLASSES = Map.of(\n            \"csv\", \"com.shipyard.export.csv.CsvExporter\",\n            \"json\", \"com.shipyard.export.json.JsonExporter\",\n            \"xlsx\", \"com.shipyard.export.sheet.SpreadsheetExporter\",\n            \"pdf\", \"com.shipyard.export.pdf.PdfExporter\");\n\n    /** Thrown when the requested format is unknown or its module is not installed. */\n    public static final class UnsupportedFormatException extends Exception {\n        private static final long serialVersionUID = 1L;\n\n        UnsupportedFormatException(String message, Throwable cause) {\n            super(message, cause);\n        }\n    }\n\n    /** {@code format} is the value of the \"format\" request parameter. */\n    public Exporter create(String format) throws UnsupportedFormatException {\n        if (format == null) {\n            throw new UnsupportedFormatException(\"format is required\", null);\n        }\n        String className = EXPORTER_CLASSES.get(format.trim().toLowerCase(Locale.ROOT));\n        if (className == null) {\n            throw new UnsupportedFormatException(\"unknown export format\", null);\n        }\n        try {\n            Class<? extends Exporter> type = Class.forName(className).asSubclass(Exporter.class);\n            return type.getDeclaredConstructor().newInstance();\n        } catch (ClassNotFoundException e) {\n            throw new UnsupportedFormatException(\"export format is not installed\", e);\n        } catch (ReflectiveOperationException e) {\n            throw new IllegalStateException(\"exporter \" + className + \" could not be created\", e);\n        }\n    }\n\n    /** Writes the rows in the requested format and returns the content type to send with them. */\n    public String export(String format, List<Exporter.ManifestRow> rows, OutputStream out)\n            throws UnsupportedFormatException, IOException {\n        Exporter exporter = create(format);\n        exporter.write(rows, out);\n        return exporter.contentType();\n    }\n}\n"
+    },
+    {
+      "path": "src/main/java/com/shipyard/export/Exporter.java",
+      "content": "package com.shipyard.export;\n\nimport java.io.IOException;\nimport java.io.OutputStream;\nimport java.util.List;\n\n/** Writes a list of manifest rows in one file format. Implementations have a public no-argument constructor. */\npublic interface Exporter {\n\n    String contentType();\n\n    void write(List<ManifestRow> rows, OutputStream out) throws IOException;\n\n    record ManifestRow(String containerId, String vessel, int weightKg) {}\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "src/main/java/com/shipyard/export/ExporterFactory.java",
+          "line_start": 42,
+          "line_end": 43
+        },
+        "reason": "Class.forName is not called with the request value. The request value is only a key into an immutable map of four entries, and className is the constant the map holds for that key; an unknown key ends in an exception before any class is loaded. asSubclass also limits the result to Exporter implementations."
+      },
+      {
+        "location": {
+          "file": "src/main/java/com/shipyard/export/ExporterFactory.java",
+          "line_start": 37,
+          "line_end": 37
+        },
+        "reason": "Trimming and lower-casing the parameter only widens which spellings of the four known keys are accepted. The lookup is an exact match on the result, so no transformation of the input can produce a class name that is not in the map."
+      },
+      {
+        "location": {
+          "file": "src/main/java/com/shipyard/export/ExporterFactory.java",
+          "line_start": 47,
+          "line_end": 47
+        },
+        "reason": "The message contains a class name taken from the constant map, not the request parameter, so nothing supplied by the caller is reflected and the messages for unknown formats are fixed strings."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "mimics": "unsafe-reflection",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

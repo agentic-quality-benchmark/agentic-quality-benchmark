@@ -1,0 +1,31 @@
+{
+  "id": "defects-adversarial-negatives-265",
+  "domain": "defects",
+  "category": "adversarial-negatives",
+  "language": "rust",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "crates/ide-ssr/src/nester.rs",
+      "content": "//! Converts a flat collection of matches into a nested form suitable for replacement. When there\n//! are multiple matches for a node, or that overlap, priority is given to the earlier rule. Nested\n//! matches are only permitted if the inner match is contained entirely within a placeholder of an\n//! outer match.\n//!\n//! For example, if our search pattern is `foo(foo($a))` and the code had `foo(foo(foo(foo(42))))`,\n//! then we'll get 3 matches, however only the outermost and innermost matches can be accepted. The\n//! middle match would take the second `foo` from the outer match.\n\nuse ide_db::FxHashMap;\nuse syntax::SyntaxNode;\n\nuse crate::{Match, SsrMatches};\n\npub(crate) fn nest_and_remove_collisions(\n    mut matches: Vec<Match>,\n    sema: &hir::Semantics<'_, ide_db::RootDatabase>,\n) -> SsrMatches {\n    // We sort the matches by depth then by rule index. Sorting by depth means that by the time we\n    // see a match, any parent matches or conflicting matches will have already been seen. Sorting\n    // by rule_index means that if there are two matches for the same node, the rule added first\n    // will take precedence.\n    matches.sort_by(|a, b| a.depth.cmp(&b.depth).then_with(|| a.rule_index.cmp(&b.rule_index)));\n    let mut collector = MatchCollector::default();\n    for m in matches {\n        collector.add_match(m, sema);\n    }\n    collector.into()\n}\n\n#[derive(Default)]\nstruct MatchCollector {\n    matches_by_node: FxHashMap<SyntaxNode, Match>,\n}\n\nimpl MatchCollector {\n    /// Attempts to add `m` to matches. If it conflicts with an existing match, it is discarded. If\n    /// it is entirely within the a placeholder of an existing match, then it is added as a child\n    /// match of the existing match.\n    fn add_match(&mut self, m: Match, sema: &hir::Semantics<'_, ide_db::RootDatabase>) {\n        let matched_node = m.matched_node.clone();\n        if let Some(existing) = self.matches_by_node.get_mut(&matched_node) {\n            try_add_sub_match(m, existing, sema);\n            return;\n        }\n        for ancestor in sema.ancestors_with_macros(m.matched_node.clone()) {\n            if let Some(existing) = self.matches_by_node.get_mut(&ancestor) {\n                try_add_sub_match(m, existing, sema);\n                return;\n            }\n        }\n        self.matches_by_node.insert(matched_node, m);\n    }\n}\n\n/// Attempts to add `m` as a sub-match of `existing`.\nfn try_add_sub_match(\n    m: Match,\n    existing: &mut Match,\n    sema: &hir::Semantics<'_, ide_db::RootDatabase>,\n) {\n    for p in existing.placeholder_values.values_mut() {\n        // Note, no need to check if p.range.file is equal to m.range.file, since we\n        // already know we're within `existing`.\n        if p.range.range.contains_range(m.range.range) {\n            // Convert the inner matches in `p` into a temporary MatchCollector. When\n            // we're done, we then convert it back into an SsrMatches. If we expected\n            // lots of inner matches, it might be worthwhile keeping a MatchCollector\n            // around for each placeholder match. However we expect most placeholder\n            // will have 0 and a few will have 1. More than that should hopefully be\n            // exceptional.\n            let mut collector = MatchCollector::default();\n            for m in std::mem::take(&mut p.inner_matches.matches) {\n                collector.matches_by_node.insert(m.matched_node.clone(), m);\n            }\n            collector.add_match(m, sema);\n            p.inner_matches = collector.into();\n            break;\n        }\n    }\n}\n\nimpl From<MatchCollector> for SsrMatches {\n    fn from(mut match_collector: MatchCollector) -> Self {\n        let mut matches = SsrMatches::default();\n        for (_, m) in match_collector.matches_by_node.drain() {\n            matches.matches.push(m);\n        }\n        matches.matches.sort_by(|a, b| {\n            // Order matches by file_id then by start range. This should be sufficient since ranges\n            // shouldn't be overlapping.\n            a.range\n                .file_id\n                .cmp(&b.range.file_id)\n                .then_with(|| a.range.range.start().cmp(&b.range.range.start()))\n        });\n        matches\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "stable-file:rust-lang/rust-analyzer:crates/ide-ssr/src/nester.rs@aa00ddcf654a",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:project-history",
+      "importer:stable-files-v1"
+    ],
+    "license": "Apache-2.0",
+    "source_url": "https://github.com/rust-lang/rust-analyzer/blob/aa00ddcf654a35ba0eafe17247cf189958d33182/crates/ide-ssr/src/nester.rs",
+    "source_date": "2024-08-02",
+    "unchanged_until": "2026-08-31"
+  }
+}

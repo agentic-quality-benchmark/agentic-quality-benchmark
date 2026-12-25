@@ -1,0 +1,39 @@
+{
+  "id": "performance-latency-regression-006",
+  "domain": "performance",
+  "category": "latency-regression",
+  "language": "rust",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/reconcile.rs",
+      "content": "use serde::Serialize;\n\n#[derive(Debug, Clone)]\npub struct LedgerEntry {\n    pub id: u64,\n    pub reference: String,\n    pub amount_minor: i64,\n}\n\n#[derive(Debug, Clone)]\npub struct BankLine {\n    pub id: u64,\n    pub reference: String,\n    pub amount_minor: i64,\n}\n\n#[derive(Debug, Default, Serialize)]\npub struct Reconciliation {\n    /// Pairs of (ledger entry id, bank line id).\n    pub matched: Vec<(u64, u64)>,\n    pub missing_from_bank: Vec<u64>,\n    pub unexplained_bank_lines: Vec<u64>,\n}\n\n/// Matches the ledger entries of an account against the bank statement lines\n/// for the same month. A bank line is used for at most one ledger entry; when\n/// several lines carry the same reference and amount the earliest one is taken.\npub fn reconcile(ledger: &[LedgerEntry], statement: &[BankLine]) -> Reconciliation {\n    let mut open_lines: Vec<&BankLine> = statement.iter().collect();\n    let mut result = Reconciliation::default();\n\n    for entry in ledger {\n        let found = open_lines\n            .iter()\n            .position(|line| line.reference == entry.reference && line.amount_minor == entry.amount_minor);\n        match found {\n            Some(index) => {\n                let line = open_lines.remove(index);\n                result.matched.push((entry.id, line.id));\n            }\n            None => result.missing_from_bank.push(entry.id),\n        }\n    }\n\n    result.unexplained_bank_lines = open_lines.iter().map(|line| line.id).collect();\n    result\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    fn entry(id: u64, reference: &str, amount_minor: i64) -> LedgerEntry {\n        LedgerEntry { id, reference: reference.to_string(), amount_minor }\n    }\n\n    fn line(id: u64, reference: &str, amount_minor: i64) -> BankLine {\n        BankLine { id, reference: reference.to_string(), amount_minor }\n    }\n\n    #[test]\n    fn duplicate_references_are_matched_in_statement_order() {\n        let ledger = vec![entry(1, \"INV-7\", 1200), entry(2, \"INV-7\", 1200), entry(3, \"INV-9\", 50)];\n        let statement = vec![line(10, \"INV-7\", 1200), line(11, \"INV-8\", 300), line(12, \"INV-7\", 1200)];\n\n        let result = reconcile(&ledger, &statement);\n\n        assert_eq!(result.matched, vec![(1, 10), (2, 12)]);\n        assert_eq!(result.missing_from_bank, vec![3]);\n        assert_eq!(result.unexplained_bank_lines, vec![11]);\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "latency-regression",
+        "severity": "medium",
+        "location": {
+          "file": "src/reconcile.rs",
+          "line_start": 33,
+          "line_end": 38
+        },
+        "description": "For every ledger entry the function scans open_lines from the start with position(), comparing reference strings, and then removes the match with Vec::remove, which shifts all later elements. Reconciling L ledger entries against B bank lines therefore costs O(L x B) string comparisons plus O(B) moves per match. For an account with tens of thousands of lines in a month this is hundreds of millions of comparisons where an index of the bank lines by (reference, amount), built once, would make the run linear.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "id": "requirements-untestable-005",
+  "domain": "requirements",
+  "category": "untestable",
+  "language": "other",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "specs/payment-fraud-screening.md",
+      "content": "# Payment Fraud Screening\n\n## Scope\n\nScreening of card payments in the web shop before the payment is sent for authorization.\nChargeback handling and the analyst tooling are out of scope.\n\n## Requirements\n\n### REQ-FS-001: Decision\n\nFor every card payment the screening service shall return exactly one decision: Approve, Review or Decline.\nIn a load test of 15 minutes at 200 payments per second, 99% of the decisions shall be returned within 150 ms,\nmeasured at the interface of the service.\nWhen no decision is returned within 500 ms, the shop shall treat the payment as Review.\n\n### REQ-FS-002: Score\n\nThe service shall compute a risk score from 0 to 1000 for every payment.\nA score below 300 shall give Approve, a score from 300 to 699 shall give Review and a score of 700 or more shall\ngive Decline, unless a rule of REQ-FS-003 decides the payment.\n\n### REQ-FS-003: Rules\n\nA rule consists of a condition on the payment fields and one decision. Rules shall be evaluated in the order of\ntheir rule number, and the first rule whose condition is true shall decide the payment instead of the score.\nThe rule set shall also detect fraud patterns that have not been observed before.\nA change to the rule set shall take effect for payments received 60 seconds or more after the change was saved.\n\n### REQ-FS-004: Detection Quality\n\nOn the evaluation set EVAL-2024-Q3 (1,000,000 labelled payments, of which 4,200 are confirmed fraud) the service\nshall decline or send to review at least 80% of the fraudulent payments and shall decline at most 0.5% of the\nlegitimate payments.\n\n### REQ-FS-005: Review Queue\n\nA payment with the decision Review shall appear in the analyst queue within 5 seconds of the decision.\nA payment that has been in the queue for 30 minutes without an analyst decision shall be approved by the system.\n\n### REQ-FS-006: Decision Log\n\nFor every payment the service shall store the payment ID, the score, the number of the deciding rule if there is\none, the decision and the time of the decision in UTC.\nA log entry shall be retrievable by payment ID for 400 days.\n\n### REQ-FS-007: Availability\n\nThe service shall answer at least 99.95% of the probe requests in each calendar month. A probe request is sent every\n30 seconds from the monitoring system and counts as answered when a decision arrives within 500 ms.\n\n### REQ-FS-008: Acceptance\n\nThe service shall go live only after the load test of REQ-FS-001 and the evaluation of REQ-FS-004 have passed on the\nrelease candidate.\nThe acceptance test shall also demonstrate a mean time between failures of at least 10 years.\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "untestable",
+        "severity": "high",
+        "location": {
+          "file": "specs/payment-fraud-screening.md",
+          "line_start": 27,
+          "line_end": 27
+        },
+        "description": "REQ-FS-003 requires the rule set to detect fraud patterns that have never been observed. Test data for an unobserved pattern cannot exist, and the set of such patterns is unknown and unbounded, so there is no case a tester could run and no result that would show the requirement is met. Rules are also defined in the same requirement as fixed conditions on payment fields, which can only encode known patterns.",
+        "fix_available": true
+      },
+      {
+        "type": "untestable",
+        "severity": "medium",
+        "location": {
+          "file": "specs/payment-fraud-screening.md",
+          "line_start": 56,
+          "line_end": 56
+        },
+        "description": "REQ-FS-008 makes go-live depend on an acceptance test that demonstrates a mean time between failures of at least 10 years. The figure looks measurable, but an acceptance test before go-live cannot observe failures over such a span, and neither a test duration, nor a definition of failure, nor a statistical method or confidence level is given. The criterion can therefore not be passed or failed.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

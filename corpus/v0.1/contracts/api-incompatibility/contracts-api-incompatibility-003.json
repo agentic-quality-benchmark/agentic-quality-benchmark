@@ -1,0 +1,54 @@
+{
+  "id": "contracts-api-incompatibility-003",
+  "domain": "contracts",
+  "category": "api-incompatibility",
+  "language": "python",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "export_service/handlers.py",
+      "content": "\"\"\"Request handlers of the report export service.\"\"\"\nfrom dataclasses import dataclass, field\nfrom typing import Any, Literal, Optional, Protocol\n\nSUPPORTED_FORMATS = frozenset({\"csv\", \"xlsx\", \"parquet\"})\n\nJobState = Literal[\"queued\", \"running\", \"done\", \"failed\"]\n\n\n@dataclass(frozen=True)\nclass ExportJob:\n    id: str\n    state: JobState\n    download_url: Optional[str] = None\n    failure: Optional[str] = None\n\n\n@dataclass(frozen=True)\nclass Response:\n    status: int\n    body: dict[str, Any]\n    headers: dict[str, str] = field(default_factory=dict)\n\n\nclass JobStore(Protocol):\n    def enqueue(self, account_id: str, export_format: str) -> ExportJob: ...\n\n    def find(self, account_id: str, job_id: str) -> Optional[ExportJob]: ...\n\n\ndef create_export(store: JobStore, account_id: str, body: dict[str, Any]) -> Response:\n    \"\"\"POST /exports\"\"\"\n    export_format = body.get(\"format\")\n    if export_format not in SUPPORTED_FORMATS:\n        return Response(422, {\"error\": \"unsupported_format\", \"supported\": sorted(SUPPORTED_FORMATS)})\n    job = store.enqueue(account_id, export_format)\n    return Response(202, {\"job_id\": job.id, \"state\": job.state}, {\"Location\": f\"/exports/{job.id}\"})\n\n\ndef get_export(store: JobStore, account_id: str, job_id: str) -> Response:\n    \"\"\"GET /exports/{job_id}\"\"\"\n    job = store.find(account_id, job_id)\n    if job is None:\n        return Response(404, {\"error\": \"export_not_found\"})\n    body: dict[str, Any] = {\"job_id\": job.id, \"state\": job.state}\n    if job.state == \"done\":\n        body[\"download_url\"] = job.download_url\n    elif job.state == \"failed\":\n        body[\"failure\"] = job.failure\n    return Response(200, body)\n"
+    },
+    {
+      "path": "dashboard/export_client.py",
+      "content": "\"\"\"Client used by the dashboard backend to request report exports.\"\"\"\nimport time\nfrom urllib.parse import quote\n\nimport requests\n\n\nclass ExportError(RuntimeError):\n    pass\n\n\nclass ExportClient:\n    def __init__(self, base_url: str, session: requests.Session, timeout: float = 10.0) -> None:\n        self._base_url = base_url.rstrip(\"/\")\n        self._session = session\n        self._timeout = timeout\n\n    def start_export(self, export_format: str) -> str:\n        \"\"\"Request a new export and return its job id.\"\"\"\n        response = self._session.post(\n            f\"{self._base_url}/exports\",\n            json={\"format\": export_format},\n            timeout=self._timeout,\n        )\n        if response.status_code != 201:\n            raise ExportError(f\"export request rejected with status {response.status_code}\")\n        return response.json()[\"job_id\"]\n\n    def wait_for_export(self, job_id: str, poll_seconds: float = 2.0, max_wait: float = 300.0) -> str:\n        \"\"\"Poll until the export finishes and return its download URL.\"\"\"\n        url = f\"{self._base_url}/exports/{quote(job_id, '')}\"\n        deadline = time.monotonic() + max_wait\n        while True:\n            response = self._session.get(url, timeout=self._timeout)\n            response.raise_for_status()\n            job = response.json()\n            if job[\"state\"] == \"completed\":\n                return job[\"download_url\"]\n            if job[\"state\"] == \"failed\":\n                raise ExportError(f\"export {job_id} failed: {job['failure']}\")\n            if time.monotonic() + poll_seconds > deadline:\n                raise TimeoutError(f\"export {job_id} did not finish within {max_wait:.0f}s\")\n            time.sleep(poll_seconds)\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "api-incompatibility",
+        "severity": "high",
+        "location": {
+          "file": "dashboard/export_client.py",
+          "line_start": 25,
+          "line_end": 26
+        },
+        "description": "The provider answers a successful POST /exports with 202 Accepted (the job is queued, not created synchronously), but the client treats anything other than 201 as a rejection. Every successful export request therefore raises ExportError, while the job it reports as rejected is in fact queued and runs on the provider.",
+        "fix_available": true
+      },
+      {
+        "type": "api-incompatibility",
+        "severity": "high",
+        "location": {
+          "file": "dashboard/export_client.py",
+          "line_start": 37,
+          "line_end": 37
+        },
+        "description": "The client waits for the state \"completed\", but the provider's job states are queued, running, done and failed; a finished export is reported as \"done\" and that is the only state in which download_url is present. The comparison never matches, so wait_for_export keeps polling a finished job until it raises TimeoutError and never returns the download URL.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

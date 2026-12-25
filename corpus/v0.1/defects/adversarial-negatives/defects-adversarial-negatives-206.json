@@ -1,0 +1,31 @@
+{
+  "id": "defects-adversarial-negatives-206",
+  "domain": "defects",
+  "category": "adversarial-negatives",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/decorators/Field.ts",
+      "content": "import { SymbolKeysNotSupportedError } from \"@/errors\";\nimport { getTypeDecoratorParams } from \"@/helpers/decorators\";\nimport { findType } from \"@/helpers/findType\";\nimport { getMetadataStorage } from \"@/metadata/getMetadataStorage\";\nimport { type AdvancedOptions, type MethodAndPropDecorator, type ReturnTypeFunc } from \"./types\";\n\nexport type FieldOptions = AdvancedOptions & {\n  /** Set to `true` to disable auth and all middlewares stack for this field resolver */\n  simple?: boolean;\n};\n\nexport function Field(): MethodAndPropDecorator;\nexport function Field(options: FieldOptions): MethodAndPropDecorator;\nexport function Field(\n  returnTypeFunction?: ReturnTypeFunc,\n  options?: FieldOptions,\n): MethodAndPropDecorator;\nexport function Field(\n  returnTypeFuncOrOptions?: ReturnTypeFunc | FieldOptions,\n  maybeOptions?: FieldOptions,\n): MethodDecorator | PropertyDecorator {\n  return (prototype, propertyKey, descriptor) => {\n    if (typeof propertyKey === \"symbol\") {\n      throw new SymbolKeysNotSupportedError();\n    }\n\n    const { options, returnTypeFunc } = getTypeDecoratorParams(\n      returnTypeFuncOrOptions,\n      maybeOptions,\n    );\n    const isResolver = Boolean(descriptor);\n    const isResolverMethod = Boolean(descriptor && descriptor.value);\n\n    const { getType, typeOptions } = findType({\n      metadataKey: isResolverMethod ? \"design:returntype\" : \"design:type\",\n      prototype,\n      propertyKey,\n      returnTypeFunc,\n      typeOptions: options,\n    });\n\n    getMetadataStorage().collectClassFieldMetadata({\n      name: propertyKey,\n      schemaName: options.name || propertyKey,\n      getType,\n      typeOptions,\n      complexity: options.complexity,\n      target: prototype.constructor,\n      description: options.description,\n      deprecationReason: options.deprecationReason,\n      simple: options.simple,\n    });\n\n    if (isResolver) {\n      getMetadataStorage().collectFieldResolverMetadata({\n        kind: \"internal\",\n        methodName: propertyKey,\n        schemaName: options.name || propertyKey,\n        target: prototype.constructor,\n        complexity: options.complexity,\n      });\n    }\n  };\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "stable-file:MichalLytek/type-graphql:src/decorators/Field.ts@51ff280b3913",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:project-history",
+      "importer:stable-files-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/MichalLytek/type-graphql/blob/51ff280b3913b093a0f60cf0a275c391a814a235/src/decorators/Field.ts",
+    "source_date": "2024-01-06",
+    "unchanged_until": "2026-01-13"
+  }
+}

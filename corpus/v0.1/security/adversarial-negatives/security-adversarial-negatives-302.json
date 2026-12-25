@@ -1,0 +1,53 @@
+{
+  "id": "security-adversarial-negatives-302",
+  "domain": "security",
+  "category": "adversarial-negatives",
+  "language": "java",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/main/java/com/intranet/directory/StaffDirectory.java",
+      "content": "package com.intranet.directory;\n\nimport java.util.ArrayList;\nimport java.util.Hashtable;\nimport java.util.List;\nimport javax.naming.Context;\nimport javax.naming.NamingEnumeration;\nimport javax.naming.NamingException;\nimport javax.naming.SizeLimitExceededException;\nimport javax.naming.directory.Attribute;\nimport javax.naming.directory.Attributes;\nimport javax.naming.directory.DirContext;\nimport javax.naming.directory.InitialDirContext;\nimport javax.naming.directory.SearchControls;\nimport javax.naming.directory.SearchResult;\n\n/** Looks up staff entries for the intranet people search. */\npublic final class StaffDirectory {\n\n    public record StaffEntry(String name, String mail, String phone) {}\n\n    private static final String PEOPLE_BASE = \"ou=people,dc=corp,dc=example\";\n    private static final String[] RETURNED = {\"cn\", \"mail\", \"telephoneNumber\"};\n    private static final int MIN_TERM_LENGTH = 2;\n    private static final int MAX_TERM_LENGTH = 64;\n    private static final int MAX_RESULTS = 25;\n\n    private final Hashtable<String, Object> environment = new Hashtable<>();\n\n    public StaffDirectory(String url, String bindDn, char[] bindPassword) {\n        if (!url.startsWith(\"ldaps://\")) {\n            throw new IllegalArgumentException(\"directory URL must use ldaps\");\n        }\n        environment.put(Context.INITIAL_CONTEXT_FACTORY, \"com.sun.jndi.ldap.LdapCtxFactory\");\n        environment.put(Context.PROVIDER_URL, url);\n        environment.put(Context.SECURITY_AUTHENTICATION, \"simple\");\n        environment.put(Context.SECURITY_PRINCIPAL, bindDn);\n        environment.put(Context.SECURITY_CREDENTIALS, bindPassword);\n        environment.put(\"com.sun.jndi.ldap.connect.timeout\", \"3000\");\n        environment.put(\"com.sun.jndi.ldap.read.timeout\", \"5000\");\n    }\n\n    /** Finds people whose name contains, or whose mail starts with, the term typed into the search box. */\n    public List<StaffEntry> search(String term, String department) throws NamingException {\n        String value = encodeValue(checkLength(term));\n        StringBuilder filter = new StringBuilder(\"(&(objectClass=inetOrgPerson)\");\n        filter.append(\"(|(cn=*\").append(value).append(\"*)(mail=\").append(value).append(\"*))\");\n        if (department != null && !department.isBlank()) {\n            filter.append(\"(departmentNumber=\").append(encodeValue(checkLength(department))).append(')');\n        }\n        filter.append(')');\n\n        SearchControls controls = new SearchControls();\n        controls.setSearchScope(SearchControls.ONELEVEL_SCOPE);\n        controls.setReturningAttributes(RETURNED);\n        controls.setCountLimit(MAX_RESULTS);\n        controls.setTimeLimit(5000);\n\n        List<StaffEntry> entries = new ArrayList<>();\n        DirContext context = new InitialDirContext(environment);\n        try {\n            NamingEnumeration<SearchResult> results = context.search(PEOPLE_BASE, filter.toString(), controls);\n            try {\n                while (results.hasMore()) {\n                    Attributes attributes = results.next().getAttributes();\n                    entries.add(new StaffEntry(text(attributes, \"cn\"), text(attributes, \"mail\"),\n                            text(attributes, \"telephoneNumber\")));\n                }\n            } catch (SizeLimitExceededException e) {\n                // The server stopped at MAX_RESULTS; the entries read so far are returned.\n            } finally {\n                results.close();\n            }\n        } finally {\n            context.close();\n        }\n        return entries;\n    }\n\n    private static String checkLength(String input) {\n        if (input == null) {\n            throw new IllegalArgumentException(\"search term is required\");\n        }\n        String trimmed = input.trim();\n        if (trimmed.length() < MIN_TERM_LENGTH || trimmed.length() > MAX_TERM_LENGTH) {\n            throw new IllegalArgumentException(\"search term must be 2 to 64 characters\");\n        }\n        return trimmed;\n    }\n\n    /** Encodes an assertion value as RFC 4515 section 3 describes. */\n    static String encodeValue(String value) {\n        StringBuilder out = new StringBuilder(value.length() + 8);\n        for (int i = 0; i < value.length(); i++) {\n            char c = value.charAt(i);\n            switch (c) {\n                case '\\\\' -> out.append(\"\\\\5c\");\n                case '*' -> out.append(\"\\\\2a\");\n                case '(' -> out.append(\"\\\\28\");\n                case ')' -> out.append(\"\\\\29\");\n                case '\\0' -> out.append(\"\\\\00\");\n                default -> out.append(c);\n            }\n        }\n        return out.toString();\n    }\n\n    private static String text(Attributes attributes, String id) throws NamingException {\n        Attribute attribute = attributes.get(id);\n        return attribute == null ? \"\" : String.valueOf(attribute.get());\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "src/main/java/com/intranet/directory/StaffDirectory.java",
+          "line_start": 47,
+          "line_end": 47
+        },
+        "reason": "The term is appended to the filter text, but only after encodeValue has replaced backslash, asterisk, both parentheses and NUL with their RFC 4515 hex escapes, so the term stays one assertion value and cannot add or close a filter component. The asterisks around it are written by the code."
+      },
+      {
+        "location": {
+          "file": "src/main/java/com/intranet/directory/StaffDirectory.java",
+          "line_start": 49,
+          "line_end": 49
+        },
+        "reason": "The second request value goes through the same length check and the same RFC 4515 encoding before it is appended, so there is no second, unencoded route into the filter."
+      },
+      {
+        "location": {
+          "file": "src/main/java/com/intranet/directory/StaffDirectory.java",
+          "line_start": 62,
+          "line_end": 62
+        },
+        "reason": "The search base is a constant, the scope is one level, the returned attributes are a fixed list of three, and count and time limits are set, so a broad term cannot dump the directory or other attributes."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "mimics": "ldap-injection",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

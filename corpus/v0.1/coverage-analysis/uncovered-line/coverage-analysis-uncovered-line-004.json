@@ -1,0 +1,54 @@
+{
+  "id": "coverage-analysis-uncovered-line-004",
+  "domain": "coverage-analysis",
+  "category": "uncovered-line",
+  "language": "python",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "src/inventory/stock_ledger.py",
+      "content": "\"\"\"On-hand and reserved stock per SKU for one warehouse.\"\"\"\n\nfrom dataclasses import dataclass\n\n\nclass InsufficientStock(Exception):\n    def __init__(self, sku: str, requested: int, available: int) -> None:\n        super().__init__(f\"{sku}: requested {requested}, available {available}\")\n        self.sku = sku\n        self.requested = requested\n        self.available = available\n\n\n@dataclass\nclass _Level:\n    on_hand: int = 0\n    reserved: int = 0\n\n\ndef _require_positive(quantity: int) -> None:\n    if quantity <= 0:\n        raise ValueError(f\"quantity must be positive, got {quantity}\")\n\n\nclass StockLedger:\n    def __init__(self) -> None:\n        self._levels: dict[str, _Level] = {}\n\n    def receive(self, sku: str, quantity: int) -> None:\n        \"\"\"Add delivered units to the on-hand count.\"\"\"\n        _require_positive(quantity)\n        self._levels.setdefault(sku, _Level()).on_hand += quantity\n\n    def available(self, sku: str) -> int:\n        \"\"\"Units that can still be promised to an order.\"\"\"\n        level = self._levels.get(sku)\n        if level is None:\n            return 0\n        return level.on_hand - level.reserved\n\n    def reserve(self, sku: str, quantity: int) -> None:\n        \"\"\"Hold units for an order that has not shipped yet.\"\"\"\n        _require_positive(quantity)\n        available = self.available(sku)\n        if quantity > available:\n            raise InsufficientStock(sku, quantity, available)\n        self._levels[sku].reserved += quantity\n\n    def _held(self, sku: str, quantity: int, action: str) -> _Level:\n        level = self._levels.get(sku)\n        held = level.reserved if level is not None else 0\n        if level is None or quantity > held:\n            raise ValueError(f\"{sku}: cannot {action} {quantity}, only {held} reserved\")\n        return level\n\n    def release(self, sku: str, quantity: int) -> None:\n        \"\"\"Return held units to the available pool, for a cancelled order.\"\"\"\n        _require_positive(quantity)\n        level = self._held(sku, quantity, \"release\")\n        level.reserved -= quantity\n\n    def ship(self, sku: str, quantity: int) -> None:\n        \"\"\"Remove held units from the warehouse once the order leaves.\"\"\"\n        _require_positive(quantity)\n        level = self._held(sku, quantity, \"ship\")\n        level.reserved -= quantity\n        level.on_hand -= quantity\n\n    def reorder_candidates(self, threshold: int) -> list[str]:\n        \"\"\"SKUs whose available count is below the threshold, in name order.\"\"\"\n        return sorted(sku for sku in self._levels if self.available(sku) < threshold)\n"
+    },
+    {
+      "path": "tests/test_stock_ledger.py",
+      "content": "import pytest\n\nfrom src.inventory.stock_ledger import InsufficientStock, StockLedger\n\n\n@pytest.fixture\ndef ledger() -> StockLedger:\n    ledger = StockLedger()\n    ledger.receive(\"BOLT-M8\", 100)\n    return ledger\n\n\ndef test_received_units_are_available(ledger):\n    ledger.receive(\"BOLT-M8\", 20)\n\n    assert ledger.available(\"BOLT-M8\") == 120\n\n\ndef test_unknown_sku_has_nothing_available(ledger):\n    assert ledger.available(\"NUT-M8\") == 0\n\n\n@pytest.mark.parametrize(\"quantity\", [0, -5])\ndef test_receive_rejects_non_positive_quantity(ledger, quantity):\n    with pytest.raises(ValueError, match=\"must be positive\"):\n        ledger.receive(\"BOLT-M8\", quantity)\n\n\ndef test_reserve_reduces_availability(ledger):\n    ledger.reserve(\"BOLT-M8\", 30)\n\n    assert ledger.available(\"BOLT-M8\") == 70\n\n\ndef test_reserve_can_take_the_last_unit(ledger):\n    ledger.reserve(\"BOLT-M8\", 100)\n\n    assert ledger.available(\"BOLT-M8\") == 0\n\n\ndef test_reserve_beyond_availability_reports_the_shortfall(ledger):\n    ledger.reserve(\"BOLT-M8\", 90)\n\n    with pytest.raises(InsufficientStock) as raised:\n        ledger.reserve(\"BOLT-M8\", 11)\n\n    assert (raised.value.sku, raised.value.requested, raised.value.available) == (\"BOLT-M8\", 11, 10)\n    assert ledger.available(\"BOLT-M8\") == 10\n\n\ndef test_reserve_of_unknown_sku_is_refused(ledger):\n    with pytest.raises(InsufficientStock):\n        ledger.reserve(\"NUT-M8\", 1)\n\n\ndef test_shipping_removes_reserved_units(ledger):\n    ledger.reserve(\"BOLT-M8\", 40)\n    ledger.ship(\"BOLT-M8\", 40)\n    ledger.receive(\"BOLT-M8\", 5)\n\n    assert ledger.available(\"BOLT-M8\") == 65\n\n\ndef test_ship_rejects_more_than_reserved(ledger):\n    ledger.reserve(\"BOLT-M8\", 10)\n\n    with pytest.raises(ValueError, match=\"only 10 reserved\"):\n        ledger.ship(\"BOLT-M8\", 11)\n\n\ndef test_ship_of_unknown_sku_is_refused(ledger):\n    with pytest.raises(ValueError, match=\"only 0 reserved\"):\n        ledger.ship(\"NUT-M8\", 1)\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "uncovered-line",
+        "severity": "high",
+        "location": {
+          "file": "src/inventory/stock_ledger.py",
+          "line_start": 56,
+          "line_end": 60
+        },
+        "description": "StockLedger.release() is never called by any test, so none of its lines run: returning held units to the available pool for a cancelled order is unverified, as is its use of the reserved-quantity check with a release. A fault here would silently inflate or shrink available stock.",
+        "fix_available": true
+      },
+      {
+        "type": "uncovered-line",
+        "severity": "medium",
+        "location": {
+          "file": "src/inventory/stock_ledger.py",
+          "line_start": 69,
+          "line_end": 71
+        },
+        "description": "StockLedger.reorder_candidates() is never called by any test, so its body never runs: the threshold comparison and the ordering of the returned SKUs are unverified.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

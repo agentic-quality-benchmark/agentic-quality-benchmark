@@ -1,0 +1,39 @@
+{
+  "id": "performance-memory-leak-006",
+  "domain": "performance",
+  "category": "memory-leak",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/tracking/shipment-watcher.ts",
+      "content": "export type ShipmentStatus = 'label_created' | 'in_transit' | 'out_for_delivery' | 'delivered' | 'returned';\n\nexport interface TrackingClient {\n  fetchStatus(shipmentId: string): Promise<ShipmentStatus>;\n}\n\nexport interface WatcherLogger {\n  warn(message: string, fields: Record<string, unknown>): void;\n}\n\nexport type StatusListener = (shipmentId: string, status: ShipmentStatus) => void;\n\ninterface Watch {\n  timer: ReturnType<typeof setInterval>;\n  listener: StatusListener;\n  lastStatus: ShipmentStatus | undefined;\n  polling: boolean;\n}\n\nconst FINAL_STATUSES: ReadonlySet<ShipmentStatus> = new Set<ShipmentStatus>(['delivered', 'returned']);\n\n/** Polls the carrier for the shipments customers currently have open in the app. */\nexport class ShipmentWatcher {\n  private readonly watches = new Map<string, Watch>();\n\n  constructor(\n    private readonly client: TrackingClient,\n    private readonly logger: WatcherLogger,\n    private readonly intervalMs: number,\n  ) {}\n\n  watch(shipmentId: string, listener: StatusListener): void {\n    if (this.watches.has(shipmentId)) {\n      throw new Error(`shipment ${shipmentId} is already watched`);\n    }\n    const timer = setInterval(() => {\n      void this.poll(shipmentId);\n    }, this.intervalMs);\n    this.watches.set(shipmentId, { timer, listener, lastStatus: undefined, polling: false });\n  }\n\n  unwatch(shipmentId: string): void {\n    this.watches.delete(shipmentId);\n  }\n\n  close(): void {\n    for (const watch of this.watches.values()) {\n      clearInterval(watch.timer);\n    }\n    this.watches.clear();\n  }\n\n  private async poll(shipmentId: string): Promise<void> {\n    const watch = this.watches.get(shipmentId);\n    if (watch === undefined || watch.polling) {\n      return;\n    }\n    watch.polling = true;\n    try {\n      const status = await this.client.fetchStatus(shipmentId);\n      if (this.watches.get(shipmentId) !== watch || status === watch.lastStatus) {\n        return;\n      }\n      watch.lastStatus = status;\n      watch.listener(shipmentId, status);\n      if (FINAL_STATUSES.has(status)) {\n        this.unwatch(shipmentId);\n      }\n    } catch (error) {\n      this.logger.warn('shipment status poll failed', { shipmentId, error: String(error) });\n    } finally {\n      watch.polling = false;\n    }\n  }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "memory-leak",
+        "severity": "high",
+        "location": {
+          "file": "src/tracking/shipment-watcher.ts",
+          "line_start": 42,
+          "line_end": 43
+        },
+        "description": "unwatch() removes the entry from the map but does not call clearInterval on its timer. The interval keeps firing for the life of the process; each tick calls poll(), which finds no entry and returns, so nothing shows the timer is still alive. Every shipment that is unwatched, including each one that reaches a final status (poll calls unwatch itself), leaves behind a live timer and its closure, and close() cannot clear them because they are no longer in the map. Timers accumulate with every shipment ever watched, costing memory and a wake-up per interval each, and they keep the process from exiting.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "id": "defects-adversarial-negatives-270",
+  "domain": "defects",
+  "category": "adversarial-negatives",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "packages/core/src/errorMessages.ts",
+      "content": "import { DiagnosticSeverity, IDiagnostic, JsonPath, Segment } from '@stoplight/types';\nimport { uniqBy } from 'lodash';\nimport { Document, IDocument } from './document';\nimport { IRuleResult } from './types';\nimport { ResolveError } from '@stoplight/spectral-ref-resolver';\n\nconst toUpperCase = (word: string): string => word.toUpperCase();\nconst splitWord = (word: string, end: string, start: string): string => `${end} ${start.toLowerCase()}`;\n\nexport function getDiagnosticErrorMessage(diagnostic: IDiagnostic): string {\n  const key = getPropertyKey(diagnostic.path);\n  let prettifiedMessage = diagnostic.message.replace(/^[a-z]/, toUpperCase);\n\n  if (diagnostic.code !== 'YAMLException') {\n    // yaml exceptions are already fairly user-friendly\n    prettifiedMessage = prettifiedMessage.replace(/([a-z])([A-Z])/g, splitWord);\n  }\n\n  if (key !== undefined) {\n    prettifiedMessage = prettifiedMessage.replace(/(Duplicate key)/, `$1: ${key}`);\n  }\n\n  return prettifiedMessage;\n}\n\nexport const prettyPrintResolverErrorMessage = (message: string): string => message.replace(/^Error\\s*:\\s*/, '');\n\nconst getPropertyKey = (path: JsonPath | undefined): Segment | void => {\n  if (path !== undefined && path.length > 0) {\n    return path[path.length - 1];\n  }\n};\n\nexport function formatParserDiagnostics(diagnostics: ReadonlyArray<IDiagnostic>, source: string | null): IRuleResult[] {\n  return diagnostics.map(diagnostic => ({\n    ...diagnostic,\n    code: 'parser',\n    message: getDiagnosticErrorMessage(diagnostic),\n    path: diagnostic.path ?? [],\n    ...(source !== null ? { source } : null),\n  }));\n}\n\nexport const formatResolverErrors = (document: IDocument, diagnostics: ResolveError[]): IRuleResult[] => {\n  return uniqBy(diagnostics, 'message').map<IRuleResult>(error => {\n    const path = [...error.path, '$ref'];\n    const range = document.getRangeForJsonPath(path, true) ?? Document.DEFAULT_RANGE;\n    const source = error.uriStack.length > 0 ? error.uriStack[error.uriStack.length - 1] : document.source;\n\n    return {\n      code: 'invalid-ref',\n      path,\n      message: prettyPrintResolverErrorMessage(error.message),\n      severity: DiagnosticSeverity.Error,\n      range,\n      ...(source !== null ? { source } : null),\n    };\n  });\n};\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "stable-file:stoplightio/spectral:packages/core/src/errorMessages.ts@6bbb6cb90a22",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:project-history",
+      "importer:stable-files-v1"
+    ],
+    "license": "Apache-2.0",
+    "source_url": "https://github.com/stoplightio/spectral/blob/6bbb6cb90a2236aefbcca65ba6705e8a72e5f5f0/packages/core/src/errorMessages.ts",
+    "source_date": "2022-12-22",
+    "unchanged_until": "2026-12-21"
+  }
+}

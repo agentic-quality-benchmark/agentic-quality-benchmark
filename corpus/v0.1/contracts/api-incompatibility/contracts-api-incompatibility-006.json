@@ -1,0 +1,54 @@
+{
+  "id": "contracts-api-incompatibility-006",
+  "domain": "contracts",
+  "category": "api-incompatibility",
+  "language": "other",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "schema/accounts.graphql",
+      "content": "scalar Date\n\nenum InvoiceStatus {\n  DRAFT\n  OPEN\n  PAID\n  VOID\n}\n\ntype Money {\n  amount: Int!\n  currency: String!\n}\n\ntype Plan {\n  code: String!\n  name: String!\n  renewsOn: Date\n}\n\ntype SeatUsage {\n  used: Int!\n  limit: Int!\n}\n\ntype Invoice {\n  id: ID!\n  number: String!\n  issuedOn: Date!\n  total: Money!\n  status: InvoiceStatus!\n}\n\ntype InvoiceEdge {\n  cursor: String!\n  node: Invoice!\n}\n\ntype PageInfo {\n  hasNextPage: Boolean!\n  endCursor: String\n}\n\ntype InvoiceConnection {\n  edges: [InvoiceEdge!]!\n  pageInfo: PageInfo!\n  totalCount: Int!\n}\n\ntype Account {\n  id: ID!\n  displayName: String!\n  plan: Plan!\n  seats: SeatUsage!\n  invoices(first: Int = 10, after: String, status: InvoiceStatus): InvoiceConnection!\n}\n\ntype Query {\n  me: Account!\n  account(id: ID!): Account\n}\n"
+    },
+    {
+      "path": "web/src/queries/account-overview.graphql",
+      "content": "fragment PlanSummary on Plan {\n  code\n  name\n  renewsOn\n}\n\nquery AccountOverview($accountId: Int!, $invoiceCount: Int = 5) {\n  account(id: $accountId) {\n    id\n    displayName\n    plan {\n      ...PlanSummary\n    }\n    seats {\n      used\n      limit\n    }\n    invoices(first: $invoiceCount, status: OPEN) {\n      number\n      issuedOn\n      total {\n        amount\n        currency\n      }\n      totalCount\n    }\n  }\n}\n\nquery CurrentPlan {\n  me {\n    id\n    plan {\n      ...PlanSummary\n    }\n  }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "api-incompatibility",
+        "severity": "high",
+        "location": {
+          "file": "web/src/queries/account-overview.graphql",
+          "line_start": 7,
+          "line_end": 8
+        },
+        "description": "The operation declares $accountId as Int! and passes it to Query.account(id:), which the schema types as ID!. A variable of type Int! is not allowed in a position expecting ID!, so the server rejects the whole AccountOverview operation at validation time before executing anything.",
+        "fix_available": true
+      },
+      {
+        "type": "api-incompatibility",
+        "severity": "high",
+        "location": {
+          "file": "web/src/queries/account-overview.graphql",
+          "line_start": 19,
+          "line_end": 23
+        },
+        "description": "The selection under invoices asks for number, issuedOn and total directly, but Account.invoices returns InvoiceConnection, whose only fields are edges, pageInfo and totalCount. Those fields live on Invoice and have to be selected through edges { node { ... } }; as written the query fails validation with 'Cannot query field number on type InvoiceConnection'.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

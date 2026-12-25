@@ -1,0 +1,54 @@
+{
+  "id": "test-generation-boundary-condition-004",
+  "domain": "test-generation",
+  "category": "boundary-condition",
+  "language": "typescript",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "src/billing/late-fee.ts",
+      "content": "const GRACE_DAYS = 7;\nconst STANDARD_TIER_LAST_DAY = 30;\nconst STANDARD_RATE_BPS = 200;\nconst EXTENDED_RATE_BPS = 500;\nconst FEE_CAP_CENTS = 5_000;\n\n/**\n * Late fee for an unpaid invoice.\n *\n * Nothing is charged for the first 7 days overdue. From day 8 through day 30\n * the fee is 2% of the invoice amount, and from day 31 it is 5%. The fee is\n * rounded to the nearest cent, halves up, and is never more than 50.00.\n *\n * @throws {RangeError} If either argument is not a non-negative integer.\n */\nexport function lateFeeCents(amountCents: number, daysOverdue: number): number {\n  if (!Number.isInteger(amountCents) || amountCents < 0) {\n    throw new RangeError('amountCents must be a non-negative integer');\n  }\n  if (!Number.isInteger(daysOverdue) || daysOverdue < 0) {\n    throw new RangeError('daysOverdue must be a non-negative integer');\n  }\n\n  if (daysOverdue <= GRACE_DAYS) {\n    return 0;\n  }\n  const rateBps = daysOverdue <= STANDARD_TIER_LAST_DAY ? STANDARD_RATE_BPS : EXTENDED_RATE_BPS;\n  return Math.min(FEE_CAP_CENTS, Math.round((amountCents * rateBps) / 10_000));\n}\n"
+    },
+    {
+      "path": "src/billing/late-fee.test.ts",
+      "content": "import { describe, expect, it } from 'vitest';\nimport { lateFeeCents } from './late-fee';\n\ndescribe('lateFeeCents', () => {\n  it('charges nothing on the due date', () => {\n    expect(lateFeeCents(10_000, 0)).toBe(0);\n  });\n\n  it('charges nothing early in the grace period', () => {\n    expect(lateFeeCents(10_000, 3)).toBe(0);\n  });\n\n  it('charges 2% in the third week', () => {\n    expect(lateFeeCents(10_000, 15)).toBe(200);\n  });\n\n  it('charges 5% after six weeks', () => {\n    expect(lateFeeCents(10_000, 45)).toBe(500);\n  });\n\n  it('charges nothing on an invoice of zero', () => {\n    expect(lateFeeCents(0, 15)).toBe(0);\n    expect(lateFeeCents(0, 45)).toBe(0);\n  });\n\n  it('rounds half a cent up and less than half down', () => {\n    expect(lateFeeCents(25, 15)).toBe(1);\n    expect(lateFeeCents(24, 15)).toBe(0);\n    expect(lateFeeCents(30, 45)).toBe(2);\n    expect(lateFeeCents(29, 45)).toBe(1);\n  });\n\n  it('caps the fee at 50.00', () => {\n    expect(lateFeeCents(99_980, 45)).toBe(4_999);\n    expect(lateFeeCents(100_000, 45)).toBe(5_000);\n    expect(lateFeeCents(100_020, 45)).toBe(5_000);\n    expect(lateFeeCents(1_000_000, 15)).toBe(5_000);\n    expect(lateFeeCents(Number.MAX_SAFE_INTEGER, 15)).toBe(5_000);\n  });\n\n  it.each([-1, 10.5, Number.NaN, Number.POSITIVE_INFINITY])('rejects an amount of %s', (amount) => {\n    expect(() => lateFeeCents(amount, 15)).toThrow(RangeError);\n  });\n\n  it.each([-1, 2.5, Number.NaN, Number.POSITIVE_INFINITY])('rejects %s days overdue', (days) => {\n    expect(() => lateFeeCents(10_000, days)).toThrow(RangeError);\n  });\n});\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "boundary-condition",
+        "severity": "high",
+        "location": {
+          "file": "src/billing/late-fee.ts",
+          "line_start": 24,
+          "line_end": 25
+        },
+        "description": "The end of the grace period is not tested. The tests use 0 and 3 days (no fee) and 15 days (2%), but never day 7, the last free day, or day 8, the first charged day. Changing `<=` to `<`, or GRACE_DAYS to any value from 3 to 14, would start or stop charging customers on the wrong day and every test would still pass.",
+        "fix_available": true
+      },
+      {
+        "type": "boundary-condition",
+        "severity": "high",
+        "location": {
+          "file": "src/billing/late-fee.ts",
+          "line_start": 27,
+          "line_end": 27
+        },
+        "description": "The step from the 2% tier to the 5% tier is not tested at its edge. The only tier inputs are day 15 and day 45, so day 30 (last day at 2%) and day 31 (first day at 5%) are never checked; an off-by-one in the comparison or in STANDARD_TIER_LAST_DAY would more than double or halve a fee without failing a test.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

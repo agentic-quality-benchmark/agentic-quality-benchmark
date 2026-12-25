@@ -1,0 +1,47 @@
+{
+  "id": "code-intelligence-dependency-risk-005",
+  "domain": "code-intelligence",
+  "category": "dependency-risk",
+  "language": "go",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "go.mod",
+      "content": "module github.com/harborline/ingest\n\ngo 1.22\n\nrequire github.com/jackc/pgx/v5 v5.5.5\n\nrequire (\n    github.com/jackc/pgpassfile v1.0.0 // indirect\n    github.com/jackc/pgservicefile v0.0.0-20221227161230-091c0ba34f0a // indirect\n    github.com/jackc/puddle/v2 v2.2.1 // indirect\n    golang.org/x/crypto v0.31.0 // indirect\n    golang.org/x/sync v0.10.0 // indirect\n    golang.org/x/text v0.21.0 // indirect\n)\n\nreplace github.com/jackc/pgx/v5 => /Users/marta/src/pgx\n"
+    },
+    {
+      "path": "internal/store/readings.go",
+      "content": "// Package store persists sensor readings in PostgreSQL.\npackage store\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"time\"\n\n\t\"github.com/jackc/pgx/v5/pgxpool\"\n)\n\n// Reading is one temperature sample reported by a reefer container.\ntype Reading struct {\n\tDeviceID   string    `json:\"device_id\"`\n\tRecordedAt time.Time `json:\"recorded_at\"`\n\tCelsius    float64   `json:\"celsius\"`\n}\n\n// Open creates a connection pool and checks that the database answers.\nfunc Open(ctx context.Context, dsn string) (*pgxpool.Pool, error) {\n\tcfg, err := pgxpool.ParseConfig(dsn)\n\tif err != nil {\n\t\treturn nil, fmt.Errorf(\"parse database url: %w\", err)\n\t}\n\tcfg.MaxConns = 8\n\tcfg.MaxConnIdleTime = 5 * time.Minute\n\n\tpool, err := pgxpool.NewWithConfig(ctx, cfg)\n\tif err != nil {\n\t\treturn nil, fmt.Errorf(\"create pool: %w\", err)\n\t}\n\tif err := pool.Ping(ctx); err != nil {\n\t\tpool.Close()\n\t\treturn nil, fmt.Errorf(\"ping database: %w\", err)\n\t}\n\treturn pool, nil\n}\n\n// Insert stores one reading.\nfunc Insert(ctx context.Context, pool *pgxpool.Pool, r Reading) error {\n\tconst query = `INSERT INTO readings (device_id, recorded_at, celsius) VALUES ($1, $2, $3)`\n\tif _, err := pool.Exec(ctx, query, r.DeviceID, r.RecordedAt, r.Celsius); err != nil {\n\t\treturn fmt.Errorf(\"insert reading for %s: %w\", r.DeviceID, err)\n\t}\n\treturn nil\n}\n"
+    },
+    {
+      "path": "cmd/ingest/main.go",
+      "content": "package main\n\nimport (\n\t\"context\"\n\t\"encoding/json\"\n\t\"fmt\"\n\t\"log\"\n\t\"net/http\"\n\t\"os\"\n\t\"os/signal\"\n\t\"syscall\"\n\t\"time\"\n\n\t\"github.com/harborline/ingest/internal/store\"\n)\n\nfunc main() {\n\tif err := run(); err != nil {\n\t\tlog.Fatal(err)\n\t}\n}\n\nfunc run() error {\n\tctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)\n\tdefer stop()\n\n\tpool, err := store.Open(ctx, os.Getenv(\"DATABASE_URL\"))\n\tif err != nil {\n\t\treturn fmt.Errorf(\"database: %w\", err)\n\t}\n\tdefer pool.Close()\n\n\tmux := http.NewServeMux()\n\tmux.HandleFunc(\"POST /readings\", func(w http.ResponseWriter, r *http.Request) {\n\t\tvar reading store.Reading\n\t\tbody := http.MaxBytesReader(w, r.Body, 4096)\n\t\tif err := json.NewDecoder(body).Decode(&reading); err != nil || reading.DeviceID == \"\" {\n\t\t\thttp.Error(w, \"invalid reading\", http.StatusBadRequest)\n\t\t\treturn\n\t\t}\n\t\tif err := store.Insert(r.Context(), pool, reading); err != nil {\n\t\t\tlog.Printf(\"store: %v\", err)\n\t\t\thttp.Error(w, \"storage unavailable\", http.StatusServiceUnavailable)\n\t\t\treturn\n\t\t}\n\t\tw.WriteHeader(http.StatusAccepted)\n\t})\n\n\tsrv := &http.Server{Addr: \":8080\", Handler: mux, ReadHeaderTimeout: 5 * time.Second}\n\tserveErr := make(chan error, 1)\n\tgo func() { serveErr <- srv.ListenAndServe() }()\n\n\tselect {\n\tcase err := <-serveErr:\n\t\treturn fmt.Errorf(\"server: %w\", err)\n\tcase <-ctx.Done():\n\t}\n\n\tshutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)\n\tdefer cancel()\n\tif err := srv.Shutdown(shutdownCtx); err != nil {\n\t\treturn fmt.Errorf(\"shutdown: %w\", err)\n\t}\n\treturn nil\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "dependency-risk",
+        "severity": "high",
+        "location": {
+          "file": "go.mod",
+          "line_start": 16,
+          "line_end": 16
+        },
+        "description": "The replace directive redirects github.com/jackc/pgx/v5 to an absolute directory in one developer's home. internal/store imports pgxpool from that module, so the service builds only on a machine that has that directory: on any other workstation, in CI and in a container build `go build` fails because the replacement path does not exist. Where it does build, the binary is compiled from whatever is checked out there, not from the v5.5.5 named in the require line, so the dependency is neither pinned nor verified by go.sum. The directive should be removed, or point at a tagged fork if a patch is needed.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

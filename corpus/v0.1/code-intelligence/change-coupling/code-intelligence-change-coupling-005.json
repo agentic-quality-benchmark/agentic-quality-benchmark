@@ -1,0 +1,58 @@
+{
+  "id": "code-intelligence-change-coupling-005",
+  "domain": "code-intelligence",
+  "category": "change-coupling",
+  "language": "rust",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/wire/frame.rs",
+      "content": "/// One telemetry sample as it travels between a gateway and the collector.\n#[derive(Debug, Clone, PartialEq, Eq)]\npub struct Frame {\n    pub version: u8,\n    pub sensor_id: u16,\n    pub timestamp_ms: u64,\n    pub payload: Vec<u8>,\n}\n\npub const MAGIC: [u8; 2] = [0x54, 0x4d];\npub const MAX_PAYLOAD: usize = 4096;\n"
+    },
+    {
+      "path": "src/wire/encode.rs",
+      "content": "use super::frame::{Frame, MAGIC, MAX_PAYLOAD};\n\n#[derive(Debug, PartialEq, Eq)]\npub enum EncodeError {\n    PayloadTooLarge(usize),\n}\n\n/// Serialises a frame. All integers are big-endian:\n/// magic (2) | version (1) | sensor_id (2) | timestamp_ms (8) | payload_len (2) | payload.\npub fn encode(frame: &Frame) -> Result<Vec<u8>, EncodeError> {\n    let payload_len = frame.payload.len();\n    if payload_len > MAX_PAYLOAD {\n        return Err(EncodeError::PayloadTooLarge(payload_len));\n    }\n\n    let mut out = Vec::with_capacity(15 + payload_len);\n    out.extend_from_slice(&MAGIC);\n    out.push(frame.version);\n    out.extend_from_slice(&frame.sensor_id.to_be_bytes());\n    out.extend_from_slice(&frame.timestamp_ms.to_be_bytes());\n    out.extend_from_slice(&(payload_len as u16).to_be_bytes());\n    out.extend_from_slice(&frame.payload);\n    Ok(out)\n}\n"
+    },
+    {
+      "path": "src/wire/decode.rs",
+      "content": "use super::frame::{Frame, MAGIC, MAX_PAYLOAD};\n\nconst HEADER_LEN: usize = 11;\n\n#[derive(Debug, PartialEq, Eq)]\npub enum DecodeError {\n    Truncated { needed: usize, got: usize },\n    BadMagic,\n    PayloadTooLarge(usize),\n}\n\n/// Parses one frame from the start of `bytes` and returns it with the number of bytes consumed.\npub fn decode(bytes: &[u8]) -> Result<(Frame, usize), DecodeError> {\n    if bytes.len() < HEADER_LEN {\n        return Err(DecodeError::Truncated { needed: HEADER_LEN, got: bytes.len() });\n    }\n    if bytes[0..2] != MAGIC {\n        return Err(DecodeError::BadMagic);\n    }\n\n    let version = bytes[2];\n    let sensor_id = u16::from_be_bytes([bytes[3], bytes[4]]);\n    let timestamp_ms = u64::from(u32::from_be_bytes([bytes[5], bytes[6], bytes[7], bytes[8]]));\n    let payload_len = usize::from(u16::from_be_bytes([bytes[9], bytes[10]]));\n    if payload_len > MAX_PAYLOAD {\n        return Err(DecodeError::PayloadTooLarge(payload_len));\n    }\n\n    let total = HEADER_LEN + payload_len;\n    if bytes.len() < total {\n        return Err(DecodeError::Truncated { needed: total, got: bytes.len() });\n    }\n    let frame = Frame {\n        version,\n        sensor_id,\n        timestamp_ms,\n        payload: bytes[HEADER_LEN..total].to_vec(),\n    };\n    Ok((frame, total))\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "change-coupling",
+        "severity": "high",
+        "location": {
+          "file": "src/wire/decode.rs",
+          "line_start": 23,
+          "line_end": 24
+        },
+        "description": "The decoder repeats the wire layout by hand (hard-coded byte offsets), so it has to be edited whenever encode.rs changes, and the two are out of step. The encoder writes timestamp_ms as 8 bytes, matching the u64 field of Frame, for a 15-byte header; the decoder still reads a 4-byte timestamp at offsets 5..9, takes payload_len from offsets 9..11 and assumes an 11-byte header. Every frame produced by encode() is misread: the timestamp is the high half of the real value, the length comes from the middle of the timestamp, and the payload starts four bytes early, so frames decode to wrong data or fail as Truncated or PayloadTooLarge. The decoder must read 8 timestamp bytes and use a 15-byte header, ideally from layout constants shared with the encoder.",
+        "fix_available": true
+      },
+      {
+        "type": "change-coupling",
+        "severity": "high",
+        "location": {
+          "file": "src/wire/decode.rs",
+          "line_start": 3,
+          "line_end": 3
+        },
+        "description": "The decoder keeps its own copy of the header size, which has to change together with the field list in encode.rs, and it is stale: encode() writes magic (2), version (1), sensor_id (2), timestamp_ms (8) and payload_len (2), a 15-byte header, while HEADER_LEN is 11. The length check accepts inputs four bytes too short for a real header and the payload slice starts at offset 11, inside the header the encoder wrote, so every decoded payload is shifted by four bytes. The size should be 15 and should come from a constant shared with the encoder.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

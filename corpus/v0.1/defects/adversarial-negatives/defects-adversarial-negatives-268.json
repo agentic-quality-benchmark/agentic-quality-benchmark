@@ -1,0 +1,31 @@
+{
+  "id": "defects-adversarial-negatives-268",
+  "domain": "defects",
+  "category": "adversarial-negatives",
+  "language": "rust",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "postgres-types/src/geo_types_06.rs",
+      "content": "use bytes::BytesMut;\nuse fallible_iterator::FallibleIterator;\nuse geo_types_06::{Coordinate, LineString, Point, Rect};\nuse postgres_protocol::types;\nuse std::error::Error;\n\nuse crate::{FromSql, IsNull, ToSql, Type};\n\nimpl<'a> FromSql<'a> for Point<f64> {\n    fn from_sql(_: &Type, raw: &[u8]) -> Result<Self, Box<dyn Error + Sync + Send>> {\n        let point = types::point_from_sql(raw)?;\n        Ok(Point::new(point.x(), point.y()))\n    }\n\n    accepts!(POINT);\n}\n\nimpl ToSql for Point<f64> {\n    fn to_sql(&self, _: &Type, out: &mut BytesMut) -> Result<IsNull, Box<dyn Error + Sync + Send>> {\n        types::point_to_sql(self.x(), self.y(), out);\n        Ok(IsNull::No)\n    }\n\n    accepts!(POINT);\n    to_sql_checked!();\n}\n\nimpl<'a> FromSql<'a> for Rect<f64> {\n    fn from_sql(_: &Type, raw: &[u8]) -> Result<Self, Box<dyn Error + Sync + Send>> {\n        let rect = types::box_from_sql(raw)?;\n        Ok(Rect::new(\n            (rect.lower_left().x(), rect.lower_left().y()),\n            (rect.upper_right().x(), rect.upper_right().y()),\n        ))\n    }\n\n    accepts!(BOX);\n}\n\nimpl ToSql for Rect<f64> {\n    fn to_sql(&self, _: &Type, out: &mut BytesMut) -> Result<IsNull, Box<dyn Error + Sync + Send>> {\n        types::box_to_sql(self.min().x, self.min().y, self.max().x, self.max().y, out);\n        Ok(IsNull::No)\n    }\n\n    accepts!(BOX);\n    to_sql_checked!();\n}\n\nimpl<'a> FromSql<'a> for LineString<f64> {\n    fn from_sql(_: &Type, raw: &[u8]) -> Result<Self, Box<dyn Error + Sync + Send>> {\n        let path = types::path_from_sql(raw)?;\n        let points = path\n            .points()\n            .map(|p| Ok(Coordinate { x: p.x(), y: p.y() }))\n            .collect()?;\n        Ok(LineString(points))\n    }\n\n    accepts!(PATH);\n}\n\nimpl ToSql for LineString<f64> {\n    fn to_sql(&self, _: &Type, out: &mut BytesMut) -> Result<IsNull, Box<dyn Error + Sync + Send>> {\n        let closed = false; // always encode an open path from LineString\n        types::path_to_sql(closed, self.0.iter().map(|p| (p.x, p.y)), out)?;\n        Ok(IsNull::No)\n    }\n\n    accepts!(PATH);\n    to_sql_checked!();\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "stable-file:sfackler/rust-postgres:postgres-types/src/geo_types_06.rs@49ecba4d6d63",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:project-history",
+      "importer:stable-files-v1"
+    ],
+    "license": "Apache-2.0",
+    "source_url": "https://github.com/sfackler/rust-postgres/blob/49ecba4d6d63a588ed0c3605da139053550ca4ec/postgres-types/src/geo_types_06.rs",
+    "source_date": "2020-10-19",
+    "unchanged_until": "2026-12-05"
+  }
+}

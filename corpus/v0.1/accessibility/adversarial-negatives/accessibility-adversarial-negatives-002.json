@@ -1,0 +1,53 @@
+{
+  "id": "accessibility-adversarial-negatives-002",
+  "domain": "accessibility",
+  "category": "adversarial-negatives",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/documents/DocumentList.tsx",
+      "content": "import React from 'react';\n\nexport type DocumentKind = 'pdf' | 'spreadsheet' | 'image';\n\nexport interface ContractDocument {\n  id: string;\n  title: string;\n  kind: DocumentKind;\n  bytes: number;\n  url: string;\n  signed: boolean;\n  uploader: { name: string; avatarUrl: string };\n}\n\ninterface DocumentListProps {\n  documents: ContractDocument[];\n  onRequestSignature: (documentId: string) => void;\n}\n\nconst KIND_LABELS: Record<DocumentKind, string> = {\n  pdf: 'PDF',\n  spreadsheet: 'Spreadsheet',\n  image: 'Image',\n};\n\nfunction formatSize(bytes: number): string {\n  if (bytes < 1024 * 1024) {\n    return `${Math.max(1, Math.round(bytes / 1024))} KB`;\n  }\n  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;\n}\n\nfunction StateIcon({ signed }: { signed: boolean }) {\n  return (\n    <svg aria-hidden=\"true\" focusable=\"false\" width=\"14\" height=\"14\" viewBox=\"0 0 14 14\">\n      {signed ? <path d=\"M2 7l3 3 7-7\" fill=\"none\" stroke=\"currentColor\" strokeWidth=\"2\" /> : <circle cx=\"7\" cy=\"7\" r=\"5\" />}\n    </svg>\n  );\n}\n\nexport function DocumentList({ documents, onRequestSignature }: DocumentListProps) {\n  return (\n    <section aria-labelledby=\"documents-heading\">\n      <h2 id=\"documents-heading\">Contract documents</h2>\n      <ul className=\"document-list\">\n        {documents.map((doc) => (\n          <li key={doc.id} className=\"document-row\">\n            <img src={`/icons/filetype-${doc.kind}.svg`} alt=\"\" width={24} height={24} />\n            <div className=\"document-main\">\n              <a href={doc.url}>{doc.title}</a>\n              <span className=\"document-kind\">\n                {KIND_LABELS[doc.kind]}, {formatSize(doc.bytes)}\n              </span>\n            </div>\n            <span className=\"document-uploader\">\n              <img className=\"avatar\" src={doc.uploader.avatarUrl} alt=\"\" width={20} height={20} />\n              Uploaded by {doc.uploader.name}\n            </span>\n            <span className=\"document-state\">\n              <StateIcon signed={doc.signed} />\n              {doc.signed ? 'Signed' : 'Awaiting signature'}\n            </span>\n            {!doc.signed && (\n              <button\n                type=\"button\"\n                aria-label={`Request signature for ${doc.title}`}\n                onClick={() => onRequestSignature(doc.id)}\n              >\n                Request signature\n              </button>\n            )}\n          </li>\n        ))}\n      </ul>\n    </section>\n  );\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "src/documents/DocumentList.tsx",
+          "line_start": 48,
+          "line_end": 48
+        },
+        "reason": "The file type icon is decorative: the same information is given as text right beside it by KIND_LABELS (\"PDF\", \"Spreadsheet\", \"Image\"). An empty alt is the correct treatment under WCAG 1.1.1; a non-empty alt would make screen readers announce the type twice."
+      },
+      {
+        "location": {
+          "file": "src/documents/DocumentList.tsx",
+          "line_start": 56,
+          "line_end": 56
+        },
+        "reason": "The avatar sits next to the text \"Uploaded by {name}\", which already identifies the person. The image adds no information, so alt=\"\" is correct and avoids repeating the name."
+      },
+      {
+        "location": {
+          "file": "src/documents/DocumentList.tsx",
+          "line_start": 35,
+          "line_end": 37
+        },
+        "reason": "The state icon is hidden from assistive technology on purpose because the state is always written out next to it as \"Signed\" or \"Awaiting signature\". The information is available as text, so the SVG needs no text alternative of its own."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "mimics": "WCAG-1.1.1",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "id": "defects-adversarial-negatives-209",
+  "domain": "defects",
+  "category": "adversarial-negatives",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/components/button-minor/button-minor.style.ts",
+      "content": "import styled, { css } from \"styled-components\";\nimport Button from \"../button\";\nimport { ButtonMinorProps } from \"./button-minor.component\";\n\nimport StyledIcon from \"../icon/icon.style\";\nimport StyledLoaderSquare from \"../loader/loader-square.style\";\n\nfunction makeColors(color: string) {\n  return `\n    color: ${color};\n    ${StyledIcon} {\n      color: ${color};\n    }\n    ${StyledLoaderSquare} {\n      background-color: ${color};\n    }\n  `;\n}\n\nconst StyledButtonMinor = styled(Button)<ButtonMinorProps>`\n  border-radius: var(--borderRadius050);\n\n  ${({ children }) =>\n    !children &&\n    css`\n      ${StyledIcon} {\n        position: absolute;\n      }\n    `}\n\n  ${({ buttonType, destructive, disabled }) =>\n    !destructive &&\n    !disabled &&\n    css`\n      ${buttonType === \"primary\" &&\n      `\n        background: var(--colorsActionMinor500);\n        border-color: var(--colorsActionMinorTransparent);\n        ${makeColors(\"var(--colorsActionMinorYang100)\")}\n        &:hover {\n          background: var(--colorsActionMinor600);\n        }\n      `}\n\n      ${buttonType === \"secondary\" &&\n      `\n        background: transparent;\n        padding: var(--spacing100);\n        border-color: var(--colorsActionMinor500);\n        ${makeColors(\"var(--colorsActionMinor500)\")}\n        &:hover {\n          color: var(--colorsActionMinorYang100);\n          background: var(--colorsActionMinor600);\n        }\n      `}\n\n      ${buttonType === \"tertiary\" &&\n      `\n        background: transparent;\n        padding: var(--spacing100);\n        ${makeColors(\"var(--colorsActionMinor500)\")}\n        &:hover {\n          color: var(--colorsActionMinorYang100);\n          background: var(--colorsActionMinor600);\n        }\n      `}\n    `}\n    \n    ${({ isInPassword, disabled }) =>\n    isInPassword &&\n    !disabled &&\n    css`\n      ${StyledIcon} {\n        color: var(--colorsUtilityMajor300);\n      }\n\n      &:hover {\n        ${StyledIcon} {\n          color: var(--colorsUtilityMajor300);\n        }\n        color: var(--colorsActionMinor500);\n        background: transparent;\n      }\n    `}\n\n  ${({ size }) => css`\n    ${size === \"small\" &&\n    `\n      min-height: var(--sizing400);\n      padding: var(--spacing000) var(--spacing100) var(--spacing000)\n        var(--spacing100);\n    `}\n\n    ${size === \"medium\" &&\n    `\n      padding-left: var(--spacing150);\n      padding-right: var(--spacing150);\n    `}\n\n    ${size === \"large\" &&\n    `\n      padding-left: var(--spacing200);\n      padding-right: var(--spacing200);\n    `}\n  `}\n`;\n\nexport default StyledButtonMinor;\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "stable-file:Sage/carbon:src/components/button-minor/button-minor.style.ts@b728b60f8f09",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:project-history",
+      "importer:stable-files-v1"
+    ],
+    "license": "Apache-2.0",
+    "source_url": "https://github.com/Sage/carbon/blob/b728b60f8f09742f1407426671b2d3586ba8cc09/src/components/button-minor/button-minor.style.ts",
+    "source_date": "2024-11-12",
+    "unchanged_until": "2026-12-11"
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "id": "visual-regression-screenshot-mismatch-003",
+  "domain": "visual-regression",
+  "category": "screenshot-mismatch",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/components/FilterDrawer.tsx",
+      "content": "import { useEffect, useRef, type ReactNode } from 'react';\nimport './filter-drawer.css';\n\ninterface FilterDrawerProps {\n  open: boolean;\n  onClose: () => void;\n  children: ReactNode;\n}\n\nexport function FilterDrawer({ open, onClose, children }: FilterDrawerProps) {\n  const closeButtonRef = useRef<HTMLButtonElement>(null);\n\n  useEffect(() => {\n    if (open) {\n      closeButtonRef.current?.focus();\n    }\n  }, [open]);\n\n  useEffect(() => {\n    if (!open) {\n      return;\n    }\n    const onKeyDown = (event: KeyboardEvent) => {\n      if (event.key === 'Escape') {\n        onClose();\n      }\n    };\n    document.addEventListener('keydown', onKeyDown);\n    return () => document.removeEventListener('keydown', onKeyDown);\n  }, [open, onClose]);\n\n  return (\n    <aside\n      className={open ? 'filter-drawer is-open' : 'filter-drawer'}\n      role=\"dialog\"\n      aria-labelledby=\"filter-drawer-title\"\n      aria-hidden={!open}\n    >\n      <header className=\"filter-drawer__header\">\n        <h2 id=\"filter-drawer-title\">Filters</h2>\n        <button ref={closeButtonRef} type=\"button\" onClick={onClose} aria-label=\"Close filters\">\n          ×\n        </button>\n      </header>\n      <div className=\"filter-drawer__body\">{children}</div>\n    </aside>\n  );\n}\n"
+    },
+    {
+      "path": "src/components/filter-drawer.css",
+      "content": ".filter-drawer {\n  position: fixed;\n  top: 0;\n  right: 0;\n  bottom: 0;\n  z-index: 30;\n  display: flex;\n  flex-direction: column;\n  width: min(360px, 100vw);\n  background-color: #ffffff;\n  box-shadow: -8px 0 24px rgba(15, 23, 42, 0.16);\n  transform: translateX(100%);\n  visibility: hidden;\n  transition: transform 250ms ease-out, visibility 0s linear 250ms;\n}\n\n.filter-drawer.is-open {\n  transform: translateX(0);\n  visibility: visible;\n  transition-delay: 0s;\n}\n\n.filter-drawer__header {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  padding: 16px 20px;\n  border-bottom: 1px solid #e2e8f0;\n}\n\n.filter-drawer__header h2 {\n  margin: 0;\n  font-size: 1.125rem;\n}\n\n.filter-drawer__header button {\n  width: 32px;\n  height: 32px;\n  border: 0;\n  border-radius: 6px;\n  background: none;\n  font-size: 1.25rem;\n  line-height: 1;\n  cursor: pointer;\n}\n\n.filter-drawer__body {\n  flex: 1;\n  padding: 20px;\n  overflow-y: auto;\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .filter-drawer {\n    transition: none;\n  }\n}\n"
+    },
+    {
+      "path": "tests/visual/catalog-filters.spec.ts",
+      "content": "import { expect, test } from '@playwright/test';\n\nconst products = [\n  { id: 'p-101', name: 'Canvas tote', priceCents: 2400, colour: 'Natural' },\n  { id: 'p-102', name: 'Enamel mug', priceCents: 1600, colour: 'Forest' },\n  { id: 'p-103', name: 'Wool beanie', priceCents: 2900, colour: 'Charcoal' },\n];\n\ntest.beforeEach(async ({ page }) => {\n  await page.route('**/api/products*', (route) => route.fulfill({ json: products }));\n  await page.goto('/catalog');\n  await expect(page.getByRole('heading', { name: 'Catalog' })).toBeVisible();\n  await expect(page.getByText('Wool beanie')).toBeVisible();\n});\n\ntest('catalog, filters closed', async ({ page }) => {\n  await expect(page).toHaveScreenshot('catalog-default.png');\n});\n\ntest('catalog, filters open', async ({ page }) => {\n  await page.getByRole('button', { name: 'Filters' }).click();\n  await expect(page.getByRole('dialog', { name: 'Filters' })).toBeVisible();\n\n  expect(await page.screenshot()).toMatchSnapshot('catalog-filters-open.png');\n});\n\ntest('escape closes the filters', async ({ page }) => {\n  await page.getByRole('button', { name: 'Filters' }).click();\n  await expect(page.getByRole('dialog', { name: 'Filters' })).toBeVisible();\n\n  await page.keyboard.press('Escape');\n  await expect(page.getByRole('dialog', { name: 'Filters' })).toBeHidden();\n});\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "screenshot-mismatch",
+        "severity": "high",
+        "location": {
+          "file": "tests/visual/catalog-filters.spec.ts",
+          "line_start": 24,
+          "line_end": 24
+        },
+        "description": "The drawer slides in with a 250ms transform transition, and its `visibility` switches to visible at the start of that transition, so `toBeVisible()` passes while the panel is still off to the right. The test then takes one raw `page.screenshot()` and compares it with `toMatchSnapshot`. Unlike `toHaveScreenshot`, that path neither disables CSS transitions nor waits for two consecutive stable frames, so the image captures the drawer at an arbitrary point of its slide and differs from the baseline from run to run. Use `await expect(page).toHaveScreenshot('catalog-filters-open.png')` as the closed-state test does, or pass `animations: 'disabled'` to the screenshot.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

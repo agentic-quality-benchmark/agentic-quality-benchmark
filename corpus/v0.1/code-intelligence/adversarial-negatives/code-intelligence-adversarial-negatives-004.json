@@ -1,0 +1,49 @@
+{
+  "id": "code-intelligence-adversarial-negatives-004",
+  "domain": "code-intelligence",
+  "category": "adversarial-negatives",
+  "language": "java",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "pom.xml",
+      "content": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<project xmlns=\"http://maven.apache.org/POM/4.0.0\"\n         xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\n         xsi:schemaLocation=\"http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd\">\n  <modelVersion>4.0.0</modelVersion>\n\n  <groupId>com.meridian</groupId>\n  <artifactId>dispatch-web</artifactId>\n  <version>1.9.0</version>\n  <packaging>war</packaging>\n\n  <properties>\n    <maven.compiler.release>17</maven.compiler.release>\n    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>\n    <jackson.version>2.17.1</jackson.version>\n  </properties>\n\n  <dependencies>\n    <dependency>\n      <groupId>jakarta.servlet</groupId>\n      <artifactId>jakarta.servlet-api</artifactId>\n      <version>6.0.0</version>\n      <scope>provided</scope>\n    </dependency>\n    <dependency>\n      <groupId>com.fasterxml.jackson.core</groupId>\n      <artifactId>jackson-databind</artifactId>\n      <version>${jackson.version}</version>\n    </dependency>\n    <dependency>\n      <groupId>com.fasterxml.jackson.datatype</groupId>\n      <artifactId>jackson-datatype-jsr310</artifactId>\n      <version>${jackson.version}</version>\n    </dependency>\n  </dependencies>\n\n  <build>\n    <finalName>dispatch</finalName>\n    <plugins>\n      <plugin>\n        <groupId>org.apache.maven.plugins</groupId>\n        <artifactId>maven-war-plugin</artifactId>\n        <version>3.4.0</version>\n      </plugin>\n    </plugins>\n  </build>\n</project>\n"
+    },
+    {
+      "path": "src/main/java/com/meridian/dispatch/web/HealthServlet.java",
+      "content": "package com.meridian.dispatch.web;\n\nimport com.fasterxml.jackson.databind.ObjectMapper;\nimport com.fasterxml.jackson.databind.SerializationFeature;\nimport com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;\nimport jakarta.servlet.annotation.WebServlet;\nimport jakarta.servlet.http.HttpServlet;\nimport jakarta.servlet.http.HttpServletRequest;\nimport jakarta.servlet.http.HttpServletResponse;\nimport java.io.IOException;\nimport java.time.Duration;\nimport java.time.Instant;\n\n/** Answers the load balancer's health probe with the instance's start time and uptime. */\n@WebServlet(name = \"health\", urlPatterns = \"/healthz\")\npublic class HealthServlet extends HttpServlet {\n\n    private static final long serialVersionUID = 1L;\n\n    private static final ObjectMapper MAPPER = new ObjectMapper()\n            .registerModule(new JavaTimeModule())\n            .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);\n\n    public record Health(String status, Instant startedAt, Instant checkedAt, long uptimeSeconds) {}\n\n    private final Instant startedAt = Instant.now();\n\n    @Override\n    protected void doGet(HttpServletRequest request, HttpServletResponse response) throws IOException {\n        Instant now = Instant.now();\n        Health health = new Health(\"ok\", startedAt, now, Duration.between(startedAt, now).toSeconds());\n\n        response.setStatus(HttpServletResponse.SC_OK);\n        response.setContentType(\"application/json\");\n        response.setCharacterEncoding(\"UTF-8\");\n        response.setHeader(\"Cache-Control\", \"no-store\");\n        MAPPER.writeValue(response.getWriter(), health);\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "pom.xml",
+          "line_start": 21,
+          "line_end": 23
+        },
+        "reason": "The servlet API is used by the main code but has scope provided, so it is left out of the packaged artifact, which looks like a NoClassDefFoundError waiting to happen. The module is packaged as a war and runs inside a servlet container, which supplies the jakarta.servlet classes itself; provided is the required scope for that API, and bundling it in WEB-INF/lib would be the mistake."
+      },
+      {
+        "location": {
+          "file": "pom.xml",
+          "line_start": 27,
+          "line_end": 32
+        },
+        "reason": "Two Jackson artifacts are declared separately, which invites a version mismatch between them. Both take their version from the single jackson.version property, and jackson-core and jackson-annotations arrive transitively from databind at the matching version, so the Jackson modules stay aligned."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "mimics": "dependency-risk",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

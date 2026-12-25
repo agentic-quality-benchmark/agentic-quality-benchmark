@@ -1,0 +1,31 @@
+{
+  "id": "defects-adversarial-negatives-203",
+  "domain": "defects",
+  "category": "adversarial-negatives",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/fshtypes/Mapping.ts",
+      "content": "import { FshEntity } from '.';\nimport { InsertRule, MappingRule } from './rules';\nimport { EOL } from 'os';\nimport { fshifyString } from './common';\n\n/**\n * The Mapping class is used to contain mapping info for SDs\n */\nexport class Mapping extends FshEntity {\n  id: string;\n  source?: string;\n  target?: string;\n  description?: string;\n  title?: string;\n  rules: (MappingRule | InsertRule)[];\n\n  constructor(public name: string) {\n    super();\n    this.id = name; // init same as name\n    this.rules = [];\n  }\n\n  get constructorName() {\n    return 'Mapping';\n  }\n\n  metadataToFSH(): string {\n    const resultLines: string[] = [];\n    resultLines.push(`Mapping: ${this.name}`);\n    resultLines.push(`Id: ${this.id}`);\n    if (this.title) {\n      resultLines.push(`Title: \"${fshifyString(this.title)}\"`);\n    }\n    if (this.description) {\n      // Description can be a multiline string.\n      // If it contains newline characters, treat it as a multiline string.\n      if (this.description.indexOf('\\n') > -1) {\n        resultLines.push(`Description: \"\"\"${this.description}\"\"\"`);\n      } else {\n        resultLines.push(`Description: \"${fshifyString(this.description)}\"`);\n      }\n    }\n    if (this.source) {\n      resultLines.push(`Source: ${this.source}`);\n    }\n    if (this.target) {\n      resultLines.push(`Target: \"${fshifyString(this.target)}\"`);\n    }\n    return resultLines.join(EOL);\n  }\n\n  toFSH(): string {\n    const metadataFSH = this.metadataToFSH();\n    const rulesFSH = this.rules.map(r => r.toFSH()).join(EOL);\n    return `${metadataFSH}${rulesFSH.length ? EOL + rulesFSH : ''}`;\n  }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "stable-file:FHIR/sushi:src/fshtypes/Mapping.ts@41bf2d8ef292",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:project-history",
+      "importer:stable-files-v1"
+    ],
+    "license": "Apache-2.0",
+    "source_url": "https://github.com/FHIR/sushi/blob/41bf2d8ef292377bd0aef82ba198a9eae038e3a9/src/fshtypes/Mapping.ts",
+    "source_date": "2022-06-27",
+    "unchanged_until": "2024-07-23"
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "id": "chaos-resilience-cascade-failure-002",
+  "domain": "chaos-resilience",
+  "category": "cascade-failure",
+  "language": "typescript",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "src/catalog/product-page-service.ts",
+      "content": "export interface Product {\n  id: string;\n  title: string;\n  description: string;\n  imageUrls: string[];\n}\n\nexport interface Price {\n  amountMinor: number;\n  currency: string;\n}\n\nexport interface ReviewSummary {\n  averageRating: number;\n  reviewCount: number;\n}\n\nexport interface ProductRef {\n  id: string;\n  title: string;\n}\n\n/**\n * View model of the product detail page. The reviews panel and the\n * recommendations carousel are supplementary: the page is rendered without\n * them when `reviews` is null or `recommendations` is empty.\n */\nexport interface ProductPage {\n  product: Product;\n  price: Price;\n  reviews: ReviewSummary | null;\n  recommendations: ProductRef[];\n}\n\nexport interface JsonFetcher {\n  getJson<T>(url: string, options: { timeoutMs: number }): Promise<T>;\n}\n\nexport interface Endpoints {\n  catalog: string;\n  pricing: string;\n  reviews: string;\n  recommendations: string;\n}\n\nconst MAX_RECOMMENDATIONS = 8;\n\nexport class ProductPageService {\n  constructor(\n    private readonly http: JsonFetcher,\n    private readonly endpoints: Endpoints,\n  ) {}\n\n  async load(productId: string, shopperId: string | null): Promise<ProductPage> {\n    const id = encodeURIComponent(productId);\n\n    const [product, price, reviews, recommendations] = await Promise.all([\n      this.http.getJson<Product>(`${this.endpoints.catalog}/products/${id}`, { timeoutMs: 800 }),\n      this.http.getJson<Price>(`${this.endpoints.pricing}/prices/${id}`, { timeoutMs: 800 }),\n      this.http.getJson<ReviewSummary>(`${this.endpoints.reviews}/summaries/${id}`, { timeoutMs: 1500 }),\n      this.loadRecommendations(id, shopperId),\n    ]);\n\n    return {\n      product,\n      price,\n      reviews: reviews.reviewCount > 0 ? reviews : null,\n      recommendations: recommendations.filter((ref) => ref.id !== product.id).slice(0, MAX_RECOMMENDATIONS),\n    };\n  }\n\n  private loadRecommendations(encodedProductId: string, shopperId: string | null): Promise<ProductRef[]> {\n    const params = new URLSearchParams({ limit: String(MAX_RECOMMENDATIONS + 1) });\n    if (shopperId !== null) {\n      params.set('shopper', shopperId);\n    }\n    const url = `${this.endpoints.recommendations}/similar/${encodedProductId}?${params.toString()}`;\n    return this.http.getJson<ProductRef[]>(url, { timeoutMs: 1500 });\n  }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "cascade-failure",
+        "severity": "high",
+        "location": {
+          "file": "src/catalog/product-page-service.ts",
+          "line_start": 57,
+          "line_end": 62
+        },
+        "description": "The review summary and the recommendations are fetched in the same Promise.all as the product and its price, so a rejection or timeout of either supplementary call rejects the whole load. The page model declares both as optional (reviews may be null, recommendations may be empty), yet an outage of the reviews or recommendations service makes every product page fail, and their 1500 ms timeouts also set the latency of the page. The two optional calls should be settled separately and fall back to null and an empty list.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

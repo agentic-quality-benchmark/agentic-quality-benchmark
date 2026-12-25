@@ -1,0 +1,31 @@
+{
+  "id": "defects-adversarial-negatives-238",
+  "domain": "defects",
+  "category": "adversarial-negatives",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "packages/core/src/WriteApi.ts",
+      "content": "import {Point, PointSettings} from './Point'\n\n/**\n * Asynchronous API that writes time-series data into InfluxDB.\n * This API always buffers points/lines to create batches under the hood\n * to optimize data transfer to InfluxDB server, use `flush` to send\n * the buffered data to InfluxDB immediately.\n */\nexport default interface WriteApi extends PointSettings {\n  /**\n   * Instructs to use the following default tags  when writing points.\n   * Not applicable for writing records/lines.\n   * @param tags - default tags\n   * @returns this\n   */\n  useDefaultTags(tags: {[key: string]: string}): WriteApi\n\n  /**\n   * Write a line of [Line Protocol](https://bit.ly/2QL99fu).\n   *\n   * @param record - line of InfluxDB Line Protocol\n   */\n  writeRecord(record: string): void\n\n  /**\n   * Write lines of [Line Protocol](https://bit.ly/2QL99fu).\n   *\n   * @param records - lines in InfluxDB Line Protocol\n   */\n  writeRecords(records: Array<string>): void\n\n  /**\n   * Write point.\n   *\n   * @param point - point to write\n   */\n  writePoint(point: Point): void\n\n  /**\n   * Write points.\n   *\n   * @param points - points to write\n   */\n  writePoints(points: ArrayLike<Point>): void\n\n  /**\n   * Flushes pending writes to the server.\n   * @param withRetryBuffer - flush also all the scheduled retries\n   * @returns completition promise\n   */\n  flush(withRetryBuffer?: boolean): Promise<void>\n\n  /**\n   * Flushes this writer and cancels retries of write operations that failed.\n   * @returns completition promise\n   */\n  close(): Promise<void>\n\n  /**\n   * Unlike close, dispose simply quits without trying to flush\n   * the buffered data.\n   * @returns count of points that were not written to InfluxDB\n   */\n  dispose(): number\n\n  /**\n   * HTTP path and query parameters of InfluxDB query API. It is\n   * automatically initialized to `/api/v2/write?org=...`,\n   * but it can be changed after the API is obtained.\n   */\n  path: string\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "stable-file:influxdata/influxdb-client-js:packages/core/src/WriteApi.ts@cfc7607835a2",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:project-history",
+      "importer:stable-files-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/influxdata/influxdb-client-js/blob/cfc7607835a2b144d3e397410dc22806ea7933d9/packages/core/src/WriteApi.ts",
+    "source_date": "2022-10-03",
+    "unchanged_until": "2024-10-02"
+  }
+}

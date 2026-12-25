@@ -1,0 +1,31 @@
+{
+  "id": "defects-adversarial-negatives-226",
+  "domain": "defects",
+  "category": "adversarial-negatives",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/helpers/fixes.ts",
+      "content": "import fs from 'fs'\nimport readline from 'readline'\n\nimport { getAllFiles } from './files'\nimport { UploadLogger } from './logger'\n\nexport const FIXES_HEADER = '# path=fixes\\n'\n\nexport async function generateFixes(projectRoot: string): Promise<string> {\n  // Fake out the UploaderArgs as they are not needed\n  const allFiles = await getAllFiles(projectRoot, projectRoot, {\n    flags: '',\n    slug: '',\n    upstream: '',\n  })\n\n  const allAdjustments: string[] = []\n  const EMPTYLINE = /^\\s*$/mg\n  // { or }\n  const SYNTAXBRACKET = /^\\s*[{}]\\s*(\\/\\/.*)?$/m\n  // [ or ]\n  const SYNTAXLIST = /^\\s*[[\\]]\\s*(\\/\\/.*)?$/m\n  // //\n  const SYNTAXCOMMENT = /^\\s*\\/\\/.*$/m\n  // /* or */\n  const SYNTAXBLOCK = /^\\s*(\\/\\*|\\*\\/).*$/m\n  // func {\n  const SYNTAXGOFUNC = /^\\s*func.*\\{\\s*$/mg\n\n  for (const file of allFiles) {\n    let lineAdjustments: string[] = []\n\n    if (\n        file.match(/\\.c$/) ||\n        file.match(/\\.cpp$/) ||\n        file.match(/\\.h$/) ||\n        file.match(/\\.hpp$/) ||\n        file.match(/\\.m$/) ||\n        file.match(/\\.swift$/) ||\n        file.match(/\\.vala$/)\n    ) {\n      lineAdjustments = await getMatchedLines(file, [EMPTYLINE, SYNTAXBRACKET])\n    } else if (\n        file.match(/\\.php$/)\n    ) {\n      lineAdjustments = await getMatchedLines(file, [SYNTAXBRACKET, SYNTAXLIST])\n    } else if (\n        file.match(/\\.go$/)\n    ) {\n      lineAdjustments = await getMatchedLines(file, [EMPTYLINE, SYNTAXCOMMENT, SYNTAXBLOCK, SYNTAXBRACKET, SYNTAXGOFUNC])\n    } else if (\n        file.match(/\\.kt$/)\n    ) {\n      lineAdjustments = await getMatchedLines(file, [SYNTAXBRACKET, SYNTAXCOMMENT])\n    }\n\n    if (lineAdjustments.length > 0) {\n      UploadLogger.verbose(`Matched file ${file} for adjustments: ${lineAdjustments.join(',')}`)\n      allAdjustments.push(`${file}:${lineAdjustments.join(',')}\\n`)\n    }\n  }\n  return allAdjustments.join('')\n}\n\nasync function getMatchedLines(file: string, matchers: RegExp[]): Promise<string[]> {\n  const fileStream = fs.createReadStream(file)\n  const rl = readline.createInterface({\n    input: fileStream,\n    crlfDelay: Infinity\n  });\n\n  const matchedLines: string[] = []\n  let lineNumber = 1\n\n  for await (const line of rl) {\n    for (const matcher of matchers) {\n      if (line.match(matcher)) {\n        matchedLines.push(lineNumber.toString())\n        break\n      }\n    }\n    lineNumber++\n  }\n  return matchedLines\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "stable-file:codecov/uploader:src/helpers/fixes.ts@b0a133ac8824",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:project-history",
+      "importer:stable-files-v1"
+    ],
+    "license": "Apache-2.0",
+    "source_url": "https://github.com/codecov/uploader/blob/b0a133ac882422782fe225187ea831cc743b79e1/src/helpers/fixes.ts",
+    "source_date": "2023-02-27",
+    "unchanged_until": "2025-03-27"
+  }
+}

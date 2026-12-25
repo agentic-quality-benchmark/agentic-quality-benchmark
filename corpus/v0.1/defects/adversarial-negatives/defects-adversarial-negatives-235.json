@@ -1,0 +1,31 @@
+{
+  "id": "defects-adversarial-negatives-235",
+  "domain": "defects",
+  "category": "adversarial-negatives",
+  "language": "rust",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "engine/src/conversion/analysis/fun/overload_tracker.rs",
+      "content": "// Copyright 2020 Google LLC\n//\n// Licensed under the Apache License, Version 2.0 <LICENSE-APACHE or\n// https://www.apache.org/licenses/LICENSE-2.0> or the MIT license\n// <LICENSE-MIT or https://opensource.org/licenses/MIT>, at your\n// option. This file may not be copied, modified, or distributed\n// except according to those terms.\n\nuse std::collections::HashMap;\n\ntype Offsets = HashMap<String, usize>;\n\n/// Registry of all the overloads of a function found within a given\n/// namespace (i.e. mod in bindgen's output). If necessary we'll append\n/// a _nnn suffix to a function's Rust name to disambiguate overloads.\n/// Note that this is NOT necessarily the same as the suffix added by\n/// bindgen to disambiguate overloads it discovers. Its suffix is\n/// global across all functions, whereas ours is local within a given\n/// type.\n/// If bindgen adds a suffix it will be included in 'found_name'\n/// but not 'original_name' which is an annotation added by our autocxx-bindgen\n/// fork.\n#[derive(Default)]\npub(crate) struct OverloadTracker {\n    offset_by_name: Offsets,\n    offset_by_type_and_name: HashMap<String, Offsets>,\n}\n\nimpl OverloadTracker {\n    pub(crate) fn get_function_real_name(&mut self, found_name: String) -> String {\n        self.get_name(None, found_name)\n    }\n\n    pub(crate) fn get_method_real_name(&mut self, type_name: &str, found_name: String) -> String {\n        self.get_name(Some(type_name), found_name)\n    }\n\n    fn get_name(&mut self, type_name: Option<&str>, cpp_method_name: String) -> String {\n        let registry = match type_name {\n            Some(type_name) => self\n                .offset_by_type_and_name\n                .entry(type_name.to_string())\n                .or_default(),\n            None => &mut self.offset_by_name,\n        };\n        let offset = registry.entry(cpp_method_name.clone()).or_default();\n        let this_offset = *offset;\n        *offset += 1;\n        if this_offset == 0 {\n            cpp_method_name\n        } else {\n            format!(\"{cpp_method_name}{this_offset}\")\n        }\n    }\n}\n\n#[cfg(test)]\nmod tests {\n    use super::OverloadTracker;\n\n    #[test]\n    fn test_by_function() {\n        let mut ot = OverloadTracker::default();\n        assert_eq!(ot.get_function_real_name(\"bob\".into()), \"bob\");\n        assert_eq!(ot.get_function_real_name(\"bob\".into()), \"bob1\");\n        assert_eq!(ot.get_function_real_name(\"bob\".into()), \"bob2\");\n    }\n\n    #[test]\n    fn test_by_method() {\n        let mut ot = OverloadTracker::default();\n        assert_eq!(ot.get_method_real_name(\"Ty1\", \"bob\".into()), \"bob\");\n        assert_eq!(ot.get_method_real_name(\"Ty1\", \"bob\".into()), \"bob1\");\n        assert_eq!(ot.get_method_real_name(\"Ty2\", \"bob\".into()), \"bob\");\n        assert_eq!(ot.get_method_real_name(\"Ty2\", \"bob\".into()), \"bob1\");\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "stable-file:google/autocxx:engine/src/conversion/analysis/fun/overload_tracker.rs@b9550bda788c",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:project-history",
+      "importer:stable-files-v1"
+    ],
+    "license": "Apache-2.0",
+    "source_url": "https://github.com/google/autocxx/blob/b9550bda788ce0e291c2b5b7d77c58f201b7dcdb/engine/src/conversion/analysis/fun/overload_tracker.rs",
+    "source_date": "2023-08-25",
+    "unchanged_until": "2026-09-15"
+  }
+}

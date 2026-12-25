@@ -1,0 +1,50 @@
+{
+  "id": "chaos-resilience-timeout-handling-006",
+  "domain": "chaos-resilience",
+  "category": "timeout-handling",
+  "language": "rust",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "src/auth/introspection.rs",
+      "content": "use std::time::Duration;\n\nuse rand::Rng;\nuse reqwest::{Client, StatusCode};\nuse serde::Deserialize;\nuse thiserror::Error;\nuse tokio::time::{sleep, timeout};\n\n/// Time the API gateway allows for resolving a bearer token before it rejects the request.\nconst LOOKUP_DEADLINE: Duration = Duration::from_millis(1500);\nconst ATTEMPT_TIMEOUT: Duration = Duration::from_secs(5);\nconst MAX_ATTEMPTS: u32 = 3;\nconst BACKOFF_BASE_MS: u64 = 50;\n\n#[derive(Debug, Deserialize)]\npub struct Claims {\n    pub active: bool,\n    pub sub: Option<String>,\n    pub scope: Option<String>,\n    pub exp: Option<u64>,\n}\n\n#[derive(Debug, Error)]\npub enum IntrospectError {\n    #[error(\"token introspection did not complete within the lookup deadline\")]\n    DeadlineExceeded,\n    #[error(\"identity provider answered {0}\")]\n    Status(StatusCode),\n    #[error(\"identity provider request failed: {0}\")]\n    Transport(#[from] reqwest::Error),\n}\n\npub struct Introspector {\n    http: Client,\n    endpoint: String,\n    client_id: String,\n    client_secret: String,\n}\n\nimpl Introspector {\n    pub fn new(http: Client, endpoint: String, client_id: String, client_secret: String) -> Self {\n        Self { http, endpoint, client_id, client_secret }\n    }\n\n    pub async fn introspect(&self, token: &str) -> Result<Claims, IntrospectError> {\n        match timeout(LOOKUP_DEADLINE, self.introspect_with_retry(token)).await {\n            Ok(result) => result,\n            Err(_) => Err(IntrospectError::DeadlineExceeded),\n        }\n    }\n\n    /// Repeats the lookup on transport errors, timeouts and 5xx answers.\n    async fn introspect_with_retry(&self, token: &str) -> Result<Claims, IntrospectError> {\n        let mut attempt = 0;\n        loop {\n            attempt += 1;\n            let error = match self.request(token).await {\n                Ok(claims) => return Ok(claims),\n                Err(IntrospectError::Status(status)) if !status.is_server_error() => {\n                    return Err(IntrospectError::Status(status));\n                }\n                Err(error) => error,\n            };\n            if attempt == MAX_ATTEMPTS {\n                return Err(error);\n            }\n            let ceiling = BACKOFF_BASE_MS << attempt;\n            let pause = rand::thread_rng().gen_range(0..=ceiling);\n            sleep(Duration::from_millis(pause)).await;\n        }\n    }\n\n    async fn request(&self, token: &str) -> Result<Claims, IntrospectError> {\n        let response = self\n            .http\n            .post(&self.endpoint)\n            .timeout(ATTEMPT_TIMEOUT)\n            .basic_auth(&self.client_id, Some(&self.client_secret))\n            .form(&[(\"token\", token), (\"token_type_hint\", \"access_token\")])\n            .send()\n            .await?;\n        if !response.status().is_success() {\n            return Err(IntrospectError::Status(response.status()));\n        }\n        Ok(response.json::<Claims>().await?)\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "timeout-handling",
+        "severity": "medium",
+        "location": {
+          "file": "src/auth/introspection.rs",
+          "line_start": 10,
+          "line_end": 11
+        },
+        "description": "The per-attempt timeout (5 s) is longer than the deadline around the whole retry loop (1.5 s). An attempt that stalls can therefore never time out by itself: the outer timeout fires first and cancels the loop, so the retry on timeouts that introspect_with_retry is written for never runs. One stalled connection or slow provider node fails the token lookup with DeadlineExceeded after 1.5 s although a second attempt would have fitted. The attempt timeout must be a fraction of the deadline (for example 400 ms for three attempts).",
+        "fix_available": true
+      },
+      {
+        "type": "timeout-handling",
+        "severity": "medium",
+        "location": {
+          "file": "src/auth/introspection.rs",
+          "line_start": 77,
+          "line_end": 77
+        },
+        "description": "Each attempt is sent with a 5 s request timeout, but the whole retry loop runs inside timeout(LOOKUP_DEADLINE, ...) of 1.5 s. The request timeout applied here can never fire: a stalled attempt is cut off by the outer deadline first, which drops the loop, so the retry on timeouts never happens and the lookup fails with DeadlineExceeded after one attempt. The timeout set on the request must be well below the lookup deadline so that a stalled attempt ends in time for another one.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

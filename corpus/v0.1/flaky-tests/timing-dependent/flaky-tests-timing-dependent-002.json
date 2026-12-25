@@ -1,0 +1,43 @@
+{
+  "id": "flaky-tests-timing-dependent-002",
+  "domain": "flaky-tests",
+  "category": "timing-dependent",
+  "language": "python",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "app/notifications/dispatcher.py",
+      "content": "import logging\nimport queue\nimport threading\n\nlogger = logging.getLogger(__name__)\n\n\nclass Dispatcher:\n    \"\"\"Hands queued notifications to a transport on a background thread.\"\"\"\n\n    def __init__(self, transport):\n        self._transport = transport\n        self._queue = queue.Queue()\n        self._stopped = threading.Event()\n        self._thread = threading.Thread(target=self._run, name=\"dispatcher\", daemon=True)\n\n    def start(self):\n        self._thread.start()\n\n    def enqueue(self, recipient, body):\n        if self._stopped.is_set():\n            raise RuntimeError(\"dispatcher is stopped\")\n        self._queue.put((recipient, body))\n\n    def drain(self):\n        \"\"\"Block until every queued notification has been handed to the transport.\"\"\"\n        self._queue.join()\n\n    def stop(self):\n        \"\"\"Deliver what is queued, then end the background thread.\"\"\"\n        self._stopped.set()\n        self._queue.put(None)\n        self._thread.join()\n\n    def _run(self):\n        while True:\n            item = self._queue.get()\n            try:\n                if item is None:\n                    return\n                recipient, body = item\n                self._transport.send(recipient, body)\n            except Exception:\n                logger.exception(\"delivery failed\")\n            finally:\n                self._queue.task_done()\n"
+    },
+    {
+      "path": "tests/notifications/test_dispatcher.py",
+      "content": "import time\n\nimport pytest\n\nfrom app.notifications.dispatcher import Dispatcher\n\n\nclass RecordingTransport:\n    def __init__(self):\n        self.sent = []\n\n    def send(self, recipient, body):\n        self.sent.append((recipient, body))\n\n\nclass FailingOnceTransport(RecordingTransport):\n    def __init__(self):\n        super().__init__()\n        self._failed = False\n\n    def send(self, recipient, body):\n        if not self._failed:\n            self._failed = True\n            raise ConnectionError(\"smtp unavailable\")\n        super().send(recipient, body)\n\n\n@pytest.fixture\ndef running():\n    started = []\n\n    def start(transport):\n        dispatcher = Dispatcher(transport)\n        dispatcher.start()\n        started.append(dispatcher)\n        return dispatcher\n\n    yield start\n    for dispatcher in started:\n        dispatcher.stop()\n\n\ndef test_delivers_notifications_in_order(running):\n    transport = RecordingTransport()\n    dispatcher = running(transport)\n\n    dispatcher.enqueue(\"ana@example.com\", \"build 418 passed\")\n    dispatcher.enqueue(\"raj@example.com\", \"build 419 failed\")\n    dispatcher.drain()\n\n    assert transport.sent == [\n        (\"ana@example.com\", \"build 418 passed\"),\n        (\"raj@example.com\", \"build 419 failed\"),\n    ]\n\n\ndef test_delivers_a_single_notification(running):\n    transport = RecordingTransport()\n    dispatcher = running(transport)\n\n    dispatcher.enqueue(\"ops@example.com\", \"disk at 91%\")\n    time.sleep(0.01)\n\n    assert transport.sent == [(\"ops@example.com\", \"disk at 91%\")]\n\n\ndef test_keeps_delivering_after_a_failed_send(running):\n    transport = FailingOnceTransport()\n    dispatcher = running(transport)\n\n    dispatcher.enqueue(\"ana@example.com\", \"first\")\n    dispatcher.enqueue(\"ana@example.com\", \"second\")\n    dispatcher.drain()\n\n    assert transport.sent == [(\"ana@example.com\", \"second\")]\n\n\ndef test_enqueue_after_stop_is_rejected():\n    dispatcher = Dispatcher(RecordingTransport())\n    dispatcher.start()\n    dispatcher.stop()\n\n    with pytest.raises(RuntimeError):\n        dispatcher.enqueue(\"ana@example.com\", \"too late\")\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "timing-dependent",
+        "severity": "high",
+        "location": {
+          "file": "tests/notifications/test_dispatcher.py",
+          "line_start": 62,
+          "line_end": 64
+        },
+        "description": "The test waits a fixed 10 ms for the background thread to deliver the notification and then asserts on what was sent. Nothing ties the assertion to the delivery: if the dispatcher thread is not scheduled within 10 ms, as happens on a loaded CI machine, transport.sent is still empty and the test fails. Dispatcher.drain() blocks until the queue has been processed and should be used here, as the neighbouring tests do.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

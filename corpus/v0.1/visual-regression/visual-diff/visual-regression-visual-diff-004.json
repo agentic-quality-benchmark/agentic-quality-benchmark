@@ -1,0 +1,47 @@
+{
+  "id": "visual-regression-visual-diff-004",
+  "domain": "visual-regression",
+  "category": "visual-diff",
+  "language": "other",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "CHANGELOG.md",
+      "content": "# data-table.css\n\n## v2\n\n- Table bodies get zebra striping so wide rows are easier to follow.\n- Hover and selected-row highlights are unchanged.\n\n## v1\n\n- Base table, numeric columns, hover and selected-row states.\n"
+    },
+    {
+      "path": "src/styles/data-table-v1.css",
+      "content": ".data-table {\n  width: 100%;\n  border-collapse: collapse;\n  font-size: 0.875rem;\n  color: #1f2937;\n}\n\n.data-table th,\n.data-table td {\n  padding: 10px 12px;\n  text-align: left;\n  border-bottom: 1px solid #e5e7eb;\n}\n\n.data-table thead th {\n  font-weight: 600;\n  color: #4b5563;\n  background-color: #f9fafb;\n}\n\n.data-table th.is-numeric,\n.data-table td.is-numeric {\n  text-align: right;\n  font-variant-numeric: tabular-nums;\n}\n\n.data-table tbody tr:hover {\n  background-color: #f3f4f6;\n}\n\n.data-table tbody tr.is-selected {\n  background-color: #dbeafe;\n}\n\n.data-table tbody tr.is-selected td:first-child {\n  box-shadow: inset 3px 0 0 #2563eb;\n}\n\n.data-table caption {\n  padding: 8px 12px;\n  text-align: left;\n  font-weight: 600;\n  caption-side: top;\n}\n"
+    },
+    {
+      "path": "src/styles/data-table-v2.css",
+      "content": ".data-table {\n  width: 100%;\n  border-collapse: collapse;\n  font-size: 0.875rem;\n  color: #1f2937;\n}\n\n.data-table th,\n.data-table td {\n  padding: 10px 12px;\n  text-align: left;\n  border-bottom: 1px solid #e5e7eb;\n}\n\n.data-table thead th {\n  font-weight: 600;\n  color: #4b5563;\n  background-color: #f9fafb;\n}\n\n.data-table th.is-numeric,\n.data-table td.is-numeric {\n  text-align: right;\n  font-variant-numeric: tabular-nums;\n}\n\n.data-table tbody tr:hover {\n  background-color: #f3f4f6;\n}\n\n.data-table tbody tr.is-selected {\n  background-color: #dbeafe;\n}\n\n.data-table tbody tr.is-selected td:first-child {\n  box-shadow: inset 3px 0 0 #2563eb;\n}\n\n.data-table caption {\n  padding: 8px 12px;\n  text-align: left;\n  font-weight: 600;\n  caption-side: top;\n}\n\n.data-table tbody tr:nth-child(even) {\n  background-color: #f9fafb;\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "visual-diff",
+        "severity": "high",
+        "location": {
+          "file": "src/styles/data-table-v2.css",
+          "line_start": 46,
+          "line_end": 47
+        },
+        "description": "The new zebra rule has the same specificity (0,2,2) as `.data-table tbody tr:hover` and `.data-table tbody tr.is-selected` and comes after both, so it wins the cascade on even rows. Every second row no longer turns #f3f4f6 on hover and no longer shows the #dbeafe selected background (only the blue inset bar on the first cell remains). The changelog states that hover and selected highlights are unchanged. The stripe rule has to come before the hover and selected rules.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

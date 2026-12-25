@@ -1,0 +1,54 @@
+{
+  "id": "accessibility-contrast-failure-004",
+  "domain": "accessibility",
+  "category": "contrast-failure",
+  "language": "other",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "src/styles/theme.css",
+      "content": ":root {\n  --surface: #ffffff;\n  --surface-raised: #f4f5f7;\n  --text: #1a1d21;\n  --text-muted: #5b6470;\n  --accent: #1d4ed8;\n  --on-accent: #ffffff;\n  --radius: 0.5rem;\n}\n\n@media (prefers-color-scheme: dark) {\n  :root {\n    --surface: #1b1f24;\n    --surface-raised: #23282e;\n    --text: #e6e9ed;\n    --accent: #60a5fa;\n    --on-accent: #10131a;\n  }\n}\n\nbody {\n  margin: 0;\n  background: var(--surface);\n  color: var(--text);\n  font-family: system-ui, sans-serif;\n  font-size: 1rem;\n  line-height: 1.5;\n}\n\na {\n  color: var(--accent);\n}\n\n.page {\n  max-width: 48rem;\n  margin: 0 auto;\n  padding: 2rem 1rem;\n}\n\n.card {\n  margin-bottom: 1rem;\n  padding: 1rem 1.25rem;\n  border-radius: var(--radius);\n  background: var(--surface-raised);\n}\n\n.card-title {\n  margin: 0;\n  font-size: 1.125rem;\n}\n\n.card-meta {\n  margin: 0.25rem 0 0.75rem;\n  color: var(--text-muted);\n  font-size: 0.875rem;\n}\n\n.button {\n  display: inline-block;\n  padding: 0.5rem 1rem;\n  border: 0;\n  border-radius: var(--radius);\n  background: var(--accent);\n  color: var(--on-accent);\n  font: inherit;\n  font-weight: 600;\n  cursor: pointer;\n}\n"
+    },
+    {
+      "path": "src/pages/incidents.html",
+      "content": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <meta name=\"color-scheme\" content=\"light dark\">\n  <title>Open incidents - Relay status</title>\n  <link rel=\"stylesheet\" href=\"../styles/theme.css\">\n</head>\n<body>\n  <main class=\"page\">\n    <h1>Open incidents</h1>\n    <p>Two incidents are open. <a href=\"/incidents/history\">View incident history</a>.</p>\n\n    <article class=\"card\">\n      <h2 class=\"card-title\">Elevated error rate on the payments API</h2>\n      <p class=\"card-meta\">Opened 09:42 UTC by Priya Raman. Affects EU region. Last update 12 minutes ago.</p>\n      <button type=\"button\" class=\"button\">Acknowledge</button>\n    </article>\n\n    <article class=\"card\">\n      <h2 class=\"card-title\">Delayed webhook deliveries</h2>\n      <p class=\"card-meta\">Opened 08:15 UTC by Tom Okafor. Affects all regions. Last update 40 minutes ago.</p>\n      <button type=\"button\" class=\"button\">Acknowledge</button>\n    </article>\n  </main>\n</body>\n</html>\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "WCAG-1.4.3",
+        "severity": "high",
+        "location": {
+          "file": "src/styles/theme.css",
+          "line_start": 11,
+          "line_end": 17
+        },
+        "description": "The dark colour scheme redefines the surface, text and accent variables but not --text-muted, which keeps its light-scheme value #5b6470. In dark mode .card-meta (0.875rem, normal-size text) is therefore #5b6470 on the --surface-raised background #23282e, a contrast ratio of 2.48:1 (it would be 2.76:1 on --surface #1b1f24), well below the 4.5:1 that WCAG 1.4.3 requires. In the light scheme the same text is 5.5:1. Users whose system is set to dark cannot comfortably read who opened an incident, which region it affects and when it was last updated.",
+        "fix_available": true
+      },
+      {
+        "type": "WCAG-1.4.3",
+        "severity": "high",
+        "location": {
+          "file": "src/styles/theme.css",
+          "line_start": 54,
+          "line_end": 54
+        },
+        "description": "The other end of the same defect as the dark-scheme block that leaves --text-muted undefined: this is the rule where the stale value is used. .card-meta takes its colour from --text-muted, which in dark mode still has the light-scheme value #5b6470, and the text sits on the --surface-raised card background #23282e, a contrast ratio of 2.48:1 for 0.875rem normal-size text against the 4.5:1 that WCAG 1.4.3 requires. The incident metadata (who opened it, region, last update) is hard to read for users whose system is set to dark.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

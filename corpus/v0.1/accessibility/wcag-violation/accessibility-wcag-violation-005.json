@@ -1,0 +1,43 @@
+{
+  "id": "accessibility-wcag-violation-005",
+  "domain": "accessibility",
+  "category": "wcag-violation",
+  "language": "javascript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "public/index.html",
+      "content": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>Fenwick Freight - Home</title>\n  <link rel=\"stylesheet\" href=\"/css/site.css\">\n</head>\n<body>\n  <header>\n    <nav class=\"site-nav\" aria-label=\"Main\">\n      <ul class=\"menu\">\n        <li><a href=\"/\" aria-current=\"page\">Home</a></li>\n        <li class=\"has-submenu\">\n          <button type=\"button\" class=\"menu-trigger\" aria-expanded=\"false\" aria-controls=\"submenu-services\">\n            Services\n          </button>\n          <ul id=\"submenu-services\" class=\"submenu\" hidden>\n            <li><a href=\"/services/road\">Road haulage</a></li>\n            <li><a href=\"/services/sea\">Sea freight</a></li>\n            <li><a href=\"/services/customs\">Customs clearance</a></li>\n          </ul>\n        </li>\n        <li class=\"has-submenu\">\n          <button type=\"button\" class=\"menu-trigger\" aria-expanded=\"false\" aria-controls=\"submenu-tracking\">\n            Tracking\n          </button>\n          <ul id=\"submenu-tracking\" class=\"submenu\" hidden>\n            <li><a href=\"/tracking/consignment\">Track a consignment</a></li>\n            <li><a href=\"/tracking/proof-of-delivery\">Proof of delivery</a></li>\n          </ul>\n        </li>\n        <li><a href=\"/contact\">Contact</a></li>\n      </ul>\n    </nav>\n  </header>\n\n  <main>\n    <h1>Freight that arrives when we say it will</h1>\n    <p>Daily departures from six depots, with live tracking on every consignment.</p>\n    <p><a href=\"/quote\">Get a quote</a></p>\n  </main>\n\n  <script type=\"module\">\n    import { initSiteNav } from '/js/site-nav.js';\n\n    initSiteNav(document.querySelector('.site-nav'));\n  </script>\n</body>\n</html>\n"
+    },
+    {
+      "path": "public/js/site-nav.js",
+      "content": "const CLOSE_DELAY_MS = 200;\n\nfunction setOpen(item, open) {\n  const trigger = item.querySelector('.menu-trigger');\n  const submenu = document.getElementById(trigger.getAttribute('aria-controls'));\n  trigger.setAttribute('aria-expanded', String(open));\n  submenu.hidden = !open;\n}\n\nexport function initSiteNav(nav) {\n  const items = Array.from(nav.querySelectorAll('.has-submenu'));\n\n  items.forEach((item) => {\n    let closeTimer = null;\n\n    item.addEventListener('mouseenter', () => {\n      clearTimeout(closeTimer);\n      items.forEach((other) => {\n        if (other !== item) {\n          setOpen(other, false);\n        }\n      });\n      setOpen(item, true);\n    });\n\n    // A short delay keeps the submenu open while the pointer crosses the gap below the trigger.\n    item.addEventListener('mouseleave', () => {\n      closeTimer = setTimeout(() => setOpen(item, false), CLOSE_DELAY_MS);\n    });\n  });\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "WCAG-2.1.1",
+        "severity": "high",
+        "location": {
+          "file": "public/js/site-nav.js",
+          "line_start": 16,
+          "line_end": 28
+        },
+        "description": "The Services and Tracking submenus are opened only by the mouseenter and mouseleave listeners. The trigger buttons have no click or keydown handler, so pressing Enter or Space on a focused trigger does nothing, and the submenu lists stay hidden, which removes their links from the tab order. A keyboard user therefore cannot reach any of the five submenu pages from the navigation. WCAG 2.1.1 requires the menu to open from the keyboard, for example by toggling on the button's click event.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "id": "flaky-tests-order-dependent-005",
+  "domain": "flaky-tests",
+  "category": "order-dependent",
+  "language": "go",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "internal/session/token.go",
+      "content": "package session\n\nimport (\n\t\"errors\"\n\t\"time\"\n)\n\n// ErrInvalidTTL is returned when a token is requested with a non-positive lifetime.\nvar ErrInvalidTTL = errors.New(\"session: ttl must be positive\")\n\nvar now = time.Now\n\n// Token identifies a signed-in subject until it expires.\ntype Token struct {\n\tSubject   string\n\tExpiresAt time.Time\n}\n\n// Issue creates a token for subject that expires ttl from now.\nfunc Issue(subject string, ttl time.Duration) (Token, error) {\n\tif ttl <= 0 {\n\t\treturn Token{}, ErrInvalidTTL\n\t}\n\treturn Token{Subject: subject, ExpiresAt: now().Add(ttl)}, nil\n}\n\n// Expired reports whether the token's expiry time has been reached.\nfunc (t Token) Expired() bool {\n\treturn !now().Before(t.ExpiresAt)\n}\n"
+    },
+    {
+      "path": "internal/session/token_test.go",
+      "content": "package session\n\nimport (\n\t\"errors\"\n\t\"testing\"\n\t\"time\"\n)\n\nfunc TestTokenPastItsExpiryIsExpired(t *testing.T) {\n\ttok := Token{Subject: \"u-17\", ExpiresAt: time.Now().Add(-time.Minute)}\n\tif !tok.Expired() {\n\t\tt.Error(\"token that expired a minute ago is not reported as expired\")\n\t}\n}\n\nfunc TestIssueRejectsNonPositiveTTL(t *testing.T) {\n\tfor _, ttl := range []time.Duration{0, -time.Second} {\n\t\tif _, err := Issue(\"u-17\", ttl); !errors.Is(err, ErrInvalidTTL) {\n\t\t\tt.Errorf(\"Issue with ttl %v: got error %v, want ErrInvalidTTL\", ttl, err)\n\t\t}\n\t}\n}\n\nfunc TestTokenExpiresExactlyAtItsExpiryTime(t *testing.T) {\n\tat := time.Date(2025, time.March, 9, 8, 0, 0, 0, time.UTC)\n\tprev := now\n\tt.Cleanup(func() { now = prev })\n\ttok := Token{Subject: \"u-17\", ExpiresAt: at}\n\n\tnow = func() time.Time { return at.Add(-time.Nanosecond) }\n\tif tok.Expired() {\n\t\tt.Error(\"token reported as expired one nanosecond early\")\n\t}\n\tnow = func() time.Time { return at }\n\tif !tok.Expired() {\n\t\tt.Error(\"token not reported as expired at its expiry time\")\n\t}\n}\n\nfunc TestIssueSetsExpiryFromTTL(t *testing.T) {\n\tissuedAt := time.Date(2024, time.June, 1, 12, 0, 0, 0, time.UTC)\n\tnow = func() time.Time { return issuedAt }\n\n\ttok, err := Issue(\"u-17\", 30*time.Minute)\n\tif err != nil {\n\t\tt.Fatalf(\"Issue returned error: %v\", err)\n\t}\n\tif want := issuedAt.Add(30 * time.Minute); !tok.ExpiresAt.Equal(want) {\n\t\tt.Errorf(\"ExpiresAt = %v, want %v\", tok.ExpiresAt, want)\n\t}\n\tif tok.Subject != \"u-17\" {\n\t\tt.Errorf(\"Subject = %q, want u-17\", tok.Subject)\n\t}\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "order-dependent",
+        "severity": "medium",
+        "location": {
+          "file": "internal/session/token_test.go",
+          "line_start": 42,
+          "line_end": 42
+        },
+        "description": "TestIssueSetsExpiryFromTTL replaces the package-level now function with a clock fixed at 1 June 2024 and does not restore it (no t.Cleanup, unlike TestTokenExpiresExactlyAtItsExpiryTime). Every test that runs afterwards sees the frozen clock: TestTokenPastItsExpiryIsExpired builds its token from the real time.Now, which is later than the frozen clock, so Expired() returns false and it fails. The suite passes only in source order; go test -shuffle=on or -count=2 breaks it.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

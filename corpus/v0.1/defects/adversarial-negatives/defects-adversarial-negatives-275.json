@@ -1,0 +1,31 @@
+{
+  "id": "defects-adversarial-negatives-275",
+  "domain": "defects",
+  "category": "adversarial-negatives",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/formatters/price-formatter.ts",
+      "content": "import { isInteger, isNumber } from '../helpers/strict-type-checks';\n\nimport { IPriceFormatter } from './iprice-formatter';\n\nconst formatterOptions = {\n\tdecimalSign: '.',\n\tdecimalSignFractional: '\\'',\n};\n\n/**\n * @param value - The number of convert.\n * @param length - The length. Must be between 0 and 16 inclusive.\n */\nexport function numberToStringWithLeadingZero(value: number, length: number): string {\n\tif (!isNumber(value)) {\n\t\treturn 'n/a';\n\t}\n\n\tif (!isInteger(length)) {\n\t\tthrow new TypeError('invalid length');\n\t}\n\n\tif (length < 0 || length > 16) {\n\t\tthrow new TypeError('invalid length');\n\t}\n\n\tif (length === 0) {\n\t\treturn value.toString();\n\t}\n\n\tconst dummyString = '0000000000000000';\n\treturn (dummyString + value.toString()).slice(-length);\n}\n\nexport class PriceFormatter implements IPriceFormatter {\n\tprotected _fractionalLength: number | undefined;\n\tprivate readonly _priceScale: number;\n\tprivate readonly _minMove: number;\n\n\tpublic constructor(priceScale?: number, minMove?: number) {\n\t\tif (!minMove) {\n\t\t\tminMove = 1;\n\t\t}\n\n\t\tif (!isNumber(priceScale) || !isInteger(priceScale)) {\n\t\t\tpriceScale = 100;\n\t\t}\n\n\t\tif (priceScale < 0) {\n\t\t\tthrow new TypeError('invalid base');\n\t\t}\n\n\t\tthis._priceScale = priceScale;\n\t\tthis._minMove = minMove;\n\n\t\tthis._calculateDecimal();\n\t}\n\n\tpublic format(price: number): string {\n\t\t// \\u2212 is unicode's minus sign https://www.fileformat.info/info/unicode/char/2212/index.htm\n\t\t// we should use it because it has the same width as plus sign +\n\t\tconst sign = price < 0 ? '\\u2212' : '';\n\t\tprice = Math.abs(price);\n\n\t\treturn sign + this._formatAsDecimal(price);\n\t}\n\n\tprivate _calculateDecimal(): void {\n\t\t// check if this._base is power of 10\n\t\t// for double fractional _fractionalLength if for the main fractional only\n\t\tthis._fractionalLength = 0;\n\t\tif (this._priceScale > 0 && this._minMove > 0) {\n\t\t\tlet base = this._priceScale;\n\n\t\t\twhile (base > 1) {\n\t\t\t\tbase /= 10;\n\t\t\t\tthis._fractionalLength++;\n\t\t\t}\n\t\t}\n\t}\n\n\tprivate _formatAsDecimal(price: number): string {\n\t\tconst base = this._priceScale / this._minMove;\n\n\t\tlet intPart = Math.floor(price);\n\n\t\tlet fracString = '';\n\t\tconst fracLength = this._fractionalLength !== undefined ? this._fractionalLength : NaN;\n\t\tif (base > 1) {\n\t\t\tlet fracPart = +(Math.round(price * base) - intPart * base).toFixed(this._fractionalLength);\n\t\t\tif (fracPart >= base) {\n\t\t\t\tfracPart -= base;\n\t\t\t\tintPart += 1;\n\t\t\t}\n\n\t\t\tfracString = formatterOptions.decimalSign + numberToStringWithLeadingZero(+fracPart.toFixed(this._fractionalLength) * this._minMove, fracLength);\n\t\t} else {\n\t\t\t// should round int part to min move\n\t\t\tintPart = Math.round(intPart * base) / base;\n\t\t\t// if min move > 1, fractional part is always = 0\n\t\t\tif (fracLength > 0) {\n\t\t\t\tfracString = formatterOptions.decimalSign + numberToStringWithLeadingZero(0, fracLength);\n\t\t\t}\n\t\t}\n\n\t\treturn intPart.toFixed(0) + fracString;\n\t}\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "stable-file:tradingview/lightweight-charts:src/formatters/price-formatter.ts@1d49f27ce7aa",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:project-history",
+      "importer:stable-files-v1"
+    ],
+    "license": "Apache-2.0",
+    "source_url": "https://github.com/tradingview/lightweight-charts/blob/1d49f27ce7aa130ae0579dfdbb4ee2b7494c6c4e/src/formatters/price-formatter.ts",
+    "source_date": "2022-01-28",
+    "unchanged_until": "2024-02-26"
+  }
+}

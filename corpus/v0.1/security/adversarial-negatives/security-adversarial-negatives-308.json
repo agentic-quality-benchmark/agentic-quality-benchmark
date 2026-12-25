@@ -1,0 +1,61 @@
+{
+  "id": "security-adversarial-negatives-308",
+  "domain": "security",
+  "category": "adversarial-negatives",
+  "language": "go",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "internal/tracking/fetcher.go",
+      "content": "// Package tracking retrieves shipment status documents from carrier APIs.\npackage tracking\n\nimport (\n\t\"context\"\n\t\"errors\"\n\t\"fmt\"\n\t\"io\"\n\t\"net\"\n\t\"net/http\"\n\t\"net/netip\"\n\t\"net/url\"\n\t\"strings\"\n\t\"syscall\"\n\t\"time\"\n)\n\nconst (\n\tmaxURLLength = 2048\n\tmaxBodyBytes = 1 << 20\n)\n\nvar (\n\tErrRejectedURL = errors.New(\"tracking: URL is not a carrier status URL\")\n\tErrTooLarge    = errors.New(\"tracking: response exceeds 1 MiB\")\n\n\terrPeerRefused = errors.New(\"tracking: connection target refused\")\n)\n\nvar carrierHosts = map[string]bool{\n\t\"api.northsea-freight.example\": true,\n\t\"status.alpenpost.example\":     true,\n\t\"track.meridian-cargo.example\": true,\n}\n\n// Address ranges that are neither private nor link-local but still do not lead to a carrier.\nvar reservedRanges = []netip.Prefix{\n\tnetip.MustParsePrefix(\"0.0.0.0/8\"),\n\tnetip.MustParsePrefix(\"100.64.0.0/10\"),\n\tnetip.MustParsePrefix(\"192.0.0.0/24\"),\n\tnetip.MustParsePrefix(\"198.18.0.0/15\"),\n\tnetip.MustParsePrefix(\"240.0.0.0/4\"),\n\tnetip.MustParsePrefix(\"64:ff9b::/96\"),\n\tnetip.MustParsePrefix(\"2002::/16\"),\n}\n\n// Fetcher downloads status documents from URLs that customers paste into the tracking form.\ntype Fetcher struct {\n\tclient *http.Client\n}\n\nfunc NewFetcher() *Fetcher {\n\tdialer := &net.Dialer{Timeout: 5 * time.Second, Control: checkPeer}\n\ttransport := &http.Transport{\n\t\tDialContext:            dialer.DialContext,\n\t\tTLSHandshakeTimeout:    5 * time.Second,\n\t\tResponseHeaderTimeout:  10 * time.Second,\n\t\tMaxResponseHeaderBytes: 64 << 10,\n\t}\n\treturn &Fetcher{client: &http.Client{\n\t\tTransport: transport,\n\t\tTimeout:   20 * time.Second,\n\t\tCheckRedirect: func(*http.Request, []*http.Request) error {\n\t\t\treturn http.ErrUseLastResponse\n\t\t},\n\t}}\n}\n\n// checkPeer is called by the dialer for each connection, after name\n// resolution, with the IP address and port that are about to be dialled.\nfunc checkPeer(_, address string, _ syscall.RawConn) error {\n\taddrPort, err := netip.ParseAddrPort(address)\n\tif err != nil {\n\t\treturn errPeerRefused\n\t}\n\taddr := addrPort.Addr().Unmap()\n\tif addrPort.Port() != 443 || !addr.IsGlobalUnicast() || addr.IsPrivate() {\n\t\treturn errPeerRefused\n\t}\n\tfor _, reserved := range reservedRanges {\n\t\tif reserved.Contains(addr) {\n\t\t\treturn errPeerRefused\n\t\t}\n\t}\n\treturn nil\n}\n\n// Fetch returns the body of the status document at rawURL.\nfunc (f *Fetcher) Fetch(ctx context.Context, rawURL string) ([]byte, error) {\n\tif len(rawURL) > maxURLLength {\n\t\treturn nil, ErrRejectedURL\n\t}\n\ttarget, err := url.Parse(rawURL)\n\tif err != nil || target.Scheme != \"https\" || target.User != nil {\n\t\treturn nil, ErrRejectedURL\n\t}\n\tif port := target.Port(); port != \"\" && port != \"443\" {\n\t\treturn nil, ErrRejectedURL\n\t}\n\tif !carrierHosts[strings.ToLower(target.Hostname())] {\n\t\treturn nil, ErrRejectedURL\n\t}\n\n\treq, err := http.NewRequestWithContext(ctx, http.MethodGet, target.String(), nil)\n\tif err != nil {\n\t\treturn nil, ErrRejectedURL\n\t}\n\tresp, err := f.client.Do(req)\n\tif err != nil {\n\t\treturn nil, fmt.Errorf(\"tracking: request to %s failed: %w\", target.Hostname(), err)\n\t}\n\tdefer resp.Body.Close()\n\n\tif resp.StatusCode != http.StatusOK {\n\t\treturn nil, fmt.Errorf(\"tracking: %s answered with status %d\", target.Hostname(), resp.StatusCode)\n\t}\n\tbody, err := io.ReadAll(io.LimitReader(resp.Body, maxBodyBytes+1))\n\tif err != nil {\n\t\treturn nil, fmt.Errorf(\"tracking: reading the response from %s: %w\", target.Hostname(), err)\n\t}\n\tif len(body) > maxBodyBytes {\n\t\treturn nil, ErrTooLarge\n\t}\n\treturn body, nil\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "internal/tracking/fetcher.go",
+          "line_start": 108,
+          "line_end": 108
+        },
+        "reason": "The request goes to a caller-supplied URL, but only after the scheme was fixed to https, userinfo and other ports were refused and the host was matched exactly against a map of three carrier hosts. The client does not follow redirects, so a 3xx answer ends in the status error instead of a second request."
+      },
+      {
+        "location": {
+          "file": "internal/tracking/fetcher.go",
+          "line_start": 100,
+          "line_end": 100
+        },
+        "reason": "Checking the host name before the request does not leave a DNS rebinding gap here: the address check is not done on a separate lookup but in the dialer's Control hook, which sees the address of every connection that is opened, so a name that resolves to an internal address fails at connect time."
+      },
+      {
+        "location": {
+          "file": "internal/tracking/fetcher.go",
+          "line_start": 77,
+          "line_end": 77
+        },
+        "reason": "This test is not short of ranges. IsGlobalUnicast is false for loopback, link-local (which includes 169.254.169.254), multicast and unspecified addresses, IsPrivate covers RFC 1918 and fc00::/7, Unmap handles IPv4-mapped IPv6 forms, and the loop below adds carrier-grade NAT, NAT64, 6to4 and the other reserved blocks."
+      },
+      {
+        "location": {
+          "file": "internal/tracking/fetcher.go",
+          "line_start": 117,
+          "line_end": 117
+        },
+        "reason": "ReadAll is bounded by the LimitReader at one byte over the limit, which is how the code tells an oversized body from one of exactly the limit; the client also has an overall timeout and a response-header size limit."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "mimics": "ssrf",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "id": "chaos-resilience-cascade-failure-007",
+  "domain": "chaos-resilience",
+  "category": "cascade-failure",
+  "language": "rust",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "src/usage/recorder.rs",
+      "content": "use std::time::Duration;\n\nuse reqwest::Client;\nuse serde::Serialize;\nuse tokio::sync::mpsc;\nuse tracing::warn;\n\nconst QUEUE_CAPACITY: usize = 1024;\nconst BATCH_SIZE: usize = 100;\nconst FLUSH_TIMEOUT: Duration = Duration::from_secs(10);\n\n/// One API call, as shown on the customer's usage analytics dashboard.\n#[derive(Debug, Clone, Serialize)]\npub struct UsageEvent {\n    pub account_id: String,\n    pub endpoint: &'static str,\n    pub status: u16,\n    pub duration_ms: u32,\n    pub at_unix_ms: u64,\n}\n\n/// Handle through which request handlers report calls to the analytics pipeline.\n#[derive(Clone)]\npub struct UsageRecorder {\n    tx: mpsc::Sender<UsageEvent>,\n}\n\nimpl UsageRecorder {\n    /// Starts the background task that forwards events to the analytics ingest endpoint.\n    pub fn spawn(client: Client, ingest_url: String) -> Self {\n        let (tx, rx) = mpsc::channel(QUEUE_CAPACITY);\n        tokio::spawn(forward(rx, client, ingest_url));\n        Self { tx }\n    }\n\n    /// Awaited by every request handler once its response has been built, before it is returned.\n    pub async fn record(&self, event: UsageEvent) {\n        if self.tx.send(event).await.is_err() {\n            warn!(\"usage forwarder has stopped; event dropped\");\n        }\n    }\n}\n\nasync fn forward(mut rx: mpsc::Receiver<UsageEvent>, client: Client, ingest_url: String) {\n    let mut batch: Vec<UsageEvent> = Vec::with_capacity(BATCH_SIZE);\n    while rx.recv_many(&mut batch, BATCH_SIZE).await > 0 {\n        let result = client\n            .post(&ingest_url)\n            .timeout(FLUSH_TIMEOUT)\n            .json(&batch)\n            .send()\n            .await\n            .and_then(|response| response.error_for_status());\n        if let Err(err) = result {\n            warn!(error = %err, dropped = batch.len(), \"usage batch not delivered\");\n        }\n        batch.clear();\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "cascade-failure",
+        "severity": "high",
+        "location": {
+          "file": "src/usage/recorder.rs",
+          "line_start": 37,
+          "line_end": 38
+        },
+        "description": "record() awaits send() on a bounded channel, and every request handler awaits record() before returning its response. The forwarder drains at most 100 events per POST and waits up to 10 seconds for each POST, so when the analytics ingest endpoint is slow the 1024-slot queue fills and send() suspends every handler until a slot frees up. A slowdown of the analytics pipeline, whose events the forwarder already drops on error, thereby stalls the whole API. The request path should use try_send and drop (and count) the event when the queue is full.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

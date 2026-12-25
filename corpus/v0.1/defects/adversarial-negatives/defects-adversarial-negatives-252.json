@@ -1,0 +1,31 @@
+{
+  "id": "defects-adversarial-negatives-252",
+  "domain": "defects",
+  "category": "adversarial-negatives",
+  "language": "rust",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "crates/ordinals/src/etching.rs",
+      "content": "use super::*;\n\n#[derive(Default, Serialize, Deserialize, Debug, PartialEq, Copy, Clone, Eq)]\npub struct Etching {\n  pub divisibility: Option<u8>,\n  pub premine: Option<u128>,\n  pub rune: Option<Rune>,\n  pub spacers: Option<u32>,\n  pub symbol: Option<char>,\n  pub terms: Option<Terms>,\n  pub turbo: bool,\n}\n\nimpl Etching {\n  pub const MAX_DIVISIBILITY: u8 = 38;\n  pub const MAX_SPACERS: u32 = 0b00000111_11111111_11111111_11111111;\n\n  pub fn supply(&self) -> Option<u128> {\n    let premine = self.premine.unwrap_or_default();\n    let cap = self.terms.and_then(|terms| terms.cap).unwrap_or_default();\n    let amount = self\n      .terms\n      .and_then(|terms| terms.amount)\n      .unwrap_or_default();\n    premine.checked_add(cap.checked_mul(amount)?)\n  }\n}\n\n#[cfg(test)]\nmod tests {\n  use super::*;\n\n  #[test]\n  fn max_spacers() {\n    let mut rune = String::new();\n\n    for (i, c) in Rune(u128::MAX).to_string().chars().enumerate() {\n      if i > 0 {\n        rune.push('•');\n      }\n\n      rune.push(c);\n    }\n\n    assert_eq!(\n      Etching::MAX_SPACERS,\n      rune.parse::<SpacedRune>().unwrap().spacers\n    );\n  }\n\n  #[test]\n  fn supply() {\n    #[track_caller]\n    fn case(premine: Option<u128>, terms: Option<Terms>, supply: Option<u128>) {\n      assert_eq!(\n        Etching {\n          premine,\n          terms,\n          ..default()\n        }\n        .supply(),\n        supply,\n      );\n    }\n\n    case(None, None, Some(0));\n    case(Some(0), None, Some(0));\n    case(Some(1), None, Some(1));\n    case(\n      Some(1),\n      Some(Terms {\n        cap: None,\n        amount: None,\n        ..default()\n      }),\n      Some(1),\n    );\n\n    case(\n      None,\n      Some(Terms {\n        cap: None,\n        amount: None,\n        ..default()\n      }),\n      Some(0),\n    );\n\n    case(\n      Some(u128::MAX / 2 + 1),\n      Some(Terms {\n        cap: Some(u128::MAX / 2),\n        amount: Some(1),\n        ..default()\n      }),\n      Some(u128::MAX),\n    );\n\n    case(\n      Some(1000),\n      Some(Terms {\n        cap: Some(10),\n        amount: Some(100),\n        ..default()\n      }),\n      Some(2000),\n    );\n\n    case(\n      Some(u128::MAX),\n      Some(Terms {\n        cap: Some(1),\n        amount: Some(1),\n        ..default()\n      }),\n      None,\n    );\n\n    case(\n      Some(0),\n      Some(Terms {\n        cap: Some(1),\n        amount: Some(u128::MAX),\n        ..default()\n      }),\n      Some(u128::MAX),\n    );\n  }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "stable-file:ordinals/ord:crates/ordinals/src/etching.rs@91a14fd9ed02",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:project-history",
+      "importer:stable-files-v1"
+    ],
+    "license": "CC0-1.0",
+    "source_url": "https://github.com/ordinals/ord/blob/91a14fd9ed0270d021a0dac99087182c2cedeaae/crates/ordinals/src/etching.rs",
+    "source_date": "2024-04-22",
+    "unchanged_until": "2026-12-25"
+  }
+}

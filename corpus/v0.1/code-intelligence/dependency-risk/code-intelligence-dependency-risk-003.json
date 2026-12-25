@@ -1,0 +1,58 @@
+{
+  "id": "code-intelligence-dependency-risk-003",
+  "domain": "code-intelligence",
+  "category": "dependency-risk",
+  "language": "python",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "app/models/tariff.py",
+      "content": "from dataclasses import dataclass\nfrom decimal import Decimal\n\nfrom app.services.pricing import round_rate\n\n\n@dataclass(frozen=True)\nclass Tariff:\n    \"\"\"A carrier price plan: a fixed part plus a charge per kilogram.\"\"\"\n\n    code: str\n    carrier: str\n    base_rate: Decimal\n    per_kg: Decimal\n    max_weight_kg: Decimal\n\n    def accepts(self, weight_kg: Decimal) -> bool:\n        return Decimal(\"0\") < weight_kg <= self.max_weight_kg\n\n    def rate_for(self, weight_kg: Decimal) -> Decimal:\n        if not self.accepts(weight_kg):\n            raise ValueError(f\"{self.code} does not carry {weight_kg} kg\")\n        return round_rate(self.base_rate + self.per_kg * weight_kg)\n"
+    },
+    {
+      "path": "app/services/pricing.py",
+      "content": "from decimal import ROUND_HALF_UP, Decimal\n\nfrom app.models.tariff import Tariff\n\nRATE_STEP = Decimal(\"0.05\")\n\n\ndef round_rate(amount: Decimal) -> Decimal:\n    \"\"\"Round to the nearest five cents.\"\"\"\n    steps = (amount / RATE_STEP).quantize(Decimal(\"1\"), rounding=ROUND_HALF_UP)\n    return steps * RATE_STEP\n\n\ndef cheapest(tariffs: list[Tariff], weight_kg: Decimal) -> Tariff:\n    \"\"\"The tariff with the lowest rate among those that carry the weight.\"\"\"\n    candidates = [tariff for tariff in tariffs if tariff.accepts(weight_kg)]\n    if not candidates:\n        raise LookupError(f\"no tariff carries {weight_kg} kg\")\n    return min(candidates, key=lambda tariff: tariff.rate_for(weight_kg))\n"
+    },
+    {
+      "path": "app/services/quotes.py",
+      "content": "from dataclasses import dataclass\nfrom decimal import ROUND_HALF_UP, Decimal\n\nfrom app.models.tariff import Tariff\nfrom app.services.pricing import cheapest\n\nFUEL_SURCHARGE = Decimal(\"0.08\")\n\n\n@dataclass(frozen=True)\nclass Quote:\n    tariff_code: str\n    carrier: str\n    rate: Decimal\n    fuel_surcharge: Decimal\n\n    @property\n    def total(self) -> Decimal:\n        return self.rate + self.fuel_surcharge\n\n\ndef quote_parcel(tariffs: list[Tariff], weight_kg: Decimal) -> Quote:\n    tariff = cheapest(tariffs, weight_kg)\n    rate = tariff.rate_for(weight_kg)\n    surcharge = (rate * FUEL_SURCHARGE).quantize(Decimal(\"0.01\"), rounding=ROUND_HALF_UP)\n    return Quote(tariff.code, tariff.carrier, rate, surcharge)\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "dependency-risk",
+        "severity": "high",
+        "location": {
+          "file": "app/models/tariff.py",
+          "line_start": 4,
+          "line_end": 4
+        },
+        "description": "The model module imports from the service layer at module level, while app.services.pricing imports Tariff from this module at module level. The two modules form an import cycle that cannot be resolved: whichever is imported first, the second one runs `from ... import name` against a partially initialised module and Python raises ImportError (cannot import name ... from partially initialized module). app.services.quotes imports both, so no entry point can load the package. The model depends on a higher layer for a rounding helper; round_rate should live with the model or in a module that neither side imports back from.",
+        "fix_available": true
+      },
+      {
+        "type": "dependency-risk",
+        "severity": "high",
+        "location": {
+          "file": "app/services/pricing.py",
+          "line_start": 3,
+          "line_end": 3
+        },
+        "description": "This is the other end of the import cycle between app.services.pricing and app.models.tariff: pricing imports Tariff at module level while tariff imports round_rate from pricing at module level. Whichever module is imported first, the second runs its `from ... import name` against a partially initialised module and Python raises ImportError, so app.services.quotes, which imports both, cannot be loaded. The direction service -> model is the proper one; the cycle is broken by moving round_rate out of the service module so the model no longer imports back.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "id": "defects-adversarial-negatives-243",
+  "domain": "defects",
+  "category": "adversarial-negatives",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/lib/internal/helpers/polygon/hull.ts",
+      "content": "/*\n * Convex hull algorithm - Library (TypeScript)\n *\n * Copyright (c) 2021 Project Nayuki\n * https://www.nayuki.io/page/convex-hull-algorithm\n *\n * This program is free software: you can redistribute it and/or modify\n * it under the terms of the GNU Lesser General Public License as published by\n * the Free Software Foundation, either version 3 of the License, or\n * (at your option) any later version.\n *\n * This program is distributed in the hope that it will be useful,\n * but WITHOUT ANY WARRANTY; without even the implied warranty of\n * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the\n * GNU Lesser General Public License for more details.\n *\n * You should have received a copy of the GNU Lesser General Public License\n * along with this program (see COPYING.txt and COPYING.LESSER.txt).\n * If not, see <http://www.gnu.org/licenses/>.\n */\n\nexport interface Point {\n\tx: number;\n\ty: number;\n}\n\nexport type Polygon = Array<Point>;\n\n// Returns a new array of points representing the convex hull of\n// the given set of points. The convex hull excludes collinear points.\n// This algorithm runs in O(n log n) time.\nexport function makeHull<P extends Point>(points: Readonly<Array<P>>): Array<P> {\n\tconst newPoints: Array<P> = points.slice();\n\tnewPoints.sort(POINT_COMPARATOR);\n\treturn makeHullPresorted(newPoints);\n}\n\n// Returns the convex hull, assuming that each points[i] <= points[i + 1]. Runs in O(n) time.\nexport function makeHullPresorted<P extends Point>(points: Readonly<Array<P>>): Array<P> {\n\tif (points.length <= 1) return points.slice();\n\n\t// Andrew's monotone chain algorithm. Positive y coordinates correspond to \"up\"\n\t// as per the mathematical convention, instead of \"down\" as per the computer\n\t// graphics convention. This doesn't affect the correctness of the result.\n\n\tconst upperHull: Array<P> = [];\n\tfor (let i = 0; i < points.length; i++) {\n\t\tconst p: P = points[i];\n\t\twhile (upperHull.length >= 2) {\n\t\t\tconst q: P = upperHull[upperHull.length - 1];\n\t\t\tconst r: P = upperHull[upperHull.length - 2];\n\t\t\tif ((q.x - r.x) * (p.y - r.y) >= (q.y - r.y) * (p.x - r.x)) upperHull.pop();\n\t\t\telse break;\n\t\t}\n\t\tupperHull.push(p);\n\t}\n\tupperHull.pop();\n\n\tconst lowerHull: Array<P> = [];\n\tfor (let i = points.length - 1; i >= 0; i--) {\n\t\tconst p: P = points[i];\n\t\twhile (lowerHull.length >= 2) {\n\t\t\tconst q: P = lowerHull[lowerHull.length - 1];\n\t\t\tconst r: P = lowerHull[lowerHull.length - 2];\n\t\t\tif ((q.x - r.x) * (p.y - r.y) >= (q.y - r.y) * (p.x - r.x)) lowerHull.pop();\n\t\t\telse break;\n\t\t}\n\t\tlowerHull.push(p);\n\t}\n\tlowerHull.pop();\n\n\tif (\n\t\tupperHull.length == 1 &&\n\t\tlowerHull.length == 1 &&\n\t\tupperHull[0].x == lowerHull[0].x &&\n\t\tupperHull[0].y == lowerHull[0].y\n\t)\n\t\treturn upperHull;\n\telse return upperHull.concat(lowerHull);\n}\n\nexport function POINT_COMPARATOR(a: Point, b: Point): number {\n\tif (a.x < b.x) return -1;\n\telse if (a.x > b.x) return +1;\n\telse if (a.y < b.y) return -1;\n\telse if (a.y > b.y) return +1;\n\telse return 0;\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "stable-file:melt-ui/melt-ui:src/lib/internal/helpers/polygon/hull.ts@e41ecc5947c2",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:project-history",
+      "importer:stable-files-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/melt-ui/melt-ui/blob/e41ecc5947c24c35f2ad6fbf061ea408689c78ac/src/lib/internal/helpers/polygon/hull.ts",
+    "source_date": "2023-08-10",
+    "unchanged_until": "2025-09-30"
+  }
+}

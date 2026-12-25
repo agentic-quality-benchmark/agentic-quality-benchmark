@@ -1,0 +1,54 @@
+{
+  "id": "quality-duplication-005",
+  "domain": "quality",
+  "category": "duplication",
+  "language": "rust",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "src/billing/invoice.rs",
+      "content": "use std::fmt;\n\n#[derive(Debug, Clone, PartialEq, Eq)]\npub struct InvoiceLine {\n    pub sku: String,\n    pub quantity: u32,\n    pub unit_price_minor: u64,\n}\n\n#[derive(Debug, Clone, PartialEq, Eq)]\npub struct LineTotal {\n    pub sku: String,\n    pub gross_minor: u64,\n    pub discount_minor: u64,\n}\n\n#[derive(Debug, PartialEq, Eq)]\npub enum InvoiceError {\n    NoLines,\n    AmountTooLarge,\n    DiscountExceedsSubtotal { discount_minor: u64, subtotal_minor: u64 },\n}\n\nimpl fmt::Display for InvoiceError {\n    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {\n        match self {\n            Self::NoLines => write!(f, \"an invoice needs at least one line\"),\n            Self::AmountTooLarge => write!(f, \"invoice amount does not fit in 64 bits\"),\n            Self::DiscountExceedsSubtotal { discount_minor, subtotal_minor } => write!(\n                f,\n                \"discount {discount_minor} is larger than the subtotal {subtotal_minor}\"\n            ),\n        }\n    }\n}\n\nimpl std::error::Error for InvoiceError {}\n\n/// Computes the gross amount of every line and the part of the invoice discount it carries.\npub fn line_totals(lines: &[InvoiceLine], discount_minor: u64) -> Result<Vec<LineTotal>, InvoiceError> {\n    if lines.is_empty() {\n        return Err(InvoiceError::NoLines);\n    }\n    let mut gross = Vec::with_capacity(lines.len());\n    let mut subtotal_minor: u64 = 0;\n    for line in lines {\n        let amount = u64::from(line.quantity)\n            .checked_mul(line.unit_price_minor)\n            .ok_or(InvoiceError::AmountTooLarge)?;\n        subtotal_minor = subtotal_minor.checked_add(amount).ok_or(InvoiceError::AmountTooLarge)?;\n        gross.push(amount);\n    }\n    if discount_minor > subtotal_minor {\n        return Err(InvoiceError::DiscountExceedsSubtotal { discount_minor, subtotal_minor });\n    }\n    let discounts = spread_discount(discount_minor, &gross);\n    Ok(lines\n        .iter()\n        .zip(gross)\n        .zip(discounts)\n        .map(|((line, gross_minor), discount_minor)| LineTotal {\n            sku: line.sku.clone(),\n            gross_minor,\n            discount_minor,\n        })\n        .collect())\n}\n\n/// Splits the discount over the lines in proportion to their gross amounts.\nfn spread_discount(discount_minor: u64, gross: &[u64]) -> Vec<u64> {\n    let base: u128 = gross.iter().map(|amount| u128::from(*amount)).sum();\n    if base == 0 {\n        return vec![0; gross.len()];\n    }\n    let mut shares = Vec::with_capacity(gross.len());\n    let mut remainders = Vec::with_capacity(gross.len());\n    for (index, amount) in gross.iter().enumerate() {\n        let exact = u128::from(discount_minor) * u128::from(*amount);\n        shares.push((exact / base) as u64);\n        remainders.push((exact % base, index));\n    }\n    let mut left = discount_minor - shares.iter().sum::<u64>();\n    remainders.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));\n    for (_, index) in remainders {\n        if left == 0 {\n            break;\n        }\n        shares[index] += 1;\n        left -= 1;\n    }\n    shares\n}\n"
+    },
+    {
+      "path": "src/billing/credit_note.rs",
+      "content": "use std::fmt;\n\n#[derive(Debug, Clone, PartialEq, Eq)]\npub struct CreditNote {\n    pub invoice_number: String,\n    pub reason: String,\n    /// Refunded amount per line of the original invoice, in invoice order.\n    pub line_refunds_minor: Vec<u64>,\n}\n\nimpl CreditNote {\n    pub fn total_minor(&self) -> u64 {\n        self.line_refunds_minor.iter().sum()\n    }\n}\n\n#[derive(Debug, PartialEq, Eq)]\npub enum CreditNoteError {\n    AmountTooLarge,\n    RefundExceedsInvoice { refund_minor: u64, invoiced_minor: u64 },\n}\n\nimpl fmt::Display for CreditNoteError {\n    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {\n        match self {\n            Self::AmountTooLarge => write!(f, \"invoiced amount does not fit in 64 bits\"),\n            Self::RefundExceedsInvoice { refund_minor, invoiced_minor } => write!(\n                f,\n                \"refund {refund_minor} is larger than the invoiced amount {invoiced_minor}\"\n            ),\n        }\n    }\n}\n\nimpl std::error::Error for CreditNoteError {}\n\n/// Builds a credit note that refunds `refund_minor` of an invoice whose lines were paid as `paid_minor`.\npub fn issue(\n    invoice_number: &str,\n    reason: &str,\n    paid_minor: &[u64],\n    refund_minor: u64,\n) -> Result<CreditNote, CreditNoteError> {\n    let invoiced_minor = paid_minor\n        .iter()\n        .try_fold(0u64, |sum, paid| sum.checked_add(*paid))\n        .ok_or(CreditNoteError::AmountTooLarge)?;\n    if refund_minor > invoiced_minor {\n        return Err(CreditNoteError::RefundExceedsInvoice { refund_minor, invoiced_minor });\n    }\n    Ok(CreditNote {\n        invoice_number: invoice_number.to_owned(),\n        reason: reason.to_owned(),\n        line_refunds_minor: apportion(refund_minor, paid_minor),\n    })\n}\n\n/// Gives every line its part of the refund, by the amount paid for the line.\nfn apportion(refund_minor: u64, paid_minor: &[u64]) -> Vec<u64> {\n    let denominator: u128 = paid_minor.iter().map(|paid| u128::from(*paid)).sum();\n    if denominator == 0 {\n        return vec![0; paid_minor.len()];\n    }\n    let products: Vec<u128> = paid_minor\n        .iter()\n        .map(|paid| u128::from(refund_minor) * u128::from(*paid))\n        .collect();\n    let mut parts: Vec<u64> = products.iter().map(|product| (product / denominator) as u64).collect();\n    let assigned: u64 = parts.iter().sum();\n    let mut order: Vec<usize> = (0..parts.len()).collect();\n    order.sort_by_key(|&index| (std::cmp::Reverse(products[index] % denominator), index));\n    for &index in order.iter().take((refund_minor - assigned) as usize) {\n        parts[index] += 1;\n    }\n    parts\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "duplication",
+        "severity": "medium",
+        "location": {
+          "file": "src/billing/invoice.rs",
+          "line_start": 70,
+          "line_end": 89
+        },
+        "description": "spread_discount is the same algorithm as apportion in credit_note.rs: split a total over weights in proportion, floor each share, then hand the leftover units to the largest remainders with ties going to the earlier line. The two are written in different styles (loop and tuple sort here, iterator chain and sort_by_key there) but compute identical results. The rounding rule of the billing module therefore lives in two places, and a change to one, such as a different tie-break, makes invoices and credit notes disagree by a minor unit per line. It should be one shared allocation function.",
+        "fix_available": true
+      },
+      {
+        "type": "duplication",
+        "severity": "medium",
+        "location": {
+          "file": "src/billing/credit_note.rs",
+          "line_start": 59,
+          "line_end": 73
+        },
+        "description": "apportion re-implements the proportional split with largest-remainder rounding that spread_discount in invoice.rs already provides: same zero-total case, same floor of total times weight over the sum of weights, same distribution of the leftover units by descending remainder and ascending line index. Only the names and the iterator style differ. Keeping a second copy of this rule means the refund split can drift from the discount split it is meant to mirror; both callers should use one function.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "id": "flaky-tests-non-deterministic-003",
+  "domain": "flaky-tests",
+  "category": "non-deterministic",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/pricing/line-total.ts",
+      "content": "export interface LineItem {\n  sku: string;\n  unitPriceCents: number;\n  quantity: number;\n}\n\nexport const BULK_THRESHOLD = 10;\nexport const BULK_DISCOUNT_RATE = 0.05;\n\n/** Total for one order line in cents. Lines of BULK_THRESHOLD units or more get the bulk rate. */\nexport function lineTotalCents(item: LineItem): number {\n  if (!Number.isInteger(item.quantity) || item.quantity < 1) {\n    throw new RangeError(`quantity must be a positive integer, got ${item.quantity}`);\n  }\n  const gross = item.unitPriceCents * item.quantity;\n  if (item.quantity >= BULK_THRESHOLD) {\n    return Math.round(gross * (1 - BULK_DISCOUNT_RATE));\n  }\n  return gross;\n}\n\nexport function orderTotalCents(items: LineItem[]): number {\n  return items.reduce((sum, item) => sum + lineTotalCents(item), 0);\n}\n"
+    },
+    {
+      "path": "tests/pricing/line-total.test.ts",
+      "content": "import { describe, it, expect } from 'vitest';\nimport { BULK_THRESHOLD, lineTotalCents, orderTotalCents } from '../../src/pricing/line-total';\n\nfunction randomInt(min: number, max: number): number {\n  return Math.floor(Math.random() * (max - min + 1)) + min;\n}\n\ndescribe('lineTotalCents', () => {\n  it('charges the list price for small quantities', () => {\n    const quantity = randomInt(1, 10);\n    const total = lineTotalCents({ sku: 'MUG-01', unitPriceCents: 1250, quantity });\n    expect(total).toBe(1250 * quantity);\n  });\n\n  it('applies the bulk rate at the threshold', () => {\n    const total = lineTotalCents({ sku: 'MUG-01', unitPriceCents: 1250, quantity: BULK_THRESHOLD });\n    expect(total).toBe(11875);\n  });\n\n  it('applies the bulk rate above the threshold', () => {\n    const total = lineTotalCents({ sku: 'PEN-07', unitPriceCents: 199, quantity: 40 });\n    expect(total).toBe(7562);\n  });\n\n  it.each([0, -3, 2.5])('rejects a quantity of %s', (quantity) => {\n    expect(() => lineTotalCents({ sku: 'MUG-01', unitPriceCents: 1250, quantity })).toThrow(RangeError);\n  });\n});\n\ndescribe('orderTotalCents', () => {\n  it('adds up the lines, discounting only the bulk ones', () => {\n    const total = orderTotalCents([\n      { sku: 'MUG-01', unitPriceCents: 1250, quantity: 2 },\n      { sku: 'PEN-07', unitPriceCents: 199, quantity: 40 },\n    ]);\n    expect(total).toBe(2500 + 7562);\n  });\n\n  it('is zero for an empty order', () => {\n    expect(orderTotalCents([])).toBe(0);\n  });\n});\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "non-deterministic",
+        "severity": "medium",
+        "location": {
+          "file": "tests/pricing/line-total.test.ts",
+          "line_start": 10,
+          "line_end": 12
+        },
+        "description": "The test draws its quantity with Math.random() from 1 to 10 inclusive and expects the undiscounted list price, but lineTotalCents applies the 5% bulk rate from BULK_THRESHOLD = 10 units. Whenever the draw is 10 (about one run in ten) the function returns 11875 while the test expects 12500, so the test fails at random with no change in the code. The input should be fixed, or drawn from 1 to BULK_THRESHOLD - 1.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

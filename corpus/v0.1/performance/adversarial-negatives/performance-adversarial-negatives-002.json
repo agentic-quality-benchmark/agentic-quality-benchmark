@@ -1,0 +1,45 @@
+{
+  "id": "performance-adversarial-negatives-002",
+  "domain": "performance",
+  "category": "adversarial-negatives",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/notifications/digest-builder.ts",
+      "content": "import type { Pool } from 'pg';\n\nexport interface DigestItem {\n  kind: string;\n  title: string;\n  occurredAt: Date;\n}\n\nexport interface Digest {\n  userId: string;\n  email: string;\n  locale: string;\n  items: DigestItem[];\n}\n\nexport interface DigestBatch {\n  digests: Digest[];\n  /** Id of the last recipient looked at, or null when no recipient was left. */\n  lastUserId: string | null;\n}\n\ninterface RecipientRow {\n  user_id: string;\n  email: string;\n  locale: string;\n}\n\ninterface EventRow {\n  user_id: string;\n  kind: string;\n  title: string;\n  occurred_at: Date;\n}\n\nconst ID_CHUNK_SIZE = 500;\nconst MAX_BATCH_SIZE = 5000;\nconst ITEMS_PER_DIGEST = 10;\nconst DAY_MS = 24 * 60 * 60 * 1000;\n\nexport class DigestBuilder {\n  constructor(private readonly pool: Pool) {}\n\n  /**\n   * Builds the daily digests for one batch of recipients due at the given hour.\n   * A recipient without events in the 24 hours before `now` gets no digest.\n   * Pass `lastUserId` of the previous batch as `afterUserId` to continue; null means no recipient is left.\n   */\n  async buildBatch(sendHour: number, afterUserId: string | null, batchSize: number, now: Date): Promise<DigestBatch> {\n    if (!Number.isInteger(batchSize) || batchSize < 1 || batchSize > MAX_BATCH_SIZE) {\n      throw new RangeError(`batchSize must be an integer between 1 and ${MAX_BATCH_SIZE}`);\n    }\n\n    const recipients = await this.pool.query<RecipientRow>(\n      `SELECT u.id AS user_id, u.email, u.locale\n         FROM users u\n         JOIN digest_settings s ON s.user_id = u.id\n        WHERE s.enabled AND s.send_hour = $1 AND ($2::uuid IS NULL OR u.id > $2::uuid)\n        ORDER BY u.id\n        LIMIT $3`,\n      [sendHour, afterUserId, batchSize],\n    );\n\n    const since = new Date(now.getTime() - DAY_MS);\n    const eventsByUser = new Map<string, EventRow[]>();\n    const userIds = recipients.rows.map((row) => row.user_id);\n    for (let start = 0; start < userIds.length; start += ID_CHUNK_SIZE) {\n      const ids = userIds.slice(start, start + ID_CHUNK_SIZE);\n      const events = await this.pool.query<EventRow>(\n        `SELECT user_id, kind, title, occurred_at\n           FROM (SELECT user_id, kind, title, occurred_at,\n                        ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY occurred_at DESC) AS recency\n                   FROM activity_events\n                  WHERE user_id = ANY($1::uuid[]) AND occurred_at >= $2) ranked\n          WHERE recency <= $3\n          ORDER BY user_id, occurred_at DESC`,\n        [ids, since, ITEMS_PER_DIGEST],\n      );\n      for (const event of events.rows) {\n        const userEvents = eventsByUser.get(event.user_id);\n        if (userEvents === undefined) {\n          eventsByUser.set(event.user_id, [event]);\n        } else {\n          userEvents.push(event);\n        }\n      }\n    }\n\n    const digests: Digest[] = [];\n    for (const recipient of recipients.rows) {\n      const userEvents = eventsByUser.get(recipient.user_id);\n      if (userEvents === undefined) {\n        continue;\n      }\n      digests.push({\n        userId: recipient.user_id,\n        email: recipient.email,\n        locale: recipient.locale,\n        items: userEvents.map((event) => ({ kind: event.kind, title: event.title, occurredAt: event.occurred_at })),\n      });\n    }\n    return { digests, lastUserId: userIds.at(-1) ?? null };\n  }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "src/notifications/digest-builder.ts",
+          "line_start": 66,
+          "line_end": 76
+        },
+        "reason": "This is not a query per row. The loop steps through the user ids in chunks of 500 and each query loads the events of a whole chunk with user_id = ANY($1). A batch is capped at 5000 recipients, so at most 10 event queries run for a batch whatever the number of users or events."
+      },
+      {
+        "location": {
+          "file": "src/notifications/digest-builder.ts",
+          "line_start": 90,
+          "line_end": 90
+        },
+        "reason": "The lookup inside the per-recipient loop reads an in-memory Map that was filled by the chunked queries above. It does not touch the database, so the loop adds no queries."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "mimics": "n-plus-one",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

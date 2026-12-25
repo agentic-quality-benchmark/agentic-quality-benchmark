@@ -1,0 +1,53 @@
+{
+  "id": "enterprise-integration-adversarial-negatives-003",
+  "domain": "enterprise-integration",
+  "category": "adversarial-negatives",
+  "language": "python",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "integrations/vat_validation_client.py",
+      "content": "\"\"\"Client for the tax authority's VAT number validation service (SOAP 1.2 over HTTP).\"\"\"\nfrom dataclasses import dataclass\nfrom typing import Optional\nfrom xml.etree import ElementTree as ET\n\nimport requests\nfrom defusedxml.ElementTree import fromstring as parse_xml\n\nSOAP_NS = \"http://www.w3.org/2003/05/soap-envelope\"\nSERVICE_NS = \"urn:tax-authority:vat-check:v2\"\nCHECK_VAT_ACTION = \"urn:tax-authority:vat-check:v2/CheckVat\"\n\n\nclass VatServiceFault(Exception):\n    def __init__(self, code: str, reason: str) -> None:\n        super().__init__(f\"{code}: {reason}\")\n        self.code = code\n        self.reason = reason\n\n\n@dataclass(frozen=True)\nclass VatCheckResult:\n    valid: bool\n    trader_name: Optional[str]\n\n\ndef _soap(tag: str) -> str:\n    return f\"{{{SOAP_NS}}}{tag}\"\n\n\ndef _service(tag: str) -> str:\n    return f\"{{{SERVICE_NS}}}{tag}\"\n\n\nclass VatValidationClient:\n    def __init__(self, endpoint: str, session: requests.Session, timeout_seconds: float = 10.0) -> None:\n        self._endpoint = endpoint\n        self._session = session\n        self._timeout = timeout_seconds\n\n    def check(self, country_code: str, vat_number: str) -> VatCheckResult:\n        envelope = ET.Element(_soap(\"Envelope\"))\n        body = ET.SubElement(envelope, _soap(\"Body\"))\n        request = ET.SubElement(body, _service(\"CheckVat\"))\n        ET.SubElement(request, _service(\"CountryCode\")).text = country_code\n        ET.SubElement(request, _service(\"VatNumber\")).text = vat_number\n        payload = ET.tostring(envelope, encoding=\"utf-8\", xml_declaration=True)\n\n        response = self._session.post(\n            self._endpoint,\n            data=payload,\n            headers={\"Content-Type\": f'application/soap+xml; charset=utf-8; action=\"{CHECK_VAT_ACTION}\"'},\n            timeout=self._timeout,\n        )\n        if response.status_code not in (200, 400, 500):\n            response.raise_for_status()\n            raise requests.HTTPError(f\"unexpected HTTP status {response.status_code}\", response=response)\n        try:\n            root = parse_xml(response.content)\n        except ET.ParseError:\n            response.raise_for_status()\n            raise\n\n        fault = root.find(f\"{_soap('Body')}/{_soap('Fault')}\")\n        if fault is not None:\n            raise VatServiceFault(\n                code=fault.findtext(f\"{_soap('Code')}/{_soap('Value')}\", default=\"unknown\"),\n                reason=fault.findtext(f\"{_soap('Reason')}/{_soap('Text')}\", default=\"\"),\n            )\n        response.raise_for_status()\n\n        result = root.find(f\"{_soap('Body')}/{_service('CheckVatResponse')}\")\n        if result is None:\n            raise ValueError(\"response body has no CheckVatResponse element\")\n        valid = result.findtext(_service(\"Valid\"), default=\"\").strip() in (\"true\", \"1\")\n        trader_name = result.findtext(_service(\"TraderName\"))\n        return VatCheckResult(valid=valid, trader_name=trader_name or None)\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "integrations/vat_validation_client.py",
+          "line_start": 52,
+          "line_end": 52
+        },
+        "reason": "The request is SOAP 1.2, whose HTTP binding uses the media type application/soap+xml and carries the action as a parameter of Content-Type. A separate SOAPAction header and text/xml belong to SOAP 1.1 and are not required here."
+      },
+      {
+        "location": {
+          "file": "integrations/vat_validation_client.py",
+          "line_start": 9,
+          "line_end": 9
+        },
+        "reason": "http://www.w3.org/2003/05/soap-envelope is the SOAP 1.2 envelope namespace; schemas.xmlsoap.org is the SOAP 1.1 namespace and would be the mismatch with this binding."
+      },
+      {
+        "location": {
+          "file": "integrations/vat_validation_client.py",
+          "line_start": 55,
+          "line_end": 57
+        },
+        "reason": "Statuses 400 and 500 are deliberately not raised at once: SOAP 1.2 delivers faults with those statuses, so the body is parsed for a Fault first and raise_for_status is still called afterwards when no fault is present."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "mimics": "protocol-violation",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

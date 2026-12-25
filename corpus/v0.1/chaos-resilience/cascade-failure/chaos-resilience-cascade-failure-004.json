@@ -1,0 +1,39 @@
+{
+  "id": "chaos-resilience-cascade-failure-004",
+  "domain": "chaos-resilience",
+  "category": "cascade-failure",
+  "language": "java",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "src/main/java/com/parcelhub/tracking/CarrierTrackingClient.java",
+      "content": "package com.parcelhub.tracking;\n\nimport java.io.IOException;\nimport java.net.URI;\nimport java.net.URLEncoder;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.nio.charset.StandardCharsets;\nimport java.time.Duration;\nimport java.util.Optional;\n\n/** Reads the latest tracking event of a parcel from the carrier's public API. */\npublic final class CarrierTrackingClient {\n\n    private static final int MAX_ATTEMPTS = 8;\n    private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(2);\n    private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(4);\n\n    private final HttpClient http;\n    private final URI baseUri;\n    private final String apiKey;\n\n    public CarrierTrackingClient(URI baseUri, String apiKey) {\n        this.http = HttpClient.newBuilder().connectTimeout(CONNECT_TIMEOUT).build();\n        this.baseUri = baseUri;\n        this.apiKey = apiKey;\n    }\n\n    /**\n     * Returns the carrier's JSON document for the parcel, or empty when the\n     * carrier does not know the tracking number.\n     */\n    public Optional<String> latestEvent(String trackingNumber) throws CarrierException, InterruptedException {\n        String path = \"/v2/parcels/\" + URLEncoder.encode(trackingNumber, StandardCharsets.UTF_8) + \"/events/latest\";\n        HttpRequest request = HttpRequest.newBuilder(baseUri.resolve(path))\n                .timeout(REQUEST_TIMEOUT)\n                .header(\"Accept\", \"application/json\")\n                .header(\"X-Api-Key\", apiKey)\n                .GET()\n                .build();\n\n        Exception lastFailure = null;\n        for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {\n            try {\n                HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());\n                int status = response.statusCode();\n                if (status == 200) {\n                    return Optional.of(response.body());\n                }\n                if (status == 404) {\n                    return Optional.empty();\n                }\n                if (status != 429 && status < 500) {\n                    throw new CarrierException(\"carrier answered \" + status + \" for \" + trackingNumber, null);\n                }\n                lastFailure = new IOException(\"carrier answered \" + status);\n            } catch (IOException e) {\n                lastFailure = e;\n            }\n        }\n        throw new CarrierException(\"carrier unavailable after \" + MAX_ATTEMPTS + \" attempts\", lastFailure);\n    }\n\n    public static final class CarrierException extends Exception {\n        private static final long serialVersionUID = 1L;\n\n        public CarrierException(String message, Throwable cause) {\n            super(message, cause);\n        }\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "retry-storm",
+        "severity": "high",
+        "location": {
+          "file": "src/main/java/com/parcelhub/tracking/CarrierTrackingClient.java",
+          "line_start": 44,
+          "line_end": 59
+        },
+        "description": "The loop sends up to eight requests back to back: there is no pause, backoff or jitter between attempts, and a 429 answer is retried immediately as well. When the carrier API is overloaded or rate limiting, each caller multiplies its load by eight within milliseconds, which deepens the overload and uses up the rate limit, and all callers retry at the same moment. Attempts need a growing, randomised delay (and fewer of them), honouring Retry-After on 429.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

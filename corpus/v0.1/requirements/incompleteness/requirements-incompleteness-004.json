@@ -1,0 +1,50 @@
+{
+  "id": "requirements-incompleteness-004",
+  "domain": "requirements",
+  "category": "incompleteness",
+  "language": "other",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "specs/parcel-shipping-rates.md",
+      "content": "# Parcel Shipping Rates\n\n## Scope\n\nCalculation of the shipping charge shown at checkout for parcels delivered within Germany.\nDelivery to other countries is not offered at checkout and is out of scope.\n\n## Requirements\n\n### REQ-SHIP-001: Inputs\n\nThe charge shall be calculated from the billable weight of the parcel and the service level chosen by the customer,\nwhich is either Standard or Express.\nThe billable weight shall be the packed weight in kilograms rounded up to the next multiple of 0.1 kg.\nA packed weight that already is a multiple of 0.1 kg shall be used unchanged.\n\n### REQ-SHIP-002: Standard Charge by Weight\n\n| Billable weight                           | Standard charge |\n|-------------------------------------------|-----------------|\n| up to and including 2.0 kg                | EUR 4.50        |\n| over 2.0 kg, up to and including 10.0 kg  | EUR 7.90        |\n| over 20.0 kg, up to and including 31.5 kg | EUR 19.90       |\n\nA parcel with a billable weight over 31.5 kg shall not be offered for shipping. Checkout shall then show the message\n\"This order is too heavy for parcel delivery. Please contact customer service.\" and shall disable the \"Pay\" button.\n\n### REQ-SHIP-003: Express\n\nThe Express charge shall be the Standard charge plus EUR 6.00.\nExpress shall be selectable only for a billable weight up to and including 10.0 kg. For heavier parcels the Express\noption shall be shown greyed out with the note \"Not available for this weight.\"\n\n### REQ-SHIP-004: Free Shipping\n\nThe Standard charge shall be EUR 0.00 when the merchandise total, including VAT and after discounts, is EUR 75.00\nor more. For Express the customer shall then pay only the EUR 6.00 difference.\n\n### REQ-SHIP-005: Delivery Address Check\n\nBefore a charge is shown, the postal code of the delivery address shall be looked up in the serviceable-area list.\nThe list is part of the shop configuration and is read from local storage.\nWhen the postal code is on the list, the charge shall be displayed within 2 seconds of the address being submitted.\n\n### REQ-SHIP-006: Display\n\nThe charge shall be shown in EUR with two decimal places as a separate line of the order summary.\nThe line shall be labelled \"Shipping (Standard)\" or \"Shipping (Express)\" according to the chosen service level.\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "incompleteness",
+        "severity": "high",
+        "location": {
+          "file": "specs/parcel-shipping-rates.md",
+          "line_start": 22,
+          "line_end": 23
+        },
+        "description": "The weight table in REQ-SHIP-002 has no row for a billable weight over 10.0 kg and up to 20.0 kg: the second band ends at 10.0 kg and the next one starts above 20.0 kg. Such parcels are below the 31.5 kg limit, so they must be shippable, but no Standard charge is defined for them and checkout cannot price the order.",
+        "fix_available": true
+      },
+      {
+        "type": "incompleteness",
+        "severity": "medium",
+        "location": {
+          "file": "specs/parcel-shipping-rates.md",
+          "line_start": 43,
+          "line_end": 43
+        },
+        "description": "REQ-SHIP-005 specifies the behaviour only for a postal code that is on the serviceable-area list. What checkout does when the postal code is not on the list (message, whether payment is blocked, whether another address can be entered) is not specified, so the negative case cannot be implemented or tested.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "id": "coverage-analysis-unreachable-code-003",
+  "domain": "coverage-analysis",
+  "category": "unreachable-code",
+  "language": "rust",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/parcel_rates.rs",
+      "content": "//! Price of a domestic parcel from its weight and longest side.\n\nconst MAX_WEIGHT_G: u32 = 30_000;\nconst MAX_LENGTH_CM: u32 = 150;\n\nconst LETTER_MAX_WEIGHT_G: u32 = 500;\nconst LETTER_MAX_LENGTH_CM: u32 = 35;\nconst SMALL_MAX_WEIGHT_G: u32 = 5_000;\nconst STANDARD_MAX_WEIGHT_G: u32 = 30_000;\n\n#[derive(Debug, Clone, Copy, PartialEq, Eq)]\npub enum RejectReason {\n    ZeroWeight,\n    TooHeavy,\n    TooLong,\n}\n\n#[derive(Debug, Clone, Copy, PartialEq, Eq)]\nenum ParcelClass {\n    Letter,\n    Small,\n    Standard,\n    Freight,\n}\n\nfn classify(weight_g: u32, longest_cm: u32) -> Result<ParcelClass, RejectReason> {\n    if weight_g == 0 {\n        return Err(RejectReason::ZeroWeight);\n    }\n    if weight_g > MAX_WEIGHT_G {\n        return Err(RejectReason::TooHeavy);\n    }\n    if longest_cm > MAX_LENGTH_CM {\n        return Err(RejectReason::TooLong);\n    }\n\n    let class = if weight_g <= LETTER_MAX_WEIGHT_G && longest_cm <= LETTER_MAX_LENGTH_CM {\n        ParcelClass::Letter\n    } else if weight_g <= SMALL_MAX_WEIGHT_G {\n        ParcelClass::Small\n    } else if weight_g <= STANDARD_MAX_WEIGHT_G {\n        ParcelClass::Standard\n    } else {\n        ParcelClass::Freight\n    };\n    Ok(class)\n}\n\n/// Weight in whole kilograms, rounded up.\nfn billable_kg(weight_g: u32) -> u32 {\n    weight_g.div_ceil(1_000)\n}\n\n/// Returns the price in cents, or the reason the parcel is not accepted.\npub fn quote_cents(weight_g: u32, longest_cm: u32) -> Result<u32, RejectReason> {\n    let cents = match classify(weight_g, longest_cm)? {\n        ParcelClass::Letter => 180,\n        ParcelClass::Small => 520,\n        ParcelClass::Standard => 520 + 65 * (billable_kg(weight_g) - 5),\n        ParcelClass::Freight => 2_400 + 90 * billable_kg(weight_g),\n    };\n    Ok(cents)\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "unreachable-code",
+        "severity": "medium",
+        "location": {
+          "file": "src/parcel_rates.rs",
+          "line_start": 43,
+          "line_end": 44
+        },
+        "description": "The final else of classify() can never run. Any weight above MAX_WEIGHT_G (30_000) has already returned Err(TooHeavy), and STANDARD_MAX_WEIGHT_G is the same 30_000, so `weight_g <= STANDARD_MAX_WEIGHT_G` is always true when it is evaluated. ParcelClass::Freight is therefore never produced and no input can cover this branch.",
+        "fix_available": true
+      },
+      {
+        "type": "unreachable-code",
+        "severity": "medium",
+        "location": {
+          "file": "src/parcel_rates.rs",
+          "line_start": 60,
+          "line_end": 60
+        },
+        "description": "The Freight arm of the match in quote_cents() is unreachable: ParcelClass is private, its only source is classify(), and classify() never returns Freight because weights above 30_000 g are rejected first. The freight price formula cannot be executed or tested.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

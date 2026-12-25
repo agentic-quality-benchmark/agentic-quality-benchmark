@@ -1,0 +1,47 @@
+{
+  "id": "code-intelligence-change-coupling-004",
+  "domain": "code-intelligence",
+  "category": "change-coupling",
+  "language": "go",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "internal/order/status.go",
+      "content": "package order\n\n// Status is the fulfilment state of an order.\ntype Status int\n\nconst (\n\tStatusPending Status = iota\n\tStatusPaid\n\tStatusPacked\n\tStatusShipped\n\tStatusDelivered\n\tStatusCancelled\n)\n\nvar next = map[Status][]Status{\n\tStatusPending:   {StatusPaid, StatusCancelled},\n\tStatusPaid:      {StatusPacked, StatusCancelled},\n\tStatusPacked:    {StatusShipped, StatusCancelled},\n\tStatusShipped:   {StatusDelivered},\n\tStatusDelivered: nil,\n\tStatusCancelled: nil,\n}\n\n// CanMoveTo reports whether an order in state s may move to state to.\nfunc (s Status) CanMoveTo(to Status) bool {\n\tfor _, allowed := range next[s] {\n\t\tif allowed == to {\n\t\t\treturn true\n\t\t}\n\t}\n\treturn false\n}\n"
+    },
+    {
+      "path": "internal/order/labels.go",
+      "content": "package order\n\nvar statusLabels = [...]string{\"pending\", \"paid\", \"shipped\", \"delivered\", \"cancelled\"}\n\n// String returns the lower-case label used in API responses and log lines.\nfunc (s Status) String() string {\n\tif s < 0 || int(s) >= len(statusLabels) {\n\t\treturn \"unknown\"\n\t}\n\treturn statusLabels[s]\n}\n"
+    },
+    {
+      "path": "internal/api/order_view.go",
+      "content": "package api\n\nimport (\n\t\"encoding/json\"\n\t\"net/http\"\n\t\"time\"\n\n\t\"example.com/shop/internal/order\"\n)\n\n// Order is the stored order as the handlers receive it from the repository.\ntype Order struct {\n\tID        string\n\tStatus    order.Status\n\tUpdatedAt time.Time\n}\n\ntype orderView struct {\n\tID        string    `json:\"id\"`\n\tStatus    string    `json:\"status\"`\n\tUpdatedAt time.Time `json:\"updated_at\"`\n}\n\n// WriteOrder renders the customer-facing representation of an order.\nfunc WriteOrder(w http.ResponseWriter, o Order) error {\n\tw.Header().Set(\"Content-Type\", \"application/json\")\n\treturn json.NewEncoder(w).Encode(orderView{\n\t\tID:        o.ID,\n\t\tStatus:    o.Status.String(),\n\t\tUpdatedAt: o.UpdatedAt,\n\t})\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "change-coupling",
+        "severity": "high",
+        "location": {
+          "file": "internal/order/labels.go",
+          "line_start": 3,
+          "line_end": 3
+        },
+        "description": "statusLabels is a positional table indexed by the Status constants declared in status.go, so the two must be changed together, and they no longer match: the constants have six values, including StatusPacked in third place, and the table has five labels with no entry for it. Every status from StatusPacked on gets the wrong label: packed orders print as \"shipped\", shipped as \"delivered\", delivered as \"cancelled\" and cancelled as \"unknown\". api.WriteOrder sends that label to customers, and the same text goes to the logs. The table needs a \"packed\" entry in third place; keyed elements (StatusPacked: \"packed\") would tie each label to its constant.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

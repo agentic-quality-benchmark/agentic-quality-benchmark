@@ -1,0 +1,54 @@
+{
+  "id": "accessibility-contrast-failure-005",
+  "domain": "accessibility",
+  "category": "contrast-failure",
+  "language": "other",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "web/orders.html",
+      "content": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>Purchase orders - Stockroom</title>\n  <link rel=\"stylesheet\" href=\"css/orders.css\">\n</head>\n<body>\n  <main>\n    <h1>Purchase orders</h1>\n    <table class=\"orders\">\n      <caption>Orders awaiting approval. The order you opened last is highlighted.</caption>\n      <thead>\n        <tr>\n          <th scope=\"col\">Order</th>\n          <th scope=\"col\">Supplier</th>\n          <th scope=\"col\">Total</th>\n          <th scope=\"col\">Requested by</th>\n        </tr>\n      </thead>\n      <tbody>\n        <tr>\n          <td><a href=\"/orders/PO-20418\">PO-20418</a></td>\n          <td>Harlow Fasteners</td>\n          <td class=\"numeric\">£1,284.00</td>\n          <td>Mei Tanaka</td>\n        </tr>\n        <tr class=\"is-current\" aria-current=\"true\">\n          <td><a href=\"/orders/PO-20419\">PO-20419</a></td>\n          <td>Brightline Packaging</td>\n          <td class=\"numeric\">£612.50</td>\n          <td>Daniel Osei</td>\n        </tr>\n        <tr>\n          <td><a href=\"/orders/PO-20420\">PO-20420</a></td>\n          <td>Castell Timber</td>\n          <td class=\"numeric\">£3,940.75</td>\n          <td>Mei Tanaka</td>\n        </tr>\n      </tbody>\n    </table>\n  </main>\n</body>\n</html>\n"
+    },
+    {
+      "path": "web/css/orders.css",
+      "content": "body {\n  margin: 2rem;\n  background: #ffffff;\n  color: #1f2937;\n  font-family: \"Source Sans 3\", Arial, sans-serif;\n  font-size: 1rem;\n}\n\n.orders {\n  width: 100%;\n  border-collapse: collapse;\n}\n\n.orders caption {\n  padding-bottom: 0.75rem;\n  color: #4b5563;\n  text-align: left;\n}\n\n.orders th,\n.orders td {\n  padding: 0.625rem 0.75rem;\n  border-bottom: 1px solid #e5e7eb;\n  text-align: left;\n}\n\n.orders thead th {\n  background: #e5e7eb;\n  font-weight: 600;\n}\n\n.orders tbody tr:nth-child(even) {\n  background: #f9fafb;\n}\n\n.orders a {\n  color: #1d4ed8;\n  font-weight: 600;\n}\n\n.orders .numeric {\n  text-align: right;\n  font-variant-numeric: tabular-nums;\n}\n\n.orders tbody tr.is-current {\n  background: #1e3a8a;\n  color: #ffffff;\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "WCAG-1.4.3",
+        "severity": "high",
+        "location": {
+          "file": "web/css/orders.css",
+          "line_start": 46,
+          "line_end": 48
+        },
+        "description": "The highlighted (is-current) row gets a #1e3a8a background and white text, but the order link inside it keeps the colour set by '.orders a' (#1d4ed8), because a colour set on the row does not override a rule that targets the link itself. The link text PO-20419 is therefore #1d4ed8 on #1e3a8a, a contrast ratio of 1.55:1 against the 4.5:1 WCAG 1.4.3 requires for normal-size text (1rem, weight 600). The order number in the highlighted row is close to invisible; that row needs its own link colour.",
+        "fix_available": true
+      },
+      {
+        "type": "WCAG-1.4.3",
+        "severity": "high",
+        "location": {
+          "file": "web/css/orders.css",
+          "line_start": 37,
+          "line_end": 37
+        },
+        "description": "The other end of the same defect as the .is-current row rule: '.orders a' sets the link colour to #1d4ed8 for every row, and nothing overrides it for a link inside the highlighted row, since the white text colour set on the row does not reach an element that has its own colour rule. The order link PO-20419 is therefore #1d4ed8 on the row's #1e3a8a background, 1.55:1 against the 4.5:1 WCAG 1.4.3 requires for normal-size text. A '.orders tbody tr.is-current a' rule with a light colour is needed.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

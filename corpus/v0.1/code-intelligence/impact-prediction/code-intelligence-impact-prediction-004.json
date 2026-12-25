@@ -1,0 +1,47 @@
+{
+  "id": "code-intelligence-impact-prediction-004",
+  "domain": "code-intelligence",
+  "category": "impact-prediction",
+  "language": "python",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "app/geo/distance.py",
+      "content": "\"\"\"Great-circle distances between depots and delivery addresses.\"\"\"\nfrom decimal import Decimal, getcontext\nfrom math import asin, cos, radians, sin, sqrt\n\nEARTH_RADIUS_KM = 6371.0088\n\n# Distances are reported to six significant digits.\ngetcontext().prec = 6\n\n\ndef haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> Decimal:\n    \"\"\"Distance in kilometres between two points given in decimal degrees.\"\"\"\n    phi1, phi2 = radians(lat1), radians(lat2)\n    d_phi = phi2 - phi1\n    d_lambda = radians(lon2 - lon1)\n    a = sin(d_phi / 2) ** 2 + cos(phi1) * cos(phi2) * sin(d_lambda / 2) ** 2\n    return +Decimal(2 * EARTH_RADIUS_KM * asin(sqrt(a)))\n"
+    },
+    {
+      "path": "app/billing/invoice.py",
+      "content": "\"\"\"Invoice arithmetic. All amounts are Decimal and totals are rounded to the cent.\"\"\"\nfrom dataclasses import dataclass\nfrom decimal import ROUND_HALF_UP, Decimal\n\nCENT = Decimal(\"0.01\")\n\n\ndef to_cents(value: Decimal) -> Decimal:\n    return value.quantize(CENT, rounding=ROUND_HALF_UP)\n\n\n@dataclass(frozen=True)\nclass InvoiceLine:\n    description: str\n    quantity: int\n    unit_price: Decimal\n\n    @property\n    def amount(self) -> Decimal:\n        return self.unit_price * self.quantity\n\n\ndef invoice_total(lines: list[InvoiceLine], vat_rate: Decimal) -> Decimal:\n    \"\"\"Gross total of the lines including VAT.\"\"\"\n    net = sum((line.amount for line in lines), Decimal(\"0\"))\n    return to_cents(net * (Decimal(\"1\") + vat_rate))\n"
+    },
+    {
+      "path": "app/jobs/monthly_billing.py",
+      "content": "\"\"\"Monthly batch: one invoice total per customer, with a per-kilometre delivery surcharge.\n\nRuns as a single process from cron: `python -m app.jobs.monthly_billing`.\n\"\"\"\nimport json\nimport logging\nimport sys\nfrom decimal import Decimal\nfrom typing import TypedDict\n\nfrom app.billing.invoice import InvoiceLine, invoice_total, to_cents\nfrom app.geo.distance import haversine_km\n\nlog = logging.getLogger(__name__)\n\nSURCHARGE_PER_KM = Decimal(\"0.42\")\nVAT_RATE = Decimal(\"0.21\")\nDEPOT = (52.3105, 4.7683)\n\n\nclass Item(TypedDict):\n    description: str\n    quantity: int\n    unit_price: str\n\n\nclass Customer(TypedDict):\n    id: str\n    lat: float\n    lon: float\n    items: list[Item]\n\n\ndef bill_customer(customer: Customer) -> Decimal:\n    lines = [\n        InvoiceLine(item[\"description\"], item[\"quantity\"], Decimal(item[\"unit_price\"]))\n        for item in customer[\"items\"]\n    ]\n    km = haversine_km(DEPOT[0], DEPOT[1], customer[\"lat\"], customer[\"lon\"])\n    lines.append(InvoiceLine(\"Delivery surcharge\", 1, to_cents(km * SURCHARGE_PER_KM)))\n    return invoice_total(lines, VAT_RATE)\n\n\ndef run(customers: list[Customer]) -> dict[str, Decimal]:\n    totals: dict[str, Decimal] = {}\n    for customer in customers:\n        totals[customer[\"id\"]] = bill_customer(customer)\n        log.info(\"billed %s: %s\", customer[\"id\"], totals[customer[\"id\"]])\n    return totals\n\n\nif __name__ == \"__main__\":\n    logging.basicConfig(level=logging.INFO)\n    with open(sys.argv[1], encoding=\"utf-8\") as handle:\n        run(json.load(handle))\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "high-impact-change",
+        "severity": "high",
+        "location": {
+          "file": "app/geo/distance.py",
+          "line_start": 8,
+          "line_end": 8
+        },
+        "description": "Importing app.geo.distance sets the precision of the thread's decimal context to 6 significant digits. The setting is not local to haversine_km: it applies to every Decimal operation that runs afterwards in the same thread. monthly_billing.py imports this module and then calls app.billing.invoice in the same thread, so invoice arithmetic is affected: sums and products of amounts are rounded to six significant digits (12345.67 becomes 12345.7), and to_cents() raises decimal.InvalidOperation for any value of 10000.00 or more, because quantize needs more digits than the context allows. A change made for distance formatting alters or breaks every invoice total. The rounding should use a local context (decimal.localcontext) or quantize the result.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

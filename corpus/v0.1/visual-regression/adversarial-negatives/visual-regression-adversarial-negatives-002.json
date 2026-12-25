@@ -1,0 +1,57 @@
+{
+  "id": "visual-regression-adversarial-negatives-002",
+  "domain": "visual-regression",
+  "category": "adversarial-negatives",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/pages/InvoicePage.tsx",
+      "content": "import { useEffect, useState } from 'react';\nimport { useParams } from 'react-router-dom';\n\ninterface Invoice {\n  number: string;\n  customerName: string;\n  amountDueCents: number;\n  dueDate: string;\n}\n\nconst money = new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR' });\nconst dayFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'long' });\nconst timestampFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });\n\nfunction InvoiceSummary({ invoice }: { invoice: Invoice }) {\n  const generatedAt = new Date();\n  const due = new Date(invoice.dueDate);\n  const overdue = due.getTime() < generatedAt.getTime();\n\n  return (\n    <section className=\"invoice-summary\" data-testid=\"invoice-summary\">\n      <h2>Invoice {invoice.number}</h2>\n      <p className=\"invoice-summary__customer\">{invoice.customerName}</p>\n      <p className={overdue ? 'invoice-summary__due is-overdue' : 'invoice-summary__due'}>\n        {money.format(invoice.amountDueCents / 100)} due {dayFormat.format(due)}\n        {overdue && <span className=\"invoice-summary__flag\">Overdue</span>}\n      </p>\n      <p className=\"invoice-summary__generated\">Generated {timestampFormat.format(generatedAt)}</p>\n    </section>\n  );\n}\n\nexport function InvoicePage() {\n  const { invoiceNumber } = useParams<{ invoiceNumber: string }>();\n  const [invoice, setInvoice] = useState<Invoice | null>(null);\n  const [failed, setFailed] = useState(false);\n\n  useEffect(() => {\n    if (!invoiceNumber) {\n      return;\n    }\n    const controller = new AbortController();\n\n    fetch(`/api/invoices/${encodeURIComponent(invoiceNumber)}`, { signal: controller.signal })\n      .then((res) => {\n        if (!res.ok) {\n          throw new Error(`invoice request returned ${res.status}`);\n        }\n        return res.json() as Promise<Invoice>;\n      })\n      .then(setInvoice)\n      .catch(() => {\n        if (!controller.signal.aborted) {\n          setFailed(true);\n        }\n      });\n\n    return () => controller.abort();\n  }, [invoiceNumber]);\n\n  if (failed) {\n    return <p role=\"alert\">This invoice could not be loaded.</p>;\n  }\n  if (!invoice) {\n    return <p role=\"status\">Loading invoice…</p>;\n  }\n  return <InvoiceSummary invoice={invoice} />;\n}\n"
+    },
+    {
+      "path": "tests/visual/invoice.spec.ts",
+      "content": "import { expect, test, type Page } from '@playwright/test';\n\nconst invoice = {\n  number: 'INV-2026-0193',\n  customerName: 'Brennan & Daughters Joinery',\n  amountDueCents: 184250,\n  dueDate: '2026-02-28',\n};\n\ntest.use({\n  locale: 'en-IE',\n  timezoneId: 'Europe/Dublin',\n  viewport: { width: 1024, height: 768 },\n});\n\nasync function openInvoice(page: Page, now: string) {\n  await page.clock.setFixedTime(new Date(now));\n  await page.route('**/api/invoices/INV-2026-0193', (route) => route.fulfill({ json: invoice }));\n  await page.goto('/invoices/INV-2026-0193');\n\n  const summary = page.getByTestId('invoice-summary');\n  await expect(summary.getByRole('heading', { name: 'Invoice INV-2026-0193' })).toBeVisible();\n  await page.evaluate(async () => {\n    await document.fonts.ready;\n  });\n  return summary;\n}\n\ntest('invoice summary before the due date', async ({ page }) => {\n  const summary = await openInvoice(page, '2026-02-10T09:30:00Z');\n\n  await expect(summary.getByText('Overdue')).toHaveCount(0);\n  await expect(summary).toHaveScreenshot('invoice-summary-open.png');\n});\n\ntest('invoice summary after the due date', async ({ page }) => {\n  const summary = await openInvoice(page, '2026-03-05T09:30:00Z');\n\n  await expect(summary.getByText('Overdue')).toBeVisible();\n  await expect(summary).toHaveScreenshot('invoice-summary-overdue.png');\n});\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "src/pages/InvoicePage.tsx",
+          "line_start": 16,
+          "line_end": 18
+        },
+        "reason": "The component renders the current time and derives the overdue flag from it, which looks like unfrozen dynamic content. The spec calls `page.clock.setFixedTime` before navigating in both tests, so `new Date()` returns the same instant on every run and the Generated line and the overdue state are fixed."
+      },
+      {
+        "location": {
+          "file": "src/pages/InvoicePage.tsx",
+          "line_start": 12,
+          "line_end": 13
+        },
+        "reason": "The formatters take the browser's locale and time zone, which would differ between a developer machine and CI. The spec pins both with `test.use({ locale: 'en-IE', timezoneId: 'Europe/Dublin' })`, so the formatted strings do not depend on the machine that runs the test."
+      },
+      {
+        "location": {
+          "file": "tests/visual/invoice.spec.ts",
+          "line_start": 33,
+          "line_end": 33
+        },
+        "reason": "The screenshot has no mask, but nothing in the captured element varies: the invoice comes from a routed fixture, the clock is fixed, fonts are awaited through `document.fonts.ready`, and `toHaveScreenshot` disables animations and waits for a stable frame by default."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "mimics": "screenshot-mismatch",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

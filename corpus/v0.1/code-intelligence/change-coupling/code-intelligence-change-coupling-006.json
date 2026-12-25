@@ -1,0 +1,47 @@
+{
+  "id": "code-intelligence-change-coupling-006",
+  "domain": "code-intelligence",
+  "category": "change-coupling",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/cache/cache.ts",
+      "content": "export interface Cache {\n  get(key: string): Promise<string | null>;\n  set(key: string, value: string, ttlSeconds: number): Promise<void>;\n  del(key: string): Promise<void>;\n}\n"
+    },
+    {
+      "path": "src/profile/profile-service.ts",
+      "content": "import { Cache } from '../cache/cache';\n\nexport interface Profile {\n  userId: string;\n  tenantId: string;\n  displayName: string;\n  roles: string[];\n  suspended: boolean;\n}\n\nexport interface ProfileStore {\n  find(tenantId: string, userId: string): Promise<Profile | null>;\n  save(profile: Profile): Promise<void>;\n}\n\nconst PROFILE_TTL_SECONDS = 86_400;\n\nexport class ProfileService {\n  constructor(\n    private readonly store: ProfileStore,\n    private readonly cache: Cache,\n  ) {}\n\n  /** Profile used by the request pipeline for display and for role checks. */\n  async getProfile(tenantId: string, userId: string): Promise<Profile | null> {\n    const key = `profile:${tenantId}:${userId}`;\n    const cached = await this.cache.get(key);\n    if (cached !== null) {\n      return JSON.parse(cached) as Profile;\n    }\n    const profile = await this.store.find(tenantId, userId);\n    if (profile !== null) {\n      await this.cache.set(key, JSON.stringify(profile), PROFILE_TTL_SECONDS);\n    }\n    return profile;\n  }\n\n  async rename(tenantId: string, userId: string, displayName: string): Promise<Profile> {\n    const profile = await this.store.find(tenantId, userId);\n    if (profile === null) {\n      throw new Error(`profile ${tenantId}/${userId} not found`);\n    }\n    const updated: Profile = { ...profile, displayName };\n    await this.store.save(updated);\n    await this.cache.del(`profile:${tenantId}:${userId}`);\n    return updated;\n  }\n}\n"
+    },
+    {
+      "path": "src/admin/profile-admin.ts",
+      "content": "import { Cache } from '../cache/cache';\nimport { Profile, ProfileStore } from '../profile/profile-service';\n\nexport class ProfileAdmin {\n  constructor(\n    private readonly store: ProfileStore,\n    private readonly cache: Cache,\n  ) {}\n\n  async setRoles(tenantId: string, userId: string, roles: string[]): Promise<Profile> {\n    return this.update(tenantId, userId, { roles: [...roles] });\n  }\n\n  async setSuspended(tenantId: string, userId: string, suspended: boolean): Promise<Profile> {\n    return this.update(tenantId, userId, { suspended });\n  }\n\n  private async update(\n    tenantId: string,\n    userId: string,\n    changes: Partial<Pick<Profile, 'roles' | 'suspended'>>,\n  ): Promise<Profile> {\n    const profile = await this.store.find(tenantId, userId);\n    if (profile === null) {\n      throw new Error(`profile ${tenantId}/${userId} not found`);\n    }\n    const updated: Profile = { ...profile, ...changes };\n    await this.store.save(updated);\n    await this.cache.del(`profile:${userId}`);\n    return updated;\n  }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "change-coupling",
+        "severity": "high",
+        "location": {
+          "file": "src/admin/profile-admin.ts",
+          "line_start": 29,
+          "line_end": 29
+        },
+        "description": "ProfileAdmin builds the cache key for a profile on its own, without sharing the format with ProfileService, which writes and reads the entry. The key format is a contract between the two files and they disagree: the service uses profile:<tenantId>:<userId>, the admin deletes profile:<userId>. The delete never matches an entry, so after setRoles or setSuspended the service keeps returning the cached profile for up to 24 hours (PROFILE_TTL_SECONDS): a suspended user stays active and removed roles keep working in role checks. The key should come from one exported function used by both classes.",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "synthetic",
+    "human_verified": false,
+    "verification_date": "2026-12-25",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}
