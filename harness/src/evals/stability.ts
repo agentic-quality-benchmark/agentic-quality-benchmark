@@ -118,7 +118,7 @@ export async function runStability(
     }
     const mean = total / pairsCompared;
     similarity += mean;
-    if (!errored && mean === 1) identical++;
+    if (mean === 1) identical++; // a failed run scores 0 with every other, so never 1
     // Whether a failed run would have reported anything is not known
     const silent = findings.filter((f) => f?.length === 0).length;
     if (!errored && silent > 0 && silent < runs) flips++;
