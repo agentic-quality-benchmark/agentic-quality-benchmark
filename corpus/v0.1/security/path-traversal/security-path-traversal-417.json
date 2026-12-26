@@ -1,0 +1,56 @@
+{
+  "id": "security-path-traversal-417",
+  "domain": "security",
+  "category": "path-traversal",
+  "language": "python",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "src/clickmigrate/manager.py",
+      "content": "\"\"\"Core migration management logic.\"\"\"\n\nimport os\nimport hashlib\nimport time\nfrom typing import List, Tuple\nfrom dataclasses import dataclass\nfrom clickmigrate.config import Config\nfrom clickmigrate.database import Database\nfrom clickmigrate.exceptions import ChecksumError\n\n\n@dataclass\nclass Migration:\n    \"\"\"Represents a single SQL migration.\"\"\"\n\n    version: str\n    name: str\n    filepath: str\n    content: str\n    checksum: str\n\n\nclass MigrationManager:\n    \"\"\"API for managing ClickHouse migrations.\"\"\"\n\n    def __init__(self, config: Config) -> None:\n        self.config = config\n        self.db = Database(config)\n\n    def _calculate_checksum(self, content: str) -> str:\n        \"\"\"Calculates SHA-256 checksum for migration content.\"\"\"\n        return hashlib.sha256(content.encode(\"utf-8\")).hexdigest()\n\n    def _get_local_migrations(self) -> List[Migration]:\n        \"\"\"Discovers and parses local .sql migration files.\"\"\"\n        migrations: List[Migration] = []\n        if not os.path.exists(self.config.migration_directory):\n            return migrations\n\n        for filename in sorted(os.listdir(self.config.migration_directory)):\n            if filename.endswith(\".sql\"):\n                parts = filename.replace(\".sql\", \"\").split(\"_\", 1)\n                if len(parts) != 2:\n                    continue\n\n                version, name = parts\n                filepath = os.path.join(self.config.migration_directory, filename)\n\n                with open(filepath, \"r\", encoding=\"utf-8\") as f:\n                    content = f.read()\n\n                checksum = self._calculate_checksum(content)\n                migrations.append(Migration(version, name, filepath, content, checksum))\n\n        return migrations\n\n    def validate(self) -> None:\n        \"\"\"Validates that local checksums match applied checksums.\"\"\"\n        applied = self.db.get_applied_migrations()\n        local = self._get_local_migrations()\n\n        for loc in local:\n            if loc.version in applied:\n                if applied[loc.version] != loc.checksum:\n                    raise ChecksumError(\n                        f\"Checksum mismatch for {loc.version}_{loc.name}. \"\n                        \"The local file has been modified since it was applied.\"\n                    )\n\n    def status(self) -> Tuple[int, int]:\n        \"\"\"Returns the count of (applied, pending) migrations.\"\"\"\n        applied = self.db.get_applied_migrations()\n        local = self._get_local_migrations()\n        pending_count = sum(1 for m in local if m.version not in applied)\n        return len(applied), pending_count\n\n    def migrate(self, dry_run: bool = False) -> Tuple[int, float]:\n        \"\"\"Applies all pending migrations.\n\n        Returns:\n            Tuple containing (number of migrations applied, execution time in seconds).\n        \"\"\"\n        self.validate()\n        applied_map = self.db.get_applied_migrations()\n        local = self._get_local_migrations()\n\n        pending = [m for m in local if m.version not in applied_map]\n\n        if dry_run or not pending:\n            return len(pending), 0.0\n\n        start_time = time.time()\n        for migration in pending:\n            self.db.apply_migration(\n                version=migration.version,\n                name=migration.name,\n                checksum=migration.checksum,\n                sql=migration.content,\n            )\n\n        return len(pending), time.time() - start_time\n\n    def create_revision(self, message: str) -> str:\n        \"\"\"Creates a new empty migration file.\"\"\"\n        os.makedirs(self.config.migration_directory, exist_ok=True)\n        local = self._get_local_migrations()\n\n        next_version = 1 if not local else int(local[-1].version) + 1\n        version_str = f\"{next_version:03d}\"\n\n        safe_name = message.lower().replace(\" \", \"_\").replace(\"-\", \"_\")\n        filename = f\"{version_str}_{safe_name}.sql\"\n        filepath = os.path.join(self.config.migration_directory, filename)\n\n        with open(filepath, \"w\", encoding=\"utf-8\") as f:\n            f.write(f\"-- Migration: {message}\\n-- Version: {version_str}\\n\\n\")\n\n        return filepath\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "CWE-22",
+        "severity": "low",
+        "location": {
+          "file": "src/clickmigrate/manager.py",
+          "line_start": 112,
+          "line_end": 112
+        },
+        "description": "Vulnerability corrected upstream by https://github.com/QueueForge/ClickMigrate/commit/6b1f2c0202630a82252b3331aa57e64327e112b6",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "ghsa:GHSA-vgf9-9mxx-hq54@6a350e294cf6",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:github-advisory-database",
+      "importer:advisories-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/QueueForge/ClickMigrate/commit/6b1f2c0202630a82252b3331aa57e64327e112b6",
+    "source_date": "2026-10-16"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "src/clickmigrate/manager.py",
+        "content": "\"\"\"Core migration management logic.\"\"\"\n\nimport os\nimport re\nimport hashlib\nimport time\nfrom typing import List, Tuple\nfrom dataclasses import dataclass\nfrom clickmigrate.config import Config\nfrom clickmigrate.database import Database\nfrom clickmigrate.exceptions import ChecksumError\n\n\n@dataclass\nclass Migration:\n    \"\"\"Represents a single SQL migration.\"\"\"\n\n    version: str\n    name: str\n    filepath: str\n    content: str\n    checksum: str\n\n\nclass MigrationManager:\n    \"\"\"API for managing ClickHouse migrations.\"\"\"\n\n    def __init__(self, config: Config) -> None:\n        self.config = config\n        self.db = Database(config)\n\n    def _calculate_checksum(self, content: str) -> str:\n        \"\"\"Calculates SHA-256 checksum for migration content.\"\"\"\n        return hashlib.sha256(content.encode(\"utf-8\")).hexdigest()\n\n    def _get_local_migrations(self) -> List[Migration]:\n        \"\"\"Discovers and parses local .sql migration files.\"\"\"\n        migrations: List[Migration] = []\n        if not os.path.exists(self.config.migration_directory):\n            return migrations\n\n        for filename in sorted(os.listdir(self.config.migration_directory)):\n            if filename.endswith(\".sql\"):\n                parts = filename.replace(\".sql\", \"\").split(\"_\", 1)\n                if len(parts) != 2:\n                    continue\n\n                version, name = parts\n                filepath = os.path.join(self.config.migration_directory, filename)\n\n                with open(filepath, \"r\", encoding=\"utf-8\") as f:\n                    content = f.read()\n\n                checksum = self._calculate_checksum(content)\n                migrations.append(Migration(version, name, filepath, content, checksum))\n\n        return migrations\n\n    def validate(self) -> None:\n        \"\"\"Validates that local checksums match applied checksums.\"\"\"\n        applied = self.db.get_applied_migrations()\n        local = self._get_local_migrations()\n\n        for loc in local:\n            if loc.version in applied:\n                if applied[loc.version] != loc.checksum:\n                    raise ChecksumError(\n                        f\"Checksum mismatch for {loc.version}_{loc.name}. \"\n                        \"The local file has been modified since it was applied.\"\n                    )\n\n    def status(self) -> Tuple[int, int]:\n        \"\"\"Returns the count of (applied, pending) migrations.\"\"\"\n        applied = self.db.get_applied_migrations()\n        local = self._get_local_migrations()\n        pending_count = sum(1 for m in local if m.version not in applied)\n        return len(applied), pending_count\n\n    def migrate(self, dry_run: bool = False) -> Tuple[int, float]:\n        \"\"\"Applies all pending migrations.\n\n        Returns:\n            Tuple containing (number of migrations applied, execution time in seconds).\n        \"\"\"\n        self.validate()\n        applied_map = self.db.get_applied_migrations()\n        local = self._get_local_migrations()\n\n        pending = [m for m in local if m.version not in applied_map]\n\n        if dry_run or not pending:\n            return len(pending), 0.0\n\n        start_time = time.time()\n        for migration in pending:\n            self.db.apply_migration(\n                version=migration.version,\n                name=migration.name,\n                checksum=migration.checksum,\n                sql=migration.content,\n            )\n\n        return len(pending), time.time() - start_time\n\n    def create_revision(self, message: str) -> str:\n        \"\"\"Creates a new empty migration file.\"\"\"\n        os.makedirs(self.config.migration_directory, exist_ok=True)\n        local = self._get_local_migrations()\n\n        next_version = 1 if not local else int(local[-1].version) + 1\n        version_str = f\"{next_version:03d}\"\n\n        safe_name = re.sub(r\"[^a-zA-Z0-9_]\", \"\", message.lower()).replace(\" \", \"_\").replace(\"-\", \"_\")\n        filename = f\"{version_str}_{safe_name}.sql\"\n        filepath = os.path.join(self.config.migration_directory, filename)\n\n        with open(filepath, \"w\", encoding=\"utf-8\") as f:\n            f.write(f\"-- Migration: {message}\\n-- Version: {version_str}\\n\\n\")\n\n        return filepath\n"
+      }
+    ],
+    "location": {
+      "file": "src/clickmigrate/manager.py",
+      "line_start": 113,
+      "line_end": 113
+    },
+    "summary": "ClickMigrate has Path Traversal in \"revision -m\" argument"
+  }
+}

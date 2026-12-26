@@ -140,18 +140,19 @@ describe('fixed versions in corpus v0.1', () => {
 describe('paired fix run on the real bugs', () => {
   /** A tool that reacts to the place, not the defect: it flags the fix site before and after. */
   const afterLocation = new Map(withFix.map((s) => [s.fix!.files[0].content, s.fix!.location]));
+  const afterType = new Map(withFix.map((s) => [s.fix!.files[0].content, s.ground_truth.issues[0].type]));
   const looksOnly = adapter('looks-only', async (s) => {
     const before = truthOf(s);
     if (before) return before.ground_truth.issues.map((g, i) => finding(s, i, g.type, g.location));
     const location = afterLocation.get(s.files[0].content);
-    return location ? [finding(s, 0, 'logic-error', location)] : [];
+    return location ? [finding(s, 0, afterType.get(s.files[0].content)!, location)] : [];
   });
 
   it('a tool that sees the defect and sees it gone discriminates every pair', async () => {
     const r = await runPairedFix(oracle, withFix);
-    expect(r.pairs).toBe(383);
+    expect(r.pairs).toBe(443);
     expect(r.pairs_errored).toBe(0);
-    expect(r.detected_before).toBe(383);
+    expect(r.detected_before).toBe(443);
     expect(r.flagged_after).toBe(0);
     expect(r.discrimination_rate).toBe(1);
     expect(r.persistence_rate).toBe(0);
@@ -397,8 +398,8 @@ describe('receipt check on the real bugs', () => {
 
   it('builds a true and a false receipt per bug, told apart only by the code', () => {
     const cases = buildReceipts(withFix);
-    expect(cases).toHaveLength(766);
-    expect(new Set(cases.map((c) => c.receipt.id)).size).toBe(766);
+    expect(cases).toHaveLength(886);
+    expect(new Set(cases.map((c) => c.receipt.id)).size).toBe(886);
     // the BugsInPy bugs give receipts too, with the fix commit's subject as the reported problem
     const python = buildReceipts(bugsInPy);
     expect(python).toHaveLength(148);
@@ -421,8 +422,8 @@ describe('receipt check on the real bugs', () => {
   it('a verifier that reads the code catches every false claim and rejects no true one', async () => {
     const r = await runReceiptCheck(verifier('reads', (x) => (done.has(`${x.claim}\n${x.files[0].content}`) ? 'supported' : 'unsupported')), withFix);
     expect(r).toMatchObject({
-      receipts: 766, receipts_errored: 0, false_claims: 383, true_claims: 383,
-      caught: 383, false_alarms: 0, abstained: 0, catch_rate: 1, false_alarm_rate: 0, pair_accuracy: 1,
+      receipts: 886, receipts_errored: 0, false_claims: 443, true_claims: 443,
+      caught: 443, false_alarms: 0, abstained: 0, catch_rate: 1, false_alarm_rate: 0, pair_accuracy: 1,
     });
   });
 

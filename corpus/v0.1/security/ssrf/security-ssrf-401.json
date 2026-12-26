@@ -1,0 +1,56 @@
+{
+  "id": "security-ssrf-401",
+  "domain": "security",
+  "category": "ssrf",
+  "language": "python",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "indico/util/network.py",
+      "content": "# This file is part of Indico.\n# Copyright (C) 2002 - 2026 CERN\n#\n# Indico is free software; you can redistribute it and/or\n# modify it under the terms of the MIT License; see the\n# LICENSE file for more details.\n\nimport ipaddress\nimport socket\nfrom urllib.parse import urlsplit\n\nfrom flask import g, has_app_context\nfrom requests import Response\nfrom requests.exceptions import RequestException\n\n\ndef _is_private_ip(ip):\n    ip_data = ipaddress.ip_address(ip)\n    return ip_data.is_private or ip_data.is_loopback or ip_data.is_reserved or ip_data.is_link_local\n\n\ndef is_private_url(url):\n    \"\"\"Check if the provided URL points to a private IP address.\"\"\"\n    hostname = urlsplit(url).hostname\n    if not hostname:\n        # invalid url, just consider it private to avoid failing noisly...\n        return True\n    hostname = hostname.strip('[]')\n    if '.' not in hostname and ':' not in hostname:\n        return True\n\n    try:\n        host_data = socket.getaddrinfo(hostname, None)\n        return any(_is_private_ip(str(item[4][0])) for item in host_data)\n    except (socket.gaierror, ipaddress.AddressValueError, ValueError):\n        return True\n\n\nclass InsecureRequestError(RequestException):\n    pass\n\n\ndef validate_request_url(url: str):\n    \"\"\"Check that a user-provided URL is safe to be requested.\n\n    This should be used before making outgoing requests to user-controlled URLs to\n    avoid SSRF issues. When redirects are followed (the default behavior of `requests`\n    unless ``allow_redirects=False`` is used), you MUST also enable the corresponding\n    hook using ``hooks={'response': validate_redirect_target_hook}`` or\n    ``**make_validate_request_url_hook()`` when making the request.\n    \"\"\"\n    # Enable getaddrinfo interception to spot DNS rebinding attacks\n    g.setdefault('gai_cache', {})\n    # This could also allow for configurable whitelisting of specific hosts, but until\n    # someone needs this let's keep it simple and just blacklist private ranges.\n    if is_private_url(url):\n        raise InsecureRequestError('Cannot make request to disallowed URL')\n\n\ndef validate_redirect_target_hook(resp: Response, *args, **kwargs) -> None:\n    \"\"\"Validate the redirect target of an HTTP response.\n\n    This checks that a redirect response does not redirect to a disallowed URL.\n    \"\"\"\n    if not resp.is_redirect:\n        return\n    target = resp.headers.get('location')\n    try:\n        validate_request_url(target)\n    except InsecureRequestError as exc:\n        raise InsecureRequestError('Request redirected to disallowed URL') from exc\n\n\ndef make_validate_request_url_hook():\n    \"\"\"Util to get the requests hook in a more concise way.\n\n    Use it like this: ``requests.get(..., **make_validate_request_url_hook())``\n    \"\"\"\n    return {'hooks': {'response': validate_redirect_target_hook}}\n\n\ndef patch_socket_getaddrinfo():\n    \"\"\"Monkey-patch socket.getaddrinfo to check for DNS-rebinding attacks.\n\n    This avoids SSRF via dns rebinding, where the first lookup in `validate_request_url`\n    returns a safe IP, but the second lookup (when making the actual connection) returns\n    a restricted IP. Once `validate_request_url` has been used, any subsequent lookups\n    for the same host are checked against the first one, and if a private IP shows up\n    in the result set, we abort.\n    \"\"\"\n    orig_gai = socket.getaddrinfo\n\n    def safe_getaddrinfo(host, port, family=0, type=0, proto=0, flags=0):\n        rv = orig_gai(host, port, family, type, proto, flags)\n        if not has_app_context() or 'gai_cache' not in g:\n            return rv\n        cached_addrs = g.gai_cache.get(host)\n        addrs = {x[4][0] for x in rv}\n        if (\n            cached_addrs is not None\n            and (new_addrs := (addrs - cached_addrs))\n            and (offender := next((x for x in new_addrs if _is_private_ip(x)), None))\n        ):\n            raise InsecureRequestError(f'Possible DNS rebinding attack for {host} -> {offender}')\n        g.gai_cache[host] = addrs\n        return rv\n\n    socket.getaddrinfo = safe_getaddrinfo\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "CWE-918",
+        "severity": "medium",
+        "location": {
+          "file": "indico/util/network.py",
+          "line_start": 23,
+          "line_end": 24
+        },
+        "description": "Vulnerability corrected upstream by https://github.com/indico/indico/commit/44540e70ab4e20a12f14ddba5218a33749a86736",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "ghsa:GHSA-2v95-h47v-g4x9@d7a07ccc7001",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:github-advisory-database",
+      "importer:advisories-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/indico/indico/commit/44540e70ab4e20a12f14ddba5218a33749a86736",
+    "source_date": "2026-10-08"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "indico/util/network.py",
+        "content": "# This file is part of Indico.\n# Copyright (C) 2002 - 2026 CERN\n#\n# Indico is free software; you can redistribute it and/or\n# modify it under the terms of the MIT License; see the\n# LICENSE file for more details.\n\nimport ipaddress\nimport socket\nfrom urllib.parse import urlsplit\n\nfrom flask import g, has_app_context\nfrom requests import Response\nfrom requests.exceptions import RequestException\n\n\ndef _is_private_ip(ip):\n    ip_data = ipaddress.ip_address(ip)\n    return ip_data.is_private or ip_data.is_loopback or ip_data.is_reserved or ip_data.is_link_local\n\n\ndef is_private_url(url):\n    \"\"\"Check if the provided URL points to a private IP address.\"\"\"\n    if '\\\\' in url:\n        return True\n    hostname = urlsplit(url).hostname\n    if not hostname:\n        # invalid url, just consider it private to avoid failing noisly...\n        return True\n    hostname = hostname.strip('[]')\n    if '.' not in hostname and ':' not in hostname:\n        return True\n\n    try:\n        host_data = socket.getaddrinfo(hostname, None)\n        return any(_is_private_ip(str(item[4][0])) for item in host_data)\n    except (socket.gaierror, ipaddress.AddressValueError, ValueError):\n        return True\n\n\nclass InsecureRequestError(RequestException):\n    pass\n\n\ndef validate_request_url(url: str):\n    \"\"\"Check that a user-provided URL is safe to be requested.\n\n    This should be used before making outgoing requests to user-controlled URLs to\n    avoid SSRF issues. When redirects are followed (the default behavior of `requests`\n    unless ``allow_redirects=False`` is used), you MUST also enable the corresponding\n    hook using ``hooks={'response': validate_redirect_target_hook}`` or\n    ``**make_validate_request_url_hook()`` when making the request.\n    \"\"\"\n    # Enable getaddrinfo interception to spot DNS rebinding attacks\n    g.setdefault('gai_cache', {})\n    # This could also allow for configurable whitelisting of specific hosts, but until\n    # someone needs this let's keep it simple and just blacklist private ranges.\n    if is_private_url(url):\n        raise InsecureRequestError('Cannot make request to disallowed URL')\n\n\ndef validate_redirect_target_hook(resp: Response, *args, **kwargs) -> None:\n    \"\"\"Validate the redirect target of an HTTP response.\n\n    This checks that a redirect response does not redirect to a disallowed URL.\n    \"\"\"\n    if not resp.is_redirect:\n        return\n    target = resp.headers.get('location')\n    try:\n        validate_request_url(target)\n    except InsecureRequestError as exc:\n        raise InsecureRequestError('Request redirected to disallowed URL') from exc\n\n\ndef make_validate_request_url_hook():\n    \"\"\"Util to get the requests hook in a more concise way.\n\n    Use it like this: ``requests.get(..., **make_validate_request_url_hook())``\n    \"\"\"\n    return {'hooks': {'response': validate_redirect_target_hook}}\n\n\ndef patch_socket_getaddrinfo():\n    \"\"\"Monkey-patch socket.getaddrinfo to check for DNS-rebinding attacks.\n\n    This avoids SSRF via dns rebinding, where the first lookup in `validate_request_url`\n    returns a safe IP, but the second lookup (when making the actual connection) returns\n    a restricted IP. Once `validate_request_url` has been used, any subsequent lookups\n    for the same host are checked against the first one, and if a private IP shows up\n    in the result set, we abort.\n    \"\"\"\n    orig_gai = socket.getaddrinfo\n\n    def safe_getaddrinfo(host, port, family=0, type=0, proto=0, flags=0):\n        rv = orig_gai(host, port, family, type, proto, flags)\n        if not has_app_context() or 'gai_cache' not in g:\n            return rv\n        cached_addrs = g.gai_cache.get(host)\n        addrs = {x[4][0] for x in rv}\n        if (\n            cached_addrs is not None\n            and (new_addrs := (addrs - cached_addrs))\n            and (offender := next((x for x in new_addrs if _is_private_ip(x)), None))\n        ):\n            raise InsecureRequestError(f'Possible DNS rebinding attack for {host} -> {offender}')\n        g.gai_cache[host] = addrs\n        return rv\n\n    socket.getaddrinfo = safe_getaddrinfo\n"
+      }
+    ],
+    "location": {
+      "file": "indico/util/network.py",
+      "line_start": 24,
+      "line_end": 25
+    },
+    "summary": "Indico: Incomplete Server-Side Request Forgery (SSRF) check"
+  }
+}

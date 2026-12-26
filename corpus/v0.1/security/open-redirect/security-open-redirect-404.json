@@ -1,0 +1,56 @@
+{
+  "id": "security-open-redirect-404",
+  "domain": "security",
+  "category": "open-redirect",
+  "language": "python",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "authlib/common/security.py",
+      "content": "import os\nimport random\nimport string\n\nUNICODE_ASCII_CHARACTER_SET = string.ascii_letters + string.digits\n\n\ndef generate_token(length=30, chars=UNICODE_ASCII_CHARACTER_SET):\n    rand = random.SystemRandom()\n    return \"\".join(rand.choice(chars) for _ in range(length))\n\n\ndef is_secure_transport(uri):\n    \"\"\"Check if the uri is over ssl.\"\"\"\n    if os.getenv(\"AUTHLIB_INSECURE_TRANSPORT\"):\n        return True\n\n    uri = uri.lower()\n    return uri.startswith(\n        (\"https://\", \"http://localhost:\", \"http://127.0.0.1:\", \"http://[::1]:\")\n    )\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "CWE-601",
+        "severity": "low",
+        "location": {
+          "file": "authlib/common/security.py",
+          "line_start": 18,
+          "line_end": 21
+        },
+        "description": "Vulnerability corrected upstream by https://github.com/authlib/authlib/commit/95ad1f90acf0c7b9cf2a8f25e6eb3f1135b8dc70",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "ghsa:GHSA-jj7h-c3hg-m23x@2bbd66b27fe8",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:github-advisory-database",
+      "importer:advisories-v1"
+    ],
+    "license": "BSD-3-Clause",
+    "source_url": "https://github.com/authlib/authlib/commit/95ad1f90acf0c7b9cf2a8f25e6eb3f1135b8dc70",
+    "source_date": "2026-10-27"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "authlib/common/security.py",
+        "content": "import ipaddress\nimport os\nimport random\nimport string\nfrom urllib.parse import urlsplit\n\nUNICODE_ASCII_CHARACTER_SET = string.ascii_letters + string.digits\n\n\ndef generate_token(length=30, chars=UNICODE_ASCII_CHARACTER_SET):\n    rand = random.SystemRandom()\n    return \"\".join(rand.choice(chars) for _ in range(length))\n\n\ndef is_secure_transport(uri):\n    \"\"\"Check if the uri is over ssl.\"\"\"\n    if os.getenv(\"AUTHLIB_INSECURE_TRANSPORT\"):\n        return True\n\n    try:\n        parts = urlsplit(uri)\n    except ValueError:\n        return False\n\n    if not parts.hostname:\n        return False\n\n    if parts.scheme == \"https\":\n        return True\n\n    if parts.scheme != \"http\":\n        return False\n\n    # rfc8252 §7.3: native apps may use http for loopback redirection URIs.\n    if parts.hostname == \"localhost\":\n        return True\n\n    try:\n        return ipaddress.ip_address(parts.hostname).is_loopback\n    except ValueError:\n        return False\n"
+      }
+    ],
+    "location": {
+      "file": "authlib/common/security.py",
+      "line_start": 20,
+      "line_end": 41
+    },
+    "summary": "Authlib: is_secure_transport() loopback exemption can be bypassed with a userinfo component, allowing cleartext-HTTP URLs to non-loopback hosts"
+  }
+}

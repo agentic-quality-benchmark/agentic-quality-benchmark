@@ -1,0 +1,56 @@
+{
+  "id": "security-command-injection-401",
+  "domain": "security",
+  "category": "command-injection",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "source/platforms/git/localGetFileAtSHA.ts",
+      "content": "import { debug } from \"../../debug\"\nimport { exec } from \"child_process\"\n\nconst d = debug(\"localGetFileAtSHA\")\n\nexport const localGetFileAtSHA = (path: string, _repo: string | undefined, sha: string) =>\n  new Promise<string>((done) => {\n    const call = `git show ${sha}:\"${path}\"`\n    d(call)\n\n    exec(call, (err, stdout, _stderr) => {\n      if (err) {\n        console.error(`Could not get the file ${path} from git at ${sha}`)\n        console.error(err)\n        return\n      }\n\n      done(stdout)\n    })\n  })\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "CWE-78",
+        "severity": "medium",
+        "location": {
+          "file": "source/platforms/git/localGetFileAtSHA.ts",
+          "line_start": 2,
+          "line_end": 11
+        },
+        "description": "Vulnerability corrected upstream by https://github.com/danger/danger-js/commit/087a7290264cc6fb7154ea8c2552a7b2cb8b33a3",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "ghsa:GHSA-3x93-p86w-5jvh@a9f198a96ac5",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:github-advisory-database",
+      "importer:advisories-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/danger/danger-js/commit/087a7290264cc6fb7154ea8c2552a7b2cb8b33a3",
+    "source_date": "2026-07-23"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "source/platforms/git/localGetFileAtSHA.ts",
+        "content": "import { debug } from \"../../debug\"\nimport { execFile } from \"child_process\"\n\nconst d = debug(\"localGetFileAtSHA\")\n\nexport const localGetFileAtSHA = (path: string, _repo: string | undefined, sha: string) =>\n  new Promise<string>((done) => {\n    // Use execFile with an argv array (no shell) so that file paths containing\n    // shell metacharacters or quotes cannot break out and inject commands.\n    const args = [\"show\", `${sha}:${path}`]\n    d(`git ${args.join(\" \")}`)\n\n    execFile(\"git\", args, (err, stdout, _stderr) => {\n      if (err) {\n        console.error(`Could not get the file ${path} from git at ${sha}`)\n        console.error(err)\n        return\n      }\n\n      done(stdout)\n    })\n  })\n"
+      }
+    ],
+    "location": {
+      "file": "source/platforms/git/localGetFileAtSHA.ts",
+      "line_start": 2,
+      "line_end": 13
+    },
+    "summary": "danger allows local OS command injection through crafted file paths"
+  }
+}

@@ -66,6 +66,7 @@ Commands:
   import-bugsinpy   Import samples from BugsInPy (--source, --corpus, --cache)
   import-swe-tasks  Import Rust and TypeScript bug fixes from a task snapshot (--source, --corpus, --cache)
   import-stable-files  Import long-unchanged project files as clean samples (--source, --corpus, --cache)
+  import-advisories Import files as they were before a published security fix (--source, --corpus, --cache)
   held-out-keygen   Write a new key for a held-out set (--key)
   held-out-select   Choose held-out samples from candidates, dropping public ones (--source, --corpus, --key, --output, --limit)
   held-out-seal     Seal samples into one encrypted file (--source, --corpus, --key, --output)
@@ -416,6 +417,7 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<void
       case 'import-bugsinpy':
       case 'import-swe-tasks':
       case 'import-stable-files':
+      case 'import-advisories':
         output = await importCommand(args);
         break;
       case 'held-out-keygen':

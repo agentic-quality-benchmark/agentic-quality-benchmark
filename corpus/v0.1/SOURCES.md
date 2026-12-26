@@ -1,6 +1,6 @@
 # Corpus v0.1: where the samples come from
 
-Every sample records its origin in `metadata.source`. There are six origins.
+Every sample records its origin in `metadata.source`. There are seven origins.
 
 | Origin | Samples | Languages | Licence of the code | Labels come from |
 |---|---|---|---|---|
@@ -9,6 +9,7 @@ Every sample records its origin in `metadata.source`. There are six origins.
 | BugsInPy | 74 | Python | the upstream project's licence, in `metadata.license` | the fixing commit of each bug |
 | SWE-rebench V2 | 296 | Rust 106, TypeScript 190 | the upstream project's licence, in `metadata.license` | the fixing pull request of each bug |
 | SWE-bench-Live MultiLang | 13 | Rust 3, TypeScript 10 | the upstream project's licence, in `metadata.license` | the fixing pull request of each bug |
+| GitHub Advisory Database | 60 | TypeScript 18, Python 16, Go 12, Java 7, JavaScript 5, Rust 2 | the upstream project's licence, in `metadata.license` | the advisory's CWE and its fix commit |
 | Long-unchanged project files | 119 | TypeScript 55, Python 36, Rust 28 | the upstream project's licence, in `metadata.license` | the project's history: no change in two years |
 
 The counts are those of the committed corpus; `manifest.json` holds the per-domain numbers.
@@ -44,6 +45,15 @@ It reads each project's history as it is on the day it runs, so a later run can 
 The importer only adds: a file already in the corpus keeps its sample id and counts towards the
 limits below, and a new file takes the next free id. `--funnel` prints, per project, how many
 files each rule removed.
+
+The snapshot for `import-advisories` (published security fixes) is written by a third script:
+
+```bash
+GITHUB_TOKEN=<token> python3 corpus/tools/fetch_advisories.py --out <advisory snapshot> --max-pages 4
+cd harness && npm run aqb -- import-advisories --source <advisory snapshot> --corpus ../corpus/v0.1
+```
+
+It reads the newest advisories on the day it runs, so a later run lists newer ones.
 
 - Juliet: <https://samate.nist.gov/SARD/test-suites/111>. The archive used had SHA-256
   `d985f4177c2bcd7b03455a05c1c8f2e755f55c9eb250accd052f05f877347e60`.
@@ -141,6 +151,87 @@ shows any of it. The paired fix run and the receipt check use it.
 
 Each sample records the date the issue was opened in `metadata.source_date`. They run from 2017
 to July 2026: 64 are from 2025 or later, 6 from 2026.
+
+## Published security fixes
+
+Until these were added, every vulnerable sample in the security domain was Juliet code or was
+written for the benchmark, and the only real project files there were clean. A tool could score by
+learning "a real project file is clean". These 60 samples are real vulnerable code: one source file
+each, from an open-source project, as it was at the commit just before a published security fix.
+
+The source is the GitHub Advisory Database (<https://github.com/advisories>, CC BY 4.0), read
+through the GitHub API on 2026-12-26. Only the advisory's id, CWE ids, severity, publication date
+and one-line summary are used; the advisory text is not copied. The code comes from each project's
+own repository and stays under that project's licence.
+
+An advisory is used only if all of this holds:
+
+- **It is reviewed, not withdrawn, and names its fix.** It gives the package's repository on
+  github.com and references exactly one commit of that repository, and that commit has one parent.
+- **Its weakness class has a category here.** The CWE must map to one of the security categories
+  the corpus already had; no category was added. Narrower ids go under the id the category uses
+  (CWE-23 and CWE-36 under CWE-22, CWE-77 under CWE-78, CWE-80 under CWE-79, CWE-259 and CWE-321
+  under CWE-798). An advisory that names two categories is left out, and so is one that also names
+  a race or a memory error.
+- **The fix is in one place.** It changes exactly one existing source file (TypeScript,
+  JavaScript, Python, Go, Java or Rust), plus at most tests, documentation, changelogs and lock
+  files. It has at most three hunks, each at most 15 lines wide and adding at most 30 lines.
+- **The file is of moderate size**: at most 800 lines, none longer than 400 characters, no
+  carriage returns.
+- **The patch fits the file.** Every line the patch shows, removed or unchanged, is at the stated
+  line number of the file fetched at the parent commit.
+- **The file does not name its advisory.** A file or path that holds an advisory id (CVE or GHSA)
+  anywhere, or the words "vulnerab", "exploit" or "CVE-" within ten lines of a changed line, is
+  left out.
+- **The licence allows redistribution**, as for the bugs.
+
+Ground truth is one issue per hunk, at the lines the fix changed; where a hunk only adds lines, it
+is the two lines the addition went between. A hunk that changes only imports or comments gets no
+issue. The issue type is the CWE id and the severity is the advisory's. 39 samples have one issue,
+16 have two and 5 have three. As for the bugs, each sample holds under `fix` the file after the
+fix, where the hunk of the first issue landed and the advisory's summary line; a detection run shows none of it.
+
+At most three samples are taken per project, 20 per language and 20 per category, newest first.
+The category limit is there because path traversal alone would otherwise be half of the set.
+
+The fetch script asked for reviewed advisories of npm, pip, Go, Rust and Maven packages with one
+of the 22 CWE ids the importer has a category for, the newest 400 per ecosystem: 1,753 advisories. Of these, 513 referenced
+no commit of the package's repository, 285 referenced more than one, 67 were withdrawn, 37 pointed
+at a merge commit, 6 had no repository on github.com and 4 commits were not found. The other 841
+went to the importer, and 60 became samples from 52 projects. Of the rest:
+
+| Rejected | Reason |
+|---|---|
+| 364 | the fix does not change exactly one existing source file |
+| 277 | the licence is missing or not on the allow-list |
+| 40 | more than three hunks |
+| 35 | file longer than 800 lines |
+| 23 | over the per-category limit (all path traversal) |
+| 13 | no category for the CWE, or weaknesses of two kinds |
+| 12 | a hunk adds more than 30 lines |
+| 10 | a hunk wider than 15 lines |
+| 3 | the file names an advisory or has a giveaway word near the change |
+| 2 | over the per-project limit |
+| 2 | carriage returns, or a line over 400 characters |
+
+By category: path traversal 20, XSS 16, SSRF 7, open redirect 6, command injection 4, SQL
+injection 2, and one each for weak cryptography, format string, hard-coded secrets, HTTP response
+splitting and unsafe reflection. LDAP and XPath injection have none.
+
+What to keep in mind:
+
+- **Published advisories are well known.** A language model may have seen the advisory, the fix or
+  both. `metadata.source_date` is the date the advisory was published, so a result can be split by
+  date: 59 are from 2026 (2026-02-18 to 2026-12-22) and one is from 2021.
+- **The class is the advisory's, unchecked.** Nobody here confirmed that the CWE fits the code or
+  that the changed lines are the whole weakness.
+- **Every hunk counts as a place.** When a fix adds a helper in one hunk and calls it in another,
+  both are marked, though a reviewer would point only at the call.
+- **The file may hold other weaknesses.** Only the published one is in ground truth, so a correct
+  report of another one counts against the tool.
+- **These samples lower the share of clean samples in the security domain** to 42 of 261 (16.1%),
+  under the 20% the validator asks for. 13 more clean samples are needed; clean files from the
+  same projects are the right ones, so that a project does not give the answer away.
 
 ## Long-unchanged project files
 
