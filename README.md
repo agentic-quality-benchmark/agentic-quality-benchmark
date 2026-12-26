@@ -42,10 +42,16 @@ npm run aqb -- run --adapter ./my-adapter.ts --corpus ../corpus/v0.1 --format js
 npm run aqb -- validate-corpus --corpus ../corpus/v0.1
 ```
 
+The adapter runs in a child process of its own, so one that crashes, calls `process.exit()` or
+never returns fails that sample and not the run; a call over `--timeout` has its process killed.
+`--in-process` runs it inside the harness instead. This guards against faults, not against
+cheating: the child can read every file the harness can.
+
 Built-in adapters: `eslint` and `semgrep` (each needs its tool installed) and `axe`, which is a
-small set of static HTML checks written for this repository, not axe-core. An adapter for Agentic
-QE exists only as a stub and cannot be run. `llm-raw` needs a function that calls your model, so
-wrap it in a module and pass the path.
+small set of static HTML checks written for this repository, not axe-core. `aqe` runs the security
+scan of the Agentic QE command-line tool (`aqe security --sast`, needs `aqe` installed): it covers
+the security domain, reads JavaScript and TypeScript only, and uses no model. `llm-raw` needs a
+function that calls your model, so wrap it in a module and pass the path.
 `blind` guesses without reading the code and is there as a baseline.
 
 ## Writing an adapter
@@ -205,7 +211,9 @@ licence, and how to rebuild the imported part.
   and dates, not a record of a review. Their labels are the author's and have not been checked.
 - **No held-out set.** `corpus/held-out/` is empty, so results cannot be checked against unseen
   data and there is no official leaderboard.
-- **No isolation.** Adapters run in the harness process; there is no container runner.
+- **Isolation from faults only.** An adapter runs in a child process, so its crash cannot end a
+  run, but it is an ordinary process that can read the corpus and its labels. There is no
+  container runner.
 - **Target size is 1,680 samples** across the fourteen domains. v0.1 is 66% of that.
 
 ## Repository layout
