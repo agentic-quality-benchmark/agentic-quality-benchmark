@@ -1,0 +1,31 @@
+{
+  "id": "defects-adversarial-negatives-295",
+  "domain": "defects",
+  "category": "adversarial-negatives",
+  "language": "python",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "scrapy/commands/check.py",
+      "content": "from __future__ import print_function\nimport time\nimport sys\nfrom collections import defaultdict\nfrom unittest import TextTestRunner, TextTestResult as _TextTestResult\n\nfrom scrapy.commands import ScrapyCommand\nfrom scrapy.contracts import ContractsManager\nfrom scrapy.utils.misc import load_object\nfrom scrapy.utils.conf import build_component_list\n\n\nclass TextTestResult(_TextTestResult):\n    def printSummary(self, start, stop):\n        write = self.stream.write\n        writeln = self.stream.writeln\n\n        run = self.testsRun\n        plural = \"s\" if run != 1 else \"\"\n\n        writeln(self.separator2)\n        writeln(\"Ran %d contract%s in %.3fs\" % (run, plural, stop - start))\n        writeln()\n\n        infos = []\n        if not self.wasSuccessful():\n            write(\"FAILED\")\n            failed, errored = map(len, (self.failures, self.errors))\n            if failed:\n                infos.append(\"failures=%d\" % failed)\n            if errored:\n                infos.append(\"errors=%d\" % errored)\n        else:\n            write(\"OK\")\n\n        if infos:\n            writeln(\" (%s)\" % (\", \".join(infos),))\n        else:\n            write(\"\\n\")\n\n\nclass Command(ScrapyCommand):\n    requires_project = True\n    default_settings = {'LOG_ENABLED': False}\n\n    def syntax(self):\n        return \"[options] <spider>\"\n\n    def short_desc(self):\n        return \"Check spider contracts\"\n\n    def add_options(self, parser):\n        ScrapyCommand.add_options(self, parser)\n        parser.add_option(\"-l\", \"--list\", dest=\"list\", action=\"store_true\",\n                          help=\"only list contracts, without checking them\")\n        parser.add_option(\"-v\", \"--verbose\", dest=\"verbose\", default=False, action='store_true',\n                          help=\"print contract tests for all spiders\")\n\n    def run(self, args, opts):\n        # load contracts\n        contracts = build_component_list(self.settings.getwithbase('SPIDER_CONTRACTS'))\n        conman = ContractsManager(load_object(c) for c in contracts)\n        runner = TextTestRunner(verbosity=2 if opts.verbose else 1)\n        result = TextTestResult(runner.stream, runner.descriptions, runner.verbosity)\n\n        # contract requests\n        contract_reqs = defaultdict(list)\n\n        spider_loader = self.crawler_process.spider_loader\n\n        for spidername in args or spider_loader.list():\n            spidercls = spider_loader.load(spidername)\n            spidercls.start_requests = lambda s: conman.from_spider(s, result)\n\n            tested_methods = conman.tested_methods_from_spidercls(spidercls)\n            if opts.list:\n                for method in tested_methods:\n                    contract_reqs[spidercls.name].append(method)\n            elif tested_methods:\n                self.crawler_process.crawl(spidercls)\n\n        # start checks\n        if opts.list:\n            for spider, methods in sorted(contract_reqs.items()):\n                if not methods and not opts.verbose:\n                    continue\n                print(spider)\n                for method in sorted(methods):\n                    print('  * %s' % method)\n        else:\n            start = time.time()\n            self.crawler_process.start()\n            stop = time.time()\n\n            result.printErrors()\n            result.printSummary(start, stop)\n            self.exitcode = int(not result.wasSuccessful())\n\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "stable-file:scrapy/scrapy:scrapy/commands/check.py@8aa2e4f9976d",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:project-history",
+      "importer:stable-files-v1"
+    ],
+    "license": "BSD-3-Clause",
+    "source_url": "https://github.com/scrapy/scrapy/blob/8aa2e4f9976d31bbe3a0014b4f1f96ace1b87043/scrapy/commands/check.py",
+    "source_date": "2017-05-18",
+    "unchanged_until": "2019-06-16"
+  }
+}

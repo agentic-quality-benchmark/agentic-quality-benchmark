@@ -21,7 +21,7 @@
         "unsafe-reflection"
       ],
       "target_samples": 200,
-      "current_samples": 201,
+      "current_samples": 202,
       "status": "in-progress"
     },
     "defects": {
@@ -39,7 +39,7 @@
         "logic-error"
       ],
       "target_samples": 150,
-      "current_samples": 583,
+      "current_samples": 608,
       "status": "in-progress"
     },
     "test-generation": {
@@ -200,6 +200,6 @@
     "rust": "10%"
   },
   "total_target_samples": 1680,
-  "total_current_samples": 1104,
+  "total_current_samples": 1130,
   "held_out_percentage": 30
 }

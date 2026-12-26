@@ -9,7 +9,7 @@ Every sample records its origin in `metadata.source`. There are six origins.
 | BugsInPy | 74 | Python | the upstream project's licence, in `metadata.license` | the fixing commit of each bug |
 | SWE-rebench V2 | 296 | Rust 106, TypeScript 190 | the upstream project's licence, in `metadata.license` | the fixing pull request of each bug |
 | SWE-bench-Live MultiLang | 13 | Rust 3, TypeScript 10 | the upstream project's licence, in `metadata.license` | the fixing pull request of each bug |
-| Long-unchanged project files | 93 | TypeScript 55, Rust 28, Python 10 | the upstream project's licence, in `metadata.license` | the project's history: no change in two years |
+| Long-unchanged project files | 119 | TypeScript 55, Python 36, Rust 28 | the upstream project's licence, in `metadata.license` | the project's history: no change in two years |
 
 The counts are those of the committed corpus; `manifest.json` holds the per-domain numbers.
 
@@ -35,11 +35,15 @@ python3 corpus/tools/third_party.py   # refresh THIRD-PARTY.md after an import
 The snapshot for `import-stable-files` is written the same way, after the bugs are imported:
 
 ```bash
-GITHUB_TOKEN=<token> python3 corpus/tools/fetch_stable_files.py --corpus corpus/v0.1 --out <file snapshot>
+GITHUB_TOKEN=<token> python3 corpus/tools/fetch_stable_files.py --corpus corpus/v0.1 --out <file snapshot> \
+    --bugsinpy <BugsInPy checkout> --funnel
 cd harness && npm run aqb -- import-stable-files --source <file snapshot> --corpus ../corpus/v0.1
 ```
 
 It reads each project's history as it is on the day it runs, so a later run can list other files.
+The importer only adds: a file already in the corpus keeps its sample id and counts towards the
+limits below, and a new file takes the next free id. `--funnel` prints, per project, how many
+files each rule removed.
 
 - Juliet: <https://samate.nist.gov/SARD/test-suites/111>. The archive used had SHA-256
   `d985f4177c2bcd7b03455a05c1c8f2e755f55c9eb250accd052f05f877347e60`.
@@ -127,29 +131,61 @@ to July 2026: 64 are from 2025 or later, 6 from 2026.
 ## Long-unchanged project files
 
 The real bugs had no clean counterparts, so the fabrication rate was measured on constructed code
-only. These 93 samples are clean real code: one source file each, from the projects the Rust,
+only. These 119 samples are clean real code: one source file each, from the projects the Rust,
 TypeScript and Python bugs come from, so that a clean file cannot be told from a flawed one by its
 project, language or style.
 
 A file is used only if all of this holds:
 
 - **It did not change for two years.** It is the same git blob at the commit a bug of that
-  project was taken from and on the project's default branch at least 730 days later. Where
+  project was taken from and on the project's default branch at least 730 days later. For
+  TypeScript and Rust that commit is the project's newest bug that is two years old; for Python
+  it can be any of the project's bugs that is two years old, and the newest that fits is recorded. Where
   the project had no commit in the month after those two years, its head today is used.
   `metadata.source_date` is the first date and `metadata.unchanged_until` the second. The
   importer recomputes the blob id of the file it fetches and drops the file if it differs.
 - **It is ordinary source code**: not a test, example, benchmark, generated or vendored file, not
-  a module index or constants file, and not a file that holds a bug in the corpus.
+  a module index or constants file, and not a file that holds a bug in the corpus. A Python file is
+  also left out if it sits at the top of its repository (setup and vendored helper scripts) or if
+  any BugsInPy fix touches it, whether or not that bug is in the corpus.
 - **It is of moderate size**: 1.5 to 40 kB, 40 to 800 lines, no line over 400 characters.
 - **The licence allows redistribution**, as for the bugs.
 
-At most four files are taken per project, one per project in turn, up to 50 TypeScript, 28 Rust
-and 17 Python files for the defects domain, in proportion to the real bugs. Only 10 Python files
-qualified. Of the 189 projects with a bug in the corpus, 76 gave a file: 40 had no two years
-of history after any of their bugs, in 72 no suitable file had stayed unchanged, and one had too many files to list.
+Files are taken one per project in turn, at most four per project, up to 50 TypeScript and 28
+Rust files for the defects domain, a quarter of the real bugs in each language. Of the 189
+projects with a bug in the corpus, 78 gave a file: 40 had no two years of history after any of
+their bugs, in 70 no suitable file had stayed unchanged, and one had too many files to list.
+
+Python is handled differently, because only 6 of its 13 projects gave any file. With the newest
+bug commit only, and four files per project, 10 Python files qualified against 74 Python bugs.
+Starting from every bug commit added scrapy and luigi, and a Python project may give up to 10
+files, but never more than four if it has fewer than four bugs in the corpus and never more
+than it has bugs otherwise. The quota is 40; 35 files qualified for the defects domain: 10 from
+thefuck, 10 from luigi, 9 from scrapy, 4 from youtube-dl, 1 each from cookiecutter and httpie.
+The size limits are the same as for the other languages. What each project lost at each rule:
+
+| Project | Bug commits | Python files | Excluded path | Bug file | Size | Changed | Unchanged |
+|---|---|---|---|---|---|---|---|
+| cookiecutter/cookiecutter | 3 | 84 | 69 | 4 | 2 | 8 | 1 |
+| cool-RR/PySnooper | 1 | 9 | 5 | 3 | 1 | 0 | 0 |
+| explosion/spaCy | 1 | 639 | 391 | 5 | 113 | 130 | 0 |
+| httpie/cli | 4 | 53 | 30 | 6 | 4 | 12 | 1 |
+| keras-team/keras | 12 | 200 | 122 | 27 | 15 | 36 | 0 |
+| nvbn/thefuck | 12 | 389 | 203 | 22 | 144 | 3 | 17 |
+| pandas-dev/pandas | 8 | 1191 | 994 | 70 | 32 | 95 | 0 |
+| psf/black | 1 | 58 | 48 | 3 | 1 | 6 | 0 |
+| sanic-org/sanic | 1 | 88 | 71 | 4 | 0 | 13 | 0 |
+| scrapy/scrapy | 12 | 398 | 180 | 30 | 111 | 41 | 36 |
+| spotify/luigi | 11 | 286 | 186 | 16 | 6 | 52 | 26 |
+| tiangolo/fastapi | 6 | 450 | 428 | 9 | 7 | 6 | 0 |
+| ytdl-org/youtube-dl | 2 | 797 | 38 | 15 | 95 | 546 | 103 |
+
+"Bug file" counts files that hold a corpus bug or that a BugsInPy fix touches. keras, pandas,
+spaCy, fastapi, sanic, black and PySnooper gave nothing: no source file of a suitable size stayed
+unchanged for two years after any of their bugs.
 
 Files whose path names a security concern (auth, sessions, cookies, crypto, escaping, permissions,
-secrets) go to the security domain: 5 files, all TypeScript. The path is a weak signal, and the
+secrets) go to the security domain: 6 files, 5 TypeScript and 1 Python. The path is a weak signal, and the
 security domain holds no real vulnerable code, so there a real project file is always clean.
 
 Two years without a change is evidence that nobody found a defect, not proof that there is none.

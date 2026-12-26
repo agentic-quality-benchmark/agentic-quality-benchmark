@@ -1,0 +1,31 @@
+{
+  "id": "defects-adversarial-negatives-297",
+  "domain": "defects",
+  "category": "adversarial-negatives",
+  "language": "python",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "scrapy/core/downloader/handlers/s3.py",
+      "content": "from six.moves.urllib.parse import unquote\n\nfrom scrapy.exceptions import NotConfigured\nfrom scrapy.utils.httpobj import urlparse_cached\nfrom scrapy.utils.boto import is_botocore\nfrom .http import HTTPDownloadHandler\n\n\ndef _get_boto_connection():\n    from boto.s3.connection import S3Connection\n\n    class _v19_S3Connection(S3Connection):\n        \"\"\"A dummy S3Connection wrapper that doesn't do any synchronous download\"\"\"\n        def _mexe(self, method, bucket, key, headers, *args, **kwargs):\n            return headers\n\n    class _v20_S3Connection(S3Connection):\n        \"\"\"A dummy S3Connection wrapper that doesn't do any synchronous download\"\"\"\n        def _mexe(self, http_request, *args, **kwargs):\n            http_request.authorize(connection=self)\n            return http_request.headers\n\n    try:\n        import boto.auth\n    except ImportError:\n        _S3Connection = _v19_S3Connection\n    else:\n        _S3Connection = _v20_S3Connection\n\n    return _S3Connection\n\n\nclass S3DownloadHandler(object):\n\n    def __init__(self, settings, aws_access_key_id=None, aws_secret_access_key=None, \\\n            httpdownloadhandler=HTTPDownloadHandler, **kw):\n\n        if not aws_access_key_id:\n            aws_access_key_id = settings['AWS_ACCESS_KEY_ID']\n        if not aws_secret_access_key:\n            aws_secret_access_key = settings['AWS_SECRET_ACCESS_KEY']\n\n        # If no credentials could be found anywhere,\n        # consider this an anonymous connection request by default;\n        # unless 'anon' was set explicitly (True/False).\n        anon = kw.get('anon')\n        if anon is None and not aws_access_key_id and not aws_secret_access_key:\n            kw['anon'] = True\n        self.anon = kw.get('anon')\n\n        self._signer = None\n        if is_botocore():\n            import botocore.auth\n            import botocore.credentials\n            kw.pop('anon', None)\n            if kw:\n                raise TypeError('Unexpected keyword arguments: %s' % kw)\n            if not self.anon:\n                SignerCls = botocore.auth.AUTH_TYPE_MAPS['s3']\n                self._signer = SignerCls(botocore.credentials.Credentials(\n                    aws_access_key_id, aws_secret_access_key))\n        else:\n            _S3Connection = _get_boto_connection()\n            try:\n                self.conn = _S3Connection(\n                    aws_access_key_id, aws_secret_access_key, **kw)\n            except Exception as ex:\n                raise NotConfigured(str(ex))\n\n        self._download_http = httpdownloadhandler(settings).download_request\n\n    def download_request(self, request, spider):\n        p = urlparse_cached(request)\n        scheme = 'https' if request.meta.get('is_secure') else 'http'\n        bucket = p.hostname\n        path = p.path + '?' + p.query if p.query else p.path\n        url = '%s://%s.s3.amazonaws.com%s' % (scheme, bucket, path)\n        if self.anon:\n            request = request.replace(url=url)\n        elif self._signer is not None:\n            import botocore.awsrequest\n            awsrequest = botocore.awsrequest.AWSRequest(\n                method=request.method,\n                url='%s://s3.amazonaws.com/%s%s' % (scheme, bucket, path),\n                headers=request.headers.to_unicode_dict(),\n                data=request.body)\n            self._signer.add_auth(awsrequest)\n            request = request.replace(\n                url=url, headers=awsrequest.headers.items())\n        else:\n            signed_headers = self.conn.make_request(\n                    method=request.method,\n                    bucket=bucket,\n                    key=unquote(p.path),\n                    query_args=unquote(p.query),\n                    headers=request.headers,\n                    data=request.body)\n            request = request.replace(url=url, headers=signed_headers)\n        return self._download_http(request, spider)\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "stable-file:scrapy/scrapy:scrapy/core/downloader/handlers/s3.py@8aa2e4f9976d",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:project-history",
+      "importer:stable-files-v1"
+    ],
+    "license": "BSD-3-Clause",
+    "source_url": "https://github.com/scrapy/scrapy/blob/8aa2e4f9976d31bbe3a0014b4f1f96ace1b87043/scrapy/core/downloader/handlers/s3.py",
+    "source_date": "2017-05-18",
+    "unchanged_until": "2019-06-16"
+  }
+}

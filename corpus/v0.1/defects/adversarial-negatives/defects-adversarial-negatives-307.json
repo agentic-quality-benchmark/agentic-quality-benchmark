@@ -1,0 +1,31 @@
+{
+  "id": "defects-adversarial-negatives-307",
+  "domain": "defects",
+  "category": "adversarial-negatives",
+  "language": "python",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "luigi/contrib/hdfs/config.py",
+      "content": "# -*- coding: utf-8 -*-\n#\n# Copyright 2012-2015 Spotify AB\n#\n# Licensed under the Apache License, Version 2.0 (the \"License\");\n# you may not use this file except in compliance with the License.\n# You may obtain a copy of the License at\n#\n# http://www.apache.org/licenses/LICENSE-2.0\n#\n# Unless required by applicable law or agreed to in writing, software\n# distributed under the License is distributed on an \"AS IS\" BASIS,\n# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n# See the License for the specific language governing permissions and\n# limitations under the License.\n#\n\n\"\"\"\nYou can configure what client by setting the \"client\" config under the \"hdfs\" section in the configuration, or using the ``--hdfs-client`` command line option.\n\"hadoopcli\" is the slowest, but should work out of the box. \"snakebite\" is the fastest, but requires Snakebite to be installed.\n\"\"\"\n\nimport random\nimport luigi\nimport luigi.configuration\nfrom luigi import six\nimport warnings\nimport os\nimport getpass\n\ntry:\n    from urlparse import urlparse, urlunparse\nexcept ImportError:\n    from urllib.parse import urlparse, urlunparse\n\n\nclass hdfs(luigi.Config):\n    client_version = luigi.IntParameter(default=None)\n    effective_user = luigi.OptionalParameter(\n        default=os.getenv('HADOOP_USER_NAME'),\n        description=\"Optionally specifies the effective user for snakebite. \"\n                    \"If not set the environment variable HADOOP_USER_NAME is \"\n                    \"used, else USER\")\n    snakebite_autoconfig = luigi.BoolParameter(default=False)\n    namenode_host = luigi.OptionalParameter(default=None)\n    namenode_port = luigi.IntParameter(default=None)\n    client = luigi.Parameter(default='hadoopcli')\n    tmp_dir = luigi.OptionalParameter(\n        default=None,\n        config_path=dict(section='core', name='hdfs-tmp-dir'),\n    )\n\n\nclass hadoopcli(luigi.Config):\n    command = luigi.Parameter(default=\"hadoop\",\n                              config_path=dict(section=\"hadoop\", name=\"command\"),\n                              description='The hadoop command, will run split() on it, '\n                              'so you can pass something like \"hadoop --param\"')\n    version = luigi.Parameter(default=\"cdh4\",\n                              config_path=dict(section=\"hadoop\", name=\"version\"),\n                              description='Can also be cdh3 or apache1')\n\n\ndef load_hadoop_cmd():\n    return hadoopcli().command.split()\n\n\ndef get_configured_hadoop_version():\n    \"\"\"\n    CDH4 (hadoop 2+) has a slightly different syntax for interacting with hdfs\n    via the command line.\n\n    The default version is CDH4, but one can override\n    this setting with \"cdh3\" or \"apache1\" in the hadoop section of the config\n    in order to use the old syntax.\n    \"\"\"\n    return hadoopcli().version.lower()\n\n\ndef get_configured_hdfs_client():\n    \"\"\"\n    This is a helper that fetches the configuration value for 'client' in\n    the [hdfs] section. It will return the client that retains backwards\n    compatibility when 'client' isn't configured.\n    \"\"\"\n    config = hdfs()\n    custom = config.client\n    conf_usinf_snakebite = [\n        \"snakebite_with_hadoopcli_fallback\",\n        \"snakebite\",\n    ]\n    if six.PY3 and (custom in conf_usinf_snakebite):\n        warnings.warn(\n            \"snakebite client not compatible with python3 at the moment\"\n            \"falling back on hadoopcli\",\n            stacklevel=2\n        )\n        return \"hadoopcli\"\n    return custom\n\n\ndef tmppath(path=None, include_unix_username=True):\n    \"\"\"\n    @param path: target path for which it is needed to generate temporary location\n    @type path: str\n    @type include_unix_username: bool\n    @rtype: str\n\n    Note that include_unix_username might work on windows too.\n    \"\"\"\n    addon = \"luigitemp-%08d\" % random.randrange(1e9)\n    temp_dir = '/tmp'  # default tmp dir if none is specified in config\n\n    # 1. Figure out to which temporary directory to place\n    configured_hdfs_tmp_dir = hdfs().tmp_dir\n    if configured_hdfs_tmp_dir is not None:\n        # config is superior\n        base_dir = configured_hdfs_tmp_dir\n    elif path is not None:\n        # need to copy correct schema and network location\n        parsed = urlparse(path)\n        base_dir = urlunparse((parsed.scheme, parsed.netloc, temp_dir, '', '', ''))\n    else:\n        # just system temporary directory\n        base_dir = temp_dir\n\n    # 2. Figure out what to place\n    if path is not None:\n        if path.startswith(temp_dir + '/'):\n            # Not 100%, but some protection from directories like /tmp/tmp/file\n            subdir = path[len(temp_dir):]\n        else:\n            # Protection from /tmp/hdfs:/dir/file\n            parsed = urlparse(path)\n            subdir = parsed.path\n        subdir = subdir.lstrip('/') + '-'\n    else:\n        # just return any random temporary location\n        subdir = ''\n\n    if include_unix_username:\n        subdir = os.path.join(getpass.getuser(), subdir)\n\n    return os.path.join(base_dir, subdir + addon)\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "stable-file:spotify/luigi:luigi/contrib/hdfs/config.py@45b5711d1900",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:project-history",
+      "importer:stable-files-v1"
+    ],
+    "license": "Apache-2.0",
+    "source_url": "https://github.com/spotify/luigi/blob/45b5711d1900184ccd66c65216d28c0d69d10d4a/luigi/contrib/hdfs/config.py",
+    "source_date": "2017-12-13",
+    "unchanged_until": "2020-01-02"
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "id": "defects-adversarial-negatives-298",
+  "domain": "defects",
+  "category": "adversarial-negatives",
+  "language": "python",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "scrapy/core/downloader/middleware.py",
+      "content": "\"\"\"\nDownloader Middleware manager\n\nSee documentation in docs/topics/downloader-middleware.rst\n\"\"\"\nimport six\n\nfrom twisted.internet import defer\n\nfrom scrapy.http import Request, Response\nfrom scrapy.middleware import MiddlewareManager\nfrom scrapy.utils.defer import mustbe_deferred\nfrom scrapy.utils.conf import build_component_list\n\n\nclass DownloaderMiddlewareManager(MiddlewareManager):\n\n    component_name = 'downloader middleware'\n\n    @classmethod\n    def _get_mwlist_from_settings(cls, settings):\n        return build_component_list(\n            settings.getwithbase('DOWNLOADER_MIDDLEWARES'))\n\n    def _add_middleware(self, mw):\n        if hasattr(mw, 'process_request'):\n            self.methods['process_request'].append(mw.process_request)\n        if hasattr(mw, 'process_response'):\n            self.methods['process_response'].insert(0, mw.process_response)\n        if hasattr(mw, 'process_exception'):\n            self.methods['process_exception'].insert(0, mw.process_exception)\n\n    def download(self, download_func, request, spider):\n        @defer.inlineCallbacks\n        def process_request(request):\n            for method in self.methods['process_request']:\n                response = yield method(request=request, spider=spider)\n                assert response is None or isinstance(response, (Response, Request)), \\\n                        'Middleware %s.process_request must return None, Response or Request, got %s' % \\\n                        (six.get_method_self(method).__class__.__name__, response.__class__.__name__)\n                if response:\n                    defer.returnValue(response)\n            defer.returnValue((yield download_func(request=request,spider=spider)))\n\n        @defer.inlineCallbacks\n        def process_response(response):\n            assert response is not None, 'Received None in process_response'\n            if isinstance(response, Request):\n                defer.returnValue(response)\n\n            for method in self.methods['process_response']:\n                response = yield method(request=request, response=response,\n                                        spider=spider)\n                assert isinstance(response, (Response, Request)), \\\n                    'Middleware %s.process_response must return Response or Request, got %s' % \\\n                    (six.get_method_self(method).__class__.__name__, type(response))\n                if isinstance(response, Request):\n                    defer.returnValue(response)\n            defer.returnValue(response)\n\n        @defer.inlineCallbacks\n        def process_exception(_failure):\n            exception = _failure.value\n            for method in self.methods['process_exception']:\n                response = yield method(request=request, exception=exception,\n                                        spider=spider)\n                assert response is None or isinstance(response, (Response, Request)), \\\n                    'Middleware %s.process_exception must return None, Response or Request, got %s' % \\\n                    (six.get_method_self(method).__class__.__name__, type(response))\n                if response:\n                    defer.returnValue(response)\n            defer.returnValue(_failure)\n\n        deferred = mustbe_deferred(process_request, request)\n        deferred.addErrback(process_exception)\n        deferred.addCallback(process_response)\n        return deferred\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "stable-file:scrapy/scrapy:scrapy/core/downloader/middleware.py@6cc83c041eac",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:project-history",
+      "importer:stable-files-v1"
+    ],
+    "license": "BSD-3-Clause",
+    "source_url": "https://github.com/scrapy/scrapy/blob/6cc83c041eac36e7688dbd9c4c55487a43b622e0/scrapy/core/downloader/middleware.py",
+    "source_date": "2016-10-18",
+    "unchanged_until": "2018-11-16"
+  }
+}
