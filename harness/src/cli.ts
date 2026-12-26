@@ -26,7 +26,7 @@ import { validateCorpus } from './corpus/validator.js';
 import { formatCoverage } from './coverage.js';
 import { loadManifest } from './corpus/loader.js';
 import { registry } from './adapters/registry.js';
-import { resolveAdapter, BUILTIN_ADAPTERS } from './adapters/builtin.js';
+import { resolveAdapter } from './adapters/builtin.js';
 import { runEvaluation } from './runner.js';
 import { evalCommand } from './cli/eval-command.js';
 import { importCommand } from './cli/import-command.js';

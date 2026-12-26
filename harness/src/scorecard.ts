@@ -8,7 +8,6 @@
 
 import type {
   Scorecard,
-  AQBMetrics,
   DomainMetrics,
   Domain,
   Difficulty,
@@ -21,7 +20,7 @@ import type {
 } from './types.js';
 import { formatConditionsLine } from './conditions.js';
 import type { RunConditions } from './conditions.js';
-import { computeMetrics, computeDomainMetrics, computeLanguageMetrics, computeCostMetrics } from './metrics.js';
+import { computeMetrics, computeDomainMetrics, computeLanguageMetrics } from './metrics.js';
 import { computeCoverage, formatCoverage } from './coverage.js';
 import type { CoverageContext } from './coverage.js';
 import { bootstrapMetricsCI } from './statistics.js';

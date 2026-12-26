@@ -19,9 +19,6 @@ import type {
   MissedIssue,
   GroundTruthIssue,
   Scorecard,
-  Domain,
-  Difficulty,
-  Language,
 } from '../types.js';
 import { matchFindings } from '../matcher.js';
 import { creditOf } from '../metrics.js';

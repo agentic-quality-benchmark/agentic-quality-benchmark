@@ -13,14 +13,12 @@ import { toAdapterSample } from './redact.js';
 import { describeConditions } from './conditions.js';
 import { retryPolicy, withRetry } from './retry.js';
 import type {
-  AQBToolAdapter,
   CorpusSample,
   Finding,
   MatchedFinding,
   UnmatchedFinding,
   MissedIssue,
   Scorecard,
-  Domain,
   RunUsage,
 } from './types.js';
 import { matchFindings } from './matcher.js';

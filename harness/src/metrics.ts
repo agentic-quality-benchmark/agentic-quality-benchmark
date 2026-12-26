@@ -10,7 +10,6 @@ import type {
   DomainMetrics,
   Domain,
   Difficulty,
-  Language,
   MatchedFinding,
   UnmatchedFinding,
   MissedIssue,
