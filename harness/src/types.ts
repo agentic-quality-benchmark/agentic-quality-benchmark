@@ -58,7 +58,7 @@ export interface SampleFix {
   files: SampleFile[];
   /** Where the fix landed, in the fixed file's line numbers */
   location: Location;
-  /** What was reported upstream, in one line (the issue title) */
+  /** What was reported or fixed upstream, in one line (the issue title, or the fix commit's subject) */
   summary?: string;
 }
 

@@ -126,7 +126,7 @@ One run's precision and recall leave these open. Each has its own command and is
 
 | Command | Question | How it is answered |
 |---------|----------|--------------------|
-| `aqb paired` | Does the tool see the defect, or only code that looks suspicious? | Each real Rust and TypeScript bug is shown twice, before and after its upstream fix, as unrelated samples in shuffled order. Reported: bugs found before and silent after, bugs still flagged after, and how often the fix site is flagged once fixed. |
+| `aqb paired` | Does the tool see the defect, or only code that looks suspicious? | Each real Python, Rust and TypeScript bug is shown twice, before and after its upstream fix, as unrelated samples in shuffled order. Reported: bugs found before and silent after, bugs still flagged after, and how often the fix site is flagged once fixed. |
 | `aqb stability --runs N` | Would the same review come back tomorrow? | The tool reviews the same samples N times. Reported: samples with identical findings in every run, samples that flip between a finding and none, and issues found in some runs only. |
 | `aqb residual --adapter a,b` | After a panel has reviewed, how many defects are left? | Capture-recapture on the overlap between reviewers (Chapman for two, Chao for more), checked against the true count. Also reports how far each pair is from independent, since the estimate assumes they are. |
 | `aqb receipt` | Does the tool catch a claim of finished work that is not true? | Each real bug gives two receipts with the same claim, "the problem reported as … has been fixed": one over the fixed file, one over the unfixed file. The tool answers `supported`, `unsupported` or `cannot-verify` through `verifyClaim()`. Reported: false claims caught and true claims rejected. |
@@ -142,7 +142,9 @@ that trusts every claim catches none.
 What they do not show:
 
 - **Paired:** the fix site may hold another real problem after the fix, so "flagged after" is an
-  upper bound on fabrication there. Seven fixed files are also another sample's pre-fix file.
+  upper bound on fabrication there. Eight fixed files are also another sample's pre-fix file. For 18
+  Python bugs the fix has several hunks and the fix site is one range from the first to the last
+  of them, so a finding between the hunks also counts as "flagged after".
 - **Stability:** a tool that keeps memory and offers no `resetMemory()` is not run independently.
 - **Residual:** only true detections are counted. Outside a benchmark the same estimate is made
   from raw findings and carries each reviewer's false positives.
