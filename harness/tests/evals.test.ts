@@ -103,10 +103,10 @@ describe('fixed versions in corpus v0.1', () => {
     expect(real.every((s) => s.fix)).toBe(true);
   });
 
-  it('every BugsInPy bug carries one, so the corpus has 383 pairs', () => {
+  it('every BugsInPy bug carries one, and every published security fix, so the corpus has 443 pairs', () => {
     expect(bugsInPy).toHaveLength(74);
     expect(bugsInPy.every((s) => s.fix && s.fix.summary && s.fix.summary.trim() !== '')).toBe(true);
-    expect(withFix).toHaveLength(383);
+    expect(withFix).toHaveLength(443);
   });
 
   it('each differs from the pre-fix file, keeps its path and has the fix inside it', () => {
