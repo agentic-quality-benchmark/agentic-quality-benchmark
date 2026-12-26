@@ -189,6 +189,14 @@ export interface AQBToolAdapter {
    */
   declareResources?(): DeclaredResources;
 
+  /**
+   * Optional: wait until the adapter can take a call. The harness awaits it
+   * before it starts a sample's clock, so time the adapter needs to get going
+   * again (a child process restarted after a crash) is not charged to the
+   * next sample.
+   */
+  ready?(): Promise<void>;
+
   /** Set by the harness when the adapter runs in a child process (adapters/process-adapter.ts) */
   isolation?: 'child-process';
 }

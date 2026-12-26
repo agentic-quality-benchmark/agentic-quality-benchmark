@@ -38,6 +38,9 @@ they were registered.
   `adapter process ended (...)`. That sample is scored as failed, as any error is. The next call
   starts a new child.
 - A call over the run's time limit has its child killed. The limit is the run's `--timeout`.
+- Before each sample the harness waits until a child is free (`ready()`), and only then starts
+  the sample's clock. Without that, the time to restart a child after a crash was charged to the
+  next sample, which could then time out through no fault of its own.
 - The adapter's name, version, declared resources and usage cross the channel. Version and
   resources are refreshed after every call, because some adapters learn them in `setup()`. Usage
   is summed over children, those that have ended included.

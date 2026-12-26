@@ -159,9 +159,11 @@ describe('a run with an adapter that crashes', () => {
   write('defects-logic-error-003', 'HANG\n');
   write('defects-logic-error-004', 'y = 2\n');
 
-  it('finishes: the crashed and the hung sample are errors, the others are scored', async () => {
+  it('finishes: the crashed and the hung sample are errors, the others are scored, however slow a restart is', async () => {
     const reg = new AdapterRegistry();
-    const name = await resolveAdapter(FAULTY, reg, { callTimeoutMs: 500 });
+    // The host takes longer to start than a sample is allowed to take. Starting a new child
+    // after the crash and after the kill must not use up the next sample's time.
+    const name = await resolveAdapter(FAULTY, reg, { callTimeoutMs: 500, hostPath: path.join(here, 'fixtures', 'slow-host.ts') });
     registry.register(reg.get(name)!);
     const result = await runEvaluation({ adapter: name, corpusDir: dir, concurrency: 1, timeout: 500, retries: 0 });
     expect(result.samples_processed).toBe(2);

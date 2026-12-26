@@ -275,6 +275,7 @@ export async function runEvaluation(config: RunnerConfig): Promise<RunResult> {
     }
 
     try {
+      await adapter.ready?.();
       // Run adapter with timeout
       // The time limit covers all attempts; once it passes, no retry starts
       let gaveUp = false;

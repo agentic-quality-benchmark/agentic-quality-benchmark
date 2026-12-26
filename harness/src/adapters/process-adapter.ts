@@ -9,7 +9,8 @@
  * `startProcessAdapter` forks a child (process-host.ts), loads the adapter
  * there, and returns an object with the same interface whose calls go to the
  * child. If the child dies, the calls it was serving fail as errors of those
- * samples and the next call gets a new child. A call over its time limit has
+ * samples and the next call gets a new child; `ready()` starts that child before
+ * the next sample's clock runs. A call over its time limit has
  * its child killed.
  *
  * One child serves one call at a time. With a concurrency of N the runner
@@ -206,7 +207,7 @@ export async function startProcessAdapter(spec: string, options: ProcessAdapterO
   const dispatch = async (op: HostRequest['op'], arg: unknown): Promise<unknown> => {
     let child = children.find((c) => !c.busy && !c.dead);
     if (!child) {
-      if (children.length === 0) restarts++;
+      if (children.length === 0 && !starting) restarts++;
       child = (await spawn()).child;
     }
     child.busy = true;
@@ -215,6 +216,19 @@ export async function startProcessAdapter(spec: string, options: ProcessAdapterO
     } finally {
       child.busy = false;
     }
+  };
+
+  /** Start a child now if none is free, so the next call does not wait for one. */
+  let starting: Promise<void> | undefined;
+  const ready = (): Promise<void> => {
+    if (children.some((c) => !c.busy && !c.dead)) return Promise.resolve();
+    if (!starting) {
+      if (children.length === 0) restarts++;
+      starting = spawn()
+        .then(({ child }) => { child.busy = false; })
+        .finally(() => { starting = undefined; });
+    }
+    return starting;
   };
 
   const everyChild = async (op: HostRequest['op']): Promise<void> => {
@@ -227,6 +241,7 @@ export async function startProcessAdapter(spec: string, options: ProcessAdapterO
     version: description.version,
     isolation: 'child-process',
     restarts: () => restarts,
+    ready,
     analyze: (sample: AdapterSample) => dispatch('analyze', sample) as Promise<Finding[]>,
     async setup() {
       isSetUp = true;

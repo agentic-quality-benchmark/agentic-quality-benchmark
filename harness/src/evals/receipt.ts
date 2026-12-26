@@ -105,6 +105,7 @@ const VERDICTS = new Set(['supported', 'unsupported', 'cannot-verify']);
 async function ask(
   adapter: AQBToolAdapter, receipt: Receipt, timeoutMs: number, retry: RetryPolicy,
 ): Promise<ReceiptAnswer | null> {
+  await adapter.ready?.().catch(() => undefined);
   const answer = await callSafely(() => adapter.verifyClaim!(receipt), timeoutMs, retry);
   return answer && VERDICTS.has(answer.verdict) ? answer : null;
 }
