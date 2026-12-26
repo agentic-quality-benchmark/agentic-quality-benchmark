@@ -5,6 +5,8 @@
 export interface ParsedArgs {
   source?: string;
   cache?: string;
+  /** File holding the held-out key */
+  key?: string;
   runs?: number;
   sample?: number;
   concurrency?: number;
