@@ -9,7 +9,6 @@
  * Uses Node.js built-in parseArgs (no external CLI frameworks).
  */
 
-import { parseArgs } from 'node:util';
 import * as fs from 'node:fs';
 import * as crypto from 'node:crypto';
 
@@ -33,9 +32,11 @@ import { importCommand } from './cli/import-command.js';
 import { compareCommand } from './cli/compare.js';
 import { CliError } from './cli/shared.js';
 import type { ParsedArgs } from './cli/shared.js';
+import { parseCliArgs } from './cli/args.js';
 
 export { evalCommand, importCommand, compareCommand, CliError };
 export type { ParsedArgs };
+export { parseCliArgs };
 import { formatTable, formatJSON, formatMarkdown } from './cli/formatters.js';
 import { formatConditionsLine } from './conditions.js';
 
@@ -78,6 +79,8 @@ Run Options:
   -f, --format <format>    Output format: table, json, markdown (default: table)
   --domain <domain>        Filter to specific domain
   --limit <n>              Process only first N samples
+  --in-process             Run the adapter inside the harness. Default: in a child
+                           process, so its crash or hang cannot end the run
 
 Score Options:
   --input <path>           Path to results JSON file (required)
@@ -97,61 +100,6 @@ Examples:
   aqb score --input results.json --format table
   aqb validate-corpus --corpus ./corpus/v0.1/
 `.trim();
-
-// ─── Arg Parsing ────────────────────────────────────────────────────────────
-
-export function parseCliArgs(argv: string[]): ParsedArgs {
-  const { values, positionals } = parseArgs({
-    args: argv,
-    options: {
-      adapter: { type: 'string', short: 'a' },
-      corpus: { type: 'string', short: 'c' },
-      output: { type: 'string', short: 'o' },
-      format: { type: 'string', short: 'f', default: 'table' },
-      help: { type: 'boolean', short: 'h', default: false },
-      version: { type: 'boolean', short: 'v', default: false },
-      input: { type: 'string' },
-      against: { type: 'string' },
-      'allow-unequal': { type: 'boolean', default: false },
-      domain: { type: 'string' },
-      limit: { type: 'string' },
-      source: { type: 'string' },
-      cache: { type: 'string' },
-      runs: { type: 'string' },
-      sample: { type: 'string' },
-      concurrency: { type: 'string' },
-      timeout: { type: 'string' },
-      retries: { type: 'string' },
-    },
-    allowPositionals: true,
-    strict: false,
-  });
-
-  const limitStr = values.limit as string | undefined;
-  const limit = limitStr ? parseInt(limitStr, 10) : undefined;
-
-  return {
-    command: positionals[0] as string | undefined,
-    adapter: values.adapter as string | undefined,
-    corpus: values.corpus as string | undefined,
-    output: values.output as string | undefined,
-    format: (values.format as string) || 'table',
-    help: Boolean(values.help),
-    version: Boolean(values.version),
-    input: values.input as string | undefined,
-    against: values.against as string | undefined,
-    allowUnequal: Boolean(values['allow-unequal']),
-    domain: values.domain as string | undefined,
-    source: values.source as string | undefined,
-    cache: values.cache as string | undefined,
-    runs: values.runs ? parseInt(values.runs as string, 10) || undefined : undefined,
-    sample: values.sample ? parseInt(values.sample as string, 10) || undefined : undefined,
-    concurrency: values.concurrency ? parseInt(values.concurrency as string, 10) || undefined : undefined,
-    timeout: values.timeout ? parseInt(values.timeout as string, 10) || undefined : undefined,
-    retries: /^\d+$/.test(String(values.retries)) ? parseInt(values.retries as string, 10) : undefined,
-    limit: limit !== undefined && !Number.isNaN(limit) ? limit : undefined,
-  };
-}
 
 // ─── Commands ───────────────────────────────────────────────────────────────
 
@@ -174,7 +122,8 @@ export async function runCommand(args: ParsedArgs): Promise<string> {
   // Resolve the adapter: a registered name, a built-in name, or a module path
   let adapterName: string;
   try {
-    adapterName = await resolveAdapter(args.adapter);
+    const timeout = args.timeout ?? 30_000;
+    adapterName = await resolveAdapter(args.adapter, registry, args.inProcess ? undefined : { callTimeoutMs: timeout });
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     throw new CliError(message, 3);

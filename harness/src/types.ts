@@ -183,6 +183,9 @@ export interface AQBToolAdapter {
    * the run and compared between runs; what is left out counts as unverified.
    */
   declareResources?(): DeclaredResources;
+
+  /** Set by the harness when the adapter runs in a child process (adapters/process-adapter.ts) */
+  isolation?: 'child-process';
 }
 
 /** A claim that some work was done, with the files it concerns. */

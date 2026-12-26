@@ -23,6 +23,8 @@ import { SemgrepAdapter } from './semgrep-adapter.js';
 import { AxeAdapter } from './axe-adapter.js';
 import { ClaudeCliAdapter } from './claude-cli-adapter.js';
 import { BlindGuessAdapter } from './blind-adapter.js';
+import { startProcessAdapter } from './process-adapter.js';
+import type { ProcessAdapterOptions } from './process-adapter.js';
 
 export interface BuiltinAdapterInfo {
   description: string;
@@ -127,8 +129,19 @@ export async function loadAdapterFromPath(
 export async function resolveAdapter(
   value: string,
   reg: AdapterRegistry = defaultRegistry,
+  /** Given: load the adapter in a child process and register a forwarder to it */
+  isolate?: ProcessAdapterOptions,
 ): Promise<string> {
   if (reg.has(value)) return value;
+
+  // A value that names nothing loadable goes on to the messages below without starting a process
+  const loadable = looksLikePath(value) || /^claude-cli:[\w.-]+$/.test(value) || value in BUILTIN_ADAPTERS;
+  if (isolate && loadable) {
+    const adapter = await startProcessAdapter(value, isolate);
+    if (reg.has(adapter.name)) await adapter.teardown?.();
+    else reg.register(adapter);
+    return adapter.name;
+  }
 
   if (looksLikePath(value)) {
     const adapter = await loadAdapterFromPath(value);
