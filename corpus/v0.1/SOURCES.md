@@ -78,6 +78,20 @@ A bug is used only if its fix touches exactly one existing non-test source file 
 lines, in at most three hunks of at most 15 lines each. Most pandas bugs fail the size limit. At
 most 12 bugs are taken per project.
 
+Each sample also holds, under `fix`, the same file after the fix, the lines where the fix landed
+and a one-line summary. A detection run never shows any of it. The paired fix run and the receipt
+check use it.
+
+- The fixed file is rebuilt by applying the bug's patch to the pre-fix text. The importer then
+  fetches the file from the project's repository at the fix commit and drops the bug unless the
+  two are identical. All 74 are identical.
+- `fix.location` is one line range in the fixed file. For a fix with several hunks (18 of the 74)
+  it runs from the first changed line to the last, so it also covers the unchanged lines between
+  the hunks. Ground truth of the pre-fix file still has one issue per hunk.
+- `fix.summary` is the subject line of the fix commit, read from the GitHub API. It is not an
+  issue title as in the Rust and TypeScript samples, and it is only as informative as the commit:
+  9 of the 74 are merge commits whose subject is "Merge pull request #N from …".
+
 No clean samples are made from the fixed files. A file with one bug fixed is not known to be free
 of others.
 
