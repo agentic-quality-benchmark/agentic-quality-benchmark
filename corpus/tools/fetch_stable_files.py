@@ -16,6 +16,9 @@ already in the corpus, so that a clean file cannot be told from a flawed one by
 its project or style. Tests, examples, generated and vendored code are left
 out, and so is every file that holds a bug in the corpus.
 
+For the projects whose published security fixes are in the corpus the rule is
+turned round (see `advisory_files`), and those rows carry `domain: "security"`.
+
 Run from the repository root (the anonymous GitHub limit is too low):
 
   GITHUB_TOKEN=<token> python3 corpus/tools/fetch_stable_files.py --corpus corpus/v0.1 --out <dir> \\
@@ -46,7 +49,28 @@ LANGUAGE_RULES = {"python": {"per_project": 16, "all_bases": True, "also_exclude
 
 FUNNEL = ("listed", "excluded_path", "bug_file", "size", "changed", "unchanged", "written")
 
-EXTENSIONS = {"rust": (".rs",), "typescript": (".ts", ".tsx"), "python": (".py",)}
+EXTENSIONS = {
+    "rust": (".rs",), "typescript": (".ts", ".tsx"), "python": (".py",),
+    "go": (".go",), "java": (".java",), "javascript": (".js", ".jsx", ".mjs", ".cjs"),
+}
+
+# Files listed beside the published security fixes: only paths that name a security concern.
+# Keep in step with SECURITY_PATH and ADVISORY_PATH in harness/src/importers/stable-files.ts.
+SECURITY_WORDS = (
+    "auth|authn|authz|oauth|jwt|password|passwd|credential|credentials|session|sessions|cookie|cookies|csrf|"
+    "crypto|cipher|encrypt|decrypt|hmac|signature|sanitize|sanitizer|escape|escaping|permission|permissions|"
+    "acl|secret|secrets"
+)
+# Wider than SECURITY_WORDS: with those alone only 9 of the 52 projects gave a file.
+ADVISORY_WORDS = SECURITY_WORDS + (
+    "|valid|validate|validator|validators|validation|guard|guards|token|tokens|login|signin|"
+    "sanitise|sanitiser|sanitization|xss|redirect|redirects|upload|uploads|tls|cert|certs|certificate|certificates|security"
+)
+ADVISORY_PATH = re.compile(rf"(^|[^a-z])({ADVISORY_WORDS})([^a-z]|$)")
+# Top-level files, helper scripts under bin/, and third-party code a project repackages.
+ADVISORY_ALSO_EXCLUDED = re.compile(r"^[^/]+$|(^|/)(bin|cglib|asm|objenesis|javapoet)/")
+ADVISORY_PER_PROJECT = 6
+ADVISORY_FUNNEL = ("listed", "excluded_path", "fix_file", "size", "not_security_path", "changed", "unchanged", "written")
 
 EXCLUDED = re.compile(
     r"(^|/)(tests?|__tests__|testing|spec|specs|e2e|bench|benches|benchmarks?|examples?|samples?|demos?|fixtures?|"
@@ -96,6 +120,8 @@ def bug_samples(corpus_dir):
             meta = sample["metadata"]
             if meta.get("sourcing_method") != "historical_bugfix" or sample["language"] not in EXTENSIONS:
                 continue
+            if sample["domain"] != "defects":
+                continue  # security fixes are handled by advisory_files
             repo = re.match(r"https://github\.com/([^/]+/[^/]+)/", meta.get("source_url", ""))
             if not repo or "@" not in meta["source"]:
                 continue
@@ -218,6 +244,93 @@ def stable_files(language, repo, project, known_bug_paths, token, cache):
     return rows, funnel, None
 
 
+def advisory_samples(corpus_dir):
+    """Real vulnerable files in the corpus, by (language, repository)."""
+    projects = {}
+    for root, _dirs, names in os.walk(os.path.join(corpus_dir, "security")):
+        for name in sorted(names):
+            if not name.endswith(".json"):
+                continue
+            with open(os.path.join(root, name), encoding="utf-8") as handle:
+                sample = json.load(handle)
+            meta = sample["metadata"]
+            fix = re.match(r"https://github\.com/([^/]+/[^/]+)/commit/([0-9a-f]{40})$", meta.get("source_url", ""))
+            if not meta["source"].startswith("ghsa:") or not fix or sample["language"] not in EXTENSIONS:
+                continue
+            entry = projects.setdefault((sample["language"], fix.group(1)), {"license": meta.get("license"), "fixes": []})
+            entry["fixes"].append({
+                "base": meta["source"].rsplit("@", 1)[1], "fix": fix.group(2),
+                "paths": [f["path"] for f in sample["files"]],
+                "bytes": len(sample["files"][0]["content"].encode("utf-8")),
+            })
+    return projects
+
+
+def is_security_path(path):
+    return bool(ADVISORY_PATH.search(re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", path).lower()))
+
+
+def advisory_files(language, repo, project, token, cache):
+    """Files unchanged for the two years BEFORE a security fix and still unchanged today.
+
+    Most advisories are too recent for "two years later" to exist. So the rule is turned round:
+    the file is the same blob two years before the vulnerable commit, at that commit, and on the
+    project's default branch on the day this runs. No file the fix commit touches is listed.
+    """
+    rules = {**DEFAULT_RULES, **LANGUAGE_RULES.get(language, {}), "also_excluded": ADVISORY_ALSO_EXCLUDED}
+    funnel = dict.fromkeys(ADVISORY_FUNNEL, 0)
+    head = commit_info(repo, "HEAD", token, cache)
+    if not head:
+        return [], funnel, "repository not found"
+    # The newest fix: every other one then lies inside the checked span or before it.
+    fixes = []
+    for fix in project["fixes"]:
+        base, commit = commit_info(repo, fix["base"], token, cache), github(f"repos/{repo}/commits/{fix['fix']}", token, cache)
+        if base and commit:
+            fixes.append((base, {f["filename"] for f in commit.get("files", [])} | set(fix["paths"])))
+    if not fixes:
+        return [], funnel, "commit not found"
+    base = max((b for b, _ in fixes), key=lambda b: (b["date"], b["sha"]))
+    touched = set().union(*(paths for _, paths in fixes))
+    before = datetime.date.fromisoformat(base["date"]) - datetime.timedelta(days=MIN_STABLE_DAYS)
+    listed = github(f"repos/{repo}/commits?sha={base['sha']}&until={before.isoformat()}T00:00:00Z&per_page=1", token, cache)
+    since = commit_info(repo, listed[0]["sha"], token, cache) if listed else None
+    if not since or days_between(since["date"], base["date"]) < MIN_STABLE_DAYS:
+        return [], funnel, "less than two years of history before the fix"
+    trees = [blobs(repo, c["tree"], token, cache) for c in (since, base, head)]
+    if any(tree is None for tree in trees):
+        return [], funnel, "file list too large to read"
+    then, at_base, now = trees
+
+    typical = statistics.median(fix["bytes"] for fix in project["fixes"])
+    found = []
+    for path, (sha, size) in sorted(at_base.items()):
+        if not path.endswith(EXTENSIONS[language]):
+            continue
+        result = classify(path, sha, size, now, language, set(), rules)
+        if path in touched and result != "excluded_path":
+            result = "fix_file"
+        elif result in ("changed", "unchanged") and not is_security_path(path):
+            result = "not_security_path"
+        elif result == "unchanged" and then.get(path, (None,))[0] != sha:
+            result = "changed"
+        funnel["listed"] += 1
+        funnel[result] += 1
+        if result == "unchanged":
+            found.append((abs(size - typical), path, {
+                "repo": repo, "language": language, "license": project["license"], "domain": "security",
+                "path": path, "blob": sha, "bytes": size,
+                "since_commit": since["sha"], "since_date": since["date"],
+                "base_commit": base["sha"], "base_date": base["date"],
+                "until_commit": head["sha"], "until_date": head["date"],
+            }))
+    if not found:
+        return [], funnel, "no unchanged security-relevant file of a suitable size"
+    rows = [row for _distance, _path, row in sorted(found, key=lambda f: f[:2])[:ADVISORY_PER_PROJECT]]
+    funnel["written"] = len(rows)
+    return rows, funnel, None
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--corpus", required=True, help="corpus directory holding the real bugs")
@@ -239,6 +352,12 @@ def main():
             rows.extend(found)
             if reason:
                 skipped[reason] = skipped.get(reason, 0) + 1
+        advisory_skipped, advisory_funnels = {}, {}
+        for (language, repo), project in sorted(advisory_samples(args.corpus).items()):
+            found, advisory_funnels[(language, repo)], reason = advisory_files(language, repo, project, token, cache)
+            rows.extend(found)
+            if reason:
+                advisory_skipped[reason] = advisory_skipped.get(reason, 0) + 1
     finally:
         with open(cache_file, "w", encoding="utf-8") as handle:
             json.dump(cache, handle, sort_keys=True)
@@ -252,7 +371,14 @@ def main():
     print(f"stable-files.jsonl: {len(rows)} files from {projects} projects")
     for reason, count in sorted(skipped.items(), key=lambda item: -item[1]):
         print(f"  skipped {count} projects: {reason}")
+    advisory = [r for r in rows if r.get("domain")]
+    print(f"  of which beside security fixes: {len(advisory)} files from {len({(r['language'], r['repo']) for r in advisory})} projects")
+    for reason, count in sorted(advisory_skipped.items(), key=lambda item: -item[1]):
+        print(f"  skipped {count} security-fix projects: {reason}")
     if args.funnel:
+        print("security-fix language repo " + " ".join(ADVISORY_FUNNEL))
+        for (language, repo), funnel in sorted(advisory_funnels.items()):
+            print(f"security-fix {language} {repo} " + " ".join(str(funnel[k]) for k in ADVISORY_FUNNEL))
         print("language repo bug-commits " + " ".join(FUNNEL))
         for (language, repo), funnel in sorted(funnels.items()):
             print(f"{language} {repo} {funnel.get('bases', 0)} " + " ".join(str(funnel[k]) for k in FUNNEL))

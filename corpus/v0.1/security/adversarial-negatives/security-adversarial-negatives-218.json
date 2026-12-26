@@ -1,0 +1,32 @@
+{
+  "id": "security-adversarial-negatives-218",
+  "domain": "security",
+  "category": "adversarial-negatives",
+  "language": "go",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "registry/remote/credentials/trace/trace.go",
+      "content": "/*\nCopyright The ORAS Authors.\nLicensed under the Apache License, Version 2.0 (the \"License\");\nyou may not use this file except in compliance with the License.\nYou may obtain a copy of the License at\n\nhttp://www.apache.org/licenses/LICENSE-2.0\n\nUnless required by applicable law or agreed to in writing, software\ndistributed under the License is distributed on an \"AS IS\" BASIS,\nWITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\nSee the License for the specific language governing permissions and\nlimitations under the License.\n*/\n\npackage trace\n\nimport \"context\"\n\n// executableTraceContextKey is a value key used to retrieve the ExecutableTrace\n// from Context.\ntype executableTraceContextKey struct{}\n\n// ExecutableTrace is a set of hooks used to trace the execution of binary\n// executables. Any particular hook may be nil.\ntype ExecutableTrace struct {\n\t// ExecuteStart is called before the execution of the executable. The\n\t// executableName parameter is the name of the credential helper executable\n\t// used with NativeStore. The action parameter is one of \"store\", \"get\" and\n\t// \"erase\".\n\t//\n\t// Reference:\n\t//   - https://docs.docker.com/engine/reference/commandline/login#credentials-store\n\tExecuteStart func(executableName string, action string)\n\n\t// ExecuteDone is called after the execution of an executable completes.\n\t// The executableName parameter is the name of the credential helper\n\t// executable used with NativeStore. The action parameter is one of \"store\",\n\t// \"get\" and \"erase\". The err parameter is the error (if any) returned from\n\t// the execution.\n\t//\n\t// Reference:\n\t//   - https://docs.docker.com/engine/reference/commandline/login#credentials-store\n\tExecuteDone func(executableName string, action string, err error)\n}\n\n// ContextExecutableTrace returns the ExecutableTrace associated with the\n// context. If none, it returns nil.\nfunc ContextExecutableTrace(ctx context.Context) *ExecutableTrace {\n\ttrace, _ := ctx.Value(executableTraceContextKey{}).(*ExecutableTrace)\n\treturn trace\n}\n\n// WithExecutableTrace takes a Context and an ExecutableTrace, and returns a\n// Context with the ExecutableTrace added as a Value. If the Context has a\n// previously added trace, the hooks defined in the new trace will be added\n// in addition to the previous ones. The recent hooks will be called first.\nfunc WithExecutableTrace(ctx context.Context, trace *ExecutableTrace) context.Context {\n\tif trace == nil {\n\t\treturn ctx\n\t}\n\tif oldTrace := ContextExecutableTrace(ctx); oldTrace != nil {\n\t\ttrace.compose(oldTrace)\n\t}\n\treturn context.WithValue(ctx, executableTraceContextKey{}, trace)\n}\n\n// compose takes an oldTrace and modifies the existing trace to include\n// the hooks defined in the oldTrace. The hooks in the existing trace will\n// be called first.\nfunc (trace *ExecutableTrace) compose(oldTrace *ExecutableTrace) {\n\tif oldStart := oldTrace.ExecuteStart; oldStart != nil {\n\t\tstart := trace.ExecuteStart\n\t\tif start != nil {\n\t\t\ttrace.ExecuteStart = func(executableName, action string) {\n\t\t\t\tstart(executableName, action)\n\t\t\t\toldStart(executableName, action)\n\t\t\t}\n\t\t} else {\n\t\t\ttrace.ExecuteStart = oldStart\n\t\t}\n\t}\n\tif oldDone := oldTrace.ExecuteDone; oldDone != nil {\n\t\tdone := trace.ExecuteDone\n\t\tif done != nil {\n\t\t\ttrace.ExecuteDone = func(executableName, action string, err error) {\n\t\t\t\tdone(executableName, action, err)\n\t\t\t\toldDone(executableName, action, err)\n\t\t\t}\n\t\t} else {\n\t\t\ttrace.ExecuteDone = oldDone\n\t\t}\n\t}\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "stable-file:oras-project/oras-go:registry/remote/credentials/trace/trace.go@948a1dc4bd97",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:project-history",
+      "importer:stable-files-v1"
+    ],
+    "license": "Apache-2.0",
+    "source_url": "https://github.com/oras-project/oras-go/blob/948a1dc4bd97da078a4f5f1a833d3e06d33793d6/registry/remote/credentials/trace/trace.go",
+    "source_date": "2026-07-08",
+    "unchanged_since": "2024-05-31",
+    "unchanged_until": "2026-12-26"
+  }
+}

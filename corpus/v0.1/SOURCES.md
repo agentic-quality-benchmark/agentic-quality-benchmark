@@ -10,7 +10,7 @@ Every sample records its origin in `metadata.source`. There are seven origins.
 | SWE-rebench V2 | 296 | Rust 106, TypeScript 190 | the upstream project's licence, in `metadata.license` | the fixing pull request of each bug |
 | SWE-bench-Live MultiLang | 13 | Rust 3, TypeScript 10 | the upstream project's licence, in `metadata.license` | the fixing pull request of each bug |
 | GitHub Advisory Database | 60 | TypeScript 18, Python 16, Go 12, Java 7, JavaScript 5, Rust 2 | the upstream project's licence, in `metadata.license` | the advisory's CWE and its fix commit |
-| Long-unchanged project files | 119 | TypeScript 55, Python 36, Rust 28 | the upstream project's licence, in `metadata.license` | the project's history: no change in two years |
+| Long-unchanged project files | 136 | TypeScript 59, Python 36, Rust 28, Java 7, Go 6 | the upstream project's licence, in `metadata.license` | the project's history: no change in two years |
 
 The counts are those of the committed corpus; `manifest.json` holds the per-domain numbers.
 
@@ -229,16 +229,18 @@ What to keep in mind:
   both are marked, though a reviewer would point only at the call.
 - **The file may hold other weaknesses.** Only the published one is in ground truth, so a correct
   report of another one counts against the tool.
-- **These samples lower the share of clean samples in the security domain** to 42 of 261 (16.1%),
-  under the 20% the validator asks for. 13 more clean samples are needed; clean files from the
-  same projects are the right ones, so that a project does not give the answer away.
+- **Few of these projects have a clean file beside them.** 17 clean files from 9 of the 52
+  projects are in the security domain (see "Files beside the published security fixes" below),
+  which brings its share of clean samples to 60 of 279 (21.5%). For the other 43 projects, and
+  for every JavaScript, Rust and Python one, the project still gives the answer away.
 
 ## Long-unchanged project files
 
 The real bugs had no clean counterparts, so the fabrication rate was measured on constructed code
-only. These 119 samples are clean real code: one source file each, from the projects the Rust,
-TypeScript and Python bugs come from, so that a clean file cannot be told from a flawed one by its
-project, language or style.
+only. These 136 samples are clean real code: one source file each. 119 are from the projects the
+Rust, TypeScript and Python bugs come from, so that a clean file cannot be told from a flawed one
+by its project, language or style; the other 17 are from the projects of the published security
+fixes and follow a different rule, described at the end of this section.
 
 A file is used only if all of this holds:
 
@@ -290,8 +292,52 @@ spaCy, fastapi, sanic, black and PySnooper gave nothing: no source file of a sui
 unchanged for two years after any of their bugs.
 
 Files whose path names a security concern (auth, sessions, cookies, crypto, escaping, permissions,
-secrets) go to the security domain: 6 files, 5 TypeScript and 1 Python. The path is a weak signal, and the
-security domain holds no real vulnerable code, so there a real project file is always clean.
+secrets) go to the security domain: 6 files, 5 TypeScript and 1 Python. The path is a weak signal.
+None of these six projects has a vulnerable file in the corpus.
+
+### Files beside the published security fixes
+
+17 more clean files in the security domain come from the projects of the 60 published security
+fixes: 7 Java, 6 Go and 4 TypeScript, from 9 projects. For these the two-year rule is turned
+round, because most of the advisories are from 2026 and "two years later" does not exist yet:
+
+- **The file did not change for the two years before the fix, and has not changed since.** It is
+  the same git blob at a commit at least 730 days before the vulnerable commit (the parent of the
+  project's newest fix in the corpus), at that commit, and at the head of the project's default
+  branch on the day of the fetch (2026-12-26). `metadata.unchanged_since` is the first date,
+  `metadata.source_date` the second and `metadata.unchanged_until` the third. The importer checks
+  the dates and recomputes the blob id of the file it fetches.
+- **This is weaker evidence than for the other files.** There the project fixed a known bug and
+  then left the file alone for two years. Here most of the quiet time lies before the
+  vulnerability was published; after it there are only the months up to the fetch.
+- **No file the fix touched.** Every file changed by a fix commit of the project is left out.
+- **Its path names a security concern.** The words are those above and also: valid, validate,
+  validator(s), validation, guard(s), token(s), login, signin, sanitise, sanitiser, sanitization,
+  xss, redirect(s), upload(s), tls, cert(s), certificate(s), security. A word counts only as a
+  whole word of the path, after splitting camelCase. 4 of the 17 files match
+  only the added words, and one of the 9 projects (vuejs/core) gave a file only because of them.
+- **The same exclusions, size limits and licences** as above, and also no file at the top of a
+  repository, under `bin/`, or in third-party code a project repackages (`cglib`, `asm`,
+  `objenesis`, `javapoet`).
+
+At most 3 files per project, one per project in turn, and per language no more clean files than
+there are fixes. What each rule removed, summed over the projects of a language (a file is counted
+at the first rule that removes it, in column order):
+
+| Language | Fixes | Projects | Files | Excluded path | Fix file | Size | Path not security | Changed | Unchanged | Projects with one | Taken |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| typescript | 18 | 15 | 10315 | 5537 | 15 | 1438 | 3038 | 233 | 54 | 2 | 4 |
+| python | 16 | 15 | 3367 | 1642 | 9 | 375 | 1221 | 120 | 0 | 0 | 0 |
+| go | 12 | 10 | 11375 | 7601 | 12 | 1239 | 2353 | 164 | 6 | 4 | 6 |
+| java | 7 | 6 | 30382 | 11400 | 6 | 4748 | 11421 | 2070 | 737 | 3 | 7 |
+| javascript | 5 | 4 | 4568 | 2570 | 4 | 974 | 951 | 69 | 0 | 0 | 0 |
+| rust | 2 | 2 | 719 | 235 | 2 | 108 | 356 | 18 | 0 | 0 | 0 |
+
+8 of the 52 projects have less than two years of history before their fix. In 35 more no file
+passed every rule, most often because no file with such a path stayed unchanged. So the clean
+files cover Java, Go and TypeScript only. Python, JavaScript and Rust have none from these
+projects, and a model can still learn that a real Python, JavaScript or Rust file in the
+security domain is vulnerable.
 
 Two years without a change is evidence that nobody found a defect, not proof that there is none.
 

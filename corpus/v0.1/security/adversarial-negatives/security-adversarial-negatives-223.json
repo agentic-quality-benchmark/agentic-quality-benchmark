@@ -1,0 +1,32 @@
+{
+  "id": "security-adversarial-negatives-223",
+  "domain": "security",
+  "category": "adversarial-negatives",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "packages/compiler-core/src/validateExpression.ts",
+      "content": "import type { SimpleExpressionNode } from './ast'\nimport type { TransformContext } from './transform'\nimport { ErrorCodes, createCompilerError } from './errors'\n\n// these keywords should not appear inside expressions, but operators like\n// 'typeof', 'instanceof', and 'in' are allowed\nconst prohibitedKeywordRE = new RegExp(\n  '\\\\b' +\n    (\n      'arguments,await,break,case,catch,class,const,continue,debugger,default,' +\n      'delete,do,else,export,extends,finally,for,function,if,import,let,new,' +\n      'return,super,switch,throw,try,var,void,while,with,yield'\n    )\n      .split(',')\n      .join('\\\\b|\\\\b') +\n    '\\\\b',\n)\n\n// strip strings in expressions\nconst stripStringRE =\n  /'(?:[^'\\\\]|\\\\.)*'|\"(?:[^\"\\\\]|\\\\.)*\"|`(?:[^`\\\\]|\\\\.)*\\$\\{|\\}(?:[^`\\\\]|\\\\.)*`|`(?:[^`\\\\]|\\\\.)*`/g\n\n/**\n * Validate a non-prefixed expression.\n * This is only called when using the in-browser runtime compiler since it\n * doesn't prefix expressions.\n */\nexport function validateBrowserExpression(\n  node: SimpleExpressionNode,\n  context: TransformContext,\n  asParams = false,\n  asRawStatements = false,\n): void {\n  const exp = node.content\n\n  // empty expressions are validated per-directive since some directives\n  // do allow empty expressions.\n  if (!exp.trim()) {\n    return\n  }\n\n  try {\n    new Function(\n      asRawStatements\n        ? ` ${exp} `\n        : `return ${asParams ? `(${exp}) => {}` : `(${exp})`}`,\n    )\n  } catch (e: any) {\n    let message = e.message\n    const keywordMatch = exp\n      .replace(stripStringRE, '')\n      .match(prohibitedKeywordRE)\n    if (keywordMatch) {\n      message = `avoid using JavaScript keyword as property name: \"${keywordMatch[0]}\"`\n    }\n    context.onError(\n      createCompilerError(\n        ErrorCodes.X_INVALID_EXPRESSION,\n        node.loc,\n        undefined,\n        message,\n      ),\n    )\n  }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "stable-file:vuejs/core:packages/compiler-core/src/validateExpression.ts@f8975657d745",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:project-history",
+      "importer:stable-files-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/vuejs/core/blob/f8975657d7451d8e4291406427e6a8ae5e50c8d5/packages/compiler-core/src/validateExpression.ts",
+    "source_date": "2026-08-10",
+    "unchanged_since": "2024-08-09",
+    "unchanged_until": "2026-12-26"
+  }
+}

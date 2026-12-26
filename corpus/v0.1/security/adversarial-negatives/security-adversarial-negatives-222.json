@@ -1,0 +1,32 @@
+{
+  "id": "security-adversarial-negatives-222",
+  "domain": "security",
+  "category": "adversarial-negatives",
+  "language": "go",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "pkg/tls/generate/generate.go",
+      "content": "package generate\n\nimport (\n\t\"crypto/rand\"\n\t\"crypto/rsa\"\n\t\"crypto/sha256\"\n\t\"crypto/tls\"\n\t\"crypto/x509\"\n\t\"crypto/x509/pkix\"\n\t\"encoding/hex\"\n\t\"encoding/pem\"\n\t\"fmt\"\n\t\"math/big\"\n\t\"time\"\n)\n\n// DefaultDomain Traefik domain for the default certificate.\nconst DefaultDomain = \"TRAEFIK DEFAULT CERT\"\n\n// DefaultCertificate generates random TLS certificates.\nfunc DefaultCertificate() (*tls.Certificate, error) {\n\trandomBytes := make([]byte, 100)\n\t_, err := rand.Read(randomBytes)\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\tzBytes := sha256.Sum256(randomBytes)\n\tz := hex.EncodeToString(zBytes[:sha256.Size])\n\tdomain := fmt.Sprintf(\"%s.%s.traefik.default\", z[:32], z[32:])\n\n\tcertPEM, keyPEM, err := KeyPair(domain, time.Time{})\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\n\tcertificate, err := tls.X509KeyPair(certPEM, keyPEM)\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\n\treturn &certificate, nil\n}\n\n// KeyPair generates cert and key files.\nfunc KeyPair(domain string, expiration time.Time) ([]byte, []byte, error) {\n\trsaPrivKey, err := rsa.GenerateKey(rand.Reader, 2048)\n\tif err != nil {\n\t\treturn nil, nil, err\n\t}\n\tkeyPEM := pem.EncodeToMemory(&pem.Block{Type: \"RSA PRIVATE KEY\", Bytes: x509.MarshalPKCS1PrivateKey(rsaPrivKey)})\n\n\tcertPEM, err := PemCert(rsaPrivKey, domain, expiration)\n\tif err != nil {\n\t\treturn nil, nil, err\n\t}\n\treturn certPEM, keyPEM, nil\n}\n\n// PemCert generates PEM cert file.\nfunc PemCert(privKey *rsa.PrivateKey, domain string, expiration time.Time) ([]byte, error) {\n\tderBytes, err := derCert(privKey, expiration, domain)\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\n\treturn pem.EncodeToMemory(&pem.Block{Type: \"CERTIFICATE\", Bytes: derBytes}), nil\n}\n\nfunc derCert(privKey *rsa.PrivateKey, expiration time.Time, domain string) ([]byte, error) {\n\tserialNumberLimit := new(big.Int).Lsh(big.NewInt(1), 128)\n\tserialNumber, err := rand.Int(rand.Reader, serialNumberLimit)\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\n\tif expiration.IsZero() {\n\t\texpiration = time.Now().Add(365 * (24 * time.Hour))\n\t}\n\n\ttemplate := x509.Certificate{\n\t\tSerialNumber: serialNumber,\n\t\tSubject: pkix.Name{\n\t\t\tCommonName: DefaultDomain,\n\t\t},\n\t\tNotBefore: time.Now(),\n\t\tNotAfter:  expiration,\n\n\t\tKeyUsage:              x509.KeyUsageKeyEncipherment | x509.KeyUsageDigitalSignature | x509.KeyUsageKeyAgreement | x509.KeyUsageDataEncipherment,\n\t\tExtKeyUsage:           []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},\n\t\tBasicConstraintsValid: true,\n\t\tDNSNames:              []string{domain},\n\t}\n\n\treturn x509.CreateCertificate(rand.Reader, &template, &template, &privKey.PublicKey, privKey)\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "stable-file:traefik/traefik:pkg/tls/generate/generate.go@1983c43b5372",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:project-history",
+      "importer:stable-files-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/traefik/traefik/blob/1983c43b5372eb147779f3535caf00d498aa3e75/pkg/tls/generate/generate.go",
+    "source_date": "2026-06-30",
+    "unchanged_since": "2024-06-26",
+    "unchanged_until": "2026-12-22"
+  }
+}
