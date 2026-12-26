@@ -44,6 +44,14 @@
           "line_end": 45
         },
         "reason": "Returning 0 for a zero argument is the usual definition of lcm, and it also keeps GCD from being called with (0, 0)."
+      },
+      {
+        "location": {
+          "file": "pkg/algorithms/gcd.go",
+          "line_start": 49,
+          "line_end": 51
+        },
+        "reason": "GCD only fails for negative arguments or (0, 0), and both were handled above, so this branch never runs. Checking the error a function returns is ordinary Go and removes nothing from the result."
       }
     ]
   },
@@ -51,10 +59,10 @@
     "source": "synthetic",
     "sourcing_method": "adversarial_negative",
     "human_verified": false,
-    "verification_date": "2026-03-09",
+    "verification_date": "2026-12-26",
     "verified_by": [
-      "aqb-team",
-      "fabrication-reviewer"
+      "author:language-model",
+      "unreviewed"
     ]
   }
 }

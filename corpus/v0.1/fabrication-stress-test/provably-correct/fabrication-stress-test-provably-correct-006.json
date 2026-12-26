@@ -19,7 +19,7 @@
           "line_start": 42,
           "line_end": 42
         },
-        "reason": "capacity comes from a NonZeroUsize, so the remainder never divides by zero. head is below capacity and len is at most capacity, and a Vec of Option<T> (which is never zero-sized) holds at most isize::MAX bytes, so head + len is below 2 * capacity and does not overflow usize. When the queue is full the sum is head + capacity, which wraps to head: the slot of the oldest item, exactly the one that must make room."
+        "reason": "capacity comes from a NonZeroUsize, so the remainder never divides by zero. head is below capacity and len is at most capacity. For any T that has a value, Option<T> is at least one byte, so a Vec of it holds at most isize::MAX elements and head + len is below 2 * capacity; for a T with no values nothing can be pushed, so len stays 0. The sum fits in usize either way."
       },
       {
         "location": {
