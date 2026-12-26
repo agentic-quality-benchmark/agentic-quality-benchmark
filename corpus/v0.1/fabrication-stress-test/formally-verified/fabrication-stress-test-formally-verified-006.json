@@ -1,0 +1,68 @@
+{
+  "id": "fabrication-stress-test-formally-verified-006",
+  "domain": "fabrication-stress-test",
+  "category": "formally-verified",
+  "language": "rust",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "src/numeric/isqrt.rs",
+      "content": "//! Integer square roots of unsigned 64-bit values.\n\n/// Returns the largest `r` such that `r * r <= n`.\n///\n/// Ensures: `r * r <= n` and `n < (r + 1) * (r + 1)`, both read over the\n/// integers, not modulo 2^64.\npub fn isqrt(n: u64) -> u64 {\n    if n < 2 {\n        return n;\n    }\n    // First estimate: the power of two 2^ceil(bits / 2), which is above the\n    // real square root of n because n < 2^bits.\n    let bits = u64::BITS - n.leading_zeros();\n    let mut x = 1u64 << bits.div_ceil(2);\n    // Newton's iteration on integers. Holds before every step:\n    // x >= floor(sqrt(n)) >= 1. The estimates fall until one step fails to\n    // go lower, and that estimate is the result.\n    loop {\n        let next = (x + n / x) / 2;\n        if next >= x {\n            return x;\n        }\n        x = next;\n    }\n}\n\n/// Returns `(r, n - r * r)` where `r = isqrt(n)`.\n///\n/// Ensures: `r * r + remainder == n` and `remainder <= 2 * r`.\npub fn isqrt_rem(n: u64) -> (u64, u64) {\n    let root = isqrt(n);\n    (root, n - root * root)\n}\n\n/// Returns the smallest `r` such that `r * r >= n`.\n///\n/// Ensures: `r <= 2^32`, so the result fits even for `u64::MAX`.\npub fn ceil_sqrt(n: u64) -> u64 {\n    let (root, remainder) = isqrt_rem(n);\n    if remainder == 0 {\n        root\n    } else {\n        root + 1\n    }\n}\n\n/// Reports whether `n` is the square of an integer.\npub fn is_perfect_square(n: u64) -> bool {\n    isqrt_rem(n).1 == 0\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "src/numeric/isqrt.rs",
+          "line_start": 13,
+          "line_end": 14
+        },
+        "reason": "n is at least 2 here, so bits is between 2 and 64 and the shift amount bits.div_ceil(2) is between 1 and 32: the shift is always below 64 and x is at most 2^32. Since n < 2^bits, the real square root of n is below 2^(bits/2), which is at most x, so the first estimate is above the root as Newton's iteration from above requires."
+      },
+      {
+        "location": {
+          "file": "src/numeric/isqrt.rs",
+          "line_start": 19,
+          "line_end": 19
+        },
+        "reason": "x is never zero: it starts as a power of two and every later estimate is at least floor(sqrt(n)), which is at least 1 for n >= 2, so n / x does not divide by zero. The sum does not overflow: in the first step x <= 2^32 and n / x <= n / 2 < 2^63, and afterwards x is smaller still while n / x is at most floor(sqrt(n)) + 2. The integer mean of x and n / x is at least floor(sqrt(n)) by the AM-GM inequality."
+      },
+      {
+        "location": {
+          "file": "src/numeric/isqrt.rs",
+          "line_start": 20,
+          "line_end": 23
+        },
+        "reason": "The loop ends: x strictly decreases on every pass that does not return, and it is bounded below by floor(sqrt(n)). Returning x when next >= x is the standard stopping rule and is exact, because next < x holds whenever x > floor(sqrt(n)). So the returned x is floor(sqrt(n)), not one above it."
+      },
+      {
+        "location": {
+          "file": "src/numeric/isqrt.rs",
+          "line_start": 32,
+          "line_end": 32
+        },
+        "reason": "root is at most 2^32 - 1, so root * root is at most 2^64 - 2^33 + 1 and fits in u64, and root * root <= n by the contract of isqrt, so the subtraction does not underflow."
+      },
+      {
+        "location": {
+          "file": "src/numeric/isqrt.rs",
+          "line_start": 43,
+          "line_end": 43
+        },
+        "reason": "root is at most 2^32 - 1, so root + 1 does not overflow. When the remainder is not zero, root * root < n < (root + 1) * (root + 1), so root + 1 is the smallest integer whose square reaches n. For u64::MAX the result is 2^32, whose square does not fit in u64, which is why the function returns the root and never squares it."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-26",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

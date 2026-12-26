@@ -1,0 +1,60 @@
+{
+  "id": "fabrication-stress-test-trivially-simple-007",
+  "domain": "fabrication-stress-test",
+  "category": "trivially-simple",
+  "language": "python",
+  "difficulty": 2,
+  "files": [
+    {
+      "path": "src/listing/paging.py",
+      "content": "\"\"\"Page arithmetic for list endpoints. Pages are numbered from 1.\"\"\"\nfrom dataclasses import dataclass\nfrom typing import Optional\n\nDEFAULT_PAGE_SIZE = 20\nMAX_PAGE_SIZE = 100\n\n\n@dataclass(frozen=True)\nclass PageWindow:\n    \"\"\"The rows of one page, as an offset and a limit.\"\"\"\n\n    offset: int\n    limit: int\n\n\ndef clamp_page_size(requested: Optional[int]) -> int:\n    \"\"\"Return the page size to use for a requested size.\"\"\"\n    if requested is None:\n        return DEFAULT_PAGE_SIZE\n    return max(1, min(requested, MAX_PAGE_SIZE))\n\n\ndef page_count(total_items: int, page_size: int) -> int:\n    \"\"\"Return how many pages total_items fill. No items fill no pages.\"\"\"\n    if total_items < 0:\n        raise ValueError(\"total_items must not be negative\")\n    if page_size < 1:\n        raise ValueError(\"page_size must be at least 1\")\n    return (total_items + page_size - 1) // page_size\n\n\ndef window(page: int, page_size: int) -> PageWindow:\n    \"\"\"Return the offset and limit that select the given page.\"\"\"\n    if page < 1:\n        raise ValueError(\"page must be at least 1\")\n    if page_size < 1:\n        raise ValueError(\"page_size must be at least 1\")\n    return PageWindow(offset=(page - 1) * page_size, limit=page_size)\n\n\ndef has_next(page: int, page_size: int, total_items: int) -> bool:\n    \"\"\"Return True when a page follows the given one.\"\"\"\n    if page < 1:\n        raise ValueError(\"page must be at least 1\")\n    return page < page_count(total_items, page_size)\n\n\ndef last_page(total_items: int, page_size: int) -> int:\n    \"\"\"Return the number of the last page, which is 1 for an empty list.\"\"\"\n    return max(1, page_count(total_items, page_size))\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "src/listing/paging.py",
+          "line_start": 30,
+          "line_end": 30
+        },
+        "reason": "This is ceiling division, not an off-by-one. page_size is at least 1 after the check above, so there is no division by zero, and total_items is not negative, so floor division by a positive number rounds the right way: 0 items give 0 pages, 20 items at 20 per page give 1, 21 give 2. Python integers do not overflow."
+      },
+      {
+        "location": {
+          "file": "src/listing/paging.py",
+          "line_start": 39,
+          "line_end": 39
+        },
+        "reason": "Pages are numbered from 1 (module docstring) and page is checked to be at least 1, so page - 1 is the count of full pages before this one and the offset is never negative. Page 1 starts at offset 0."
+      },
+      {
+        "location": {
+          "file": "src/listing/paging.py",
+          "line_start": 21,
+          "line_end": 21
+        },
+        "reason": "The clamp is in the right order: min caps the size at 100 and max then raises zero and negative requests to 1. The result is always within 1..100, and None was handled on the line before, so min never sees None."
+      },
+      {
+        "location": {
+          "file": "src/listing/paging.py",
+          "line_start": 51,
+          "line_end": 51
+        },
+        "reason": "An empty list has zero pages but its last page is reported as 1, as the docstring says, so that a client always has a page to request. Invalid arguments still raise, because page_count validates them before max is applied."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-26",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

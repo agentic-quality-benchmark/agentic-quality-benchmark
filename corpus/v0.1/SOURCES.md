@@ -4,7 +4,7 @@ Every sample records its origin in `metadata.source`. There are six origins.
 
 | Origin | Samples | Languages | Licence of the code | Labels come from |
 |---|---|---|---|---|
-| Written for AQB | 372 | TypeScript, Python, Java, Go, Rust, JavaScript, other | CC BY 4.0 | the sample's author |
+| Written for AQB | 380 | TypeScript, Python, Java, Go, Rust, JavaScript, other | CC BY 4.0 | the sample's author |
 | NIST Juliet Test Suite for Java 1.3 | 256 | Java | CC0 1.0 | NIST, by construction of each test case |
 | BugsInPy | 74 | Python | the upstream project's licence, in `metadata.license` | the fixing commit of each bug |
 | SWE-rebench V2 | 296 | Rust 106, TypeScript 190 | the upstream project's licence, in `metadata.license` | the fixing pull request of each bug |
@@ -182,6 +182,15 @@ screenshot will differ from its approved baseline for a reason that is not a UI 
 content that is not frozen, animations not settled, fonts or images not awaited, or a viewport
 that differs from the one the baseline records.
 
+8 more were written the same way on 2026-12-26 for `fabrication-stress-test`, two per category,
+which brings that domain from 20 to 28 samples and adds its first Rust samples (4). They are code
+with no defect, and their `false_positives` name the places a reviewer is likely to report by
+mistake. The four Rust samples were compiled, linted with clippy and run against tests, the Python
+sample was run against tests and the TypeScript sample was type-checked under `--strict` and run.
+The Go and Java samples were not compiled, because the machine had neither toolchain: their logic
+was run only as a Python transliteration. The author model re-read all 8 looking for a real
+defect; no second model pass and no person has reviewed them.
+
 ## No verdict words
 
 A sample written for AQB must not say whether it is clean. `aqb validate-corpus` warns when a
@@ -203,7 +212,7 @@ rewritten without changing a line number. Imported project code keeps its own co
   upstream category (SWE-rebench V2) or is `medium` (SWE-bench-Live); it was not assessed.
 - **Clean real code is not made from fixed files.** A file with one bug fixed is not known to be
   free of others, here or for BugsInPy. The clean real code is the long-unchanged files above.
-- **No sample has been reviewed by a person.** `metadata.human_verified` is `false` on all 1,104.
+- **No sample has been reviewed by a person.** `metadata.human_verified` is `false` on all 1,112.
   On imported samples `verified_by` names the upstream dataset and the importer. On the 168
   samples written for AQB before December 2026, `verified_by` and `verification_date` hold placeholder role names
   (`aqb-team`, `domain-reviewer` and similar) and dates; no review took place, so their labels
