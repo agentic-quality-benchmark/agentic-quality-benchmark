@@ -19,7 +19,7 @@
  * them to its provider. Every run spends some of the set's secrecy.
  */
 
-import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
+import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes } from 'node:crypto';
 import { gunzipSync, gzipSync } from 'node:zlib';
 
 import type { CorpusSample } from './types.js';
@@ -131,6 +131,24 @@ export function overlapWithPublic(heldOut: CorpusSample[], publicSamples: Corpus
     else if (sample.files.some((f) => contents.has(fileHash(f.content)))) problems.push(`${sample.id}: a file with the same content is in the public corpus`);
   }
   return problems;
+}
+
+/**
+ * Choose which candidates become the held-out set.
+ *
+ * Candidates that overlap the public corpus are dropped. The rest are put in
+ * an order that depends on the key, and the first `limit` are taken, so the
+ * choice can be repeated by the key's holder and guessed by nobody else.
+ */
+export function selectHeldOut(candidates: CorpusSample[], publicSamples: CorpusSample[], key: Buffer, limit?: number): CorpusSample[] {
+  const overlapping = new Set(overlapWithPublic(candidates, publicSamples).map((line) => line.slice(0, line.indexOf(':'))));
+  const rank = (s: CorpusSample) => createHmac('sha256', key).update(`select:${s.metadata.source}:${s.id}`).digest('hex');
+  const ordered = candidates
+    .filter((s) => !overlapping.has(s.id))
+    .map((s) => ({ s, r: rank(s) }))
+    .sort((a, b) => (a.r < b.r ? -1 : a.r > b.r ? 1 : 0))
+    .map(({ s }) => s);
+  return limit === undefined ? ordered : ordered.slice(0, limit);
 }
 
 // ─── Public against held-out ────────────────────────────────────────────────

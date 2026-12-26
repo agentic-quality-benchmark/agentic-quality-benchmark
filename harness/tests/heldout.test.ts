@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 import {
   canonicalBundle, checkCommitment, commitmentOf, generateKey, heldOutGap, openHeldOut, overlapWithPublic,
-  parseKey, sealHeldOut,
+  parseKey, sealHeldOut, selectHeldOut,
 } from '../src/heldout.js';
 import { countsOf, heldOutCommand } from '../src/cli/heldout-command.js';
 import { parseCliArgs } from '../src/cli.js';
@@ -116,6 +116,23 @@ describe('overlap with the public corpus', () => {
     const real = publicSamples.find((s) => s.metadata.source.startsWith('swe-rebench-v2:'))!;
     const disguised = { ...real, files: real.files.map((f) => ({ ...f, content: `${f.content}\n` })) };
     expect(overlapWithPublic([disguised], publicSamples)[0]).toContain('is in the public corpus');
+  });
+});
+
+describe('choosing the set', () => {
+  const candidates = [...fresh(8), ...publicSamples.filter((s) => s.domain === 'quality').slice(0, 3)];
+
+  it('drops candidates that are public and keeps the rest', () => {
+    const chosen = selectHeldOut(candidates, publicSamples, parseKey(generateKey()));
+    expect(chosen.map((s) => s.id).sort()).toEqual(fresh(8).map((s) => s.id).sort());
+  });
+
+  it('takes the same subset for the same key and another for another key', () => {
+    const key = parseKey('ab'.repeat(32));
+    const first = selectHeldOut(candidates, publicSamples, key, 4).map((s) => s.id);
+    expect(selectHeldOut([...candidates].reverse(), publicSamples, key, 4).map((s) => s.id)).toEqual(first);
+    const others = ['cd', 'ef', '12', '34'].map((b) => selectHeldOut(candidates, publicSamples, parseKey(b.repeat(32)), 4).map((s) => s.id).join());
+    expect(others.some((o) => o !== first.join())).toBe(true);
   });
 });
 

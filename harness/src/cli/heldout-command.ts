@@ -2,6 +2,7 @@
  * `aqb held-out-*`: make, open and run against the sealed held-out set.
  *
  *   held-out-keygen --key <file>
+ *   held-out-select --source <candidate samples dir> --corpus <public corpus dir> --key <file> --output <empty dir> [--limit N]
  *   held-out-seal   --source <plain samples dir> --corpus <public corpus dir> --key <file> --output <sealed file>
  *   held-out-open   --input <sealed file> --key <file> --output <empty dir>
  *   held-out-run    --input <sealed file> --key <file> --adapter <name> [--against <public results.json>]
@@ -19,6 +20,7 @@ import { resolveAdapter } from '../adapters/builtin.js';
 import { registry } from '../adapters/registry.js';
 import {
   checkCommitment, commitmentOf, generateKey, heldOutGap, openHeldOut, overlapWithPublic, parseKey, sealHeldOut,
+  selectHeldOut,
 } from '../heldout.js';
 import type { HeldOutCommitment, RunCounts } from '../heldout.js';
 import { samplePath, serialiseSample } from '../importers/common.js';
@@ -74,6 +76,16 @@ function keygen(args: ParsedArgs): string {
   fs.mkdirSync(path.dirname(path.resolve(file)), { recursive: true });
   fs.writeFileSync(file, `${generateKey()}\n`, { mode: 0o600, flag: 'wx' });
   return `Key written to ${file}. Keep a copy somewhere safe and outside any repository: without it the sealed set cannot be opened.`;
+}
+
+function select(args: ParsedArgs): string {
+  const output = need(args.output, '--output <empty dir>');
+  if (fs.existsSync(output) && fs.readdirSync(output).length > 0) throw new CliError(`Output directory is not empty: ${output}`, 2);
+  const candidates = loadCorpusFromDirectory(need(args.source, '--source <candidate samples dir>'));
+  const publicSamples = loadCorpusFromDirectory(need(args.corpus, '--corpus <public corpus dir>'));
+  const chosen = selectHeldOut(candidates, publicSamples, readKey(need(args.key, '--key <file>')), args.limit);
+  writePlain(output, chosen);
+  return `Chose ${chosen.length} of ${candidates.length} candidates into ${output} (candidates already public were dropped).`;
 }
 
 function seal(args: ParsedArgs): string {
@@ -192,6 +204,7 @@ async function run(args: ParsedArgs): Promise<string> {
 export async function heldOutCommand(args: ParsedArgs): Promise<string> {
   switch (args.command) {
     case 'held-out-keygen': return keygen(args);
+    case 'held-out-select': return select(args);
     case 'held-out-seal': return seal(args);
     case 'held-out-open': return openTo(args);
     default: return run(args);

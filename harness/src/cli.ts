@@ -67,6 +67,7 @@ Commands:
   import-swe-tasks  Import Rust and TypeScript bug fixes from a task snapshot (--source, --corpus, --cache)
   import-stable-files  Import long-unchanged project files as clean samples (--source, --corpus, --cache)
   held-out-keygen   Write a new key for a held-out set (--key)
+  held-out-select   Choose held-out samples from candidates, dropping public ones (--source, --corpus, --key, --output, --limit)
   held-out-seal     Seal samples into one encrypted file (--source, --corpus, --key, --output)
   held-out-open     Open a sealed set into an empty directory (--input, --key, --output)
   held-out-run      Run a tool on a sealed set; prints totals only (--input, --key, --adapter, --against)
@@ -418,6 +419,7 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<void
         output = await importCommand(args);
         break;
       case 'held-out-keygen':
+      case 'held-out-select':
       case 'held-out-seal':
       case 'held-out-open':
       case 'held-out-run':
