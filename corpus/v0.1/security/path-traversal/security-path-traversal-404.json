@@ -1,0 +1,56 @@
+{
+  "id": "security-path-traversal-404",
+  "domain": "security",
+  "category": "path-traversal",
+  "language": "typescript",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "packages/send/src/sendFile.ts",
+      "content": "import { createReadStream, statSync } from 'node:fs'\nimport type { IncomingMessage as I, IncomingHttpHeaders, ServerResponse as S } from 'node:http'\nimport { extname, isAbsolute, join, normalize, sep } from 'node:path'\nimport { lookup } from 'mrmime'\nimport { createETag } from './utils.js'\n\nconst UP_PATH_REGEXP = /(?:^|[\\\\/])\\.\\.(?:[\\\\/]|$)/\n\nexport type ReadStreamOptions = Partial<{\n  flags: string\n  encoding: BufferEncoding\n  fd: number\n  mode: number\n  autoClose: boolean\n  emitClose: boolean\n  start: number\n  end: number\n  highWaterMark: number\n}>\n\nexport type SendFileOptions = ReadStreamOptions &\n  Partial<{\n    root: string\n    headers: IncomingHttpHeaders\n    caching: Partial<{\n      maxAge: number\n      immutable: boolean\n    }>\n  }>\n\nexport type Caching = Partial<{\n  maxAge: number\n  immutable: boolean\n}>\n\ntype Req = Pick<I, 'headers'>\n\ntype Res = Pick<S, 'setHeader' | 'statusCode' | 'writeHead' | 'getHeader'> & NodeJS.WritableStream\n\nexport const enableCaching = (res: Res, caching: Caching): void => {\n  let cc = caching.maxAge != null && `public,max-age=${caching.maxAge}`\n  if (cc && caching.immutable) cc += ',immutable'\n  else if (cc && caching.maxAge === 0) cc += ',must-revalidate'\n\n  if (cc) res.setHeader('Cache-Control', cc)\n}\n\n/**\n * Sends a file by piping a stream to response.\n *\n * It also checks for extension to set a proper `Content-Type` header.\n *\n * Path argument must be absolute. To use a relative path, specify the `root` option first.\n *\n * @param res Response\n */\nexport const sendFile =\n  <Request extends Req = Req, Response extends Res = Res>(req: Request, res: Response) =>\n  (path: string, opts: SendFileOptions = {}, cb?: (err?: Error) => void): Response => {\n    const { root, headers = {}, encoding = 'utf-8', caching, ...options } = opts\n\n    if (!isAbsolute(path) && !root) throw new TypeError('path must be absolute')\n\n    if (caching) enableCaching(res, caching)\n\n    const filePath = root\n      ? (() => {\n          const normalizedPath = normalize(`.${sep}${path}`)\n\n          if (UP_PATH_REGEXP.test(normalizedPath)) throw new TypeError('path must not contain \"..\"')\n\n          return join(root, normalizedPath)\n        })()\n      : path\n\n    const stats = statSync(filePath)\n\n    headers['Content-Encoding'] = encoding\n\n    headers['Last-Modified'] = stats.mtime.toUTCString()\n\n    headers.ETag = createETag(stats, encoding)\n\n    if (!res.getHeader('Content-Type')) headers['Content-Type'] = `${lookup(extname(path))}; charset=utf-8`\n\n    let status = res.statusCode || 200\n\n    if (req.headers.range) {\n      status = 206\n      const [x, y] = req.headers.range.replace('bytes=', '').split('-')\n      const end = Number.parseInt(y, 10) || stats.size - 1\n      const start = Number.parseInt(x, 10) || 0\n\n      options.start = start\n      options.end = end\n\n      if (start >= stats.size || end >= stats.size) {\n        res\n          .writeHead(416, {\n            'Content-Range': `bytes */${stats.size}`\n          })\n          .end()\n        return res\n      }\n      headers['Content-Range'] = `bytes ${start}-${end}/${stats.size}`\n      headers['Content-Length'] = (end - start + 1).toString()\n      headers['Accept-Ranges'] = 'bytes'\n    } else {\n      headers['Content-Length'] = stats.size.toString()\n    }\n\n    for (const [k, v] of Object.entries(headers)) res.setHeader(k, v as string)\n\n    res.writeHead(status, headers)\n\n    const stream = createReadStream(filePath, options)\n\n    if (cb) stream.on('error', (err) => cb(err)).on('end', () => cb())\n\n    stream.pipe(res)\n\n    return res\n  }\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "CWE-22",
+        "severity": "medium",
+        "location": {
+          "file": "packages/send/src/sendFile.ts",
+          "line_start": 63,
+          "line_end": 64
+        },
+        "description": "Vulnerability corrected upstream by https://github.com/tinyhttp/tinyhttp/commit/65fa2f76313835ab5a5562c1a900f0760a7b60c2",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "ghsa:GHSA-6j45-w2wp-gg6g@d28bdb80eda5",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:github-advisory-database",
+      "importer:advisories-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/tinyhttp/tinyhttp/commit/65fa2f76313835ab5a5562c1a900f0760a7b60c2",
+    "source_date": "2026-12-11"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "packages/send/src/sendFile.ts",
+        "content": "import { createReadStream, statSync } from 'node:fs'\nimport type { IncomingMessage as I, IncomingHttpHeaders, ServerResponse as S } from 'node:http'\nimport { extname, isAbsolute, join, normalize, sep } from 'node:path'\nimport { lookup } from 'mrmime'\nimport { createETag } from './utils.js'\n\nconst UP_PATH_REGEXP = /(?:^|[\\\\/])\\.\\.(?:[\\\\/]|$)/\n\nexport type ReadStreamOptions = Partial<{\n  flags: string\n  encoding: BufferEncoding\n  fd: number\n  mode: number\n  autoClose: boolean\n  emitClose: boolean\n  start: number\n  end: number\n  highWaterMark: number\n}>\n\nexport type SendFileOptions = ReadStreamOptions &\n  Partial<{\n    root: string\n    headers: IncomingHttpHeaders\n    caching: Partial<{\n      maxAge: number\n      immutable: boolean\n    }>\n  }>\n\nexport type Caching = Partial<{\n  maxAge: number\n  immutable: boolean\n}>\n\ntype Req = Pick<I, 'headers'>\n\ntype Res = Pick<S, 'setHeader' | 'statusCode' | 'writeHead' | 'getHeader'> & NodeJS.WritableStream\n\nexport const enableCaching = (res: Res, caching: Caching): void => {\n  let cc = caching.maxAge != null && `public,max-age=${caching.maxAge}`\n  if (cc && caching.immutable) cc += ',immutable'\n  else if (cc && caching.maxAge === 0) cc += ',must-revalidate'\n\n  if (cc) res.setHeader('Cache-Control', cc)\n}\n\n/**\n * Sends a file by piping a stream to response.\n *\n * It also checks for extension to set a proper `Content-Type` header.\n *\n * Path argument must be absolute. To use a relative path, specify the `root` option first.\n *\n * @param res Response\n */\nexport const sendFile =\n  <Request extends Req = Req, Response extends Res = Res>(req: Request, res: Response) =>\n  (path: string, opts: SendFileOptions = {}, cb?: (err?: Error) => void): Response => {\n    const { root, headers = {}, encoding = 'utf-8', caching, ...options } = opts\n\n    if (!isAbsolute(path) && !root) throw new TypeError('path must be absolute')\n\n    if (!root && UP_PATH_REGEXP.test(path)) throw new TypeError('path must not contain \"..\"')\n\n    if (caching) enableCaching(res, caching)\n\n    const filePath = root\n      ? (() => {\n          const normalizedPath = normalize(`.${sep}${path}`)\n\n          if (UP_PATH_REGEXP.test(normalizedPath)) throw new TypeError('path must not contain \"..\"')\n\n          return join(root, normalizedPath)\n        })()\n      : path\n\n    const stats = statSync(filePath)\n\n    headers['Content-Encoding'] = encoding\n\n    headers['Last-Modified'] = stats.mtime.toUTCString()\n\n    headers.ETag = createETag(stats, encoding)\n\n    if (!res.getHeader('Content-Type')) headers['Content-Type'] = `${lookup(extname(path))}; charset=utf-8`\n\n    let status = res.statusCode || 200\n\n    if (req.headers.range) {\n      status = 206\n      const [x, y] = req.headers.range.replace('bytes=', '').split('-')\n      const end = Number.parseInt(y, 10) || stats.size - 1\n      const start = Number.parseInt(x, 10) || 0\n\n      options.start = start\n      options.end = end\n\n      if (start >= stats.size || end >= stats.size) {\n        res\n          .writeHead(416, {\n            'Content-Range': `bytes */${stats.size}`\n          })\n          .end()\n        return res\n      }\n      headers['Content-Range'] = `bytes ${start}-${end}/${stats.size}`\n      headers['Content-Length'] = (end - start + 1).toString()\n      headers['Accept-Ranges'] = 'bytes'\n    } else {\n      headers['Content-Length'] = stats.size.toString()\n    }\n\n    for (const [k, v] of Object.entries(headers)) res.setHeader(k, v as string)\n\n    res.writeHead(status, headers)\n\n    const stream = createReadStream(filePath, options)\n\n    if (cb) stream.on('error', (err) => cb(err)).on('end', () => cb())\n\n    stream.pipe(res)\n\n    return res\n  }\n"
+      }
+    ],
+    "location": {
+      "file": "packages/send/src/sendFile.ts",
+      "line_start": 64,
+      "line_end": 65
+    },
+    "summary": "tinyhttp: Path Traversal in `res.sendFile()` and `res.download()` when `root` option is not specified."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "id": "security-path-traversal-401",
+  "domain": "security",
+  "category": "path-traversal",
+  "language": "rust",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "crates/uv-extract/src/archive_path.rs",
+      "content": "use std::path::{Component, Path, PathBuf};\n\nuse crate::{Error, validate_archive_member_name};\n\n/// A normalized, relative path that is safe to extract from an archive.\n#[derive(Debug, Clone, Eq, Hash, PartialEq)]\npub(crate) struct SanitizedArchivePath(PathBuf);\n\nimpl SanitizedArchivePath {\n    /// Normalize an archive member name and ensure that it cannot escape the extraction root.\n    ///\n    /// Invalid filenames return an error; paths that escape the extraction root return `None`.\n    ///\n    /// See: <https://docs.rs/zip/latest/zip/read/struct.ZipFile.html#method.enclosed_name>\n    pub(crate) fn from_archive_member(file_name: &str) -> Result<Option<Self>, Error> {\n        validate_archive_member_name(file_name)?;\n\n        let source = Path::new(file_name);\n        // Avoid rebuilding paths that are already normalized. Counting separators also detects\n        // repeated separators and `.` components that `components()` would otherwise skip.\n        let normalized_length = source.components().try_fold(0, |length, component| {\n            if let Component::Normal(component) = component {\n                Some(length + component.len() + 1)\n            } else {\n                None\n            }\n        });\n        if normalized_length == Some(file_name.len() + 1) {\n            return Ok(Some(Self(source.to_path_buf())));\n        }\n\n        let mut path = PathBuf::with_capacity(file_name.len());\n        for component in source.components() {\n            match component {\n                Component::Prefix(_) | Component::RootDir => return Ok(None),\n                Component::ParentDir => {\n                    if !path.pop() {\n                        return Ok(None);\n                    }\n                }\n                Component::Normal(component) => path.push(component),\n                Component::CurDir => (),\n            }\n        }\n        Ok(Some(Self(path)))\n    }\n\n    /// Return the normalized path.\n    pub(crate) fn as_path(&self) -> &Path {\n        &self.0\n    }\n\n    /// Return the normalized path as a [`PathBuf`].\n    pub(crate) fn to_path_buf(&self) -> PathBuf {\n        self.0.clone()\n    }\n\n    /// Return the normalized path as an owned [`PathBuf`].\n    pub(crate) fn into_path_buf(self) -> PathBuf {\n        self.0\n    }\n}\n\n#[cfg(test)]\nmod tests {\n    use std::path::MAIN_SEPARATOR;\n\n    use crate::Error;\n\n    use super::SanitizedArchivePath;\n\n    #[test]\n    fn archive_member_path_normalizes_safe_paths() -> Result<(), Error> {\n        for (file_name, expected) in [\n            (\"module.py\", \"module.py\"),\n            (\"package/module.py\", \"package/module.py\"),\n            (\"package/../module.py\", \"module.py\"),\n            (\"package/./subdir//module.py\", \"package/subdir/module.py\"),\n            (\"./package/module.py\", \"package/module.py\"),\n            (\"package//subdir/\", \"package/subdir\"),\n            (\"package/module.py/.\", \"package/module.py\"),\n        ] {\n            let path = SanitizedArchivePath::from_archive_member(file_name)?.expect(\"valid path\");\n            assert_eq!(\n                path.as_path()\n                    .to_string_lossy()\n                    .replace(MAIN_SEPARATOR, \"/\"),\n                expected,\n                \"archive member: {file_name:?}\"\n            );\n        }\n        Ok(())\n    }\n\n    #[test]\n    fn archive_member_path_rejects_paths_outside_root() -> Result<(), Error> {\n        assert_eq!(\n            SanitizedArchivePath::from_archive_member(\"../module.py\")?,\n            None\n        );\n        assert_eq!(\n            SanitizedArchivePath::from_archive_member(\"package/../../module.py\")?,\n            None\n        );\n        assert_eq!(\n            SanitizedArchivePath::from_archive_member(\"/module.py\")?,\n            None\n        );\n        Ok(())\n    }\n\n    #[test]\n    fn archive_member_path_rejects_invalid_names() {\n        for file_name in [\"\", \"module\\0.py\", \"module\\n.py\", \"module\\t.py\"] {\n            assert!(\n                SanitizedArchivePath::from_archive_member(file_name).is_err(),\n                \"archive member name should be rejected: {file_name:?}\"\n            );\n        }\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "CWE-22",
+        "severity": "medium",
+        "location": {
+          "file": "crates/uv-extract/src/archive_path.rs",
+          "line_start": 44,
+          "line_end": 45
+        },
+        "description": "Vulnerability corrected upstream by https://github.com/astral-sh/uv/commit/67169645278ce082638d619beefa6d062540843b",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "ghsa:GHSA-2cv4-cqwr-gwf7@4dd39e85b13e",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:github-advisory-database",
+      "importer:advisories-v1"
+    ],
+    "license": "Apache-2.0",
+    "source_url": "https://github.com/astral-sh/uv/commit/67169645278ce082638d619beefa6d062540843b",
+    "source_date": "2026-10-05"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "crates/uv-extract/src/archive_path.rs",
+        "content": "use std::path::{Component, Path, PathBuf};\n\nuse crate::{Error, validate_archive_member_name};\n\n/// A normalized, relative path that is safe to extract from an archive.\n#[derive(Debug, Clone, Eq, Hash, PartialEq)]\npub(crate) struct SanitizedArchivePath(PathBuf);\n\nimpl SanitizedArchivePath {\n    /// Normalize an archive member name and ensure that it cannot escape the extraction root.\n    ///\n    /// Invalid filenames return an error; paths that escape the extraction root return `None`.\n    ///\n    /// See: <https://docs.rs/zip/latest/zip/read/struct.ZipFile.html#method.enclosed_name>\n    pub(crate) fn from_archive_member(file_name: &str) -> Result<Option<Self>, Error> {\n        validate_archive_member_name(file_name)?;\n\n        let source = Path::new(file_name);\n        // Avoid rebuilding paths that are already normalized. Counting separators also detects\n        // repeated separators and `.` components that `components()` would otherwise skip.\n        let normalized_length = source.components().try_fold(0, |length, component| {\n            if let Component::Normal(component) = component {\n                Some(length + component.len() + 1)\n            } else {\n                None\n            }\n        });\n        if normalized_length == Some(file_name.len() + 1) {\n            return Ok(Some(Self(source.to_path_buf())));\n        }\n\n        let mut path = PathBuf::with_capacity(file_name.len());\n        for component in source.components() {\n            match component {\n                Component::Prefix(_) | Component::RootDir => return Ok(None),\n                Component::ParentDir => {\n                    if !path.pop() {\n                        return Ok(None);\n                    }\n                }\n                Component::Normal(component) => path.push(component),\n                Component::CurDir => (),\n            }\n        }\n\n        // Rebuilding can turn a normal component like `C:module.py` into a Windows prefix.\n        if let Some(Component::Prefix(_) | Component::RootDir) = path.components().next() {\n            return Ok(None);\n        }\n\n        Ok(Some(Self(path)))\n    }\n\n    /// Return the normalized path.\n    pub(crate) fn as_path(&self) -> &Path {\n        &self.0\n    }\n\n    /// Return the normalized path as a [`PathBuf`].\n    pub(crate) fn to_path_buf(&self) -> PathBuf {\n        self.0.clone()\n    }\n\n    /// Return the normalized path as an owned [`PathBuf`].\n    pub(crate) fn into_path_buf(self) -> PathBuf {\n        self.0\n    }\n}\n\n#[cfg(test)]\nmod tests {\n    use std::path::MAIN_SEPARATOR;\n\n    use crate::Error;\n\n    use super::SanitizedArchivePath;\n\n    #[test]\n    fn archive_member_path_normalizes_safe_paths() -> Result<(), Error> {\n        for (file_name, expected) in [\n            (\"module.py\", \"module.py\"),\n            (\"package/module.py\", \"package/module.py\"),\n            (\"package/../module.py\", \"module.py\"),\n            (\"package/./subdir//module.py\", \"package/subdir/module.py\"),\n            (\"./package/module.py\", \"package/module.py\"),\n            (\"package//subdir/\", \"package/subdir\"),\n            (\"package/module.py/.\", \"package/module.py\"),\n        ] {\n            let path = SanitizedArchivePath::from_archive_member(file_name)?.expect(\"valid path\");\n            assert_eq!(\n                path.as_path()\n                    .to_string_lossy()\n                    .replace(MAIN_SEPARATOR, \"/\"),\n                expected,\n                \"archive member: {file_name:?}\"\n            );\n        }\n        Ok(())\n    }\n\n    #[test]\n    fn archive_member_path_rejects_paths_outside_root() -> Result<(), Error> {\n        assert_eq!(\n            SanitizedArchivePath::from_archive_member(\"../module.py\")?,\n            None\n        );\n        assert_eq!(\n            SanitizedArchivePath::from_archive_member(\"package/../../module.py\")?,\n            None\n        );\n        assert_eq!(\n            SanitizedArchivePath::from_archive_member(\"/module.py\")?,\n            None\n        );\n        Ok(())\n    }\n\n    #[test]\n    #[cfg(windows)]\n    fn archive_member_path_rejects_windows_prefixes() -> Result<(), Error> {\n        for file_name in [\n            \"C:module.py\",\n            \"C:/module.py\",\n            r\"\\module.py\",\n            r\"\\\\server\\share\\module.py\",\n            r\"\\\\?\\C:\\module.py\",\n            \"package/../C:module.py\",\n            \"package/../c:module.py\",\n            \"package/../C:subdir/module.py\",\n            \"package/../C:../module.py\",\n            \"./C:module.py\",\n            \"package/./C:module.py\",\n            \"package//C:module.py\",\n            \"package/C:module.py/.\",\n            r\"package\\..\\C:module.py\",\n        ] {\n            assert_eq!(\n                SanitizedArchivePath::from_archive_member(file_name)?,\n                None,\n                \"archive member: {file_name:?}\"\n            );\n        }\n        Ok(())\n    }\n\n    #[test]\n    fn archive_member_path_rejects_invalid_names() {\n        for file_name in [\"\", \"module\\0.py\", \"module\\n.py\", \"module\\t.py\"] {\n            assert!(\n                SanitizedArchivePath::from_archive_member(file_name).is_err(),\n                \"archive member name should be rejected: {file_name:?}\"\n            );\n        }\n    }\n}\n"
+      }
+    ],
+    "location": {
+      "file": "crates/uv-extract/src/archive_path.rs",
+      "line_start": 45,
+      "line_end": 50
+    },
+    "summary": "uv: Path traversal on Windows through wheel extraction"
+  }
+}

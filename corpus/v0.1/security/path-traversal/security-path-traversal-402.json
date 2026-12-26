@@ -1,0 +1,67 @@
+{
+  "id": "security-path-traversal-402",
+  "domain": "security",
+  "category": "path-traversal",
+  "language": "javascript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "packages/swig-core/lib/loaders/filesystem.js",
+      "content": "var fs = require('fs'),\n  path = require('path');\n\n/**\n * Loads templates from the file system.\n * @alias swig.loaders.fs\n * @example\n * swig.setDefaults({ loader: swig.loaders.fs() });\n * @example\n * // Load Templates from a specific directory (does not require using relative paths in your templates)\n * swig.setDefaults({ loader: swig.loaders.fs(__dirname + '/templates' )});\n * @param {string}   [basepath='']     Path to the templates as string. Assigning this value allows you to use semi-absolute paths to templates instead of relative paths.\n * @param {string}   [encoding='utf8']   Template encoding\n */\nmodule.exports = function (basepath, encoding) {\n  var ret = {};\n\n  encoding = encoding || 'utf8';\n  basepath = (basepath) ? path.normalize(basepath) : null;\n\n  /**\n   * Resolves <var>to</var> to an absolute path or unique identifier. This is used for building correct, normalized, and absolute paths to a given template.\n   * @alias resolve\n   * @param  {string} to        Non-absolute identifier or pathname to a file.\n   * @param  {string} [from]    If given, should attempt to find the <var>to</var> path in relation to this given, known path.\n   * @return {string}\n   */\n  ret.resolve = function (to, from) {\n    if (basepath) {\n      from = basepath;\n    } else {\n      from = (from) ? path.dirname(from) : process.cwd();\n    }\n    return path.resolve(from, to);\n  };\n\n  /**\n   * Loads a single template. Given a unique <var>identifier</var> found by the <var>resolve</var> method this should return the given template.\n   * @alias load\n   * @param  {string}   identifier  Unique identifier of a template (possibly an absolute path).\n   * @param  {function} [cb]        Asynchronous callback function. If not provided, this method should run synchronously.\n   * @return {string}               Template source string.\n   */\n  ret.load = function (identifier, cb) {\n    if (!fs || (cb && !fs.readFile) || !fs.readFileSync) {\n      throw new Error('Unable to find file ' + identifier + ' because there is no filesystem to read from.');\n    }\n\n    identifier = ret.resolve(identifier);\n\n    if (cb) {\n      fs.readFile(identifier, encoding, cb);\n      return;\n    }\n    return fs.readFileSync(identifier, encoding);\n  };\n\n  return ret;\n};\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "CWE-22",
+        "severity": "high",
+        "location": {
+          "file": "packages/swig-core/lib/loaders/filesystem.js",
+          "line_start": 13,
+          "line_end": 15
+        },
+        "description": "Vulnerability corrected upstream by https://github.com/gina-io/swig/commit/381bdc305e0b10e45368d56324328b9b4f7017fc",
+        "fix_available": true
+      },
+      {
+        "type": "CWE-22",
+        "severity": "high",
+        "location": {
+          "file": "packages/swig-core/lib/loaders/filesystem.js",
+          "line_start": 28,
+          "line_end": 34
+        },
+        "description": "Vulnerability corrected upstream by https://github.com/gina-io/swig/commit/381bdc305e0b10e45368d56324328b9b4f7017fc",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "ghsa:GHSA-2mf3-mr2r-r4vf@a617cbf5f8c3",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:github-advisory-database",
+      "importer:advisories-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/gina-io/swig/commit/381bdc305e0b10e45368d56324328b9b4f7017fc",
+    "source_date": "2026-08-18"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "packages/swig-core/lib/loaders/filesystem.js",
+        "content": "var fs = require('fs'),\n  path = require('path');\n\n/**\n * Loads templates from the file system.\n * @alias swig.loaders.fs\n * @example\n * swig.setDefaults({ loader: swig.loaders.fs() });\n * @example\n * // Load Templates from a specific directory (does not require using relative paths in your templates)\n * swig.setDefaults({ loader: swig.loaders.fs(__dirname + '/templates' )});\n * @param {string}   [basepath='']     Path to the templates as string. Assigning this value allows you to use semi-absolute paths to templates instead of relative paths.\n * @param {string}   [encoding='utf8']   Template encoding\n * @param {boolean}  [allowOutsideRoot=false] When false (default) and a <var>basepath</var> is set, template paths that resolve outside the basepath root are rejected (CVE-2023-25345 path-traversal hardening). Set true to permit includes / extends that intentionally read files from outside the template root.\n */\nmodule.exports = function (basepath, encoding, allowOutsideRoot) {\n  var ret = {};\n\n  encoding = encoding || 'utf8';\n  basepath = (basepath) ? path.normalize(basepath) : null;\n\n  /**\n   * Resolves <var>to</var> to an absolute path or unique identifier. This is used for building correct, normalized, and absolute paths to a given template.\n   * @alias resolve\n   * @param  {string} to        Non-absolute identifier or pathname to a file.\n   * @param  {string} [from]    If given, should attempt to find the <var>to</var> path in relation to this given, known path.\n   * @return {string}\n   */\n  ret.resolve = function (to, from) {\n    var resolved, rootWithSep;\n    if (basepath) {\n      from = basepath;\n    } else {\n      from = (from) ? path.dirname(from) : process.cwd();\n    }\n    resolved = path.resolve(from, to);\n\n    // CVE-2023-25345: reject include / extends / import paths that resolve\n    // outside the configured loader root (e.g. \"../../../etc/passwd\"),\n    // including when the path is supplied by an untrusted runtime variable\n    // ({% include userVar %}). Enforced only when a basepath defines the\n    // root; pass allowOutsideRoot === true to opt out for the rare case of\n    // legitimately including files from outside the template root.\n    if (basepath && !allowOutsideRoot) {\n      rootWithSep = path.normalize(basepath + path.sep);\n      if (resolved !== basepath && resolved.indexOf(rootWithSep) !== 0) {\n        throw new Error('Template \"' + to + '\" resolves outside the loader root \"' + basepath + '\" (CVE-2023-25345).');\n      }\n    }\n    return resolved;\n  };\n\n  /**\n   * Loads a single template. Given a unique <var>identifier</var> found by the <var>resolve</var> method this should return the given template.\n   * @alias load\n   * @param  {string}   identifier  Unique identifier of a template (possibly an absolute path).\n   * @param  {function} [cb]        Asynchronous callback function. If not provided, this method should run synchronously.\n   * @return {string}               Template source string.\n   */\n  ret.load = function (identifier, cb) {\n    if (!fs || (cb && !fs.readFile) || !fs.readFileSync) {\n      throw new Error('Unable to find file ' + identifier + ' because there is no filesystem to read from.');\n    }\n\n    identifier = ret.resolve(identifier);\n\n    if (cb) {\n      fs.readFile(identifier, encoding, cb);\n      return;\n    }\n    return fs.readFileSync(identifier, encoding);\n  };\n\n  return ret;\n};\n"
+      }
+    ],
+    "location": {
+      "file": "packages/swig-core/lib/loaders/filesystem.js",
+      "line_start": 14,
+      "line_end": 16
+    },
+    "summary": "@rhinostone/swig: arbitrary local file read via include/extends path traversal"
+  }
+}

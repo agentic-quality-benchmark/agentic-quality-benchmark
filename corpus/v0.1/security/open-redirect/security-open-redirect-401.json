@@ -1,0 +1,56 @@
+{
+  "id": "security-open-redirect-401",
+  "domain": "security",
+  "category": "open-redirect",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "packages/res/src/headers.ts",
+      "content": "import type { OutgoingHttpHeaders, IncomingMessage as Req, ServerResponse as Res } from 'node:http'\nimport { encodeUrl } from '@tinyhttp/encode-url'\nimport { getRequestHeader } from '@tinyhttp/req'\nimport { vary } from '@tinyhttp/vary'\nimport { lookup } from 'mrmime'\n\nconst charsetRegExp = /;\\s*charset\\s*=/\nconst schemeAndHostRegExp = /^(?:[a-zA-Z][a-zA-Z0-9+.-]*:)?\\/\\/[^\\\\/?#]+/\nexport const setHeader =\n  <Response extends Res = Res>(res: Response) =>\n  (field: string | Record<string, string | number | string[]>, val?: string | number | readonly string[]): Response => {\n    if (typeof field === 'string') {\n      let value = Array.isArray(val) ? val.map(String) : String(val)\n      // add charset to content-type\n      if (field.toLowerCase() === 'content-type') {\n        if (Array.isArray(value)) {\n          throw new TypeError('Content-Type cannot be set to an Array')\n        }\n        if (!charsetRegExp.test(value)) {\n          value += '; charset=utf-8'\n        }\n      }\n      res.setHeader(field, value)\n    } else {\n      for (const key in field) {\n        setHeader(res)(key, field[key] as string)\n      }\n    }\n    return res\n  }\nexport const setLocationHeader =\n  <Request extends Req = Req, Response extends Res = Res>(req: Request, res: Response) =>\n  (url: string): Response => {\n    let loc = url\n    // \"back\" is an alias for the referrer\n    if (url === 'back') loc = (getRequestHeader(req)('Referrer') as string) || '/'\n    const match = schemeAndHostRegExp.exec(loc)\n    const pos = match ? match[0].length + 1 : 0\n    // Only encode after the host to avoid turning authority backslashes into\n    // encoded bytes that can bypass redirect allowlists.\n    res.setHeader('Location', loc.slice(0, pos) + encodeUrl(loc.slice(pos)))\n    return res\n  }\nexport const getResponseHeader = <Response extends Res = Res>(res: Response) => {\n  return <HeaderName extends string>(field: HeaderName): OutgoingHttpHeaders[HeaderName] => {\n    return res.getHeader(field)\n  }\n}\nexport const setLinksHeader =\n  <Response extends Res = Res>(res: Response) =>\n  (links: { [key: string]: string }): Response => {\n    let link = res.getHeader('Link') || ''\n    if (link) link += ', '\n    res.setHeader(\n      'Link',\n      link +\n        Object.keys(links)\n          .map((rel) => `<${links[rel]}>; rel=\"${rel}\"`)\n          .join(', ')\n    )\n    return res\n  }\nexport const setVaryHeader =\n  <Response extends Res = Res>(res: Response) =>\n  (field: string): Response => {\n    vary(res, field)\n    return res\n  }\nexport const setContentType =\n  <Response extends Res = Res>(res: Response) =>\n  (type: string): Response => {\n    const ct = type.indexOf('/') === -1 ? lookup(type) : type\n    setHeader(res)('Content-Type', ct as string)\n    return res\n  }\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "CWE-601",
+        "severity": "medium",
+        "location": {
+          "file": "packages/res/src/headers.ts",
+          "line_start": 38,
+          "line_end": 40
+        },
+        "description": "Vulnerability corrected upstream by https://github.com/tinyhttp/tinyhttp/commit/4869a413e4c0b3adb9ff5cb68dedeb45f282cd1a",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "ghsa:GHSA-8q4p-mhxr-fq83@7f6bdf7f5785",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:github-advisory-database",
+      "importer:advisories-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/tinyhttp/tinyhttp/commit/4869a413e4c0b3adb9ff5cb68dedeb45f282cd1a",
+    "source_date": "2026-12-11"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "packages/res/src/headers.ts",
+        "content": "import type { OutgoingHttpHeaders, IncomingMessage as Req, ServerResponse as Res } from 'node:http'\nimport { encodeUrl } from '@tinyhttp/encode-url'\nimport { getRequestHeader } from '@tinyhttp/req'\nimport { vary } from '@tinyhttp/vary'\nimport { lookup } from 'mrmime'\n\nconst charsetRegExp = /;\\s*charset\\s*=/\nconst schemeAndHostRegExp = /^(?:[a-zA-Z][a-zA-Z0-9+.-]*:)?\\/\\/[^\\\\/?#]+/\nexport const setHeader =\n  <Response extends Res = Res>(res: Response) =>\n  (field: string | Record<string, string | number | string[]>, val?: string | number | readonly string[]): Response => {\n    if (typeof field === 'string') {\n      let value = Array.isArray(val) ? val.map(String) : String(val)\n      // add charset to content-type\n      if (field.toLowerCase() === 'content-type') {\n        if (Array.isArray(value)) {\n          throw new TypeError('Content-Type cannot be set to an Array')\n        }\n        if (!charsetRegExp.test(value)) {\n          value += '; charset=utf-8'\n        }\n      }\n      res.setHeader(field, value)\n    } else {\n      for (const key in field) {\n        setHeader(res)(key, field[key] as string)\n      }\n    }\n    return res\n  }\nexport const setLocationHeader =\n  <Request extends Req = Req, Response extends Res = Res>(req: Request, res: Response) =>\n  (url: string): Response => {\n    let loc = url\n    // \"back\" is an alias for the referrer\n    if (url === 'back') loc = (getRequestHeader(req)('Referrer') as string) || '/'\n    const match = schemeAndHostRegExp.exec(loc)\n    // Encode everything after the scheme + authority. The `schemeAndHostRegExp`\n    // match stops at the first `\\`, `/`, `?` or `#`, so any of those delimiters\n    // (including a backslash smuggled into the authority) falls into the encoded\n    // portion. This prevents an open redirect via a raw backslash such as\n    // `https://evil.com\\@trusted.com`, which some URL parsers resolve to\n    // `evil.com` (GHSA-8q4p-mhxr-fq83), while leaving the real host verbatim so\n    // redirect allowlists still see it.\n    const pos = match ? match[0].length : 0\n    res.setHeader('Location', loc.slice(0, pos) + encodeUrl(loc.slice(pos)))\n    return res\n  }\nexport const getResponseHeader = <Response extends Res = Res>(res: Response) => {\n  return <HeaderName extends string>(field: HeaderName): OutgoingHttpHeaders[HeaderName] => {\n    return res.getHeader(field)\n  }\n}\nexport const setLinksHeader =\n  <Response extends Res = Res>(res: Response) =>\n  (links: { [key: string]: string }): Response => {\n    let link = res.getHeader('Link') || ''\n    if (link) link += ', '\n    res.setHeader(\n      'Link',\n      link +\n        Object.keys(links)\n          .map((rel) => `<${links[rel]}>; rel=\"${rel}\"`)\n          .join(', ')\n    )\n    return res\n  }\nexport const setVaryHeader =\n  <Response extends Res = Res>(res: Response) =>\n  (field: string): Response => {\n    vary(res, field)\n    return res\n  }\nexport const setContentType =\n  <Response extends Res = Res>(res: Response) =>\n  (type: string): Response => {\n    const ct = type.indexOf('/') === -1 ? lookup(type) : type\n    setHeader(res)('Content-Type', ct as string)\n    return res\n  }\n"
+      }
+    ],
+    "location": {
+      "file": "packages/res/src/headers.ts",
+      "line_start": 38,
+      "line_end": 45
+    },
+    "summary": "tinyhttp: Open Redirect via Backslash Preservation in @tinyhttp/res"
+  }
+}

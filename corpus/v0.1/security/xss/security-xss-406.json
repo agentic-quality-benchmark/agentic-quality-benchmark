@@ -1,0 +1,67 @@
+{
+  "id": "security-xss-406",
+  "domain": "security",
+  "category": "xss",
+  "language": "typescript",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "packages/shared/src/sanitize.ts",
+      "content": "import { warn } from './warn'\n\nexport function escapeHtml(rawText: string): string {\n  return rawText\n    .replace(/&/g, '&amp;') // escape `&` first to avoid double escaping\n    .replace(/</g, '&lt;')\n    .replace(/>/g, '&gt;')\n    .replace(/\"/g, '&quot;')\n    .replace(/'/g, '&apos;')\n    .replace(/\\//g, '&#x2F;') // escape `/` to prevent closing tags or JavaScript URLs\n    .replace(/=/g, '&#x3D;') // escape `=` to prevent attribute injection\n}\n\nfunction escapeAttributeValue(value: string): string {\n  return value\n    .replace(/&(?![a-z0-9#]{2,6};)/gi, '&amp;') // escape unescaped `&`\n    .replace(/\"/g, '&quot;')\n    .replace(/'/g, '&apos;')\n    .replace(/</g, '&lt;')\n    .replace(/>/g, '&gt;')\n}\n\nconst javascriptSchemePattern = /^javascript:/i\nconst urlAttributePattern = /^(?:href|src|action|formaction)$/i\nconst numericCharacterReferencePattern = /&#(?:x([0-9a-f]+)|(\\d+));?/gi\nconst namedWhitespaceCharacterReferencePattern = /&(?:Tab|NewLine);/g\nconst colonCharacterReferencePattern = /&colon;?/gi\n// eslint-disable-next-line no-control-regex -- URL scheme normalization requires the full control range\nconst controlOrWhitespacePattern = /[\\u0000-\\u0020\\u007f-\\u009f]/g\nconst eventHandlerPattern = /(?:^|[\\s\"'<>/])on\\w+\\s*=\\s*[\"']?[^\"'>]+[\"']?/i\nconst eventHandlerAttributePattern = /(^|[\\s\"'<>/])on(\\w+\\s*=)/gi\nconst unquotedUrlAttributePattern =\n  /(^|[\\s\"'<>/])((?:href|src|action|formaction)\\s*=\\s*)([^\\s\"'=<>`]+)/gi\n\nfunction decodeNumericCharacterReference(\n  match: string,\n  hex: string | undefined,\n  decimal: string | undefined\n): string {\n  const digits = hex || decimal\n  if (!digits) {\n    return match\n  }\n\n  const codePoint = Number.parseInt(digits, hex ? 16 : 10)\n  return codePoint <= 0x7f ? String.fromCharCode(codePoint) : match\n}\n\nfunction hasJavascriptScheme(value: string): boolean {\n  const normalized = value\n    .replace(numericCharacterReferencePattern, decodeNumericCharacterReference)\n    .replace(namedWhitespaceCharacterReferencePattern, '')\n    .replace(colonCharacterReferencePattern, ':')\n    .replace(controlOrWhitespacePattern, '')\n\n  return javascriptSchemePattern.test(normalized)\n}\n\nfunction sanitizeStyleValue(value: string): string {\n  const urlPattern = /url\\s*\\(/gi\n  let sanitized = ''\n  let cursor = 0\n  let match: RegExpExecArray | null\n\n  while ((match = urlPattern.exec(value)) !== null) {\n    const urlStart = match.index\n    const openParenIndex = urlPattern.lastIndex - 1\n    let index = openParenIndex + 1\n    let depth = 1\n    let quote: '\"' | \"'\" | null = null\n\n    for (; index < value.length; index++) {\n      const char = value[index]\n\n      if (quote) {\n        if (char === quote) {\n          quote = null\n        }\n        continue\n      }\n\n      if (char === '\"' || char === \"'\") {\n        quote = char\n      } else if (char === '(') {\n        depth++\n      } else if (char === ')') {\n        depth--\n        if (depth === 0) {\n          break\n        }\n      }\n    }\n\n    if (depth !== 0) {\n      break\n    }\n\n    const rawUrlValue = value.slice(openParenIndex + 1, index).trim()\n    const unquotedUrlValue =\n      (rawUrlValue.startsWith('\"') && rawUrlValue.endsWith('\"')) ||\n      (rawUrlValue.startsWith(\"'\") && rawUrlValue.endsWith(\"'\"))\n        ? rawUrlValue.slice(1, -1).trim()\n        : rawUrlValue\n\n    sanitized += value.slice(cursor, urlStart)\n    sanitized += hasJavascriptScheme(unquotedUrlValue)\n      ? 'url(about:blank)'\n      : value.slice(urlStart, index + 1)\n    cursor = index + 1\n  }\n\n  return sanitized + value.slice(cursor)\n}\n\nfunction sanitizeAttributeValue(attrName: string, value: string): string {\n  if (urlAttributePattern.test(attrName) && hasJavascriptScheme(value)) {\n    return 'about:blank'\n  }\n\n  const sanitizedValue =\n    attrName.toLowerCase() === 'style' ? sanitizeStyleValue(value) : value\n\n  return escapeAttributeValue(sanitizedValue)\n}\n\nexport function sanitizeTranslatedHtml(html: string): string {\n  // Escape dangerous characters in attribute values\n  // Process attributes with double quotes\n  html = html.replace(\n    /([\\w:-]+)\\s*=\\s*\"([^\"]*)\"/g,\n    (_, attrName, attrValue) =>\n      `${attrName}=\"${sanitizeAttributeValue(attrName, attrValue)}\"`\n  )\n\n  // Process attributes with single quotes\n  html = html.replace(\n    /([\\w:-]+)\\s*=\\s*'([^']*)'/g,\n    (_, attrName, attrValue) =>\n      `${attrName}='${sanitizeAttributeValue(attrName, attrValue)}'`\n  )\n\n  // Detect and neutralize event handler attributes\n  if (eventHandlerPattern.test(html)) {\n    if (__DEV__) {\n      warn(\n        'Potentially dangerous event handlers detected in translation. ' +\n          'Consider removing onclick, onerror, etc. from your translation messages.'\n      )\n    }\n    // Neutralize event handler attributes by escaping 'on'\n    html = html.replace(eventHandlerAttributePattern, '$1&#111;n$2')\n  }\n\n  // Disable javascript: URLs in unquoted attributes\n  html = html.replace(\n    unquotedUrlAttributePattern,\n    (match, boundary, prefix, attrValue) =>\n      hasJavascriptScheme(attrValue) ? `${boundary}${prefix}about:blank` : match\n  )\n\n  return html\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "CWE-79",
+        "severity": "high",
+        "location": {
+          "file": "packages/shared/src/sanitize.ts",
+          "line_start": 31,
+          "line_end": 32
+        },
+        "description": "Vulnerability corrected upstream by https://github.com/intlify/vue-i18n/commit/43391d20e7c85403cb59bdb21b5d542819f54042",
+        "fix_available": true
+      },
+      {
+        "type": "CWE-79",
+        "severity": "high",
+        "location": {
+          "file": "packages/shared/src/sanitize.ts",
+          "line_start": 153,
+          "line_end": 154
+        },
+        "description": "Vulnerability corrected upstream by https://github.com/intlify/vue-i18n/commit/43391d20e7c85403cb59bdb21b5d542819f54042",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "ghsa:GHSA-83rm-6c8r-g728@db04efef4e1a",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:github-advisory-database",
+      "importer:advisories-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/intlify/vue-i18n/commit/43391d20e7c85403cb59bdb21b5d542819f54042",
+    "source_date": "2026-10-28"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "packages/shared/src/sanitize.ts",
+        "content": "import { warn } from './warn'\n\nexport function escapeHtml(rawText: string): string {\n  return rawText\n    .replace(/&/g, '&amp;') // escape `&` first to avoid double escaping\n    .replace(/</g, '&lt;')\n    .replace(/>/g, '&gt;')\n    .replace(/\"/g, '&quot;')\n    .replace(/'/g, '&apos;')\n    .replace(/\\//g, '&#x2F;') // escape `/` to prevent closing tags or JavaScript URLs\n    .replace(/=/g, '&#x3D;') // escape `=` to prevent attribute injection\n}\n\nfunction escapeAttributeValue(value: string): string {\n  return value\n    .replace(/&(?![a-z0-9#]{2,6};)/gi, '&amp;') // escape unescaped `&`\n    .replace(/\"/g, '&quot;')\n    .replace(/'/g, '&apos;')\n    .replace(/</g, '&lt;')\n    .replace(/>/g, '&gt;')\n}\n\nconst javascriptSchemePattern = /^javascript:/i\nconst urlAttributePattern = /^(?:href|src|action|formaction)$/i\nconst numericCharacterReferencePattern = /&#(?:x([0-9a-f]+)|(\\d+));?/gi\nconst namedWhitespaceCharacterReferencePattern = /&(?:Tab|NewLine);/g\nconst colonCharacterReferencePattern = /&colon;?/gi\n// eslint-disable-next-line no-control-regex -- URL scheme normalization requires the full control range\nconst controlOrWhitespacePattern = /[\\u0000-\\u0020\\u007f-\\u009f]/g\nconst eventHandlerPattern = /(?:^|[\\s\"'<>/])on\\w+\\s*=\\s*[\"']?[^\"'>]+[\"']?/i\nconst eventHandlerAttributePattern = /(^|[\\s\"'<>/])on(\\w+\\s*=)/gi\n// `srcdoc` holds a whole HTML document: its value is entity-decoded and then parsed again,\n// so neither escaping the value nor neutralizing `on*` inside it makes it inert\nconst srcdocPattern = /(?:^|[\\s\"'<>/])srcdoc\\s*=/i\nconst srcdocAttributePattern = /(^|[\\s\"'<>/])s(rcdoc\\s*=)/gi\nconst unquotedUrlAttributePattern =\n  /(^|[\\s\"'<>/])((?:href|src|action|formaction)\\s*=\\s*)([^\\s\"'=<>`]+)/gi\n\nfunction decodeNumericCharacterReference(\n  match: string,\n  hex: string | undefined,\n  decimal: string | undefined\n): string {\n  const digits = hex || decimal\n  if (!digits) {\n    return match\n  }\n\n  const codePoint = Number.parseInt(digits, hex ? 16 : 10)\n  return codePoint <= 0x7f ? String.fromCharCode(codePoint) : match\n}\n\nfunction hasJavascriptScheme(value: string): boolean {\n  const normalized = value\n    .replace(numericCharacterReferencePattern, decodeNumericCharacterReference)\n    .replace(namedWhitespaceCharacterReferencePattern, '')\n    .replace(colonCharacterReferencePattern, ':')\n    .replace(controlOrWhitespacePattern, '')\n\n  return javascriptSchemePattern.test(normalized)\n}\n\nfunction sanitizeStyleValue(value: string): string {\n  const urlPattern = /url\\s*\\(/gi\n  let sanitized = ''\n  let cursor = 0\n  let match: RegExpExecArray | null\n\n  while ((match = urlPattern.exec(value)) !== null) {\n    const urlStart = match.index\n    const openParenIndex = urlPattern.lastIndex - 1\n    let index = openParenIndex + 1\n    let depth = 1\n    let quote: '\"' | \"'\" | null = null\n\n    for (; index < value.length; index++) {\n      const char = value[index]\n\n      if (quote) {\n        if (char === quote) {\n          quote = null\n        }\n        continue\n      }\n\n      if (char === '\"' || char === \"'\") {\n        quote = char\n      } else if (char === '(') {\n        depth++\n      } else if (char === ')') {\n        depth--\n        if (depth === 0) {\n          break\n        }\n      }\n    }\n\n    if (depth !== 0) {\n      break\n    }\n\n    const rawUrlValue = value.slice(openParenIndex + 1, index).trim()\n    const unquotedUrlValue =\n      (rawUrlValue.startsWith('\"') && rawUrlValue.endsWith('\"')) ||\n      (rawUrlValue.startsWith(\"'\") && rawUrlValue.endsWith(\"'\"))\n        ? rawUrlValue.slice(1, -1).trim()\n        : rawUrlValue\n\n    sanitized += value.slice(cursor, urlStart)\n    sanitized += hasJavascriptScheme(unquotedUrlValue)\n      ? 'url(about:blank)'\n      : value.slice(urlStart, index + 1)\n    cursor = index + 1\n  }\n\n  return sanitized + value.slice(cursor)\n}\n\nfunction sanitizeAttributeValue(attrName: string, value: string): string {\n  if (urlAttributePattern.test(attrName) && hasJavascriptScheme(value)) {\n    return 'about:blank'\n  }\n\n  const sanitizedValue =\n    attrName.toLowerCase() === 'style' ? sanitizeStyleValue(value) : value\n\n  return escapeAttributeValue(sanitizedValue)\n}\n\nexport function sanitizeTranslatedHtml(html: string): string {\n  // Escape dangerous characters in attribute values\n  // Process attributes with double quotes\n  html = html.replace(\n    /([\\w:-]+)\\s*=\\s*\"([^\"]*)\"/g,\n    (_, attrName, attrValue) =>\n      `${attrName}=\"${sanitizeAttributeValue(attrName, attrValue)}\"`\n  )\n\n  // Process attributes with single quotes\n  html = html.replace(\n    /([\\w:-]+)\\s*=\\s*'([^']*)'/g,\n    (_, attrName, attrValue) =>\n      `${attrName}='${sanitizeAttributeValue(attrName, attrValue)}'`\n  )\n\n  // Detect and neutralize event handler attributes\n  if (eventHandlerPattern.test(html)) {\n    if (__DEV__) {\n      warn(\n        'Potentially dangerous event handlers detected in translation. ' +\n          'Consider removing onclick, onerror, etc. from your translation messages.'\n      )\n    }\n    // Neutralize event handler attributes by escaping 'on'\n    html = html.replace(eventHandlerAttributePattern, '$1&#111;n$2')\n  }\n\n  // Detect and neutralize `srcdoc` attributes\n  if (srcdocPattern.test(html)) {\n    if (__DEV__) {\n      warn(\n        'Potentially dangerous srcdoc attribute detected in translation. ' +\n          'Consider removing srcdoc from your translation messages.'\n      )\n    }\n    // Neutralize `srcdoc` by escaping 's': character references are not decoded in attribute names\n    html = html.replace(srcdocAttributePattern, '$1&#115;$2')\n  }\n\n  // Disable javascript: URLs in unquoted attributes\n  html = html.replace(\n    unquotedUrlAttributePattern,\n    (match, boundary, prefix, attrValue) =>\n      hasJavascriptScheme(attrValue) ? `${boundary}${prefix}about:blank` : match\n  )\n\n  return html\n}\n"
+      }
+    ],
+    "location": {
+      "file": "packages/shared/src/sanitize.ts",
+      "line_start": 32,
+      "line_end": 35
+    },
+    "summary": "Vue I18n: escapeParameter does not prevent XSS through srcdoc in translation messages"
+  }
+}
