@@ -18,7 +18,8 @@ out, and so is every file that holds a bug in the corpus.
 
 Run from the repository root (the anonymous GitHub limit is too low):
 
-  GITHUB_TOKEN=<token> python3 corpus/tools/fetch_stable_files.py --corpus corpus/v0.1 --out <dir>
+  GITHUB_TOKEN=<token> python3 corpus/tools/fetch_stable_files.py --corpus corpus/v0.1 --out <dir> \\
+      [--bugsinpy <BugsInPy checkout>] [--funnel]
 
 The snapshot holds no project code: the importer fetches each file from the
 project's own repository.
@@ -36,8 +37,14 @@ import urllib.error
 import urllib.request
 
 MIN_STABLE_DAYS = 730
-MIN_BYTES, MAX_BYTES = 1500, 40000
-PER_PROJECT = 8
+
+# Per language: size bounds in bytes, most files listed per project, and whether every bug
+# commit of a project that is two years old is a starting point or only the newest one.
+DEFAULT_RULES = {"min_bytes": 1500, "max_bytes": 40000, "per_project": 8, "all_bases": False, "also_excluded": None}
+# A Python file at the top of a repository is a setup, release or vendored helper script.
+LANGUAGE_RULES = {"python": {"per_project": 16, "all_bases": True, "also_excluded": re.compile(r"^[^/]+$")}}
+
+FUNNEL = ("listed", "excluded_path", "bug_file", "size", "changed", "unchanged", "written")
 
 EXTENSIONS = {"rust": (".rs",), "typescript": (".ts", ".tsx"), "python": (".py",)}
 
@@ -101,6 +108,20 @@ def bug_samples(corpus_dir):
     return projects
 
 
+def bugsinpy_paths(checkout):
+    """Every file a BugsInPy fix touches, whether or not that bug is in the corpus."""
+    paths = set()
+    projects = os.path.join(checkout, "projects")
+    for project in sorted(os.listdir(projects)):
+        bugs = os.path.join(projects, project, "bugs")
+        for bug in sorted(os.listdir(bugs)) if os.path.isdir(bugs) else []:
+            patch = os.path.join(bugs, bug, "bug_patch.txt")
+            if os.path.exists(patch):
+                with open(patch, encoding="utf-8", errors="replace") as handle:
+                    paths.update(re.findall(r"^diff --git a/(\S+) b/", handle.read(), re.MULTILINE))
+    return paths
+
+
 def commit_info(repo, ref, token, cache):
     data = github(f"repos/{repo}/commits/{ref}", token, cache)
     if not data:
@@ -119,10 +140,90 @@ def days_between(first, second):
     return (datetime.date.fromisoformat(second) - datetime.date.fromisoformat(first)).days
 
 
+def later_commit(repo, base, head, token, cache):
+    """The project's state two years after `base`, not today's: over six or eight years nearly
+    every file is touched by a reformat or a rename."""
+    until = datetime.date.fromisoformat(base["date"]) + datetime.timedelta(days=MIN_STABLE_DAYS + 30)
+    listed = github(f"repos/{repo}/commits?until={until.isoformat()}T00:00:00Z&per_page=1", token, cache)
+    later = commit_info(repo, listed[0]["sha"], token, cache) if listed else None
+    if not later or days_between(base["date"], later["date"]) < MIN_STABLE_DAYS:
+        return head  # a quiet project: its head is the first commit past the two years
+    return later
+
+
+def classify(path, sha, size, now, language, bug_paths, rules):
+    """Where a file leaves the funnel; `unchanged` means it qualifies."""
+    if EXCLUDED.search(path) or (rules["also_excluded"] and rules["also_excluded"].search(path)):
+        return "excluded_path"
+    if path in bug_paths:
+        return "bug_file"
+    if not rules["min_bytes"] <= size <= rules["max_bytes"]:
+        return "size"
+    return "unchanged" if now.get(path, (None,))[0] == sha else "changed"
+
+
+def stable_files(language, repo, project, known_bug_paths, token, cache):
+    """Rows for one project, its funnel, and the reason it gave none."""
+    rules = {**DEFAULT_RULES, **LANGUAGE_RULES.get(language, {})}
+    funnel = dict.fromkeys(FUNNEL, 0)
+    head = commit_info(repo, "HEAD", token, cache)
+    if not head:
+        return [], funnel, "repository not found"
+    bases = {}
+    for bug in project["bugs"]:
+        info = commit_info(repo, bug["commit"], token, cache)
+        if info and days_between(info["date"], head["date"]) >= MIN_STABLE_DAYS:
+            bases[info["sha"]] = info
+    # Newest first: a file that qualifies from several bug commits is recorded at the newest.
+    bases = sorted(bases.values(), key=lambda b: (b["date"], b["sha"]), reverse=True)
+    if not bases:
+        return [], funnel, "less than two years between the bug and today's head"
+    if not rules["all_bases"]:
+        bases = bases[:1]
+    funnel["bases"] = len(bases)
+
+    bug_paths = {bug["path"] for bug in project["bugs"]} | known_bug_paths
+    typical = statistics.median(bug["bytes"] for bug in project["bugs"])
+    outcome, found, seen_blobs, unreadable = {}, [], set(), 0
+    for base in bases:
+        later = later_commit(repo, base, head, token, cache)
+        then, now = blobs(repo, base["tree"], token, cache), blobs(repo, later["tree"], token, cache)
+        if then is None or now is None:
+            unreadable += 1
+            continue
+        for path, (sha, size) in sorted(then.items()):
+            if not path.endswith(EXTENSIONS[language]) or outcome.get(path) == "unchanged":
+                continue
+            result = classify(path, sha, size, now, language, bug_paths, rules)
+            if FUNNEL.index(result) > FUNNEL.index(outcome.get(path, "listed")):
+                outcome[path] = result
+            if result != "unchanged" or sha in seen_blobs:
+                continue  # also a file an earlier commit already gave under another name
+            found.append((abs(size - typical), path, {
+                "repo": repo, "language": language, "license": project["license"],
+                "path": path, "blob": sha, "bytes": size,
+                "base_commit": base["sha"], "base_date": base["date"],
+                "until_commit": later["sha"], "until_date": later["date"],
+            }))
+        seen_blobs.update(row["blob"] for _distance, _path, row in found)
+    funnel["listed"] = len(outcome)
+    for result in outcome.values():
+        funnel[result] += 1
+    if unreadable == len(bases):
+        return [], funnel, "file list too large to read"
+    if not found:
+        return [], funnel, "no unchanged source file of a suitable size"
+    rows = [row for _distance, _path, row in sorted(found, key=lambda f: f[:2])[:rules["per_project"]]]
+    funnel["written"] = len(rows)
+    return rows, funnel, None
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--corpus", required=True, help="corpus directory holding the real bugs")
     parser.add_argument("--out", required=True, help="directory the snapshot is written to")
+    parser.add_argument("--bugsinpy", help="BugsInPy checkout: leave out every Python file one of its fixes touches")
+    parser.add_argument("--funnel", action="store_true", help="print what each project lost at each rule")
     args = parser.parse_args()
     token = os.environ.get("GITHUB_TOKEN")
 
@@ -130,55 +231,14 @@ def main():
     cache_file = os.path.join(args.out, "github-cache.json")
     cache = json.load(open(cache_file, encoding="utf-8")) if os.path.exists(cache_file) else {}
 
-    rows, skipped = [], {}
-
-    def skip(reason):
-        skipped[reason] = skipped.get(reason, 0) + 1
-
+    rows, skipped, funnels = [], {}, {}
+    known = {"python": bugsinpy_paths(args.bugsinpy)} if args.bugsinpy else {}
     try:
         for (language, repo), project in sorted(bug_samples(args.corpus).items()):
-            head = commit_info(repo, "HEAD", token, cache)
-            if not head:
-                skip("repository not found")
-                continue
-            # The newest bug commit that the project outlived by two years.
-            bases = [b for b in (commit_info(repo, bug["commit"], token, cache) for bug in project["bugs"]) if b]
-            bases = [b for b in bases if days_between(b["date"], head["date"]) >= MIN_STABLE_DAYS]
-            if not bases:
-                skip("less than two years between the bug and today's head")
-                continue
-            base = max(bases, key=lambda b: (b["date"], b["sha"]))
-            # The project's state two years after that commit, not today's: over six or eight
-            # years nearly every file is touched by a reformat or a rename.
-            until = datetime.date.fromisoformat(base["date"]) + datetime.timedelta(days=MIN_STABLE_DAYS + 30)
-            listed = github(f"repos/{repo}/commits?until={until.isoformat()}T00:00:00Z&per_page=1", token, cache)
-            later = commit_info(repo, listed[0]["sha"], token, cache) if listed else None
-            if not later or days_between(base["date"], later["date"]) < MIN_STABLE_DAYS:
-                later = head  # a quiet project: its head is the first commit past the two years
-            then, now = blobs(repo, base["tree"], token, cache), blobs(repo, later["tree"], token, cache)
-            if then is None or now is None:
-                skip("file list too large to read")
-                continue
-
-            bug_paths = {bug["path"] for bug in project["bugs"]}
-            typical = statistics.median(bug["bytes"] for bug in project["bugs"])
-            found = []
-            for path, (sha, size) in then.items():
-                if not path.endswith(EXTENSIONS[language]) or EXCLUDED.search(path) or path in bug_paths:
-                    continue
-                if not MIN_BYTES <= size <= MAX_BYTES or now.get(path, (None,))[0] != sha:
-                    continue
-                found.append((abs(size - typical), path, sha, size))
-            if not found:
-                skip("no unchanged source file of a suitable size")
-                continue
-            for _distance, path, sha, size in sorted(found)[:PER_PROJECT]:
-                rows.append({
-                    "repo": repo, "language": language, "license": project["license"],
-                    "path": path, "blob": sha, "bytes": size,
-                    "base_commit": base["sha"], "base_date": base["date"],
-                    "until_commit": later["sha"], "until_date": later["date"],
-                })
+            found, funnels[(language, repo)], reason = stable_files(language, repo, project, known.get(language, set()), token, cache)
+            rows.extend(found)
+            if reason:
+                skipped[reason] = skipped.get(reason, 0) + 1
     finally:
         with open(cache_file, "w", encoding="utf-8") as handle:
             json.dump(cache, handle, sort_keys=True)
@@ -192,6 +252,10 @@ def main():
     print(f"stable-files.jsonl: {len(rows)} files from {projects} projects")
     for reason, count in sorted(skipped.items(), key=lambda item: -item[1]):
         print(f"  skipped {count} projects: {reason}")
+    if args.funnel:
+        print("language repo bug-commits " + " ".join(FUNNEL))
+        for (language, repo), funnel in sorted(funnels.items()):
+            print(f"{language} {repo} {funnel.get('bases', 0)} " + " ".join(str(funnel[k]) for k in FUNNEL))
 
 
 if __name__ == "__main__":

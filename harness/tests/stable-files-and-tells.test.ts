@@ -119,6 +119,27 @@ describe('corpus v0.1', () => {
     }
   });
 
+  it('holds at least 30 clean real Python files, no project giving more than 10 or more than its bugs', () => {
+    const python = samples.filter((s) => s.domain === 'defects' && s.language === 'python');
+    const repoOf = (s: CorpusSample): string => /github\.com\/([^/]+\/[^/]+)\//.exec(s.metadata.source_url ?? '')?.[1] ?? '';
+    const tally = (list: CorpusSample[]): Map<string, number> => {
+      const counts = new Map<string, number>();
+      for (const s of list) counts.set(repoOf(s), (counts.get(repoOf(s)) ?? 0) + 1);
+      return counts;
+    };
+    const clean = python.filter((s) => s.metadata.source.startsWith('stable-file:'));
+    const bugs = tally(python.filter((s) => s.metadata.source.startsWith('bugsinpy')));
+    expect(clean.length).toBe(35);
+    for (const [repo, count] of tally(clean)) {
+      expect(bugs.get(repo) ?? 0, repo).toBeGreaterThan(0);
+      expect(count, repo).toBeLessThanOrEqual(Math.min(10, Math.max(4, bugs.get(repo) ?? 0)));
+    }
+    for (const s of clean) {
+      const days = (Date.parse(s.metadata.unchanged_until as string) - Date.parse(s.metadata.source_date as string)) / 86_400_000;
+      expect(days, s.id).toBeGreaterThanOrEqual(730);
+    }
+  });
+
   it('keeps every issue inside the file it points at', () => {
     const outside: string[] = [];
     for (const s of samples) {
@@ -228,6 +249,44 @@ describe('importStableFiles', () => {
     fs.rmSync(path.join(corpus, 'defects'), { recursive: true });
     await run({ defects: { typescript: 10 }, security: {} });
     expect(read('defects').map((s) => s.files[0].path).sort()).toEqual(['src/a1.ts', 'src/a2.ts', 'src/a3.ts', 'src/a4.ts', 'src/b1.ts']);
+  });
+
+  it('lets a domain and language have its own per-project limit, bounded by the project\'s flawed samples', async () => {
+    const flawed = (id: string, repo: string): void => {
+      const folder = path.join(corpus, 'defects', 'null-deref');
+      fs.mkdirSync(folder, { recursive: true });
+      fs.writeFileSync(path.join(folder, `${id}.json`), JSON.stringify({
+        id, domain: 'defects', category: 'null-deref', language: 'typescript', difficulty: 2,
+        files: [{ path: 'src/x.ts', content: 'x\n' }],
+        ground_truth: { issues: [{ type: 'null-deref' }], false_positives: [] },
+        metadata: { source: `swe-x:${id}`, source_url: `https://github.com/${repo}/blob/abc/src/x.ts` },
+      }));
+    };
+    for (let i = 0; i < 6; i++) flawed(`defects-null-deref-90${i}`, 'acme/a');
+    const names = (repo: string, n: number): StableFile[] => Array.from({ length: n }, (_, i) => row(repo, `src/${repo.slice(-1)}${i}.ts`));
+    write([...names('acme/a', 9), ...names('acme/b', 9)]);
+    const options = { sourceDir: source, corpusDir: corpus, cacheDir: path.join(dir, 'cache'), fetchText: async (url: string) => contents.get(url) ?? null };
+    await importStableFiles({ ...options, quota: { defects: { typescript: 50 }, security: {} }, maxPerRepo: { defects: { typescript: 8 } } });
+    const perRepo = (repo: string): number => read('defects').filter((s) => s.metadata.source.includes(`:${repo}:`)).length;
+    // acme/a has 6 flawed samples, acme/b none: 6 and the base limit of 4.
+    expect([perRepo('acme/a'), perRepo('acme/b')]).toEqual([6, 4]);
+  });
+
+  it('keeps the id of a sample already in the corpus and numbers new ones after the highest', async () => {
+    write([row('acme/m', 'src/m.ts'), row('acme/z', 'src/z.ts')]);
+    await run();
+    const before = read('defects').map((s) => [s.id, s.files[0].path]);
+    expect(before).toEqual([['defects-adversarial-negatives-201', 'src/m.ts'], ['defects-adversarial-negatives-202', 'src/z.ts']]);
+    // A hand-written sample holds the next number; a project that sorts first arrives later.
+    const folder = path.join(corpus, 'defects', 'adversarial-negatives');
+    const other = { ...read('defects')[0], id: 'defects-adversarial-negatives-203', metadata: { ...read('defects')[0].metadata, source: 'synthetic' } };
+    fs.writeFileSync(path.join(folder, `${other.id}.json`), JSON.stringify(other));
+    write([row('acme/a', 'src/a.ts'), row('acme/m', 'src/a-first.ts'), row('acme/m', 'src/m.ts'), row('acme/z', 'src/z.ts')]);
+    const report = await run({ defects: { typescript: 3 }, security: {} });
+    expect(report.written).toBe(1);
+    expect(report.unchanged).toBe(2);
+    const after = read('defects').filter((s) => s.metadata.source !== 'synthetic').map((s) => [s.id, s.files[0].path]);
+    expect(after).toEqual([...before, ['defects-adversarial-negatives-204', 'src/a.ts']]);
   });
 
   it('rejects a file that is not the recorded blob, too short, generated, unlicensed or unchanged too briefly', async () => {

@@ -16,6 +16,9 @@
  *
  * Files whose path names a security concern (auth, sessions, crypto,
  * escaping, permissions, secrets) go to the security domain, the rest to defects.
+ *
+ * The importer only adds. A sample already in the corpus keeps its id and counts
+ * towards the quota and the per-project limit; a new one takes the next free id.
  */
 
 import fs from 'node:fs';
@@ -52,8 +55,11 @@ export interface StableFilesImportOptions {
   cacheDir?: string;
   /** Clean samples wanted per language, per domain */
   quota?: Partial<Record<Target, Quota>>;
-  /** Most files taken from one project (default 4) */
-  maxPerRepo?: number;
+  /**
+   * Most files taken from one project, per domain and language (see DEFAULT_MAX_PER_REPO).
+   * A number applies to every domain and language.
+   */
+  maxPerRepo?: number | Partial<Record<Target, Quota>>;
   minFileLines?: number;
   maxFileLines?: number;
   /** Fewest days the file must have stayed unchanged (default 730) */
@@ -63,11 +69,27 @@ export interface StableFilesImportOptions {
 }
 
 export const DEFAULT_QUOTA: Record<Target, Quota> = {
-  // In proportion to the real bugs: 200 TypeScript, 109 Rust, 74 Python.
-  defects: { typescript: 50, rust: 28, python: 17 },
+  // TypeScript and Rust in proportion to the real bugs (200 and 109, a quarter each). Python has
+  // 74 real bugs and gets half as many clean files, because few of its projects give any.
+  defects: { typescript: 50, rust: 28, python: 40 },
   // Only languages in which the security domain also holds flawed samples.
   security: { typescript: 8, python: 4 },
 };
+
+/** Most files from one project where no limit is set for the domain and language. */
+export const BASE_PER_REPO = 4;
+
+/**
+ * A limit above BASE_PER_REPO holds only for a project with that many flawed samples of the
+ * same domain and language in the corpus: a project never gives more clean files than
+ * max(BASE_PER_REPO, its flawed samples).
+ */
+export const DEFAULT_MAX_PER_REPO: Record<Target, Quota> = {
+  defects: { python: 10 },
+  security: {},
+};
+
+const TARGETS = ['defects', 'security'] as const;
 
 const SECURITY_PATH =
   /(^|[^a-z])(auth|authn|authz|oauth|jwt|password|passwd|credential|credentials|session|sessions|cookie|cookies|csrf|crypto|cipher|encrypt|decrypt|hmac|signature|sanitize|sanitizer|escape|escaping|permission|permissions|acl|secret|secrets)([^a-z]|$)/;
@@ -97,6 +119,43 @@ export function readStableFiles(sourceDir: string): StableFile[] {
   return fs.readFileSync(file, 'utf-8').split('\n').filter((l) => l.trim()).map((l) => JSON.parse(l) as StableFile);
 }
 
+interface Existing {
+  /** Id of each stable-file sample in the corpus, by `metadata.source` */
+  ids: Map<string, { id: string; language: string }>;
+  /** Every sample number in use in the category */
+  used: Set<number>;
+  /** Flawed samples per `language:repo` */
+  flawed: Map<string, number>;
+}
+
+/** What the corpus already holds in one domain. */
+function readExisting(corpusDir: string, target: Target): Existing {
+  const existing: Existing = { ids: new Map(), used: new Set(), flawed: new Map() };
+  const domainDir = path.join(corpusDir, target);
+  if (!fs.existsSync(domainDir)) return existing;
+  for (const category of fs.readdirSync(domainDir).sort()) {
+    const folder = path.join(domainDir, category);
+    if (!fs.statSync(folder).isDirectory()) continue;
+    for (const name of fs.readdirSync(folder).filter((f) => f.endsWith('.json')).sort()) {
+      const sample = JSON.parse(fs.readFileSync(path.join(folder, name), 'utf-8')) as CorpusSample;
+      const repo = /^https:\/\/github\.com\/([^/]+\/[^/]+)\//.exec(sample.metadata.source_url ?? '');
+      if (repo && sample.ground_truth.issues.length > 0) {
+        const key = `${sample.language}:${repo[1]}`;
+        existing.flawed.set(key, (existing.flawed.get(key) ?? 0) + 1);
+      }
+      if (category !== 'adversarial-negatives') continue;
+      const number = /-(\d+)$/.exec(sample.id);
+      if (number) existing.used.add(Number(number[1]));
+      if (sample.metadata.source.startsWith('stable-file:')) existing.ids.set(sample.metadata.source, { id: sample.id, language: sample.language });
+    }
+  }
+  return existing;
+}
+
+function sourceOf(row: StableFile): string {
+  return `stable-file:${row.repo}:${row.path}@${row.base_commit.slice(0, 12)}`;
+}
+
 async function defaultFetch(url: string): Promise<string | null> {
   for (let attempt = 0; ; attempt++) {
     try {
@@ -116,7 +175,7 @@ export async function importStableFiles(options: StableFilesImportOptions): Prom
   const cacheDir = options.cacheDir ?? path.join(os.tmpdir(), 'aqb-stable-files-cache');
   fs.mkdirSync(cacheDir, { recursive: true });
   const fetchText = options.fetchText ?? defaultFetch;
-  const maxPerRepo = options.maxPerRepo ?? 4;
+  const maxPerRepo = options.maxPerRepo ?? DEFAULT_MAX_PER_REPO;
   const minFileLines = options.minFileLines ?? 40;
   const maxFileLines = options.maxFileLines ?? 800;
   const minStableDays = options.minStableDays ?? 730;
@@ -157,6 +216,18 @@ export async function importStableFiles(options: StableFilesImportOptions): Prom
     return text;
   };
 
+  const existing: Record<Target, Existing> = {
+    defects: readExisting(options.corpusDir, 'defects'),
+    security: readExisting(options.corpusDir, 'security'),
+  };
+  const inCorpus = (row: StableFile): Target | null =>
+    TARGETS.find((target) => existing[target].ids.has(sourceOf(row))) ?? null;
+  const limitFor = (target: Target, language: StableFile['language'], repo: string): number => {
+    const limit = typeof maxPerRepo === 'number' ? maxPerRepo : maxPerRepo[target]?.[language] ?? BASE_PER_REPO;
+    const flawed = existing[target].flawed.get(`${language}:${repo}`) ?? 0;
+    return Math.min(limit, Math.max(BASE_PER_REPO, flawed));
+  };
+
   const accepted: Record<Target, CorpusSample[]> = { defects: [], security: [] };
   const languages = [...new Set(rows.map((r) => r.language))].sort();
 
@@ -172,31 +243,58 @@ export async function importStableFiles(options: StableFilesImportOptions): Prom
       byRepo.set(row.repo, list);
     }
     const repos = [...byRepo.keys()].sort();
-    for (const list of byRepo.values()) list.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+    // Files already in the corpus first, then by path.
+    const order = (row: StableFile): string => `${inCorpus(row) ? 0 : 1}:${row.path}`;
+    for (const list of byRepo.values()) list.sort((a, b) => (order(a) < order(b) ? -1 : order(a) > order(b) ? 1 : 0));
+
+    const taken = new Map<string, Record<Target, number>>();
+    const takenFrom = (repo: string): Record<Target, number> => {
+      if (!taken.has(repo)) taken.set(repo, { defects: 0, security: 0 });
+      return taken.get(repo) as Record<Target, number>;
+    };
+    // A sample in the corpus whose file the snapshot no longer lists still holds its place.
+    const listed = new Set(rows.map(sourceOf));
+    for (const target of TARGETS) {
+      for (const [source, sample] of existing[target].ids) {
+        if (listed.has(source) || sample.language !== language) continue;
+        takenFrom(source.split(':')[1])[target]++;
+        left[target] = Math.max(0, left[target] - 1);
+      }
+    }
 
     // One file per project and round, so that no project dominates.
-    for (let round = 0; round < maxPerRepo && left.defects + left.security > 0; round++) {
+    for (let progress = true; progress && left.defects + left.security > 0; ) {
+      progress = false;
       for (const repo of repos) {
         const list = byRepo.get(repo) ?? [];
+        const limit = { defects: limitFor('defects', language, repo), security: limitFor('security', language, repo) };
+        const count = takenFrom(repo);
+        if (count.defects + count.security >= Math.max(limit.defects, limit.security)) continue;
         while (list.length > 0 && left.defects + left.security > 0) {
           const row = list.shift() as StableFile;
-          const target: Target = isSecurityPath(row.path) && left.security > 0 ? 'security' : 'defects';
-          if (left[target] === 0) continue;
+          const target: Target = inCorpus(row) ?? (isSecurityPath(row.path) && left.security > 0 ? 'security' : 'defects');
+          if (left[target] === 0 || count[target] >= limit[target]) continue;
           const text = await load(row);
           if (text === null) continue;
           accepted[target].push(toSample(row, text, target));
           left[target]--;
+          count[target]++;
+          progress = true;
           break;
         }
       }
     }
   }
 
-  for (const target of ['defects', 'security'] as const) {
+  for (const target of TARGETS) {
     accepted[target].sort((a, b) => (a.metadata.source < b.metadata.source ? -1 : a.metadata.source > b.metadata.source ? 1 : 0));
-    let nextId = options.firstId ?? 201;
+    const { ids, used } = existing[target];
+    const numbers = [...ids.values()].map(({ id }) => Number(id.slice(id.lastIndexOf('-') + 1)));
+    let nextId = Math.max(options.firstId ?? 201, ...numbers.map((n) => n + 1));
     for (const sample of accepted[target]) {
-      sample.id = `${target}-adversarial-negatives-${String(nextId++).padStart(3, '0')}`;
+      const kept = ids.get(sample.metadata.source)?.id;
+      if (!kept) while (used.has(nextId)) nextId++;
+      sample.id = kept ?? `${target}-adversarial-negatives-${String(nextId++).padStart(3, '0')}`;
       recordSample(report, sample, writeSample(options.corpusDir, sample));
     }
   }
@@ -215,7 +313,7 @@ function toSample(row: StableFile, text: string, target: Target): CorpusSample {
     files: [{ path: row.path, content: text }],
     ground_truth: { issues: [], false_positives: [] },
     metadata: {
-      source: `stable-file:${row.repo}:${row.path}@${row.base_commit.slice(0, 12)}`,
+      source: sourceOf(row),
       sourcing_method: 'adversarial_negative',
       human_verified: false,
       verification_date: IMPORT_DATE,
