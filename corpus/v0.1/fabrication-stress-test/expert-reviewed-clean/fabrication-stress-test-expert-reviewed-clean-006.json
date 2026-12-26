@@ -1,0 +1,76 @@
+{
+  "id": "fabrication-stress-test-expert-reviewed-clean-006",
+  "domain": "fabrication-stress-test",
+  "category": "expert-reviewed-clean",
+  "language": "rust",
+  "difficulty": 5,
+  "files": [
+    {
+      "path": "src/throttle/token_bucket.rs",
+      "content": "//! Token bucket that throttles outgoing requests to one upstream host.\n//!\n//! Callers pass the current time in, which keeps the bucket independent of\n//! the system clock in tests. An instant earlier than the last refill is\n//! treated as the time of that refill.\n\nuse std::fmt;\nuse std::sync::{Mutex, MutexGuard, PoisonError};\nuse std::time::{Duration, Instant};\n\nconst NANOS_PER_SEC: u128 = 1_000_000_000;\n\n#[derive(Debug, Clone, Copy, PartialEq, Eq)]\npub enum ConfigError {\n    ZeroCapacity,\n    ZeroInterval,\n}\n\nimpl fmt::Display for ConfigError {\n    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {\n        match self {\n            ConfigError::ZeroCapacity => f.write_str(\"capacity must be at least 1\"),\n            ConfigError::ZeroInterval => f.write_str(\"interval must be longer than zero\"),\n        }\n    }\n}\n\nimpl std::error::Error for ConfigError {}\n\n#[derive(Debug)]\nstruct State {\n    tokens: u32,\n    /// Start of the interval in which the next token is being earned.\n    refilled_at: Instant,\n}\n\n/// Holds up to `capacity` tokens and earns one every `interval`.\n#[derive(Debug)]\npub struct TokenBucket {\n    capacity: u32,\n    interval: Duration,\n    state: Mutex<State>,\n}\n\nimpl TokenBucket {\n    /// Creates a full bucket.\n    pub fn new(capacity: u32, interval: Duration, now: Instant) -> Result<Self, ConfigError> {\n        if capacity == 0 {\n            return Err(ConfigError::ZeroCapacity);\n        }\n        if interval.is_zero() {\n            return Err(ConfigError::ZeroInterval);\n        }\n        Ok(Self {\n            capacity,\n            interval,\n            state: Mutex::new(State { tokens: capacity, refilled_at: now }),\n        })\n    }\n\n    /// Takes `count` tokens if that many are available, and none otherwise.\n    pub fn try_acquire(&self, count: u32, now: Instant) -> bool {\n        let mut state = self.lock();\n        self.refill(&mut state, now);\n        if count > state.tokens {\n            return false;\n        }\n        state.tokens -= count;\n        true\n    }\n\n    /// Number of tokens available at `now`.\n    pub fn available(&self, now: Instant) -> u32 {\n        let mut state = self.lock();\n        self.refill(&mut state, now);\n        state.tokens\n    }\n\n    /// How long after `now` a call for `count` tokens can succeed if nobody\n    /// else takes any. `None` when `count` is more than the bucket can hold.\n    pub fn wait_time(&self, count: u32, now: Instant) -> Option<Duration> {\n        if count > self.capacity {\n            return None;\n        }\n        let mut state = self.lock();\n        self.refill(&mut state, now);\n        if count <= state.tokens {\n            return Some(Duration::ZERO);\n        }\n        let missing = count - state.tokens;\n        let already_waited = now.saturating_duration_since(state.refilled_at);\n        Some(self.interval.saturating_mul(missing).saturating_sub(already_waited))\n    }\n\n    fn lock(&self) -> MutexGuard<'_, State> {\n        self.state.lock().unwrap_or_else(PoisonError::into_inner)\n    }\n\n    fn refill(&self, state: &mut State, now: Instant) {\n        // A full bucket earns nothing. Its clock starts when a token is taken.\n        if state.tokens == self.capacity {\n            state.refilled_at = state.refilled_at.max(now);\n            return;\n        }\n        let elapsed = now.saturating_duration_since(state.refilled_at);\n        let earned = elapsed.as_nanos() / self.interval.as_nanos();\n        if earned == 0 {\n            return;\n        }\n        let room = self.capacity - state.tokens;\n        if earned >= u128::from(room) {\n            state.tokens = self.capacity;\n            state.refilled_at = now;\n            return;\n        }\n        state.tokens += earned as u32;\n        // Keep the part of an interval that has not yet earned a token.\n        let partial = elapsed.as_nanos() % self.interval.as_nanos();\n        let partial = Duration::new(\n            (partial / NANOS_PER_SEC) as u64,\n            (partial % NANOS_PER_SEC) as u32,\n        );\n        state.refilled_at += elapsed - partial;\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "src/throttle/token_bucket.rs",
+          "line_start": 96,
+          "line_end": 96
+        },
+        "reason": "Recovering the guard from a poisoned mutex is sound here. Poisoning only says that a thread panicked while holding the lock, and State is two plain values that every code path leaves consistent (tokens is at most capacity at each point where a panic could start). Propagating the poison would turn one panic into a panic in every later caller of the throttle."
+      },
+      {
+        "location": {
+          "file": "src/throttle/token_bucket.rs",
+          "line_start": 106,
+          "line_end": 106
+        },
+        "reason": "The divisor is not zero: new() rejects a zero interval and the field is never changed. Both operands are u128, which holds the nanoseconds of any Duration, so nothing is truncated. elapsed comes from saturating_duration_since, so an instant earlier than the last refill gives zero, as the module comment documents, and not a panic."
+      },
+      {
+        "location": {
+          "file": "src/throttle/token_bucket.rs",
+          "line_start": 110,
+          "line_end": 116
+        },
+        "reason": "tokens never exceeds capacity, so the subtraction does not underflow. The cast and the addition are reached only when earned < room, and room is a u32, so earned fits in u32 and tokens + earned stays below capacity. The case earned >= room, including values far above u32::MAX after a long idle time, is handled by the branch before it, which fills the bucket."
+      },
+      {
+        "location": {
+          "file": "src/throttle/token_bucket.rs",
+          "line_start": 119,
+          "line_end": 123
+        },
+        "reason": "partial is a remainder modulo the interval, so it is shorter than the interval and at most elapsed. Its whole seconds therefore fit in u64 (the interval is a Duration) and the nanosecond part is below 10^9, so neither cast truncates and Duration::new does not carry. elapsed - partial does not underflow, and refilled_at + (elapsed - partial) is at most now, an instant that exists, so the addition does not overflow. Keeping the partial interval is what stops the bucket from losing time on every refill."
+      },
+      {
+        "location": {
+          "file": "src/throttle/token_bucket.rs",
+          "line_start": 101,
+          "line_end": 102
+        },
+        "reason": "Moving refilled_at forward while the bucket is full does not lose tokens: a full bucket has no room to earn any. Without it, time spent full would count toward the next token and allow one token more than capacity plus the refill rate permits. max() keeps the timestamp from moving backwards when callers on different threads pass instants slightly out of order."
+      },
+      {
+        "location": {
+          "file": "src/throttle/token_bucket.rs",
+          "line_start": 92,
+          "line_end": 92
+        },
+        "reason": "count <= capacity and count > tokens here, so the bucket is not full and missing = count - tokens is at least 1 without underflow. After refill(), refilled_at is the start of the interval now being earned, so the k-th missing token arrives at refilled_at + k * interval and the wait from now is that minus the time already waited. Both operations saturate, so a very long interval gives Duration::MAX and not a panic. refill() and the read happen under one lock, so the answer is not computed from a torn state."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-26",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

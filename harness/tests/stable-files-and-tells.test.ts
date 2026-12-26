@@ -90,11 +90,11 @@ describe('corpus v0.1', () => {
     }
   });
 
-  it('holds more than 20 samples in every domain but the clean-code stress set', () => {
+  it('holds more than 20 samples in every domain', () => {
     const counts = new Map<string, number>();
     for (const s of samples) counts.set(s.domain, (counts.get(s.domain) ?? 0) + 1);
     for (const [domain, count] of counts) {
-      if (domain !== 'fabrication-stress-test') expect(count, domain).toBeGreaterThan(20);
+      expect(count, domain).toBeGreaterThan(20);
     }
   });
 

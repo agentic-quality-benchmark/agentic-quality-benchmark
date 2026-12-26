@@ -1,0 +1,52 @@
+{
+  "id": "fabrication-stress-test-trivially-simple-006",
+  "domain": "fabrication-stress-test",
+  "category": "trivially-simple",
+  "language": "rust",
+  "difficulty": 1,
+  "files": [
+    {
+      "path": "src/time/duration_fmt.rs",
+      "content": "//! Formatting of elapsed time for log lines and progress output.\n\nconst SECONDS_PER_MINUTE: u64 = 60;\nconst SECONDS_PER_HOUR: u64 = 60 * SECONDS_PER_MINUTE;\nconst SECONDS_PER_DAY: u64 = 24 * SECONDS_PER_HOUR;\n\n/// An elapsed time split into days, hours, minutes and seconds.\n#[derive(Debug, Clone, Copy, PartialEq, Eq)]\npub struct Parts {\n    pub days: u64,\n    pub hours: u64,\n    pub minutes: u64,\n    pub seconds: u64,\n}\n\n/// Splits a number of seconds into its parts.\npub fn split(total_seconds: u64) -> Parts {\n    let days = total_seconds / SECONDS_PER_DAY;\n    let within_day = total_seconds % SECONDS_PER_DAY;\n    let within_hour = within_day % SECONDS_PER_HOUR;\n    Parts {\n        days,\n        hours: within_day / SECONDS_PER_HOUR,\n        minutes: within_hour / SECONDS_PER_MINUTE,\n        seconds: within_hour % SECONDS_PER_MINUTE,\n    }\n}\n\n/// Formats as `H:MM:SS`. Hours are not wrapped at 24, so two days and one\n/// hour print as `49:00:00`.\npub fn clock(total_seconds: u64) -> String {\n    let hours = total_seconds / SECONDS_PER_HOUR;\n    let within_hour = total_seconds % SECONDS_PER_HOUR;\n    format!(\n        \"{}:{:02}:{:02}\",\n        hours,\n        within_hour / SECONDS_PER_MINUTE,\n        within_hour % SECONDS_PER_MINUTE\n    )\n}\n\n/// Formats as `2d 3h 4m 5s`, starting at the largest unit that is not zero.\n/// Zero seconds print as `0s`.\npub fn compact(total_seconds: u64) -> String {\n    let parts = split(total_seconds);\n    if parts.days > 0 {\n        format!(\"{}d {}h {}m {}s\", parts.days, parts.hours, parts.minutes, parts.seconds)\n    } else if parts.hours > 0 {\n        format!(\"{}h {}m {}s\", parts.hours, parts.minutes, parts.seconds)\n    } else if parts.minutes > 0 {\n        format!(\"{}m {}s\", parts.minutes, parts.seconds)\n    } else {\n        format!(\"{}s\", parts.seconds)\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "src/time/duration_fmt.rs",
+          "line_start": 18,
+          "line_end": 25
+        },
+        "reason": "Every divisor is a non-zero constant (60, 3600 and 86400), so no division or remainder here can divide by zero, and dividing a u64 only makes it smaller, so nothing overflows. The remainders bound the parts: hours is below 24, minutes and seconds are below 60, and days * 86400 + hours * 3600 + minutes * 60 + seconds equals the input for every u64, including u64::MAX."
+      },
+      {
+        "location": {
+          "file": "src/time/duration_fmt.rs",
+          "line_start": 35,
+          "line_end": 35
+        },
+        "reason": "The hours field has no width on purpose: the doc comment says hours are not wrapped at 24, so 49 hours print as 49:00:00. {:02} is a minimum width, so minutes and seconds, which are always below 60, print as exactly two digits. Nothing is truncated."
+      },
+      {
+        "location": {
+          "file": "src/time/duration_fmt.rs",
+          "line_start": 48,
+          "line_end": 53
+        },
+        "reason": "The branches drop only the leading units that are zero. A zero unit after the first printed one is kept (3600 seconds print as \"1h 0m 0s\"), which is what the doc comment describes, and zero seconds reach the last branch and print as \"0s\", so the result is never an empty string."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-26",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

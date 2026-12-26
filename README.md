@@ -6,7 +6,7 @@ keep quiet when nothing is wrong?
 [![License: MIT](https://img.shields.io/badge/Code-MIT-blue.svg)](LICENSE-CODE)
 [![License: CC BY 4.0](https://img.shields.io/badge/Data-CC%20BY%204.0-lightgrey.svg)](LICENSE-DATA)
 
-> **Status: v0.1 preview.** The harness runs and is tested. The corpus has 1,104 samples, most of
+> **Status: v0.1 preview.** The harness runs and is tested. The corpus has 1,112 samples, most of
 > them in two of the fourteen domains. There is no held-out set and no leaderboard yet. See
 > [What is and is not here](#what-is-and-is-not-here) before quoting a score.
 
@@ -157,16 +157,16 @@ First results from a model are in [results/](results/).
 
 ## What is and is not here
 
-### Corpus v0.1: 1,104 samples
+### Corpus v0.1: 1,112 samples
 
 | Domain | Samples | Of which clean | Origin |
 |--------|---------|----------------|--------|
 | Defects | 583 | 122 | 18 written for AQB, 94 from Juliet, 74 from BugsInPy, 296 from SWE-rebench V2, 13 from SWE-bench-Live, 88 long-unchanged project files |
 | Security | 201 | 42 | 34 written for AQB, 162 from Juliet, 5 long-unchanged project files |
 | Accessibility, chaos-resilience, code intelligence, contracts, coverage analysis, enterprise integration, flaky tests, performance, quality, requirements, test generation, visual regression | 25 each | 5 each | written for AQB |
-| Fabrication stress test | 20 | 20 | written for AQB |
+| Fabrication stress test | 28 | 28 | written for AQB |
 
-Languages: TypeScript 369, Java 314, Python 156, Rust 153, Go 56, JavaScript 6, other 50.
+Languages: TypeScript 370, Java 315, Python 157, Rust 157, Go 57, JavaScript 6, other 50.
 
 Every domain holds at least 20% clean samples, and every category in the manifest has samples.
 
@@ -178,15 +178,16 @@ licence, and how to rebuild the imported part.
 - **Only security and defects have enough samples to say anything.** Twelve domains have 25
   samples each, five of them clean. That is enough to see whether a tool works in a domain at
   all, and too few for a per-domain score with a useful confidence interval.
-- **Over half of the corpus is synthetic.** The 372 samples written for AQB and the 256 Juliet
+- **Over half of the corpus is synthetic.** The 380 samples written for AQB and the 256 Juliet
   samples are small, constructed cases. The other 476 are real project code: 109 Rust and 200
   TypeScript bugs from SWE-rebench V2 and SWE-bench-Live, 74 Python bugs from BugsInPy, and 93
   files from the same projects with no known defect.
-- **204 samples were written by a language model.** They are the samples added to the twelve
-  thin domains and 14 clean security samples, marked `verified_by: ["author:language-model",
-  "unreviewed"]`. A second model pass reviewed them and its findings were repaired, but no person
-  has read them, and a model may find code written by a model easier or harder than code written
-  by people.
+- **212 samples were written by a language model.** They are the samples added to the twelve
+  thin domains, 14 clean security samples and 8 fabrication stress samples, marked
+  `verified_by: ["author:language-model", "unreviewed"]`. A second model pass reviewed the first
+  204 and its findings were repaired; the 8 fabrication stress samples were re-read by their
+  author only. No person has read any of them, and a model may find code written by a model
+  easier or harder than code written by people.
 - **All of it is public.** A model may have seen the code and the fixes. Juliet and BugsInPy are
   old. Of the 309 Rust and TypeScript bugs, 64 were reported in 2025 or later and 6 in 2026. Each
   carries `metadata.source_date`, so a result can be split at a model's training cutoff.
@@ -195,7 +196,7 @@ licence, and how to rebuild the imported part.
   A finding on one counts as a fabrication, and now and then it will be a real defect that
   nobody had found. Python has only 10 such files, and the security domain has 5, all
   TypeScript: there is no real vulnerable code in the corpus to set beside them.
-- **No sample has been reviewed by a person.** All 1,104 are marked `human_verified: false`. On the
+- **No sample has been reviewed by a person.** All 1,112 are marked `human_verified: false`. On the
   168 samples written for AQB before December 2026, `verified_by` and `verification_date` hold placeholder role names
   and dates, not a record of a review. Their labels are the author's and have not been checked.
 - **No held-out set.** `corpus/held-out/` is empty, so results cannot be checked against unseen
