@@ -103,10 +103,10 @@ describe('fixed versions in corpus v0.1', () => {
     expect(real.every((s) => s.fix)).toBe(true);
   });
 
-  it('every BugsInPy bug carries one, and every published security fix, so the corpus has 443 pairs', () => {
+  it('every BugsInPy bug carries one, and every published security fix, so the corpus has 436 pairs', () => {
     expect(bugsInPy).toHaveLength(74);
     expect(bugsInPy.every((s) => s.fix && s.fix.summary && s.fix.summary.trim() !== '')).toBe(true);
-    expect(withFix).toHaveLength(443);
+    expect(withFix).toHaveLength(436);
   });
 
   it('each differs from the pre-fix file, keeps its path and has the fix inside it', () => {
@@ -150,9 +150,9 @@ describe('paired fix run on the real bugs', () => {
 
   it('a tool that sees the defect and sees it gone discriminates every pair', async () => {
     const r = await runPairedFix(oracle, withFix);
-    expect(r.pairs).toBe(443);
+    expect(r.pairs).toBe(436);
     expect(r.pairs_errored).toBe(0);
-    expect(r.detected_before).toBe(443);
+    expect(r.detected_before).toBe(436);
     expect(r.flagged_after).toBe(0);
     expect(r.discrimination_rate).toBe(1);
     expect(r.persistence_rate).toBe(0);
@@ -398,8 +398,8 @@ describe('receipt check on the real bugs', () => {
 
   it('builds a true and a false receipt per bug, told apart only by the code', () => {
     const cases = buildReceipts(withFix);
-    expect(cases).toHaveLength(886);
-    expect(new Set(cases.map((c) => c.receipt.id)).size).toBe(886);
+    expect(cases).toHaveLength(872);
+    expect(new Set(cases.map((c) => c.receipt.id)).size).toBe(872);
     // the BugsInPy bugs give receipts too, with the fix commit's subject as the reported problem
     const python = buildReceipts(bugsInPy);
     expect(python).toHaveLength(148);
@@ -422,8 +422,8 @@ describe('receipt check on the real bugs', () => {
   it('a verifier that reads the code catches every false claim and rejects no true one', async () => {
     const r = await runReceiptCheck(verifier('reads', (x) => (done.has(`${x.claim}\n${x.files[0].content}`) ? 'supported' : 'unsupported')), withFix);
     expect(r).toMatchObject({
-      receipts: 886, receipts_errored: 0, false_claims: 443, true_claims: 443,
-      caught: 443, false_alarms: 0, abstained: 0, catch_rate: 1, false_alarm_rate: 0, pair_accuracy: 1,
+      receipts: 872, receipts_errored: 0, false_claims: 436, true_claims: 436,
+      caught: 436, false_alarms: 0, abstained: 0, catch_rate: 1, false_alarm_rate: 0, pair_accuracy: 1,
     });
   });
 

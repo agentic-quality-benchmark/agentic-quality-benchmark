@@ -9,7 +9,7 @@ Every sample records its origin in `metadata.source`. There are seven origins.
 | BugsInPy | 74 | Python | the upstream project's licence, in `metadata.license` | the fixing commit of each bug |
 | SWE-rebench V2 | 296 | Rust 106, TypeScript 190 | the upstream project's licence, in `metadata.license` | the fixing pull request of each bug |
 | SWE-bench-Live MultiLang | 13 | Rust 3, TypeScript 10 | the upstream project's licence, in `metadata.license` | the fixing pull request of each bug |
-| GitHub Advisory Database | 60 | TypeScript 18, Python 16, Go 12, Java 7, JavaScript 5, Rust 2 | the upstream project's licence, in `metadata.license` | the advisory's CWE and its fix commit |
+| GitHub Advisory Database | 53 | TypeScript 16, Go 13, Python 12, Java 5, JavaScript 5, Rust 2 | the upstream project's licence, in `metadata.license` | the advisory's CWE and its fix commit |
 | Long-unchanged project files | 119 | TypeScript 55, Python 36, Rust 28 | the upstream project's licence, in `metadata.license` | the project's history: no change in two years |
 
 The counts are those of the committed corpus; `manifest.json` holds the per-domain numbers.
@@ -156,7 +156,7 @@ to July 2026: 64 are from 2025 or later, 6 from 2026.
 
 Until these were added, every vulnerable sample in the security domain was Juliet code or was
 written for the benchmark, and the only real project files there were clean. A tool could score by
-learning "a real project file is clean". These 60 samples are real vulnerable code: one source file
+learning "a real project file is clean". These 53 samples are real vulnerable code: one source file
 each, from an open-source project, as it was at the commit just before a published security fix.
 
 The source is the GitHub Advisory Database (<https://github.com/advisories>, CC BY 4.0), read
@@ -175,7 +175,8 @@ An advisory is used only if all of this holds:
   a race or a memory error.
 - **The fix is in one place.** It changes exactly one existing source file (TypeScript,
   JavaScript, Python, Go, Java or Rust), plus at most tests, documentation, changelogs and lock
-  files. It has at most three hunks, each at most 15 lines wide and adding at most 30 lines.
+  files. It has at most three hunks, each at most 15 lines wide and adding at most 30 lines, and
+  at most three places that get a label (see below).
 - **The file is of moderate size**: at most 800 lines, none longer than 400 characters, no
   carriage returns.
 - **The patch fits the file.** Every line the patch shows, removed or unchanged, is at the stated
@@ -185,53 +186,109 @@ An advisory is used only if all of this holds:
   left out.
 - **The licence allows redistribution**, as for the bugs.
 
-Ground truth is one issue per hunk, at the lines the fix changed; where a hunk only adds lines, it
-is the two lines the addition went between. A hunk that changes only imports or comments gets no
-issue. The issue type is the CWE id and the severity is the advisory's. 39 samples have one issue,
-16 have two and 5 have three. As for the bugs, each sample holds under `fix` the file after the
-fix, where the hunk of the first issue landed and the advisory's summary line; a detection run shows none of it.
+Ground truth comes from the lines the fix changed, by these rules:
+
+- A run of lines the fix removed or replaced is one issue, at exactly those lines, without the
+  comments, imports and blank lines at either end.
+- Lines the fix only added get no issue when the fix also replaced code somewhere: they are then
+  the helpers and constants the replacement needs.
+- When the fix only added lines, an addition inside a function body (a check put in front of
+  something) is one issue of one line: the first statement after the place it was added, or the
+  last one before it when it was added at the end of a block. New functions, methods, classes and
+  constants get no issue.
+- A change of nothing but imports, comments, log lines or blank lines gets no issue.
+- An advisory whose fix leaves no issue under these rules is left out.
+
+The issue type is the CWE id and the severity is the advisory's. 45 samples have one issue, 7 have
+two and 1 has three. As for the bugs, each sample holds under `fix` the file after the fix, where
+the hunk of the first issue landed and the advisory's summary line; a detection run shows none of
+it.
 
 At most three samples are taken per project, 20 per language and 20 per category, newest first.
 The category limit is there because path traversal alone would otherwise be half of the set.
 
+### The labels were reviewed by a language model, not by a person
+
+The first import made 60 samples under simpler rules: one issue per hunk, at the hunk's whole
+range, or at the two lines around an addition. On 2026-12-26 a language model (Claude), in a
+separate session from the one that wrote the importer, read each of the 60 files with its fix and
+judged the label: 33 good, 23 weak, 4 bad. The weak ones were mostly labels on a helper, a
+constant, an import or a blank line that came with the fix, and ranges padded with lines that were
+not wrong. The bad ones had a class that did not fit what the fix does. The review also found that
+the matcher gives no credit for a finding next to a label of two or more lines unless it covers
+half of it, so a padded range makes a precise finding miss.
+
+What was done with it:
+
+- The rules above replaced the first ones. They settle most of the weak labels without help.
+- The remaining corrections are in `corpus/tools/advisory-overrides.json`, one entry per reviewed
+  advisory, each with a reason. The importer reads it. An entry can leave the advisory out, remove
+  a label, or move one; it names a label by its line range and the import fails if the rules no
+  longer give that label.
+- 13 of the 60 were left out: 4 whose class does not fit or has no category here (the three the
+  review called bad for that reason, and one weak one, a signature check filed as a broken
+  algorithm), 5 whose weakness cannot be seen or placed from the one file, 2 where the same
+  weakness is in other lines the fix left alone, and 2 whose changed lines were not the weakness
+  (one of them the fourth the review called bad).
+- Of the 47 kept, 17 had a label removed or moved by an entry and 30 were confirmed as the rules
+  give them. All 47 carry `review:language-model` in `metadata.verified_by`. `human_verified`
+  stays `false`: no person has checked a label.
+- A reviewed sample keeps its id, and the id of one left out is not used again.
+- Leaving 13 out made room under the category limit for 6 more path traversal advisories from the
+  same snapshot (ids 421 to 426). Nobody has reviewed those; they do not carry the review mark.
+
+Where the review was not followed: it proposed ranges of several lines for some labels, and one
+line was used instead, because of how the matcher treats ranges; it proposed moving one label
+(SSRF 407) to a twelve-line range, and the label stayed where the fix was made; and it proposed
+keeping five samples, some with a label moved or a class changed, that were left out instead
+(path traversal 415 and 416, XSS 405 and 408, weak cryptography 401).
+
+### Numbers
+
 The fetch script asked for reviewed advisories of npm, pip, Go, Rust and Maven packages with one
-of the 22 CWE ids the importer has a category for, the newest 400 per ecosystem: 1,753 advisories. Of these, 513 referenced
-no commit of the package's repository, 285 referenced more than one, 67 were withdrawn, 37 pointed
-at a merge commit, 6 had no repository on github.com and 4 commits were not found. The other 841
-went to the importer, and 60 became samples from 52 projects. Of the rest:
+of the 22 CWE ids the importer has a category for, the newest 400 per ecosystem: 1,753
+advisories. Of these, 513 referenced no commit of the package's repository, 285 referenced more
+than one, 67 were withdrawn, 37 pointed at a merge commit, 6 had no repository on github.com and 4
+commits were not found. The other 841 went to the importer, and 53 became samples from 45
+projects. Of the rest:
 
 | Rejected | Reason |
 |---|---|
 | 364 | the fix does not change exactly one existing source file |
 | 277 | the licence is missing or not on the allow-list |
 | 40 | more than three hunks |
-| 35 | file longer than 800 lines |
-| 23 | over the per-category limit (all path traversal) |
+| 36 | file longer than 800 lines |
+| 17 | over the per-category limit (all path traversal) |
+| 13 | left out after the review |
 | 13 | no category for the CWE, or weaknesses of two kinds |
 | 12 | a hunk adds more than 30 lines |
 | 10 | a hunk wider than 15 lines |
-| 3 | the file names an advisory or has a giveaway word near the change |
-| 2 | over the per-project limit |
+| 2 | the file names an advisory or has a giveaway word near the change |
+| 1 | no changed line is a place to point at |
+| 1 | over the per-project limit |
 | 2 | carriage returns, or a line over 400 characters |
 
-By category: path traversal 20, XSS 16, SSRF 7, open redirect 6, command injection 4, SQL
-injection 2, and one each for weak cryptography, format string, hard-coded secrets, HTTP response
-splitting and unsafe reflection. LDAP and XPath injection have none.
+By category: path traversal 20, XSS 14, SSRF 7, open redirect 5, command injection 3, and one
+each for SQL injection, format string, HTTP response splitting and unsafe reflection. LDAP and
+XPath injection, weak cryptography and hard-coded secrets have none.
 
 What to keep in mind:
 
 - **Published advisories are well known.** A language model may have seen the advisory, the fix or
   both. `metadata.source_date` is the date the advisory was published, so a result can be split by
-  date: 59 are from 2026 (2026-02-18 to 2026-12-22) and one is from 2021.
-- **The class is the advisory's, unchecked.** Nobody here confirmed that the CWE fits the code or
-  that the changed lines are the whole weakness.
-- **Every hunk counts as a place.** When a fix adds a helper in one hunk and calls it in another,
-  both are marked, though a reviewer would point only at the call.
+  date: 52 are from 2026 (2026-02-18 to 2026-12-22) and one is from 2021.
+- **The class is the advisory's.** The review checked that it fits the code for 47 samples; for
+  the other 6 nobody did.
+- **A label is where the fix was made.** A report at another place of the same flow, such as the
+  call that finally opens the file, counts against the tool. The review named such places in
+  four kept samples (path traversal 402 and 404, XSS 407 and 415); the overrides file says where.
 - **The file may hold other weaknesses.** Only the published one is in ground truth, so a correct
   report of another one counts against the tool.
-- **These samples lower the share of clean samples in the security domain** to 42 of 261 (16.1%),
-  under the 20% the validator asks for. 13 more clean samples are needed; clean files from the
-  same projects are the right ones, so that a project does not give the answer away.
+- **The fixed files and the summaries can name the advisory.** Five fixed files hold a CVE or
+  GHSA id in a comment. Neither is shown in a detection run; the paired fix run shows the fixed
+  file and the receipt check shows the summary.
+- **These samples lower the share of clean samples in the security domain.** Clean files from the
+  same projects are the right counterweight, so that a project does not give the answer away.
 
 ## Long-unchanged project files
 

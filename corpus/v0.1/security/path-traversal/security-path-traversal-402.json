@@ -17,18 +17,7 @@
         "severity": "high",
         "location": {
           "file": "packages/swig-core/lib/loaders/filesystem.js",
-          "line_start": 13,
-          "line_end": 15
-        },
-        "description": "Vulnerability corrected upstream by https://github.com/gina-io/swig/commit/381bdc305e0b10e45368d56324328b9b4f7017fc",
-        "fix_available": true
-      },
-      {
-        "type": "CWE-22",
-        "severity": "high",
-        "location": {
-          "file": "packages/swig-core/lib/loaders/filesystem.js",
-          "line_start": 28,
+          "line_start": 34,
           "line_end": 34
         },
         "description": "Vulnerability corrected upstream by https://github.com/gina-io/swig/commit/381bdc305e0b10e45368d56324328b9b4f7017fc",
@@ -44,7 +33,8 @@
     "verification_date": "2026-12-23",
     "verified_by": [
       "upstream:github-advisory-database",
-      "importer:advisories-v1"
+      "importer:advisories-v1",
+      "review:language-model"
     ],
     "license": "MIT",
     "source_url": "https://github.com/gina-io/swig/commit/381bdc305e0b10e45368d56324328b9b4f7017fc",
@@ -59,8 +49,8 @@
     ],
     "location": {
       "file": "packages/swig-core/lib/loaders/filesystem.js",
-      "line_start": 14,
-      "line_end": 16
+      "line_start": 30,
+      "line_end": 50
     },
     "summary": "@rhinostone/swig: arbitrary local file read via include/extends path traversal"
   }

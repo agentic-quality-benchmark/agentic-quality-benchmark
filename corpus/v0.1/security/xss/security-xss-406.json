@@ -17,19 +17,8 @@
         "severity": "high",
         "location": {
           "file": "packages/shared/src/sanitize.ts",
-          "line_start": 31,
-          "line_end": 32
-        },
-        "description": "Vulnerability corrected upstream by https://github.com/intlify/vue-i18n/commit/43391d20e7c85403cb59bdb21b5d542819f54042",
-        "fix_available": true
-      },
-      {
-        "type": "CWE-79",
-        "severity": "high",
-        "location": {
-          "file": "packages/shared/src/sanitize.ts",
-          "line_start": 153,
-          "line_end": 154
+          "line_start": 155,
+          "line_end": 155
         },
         "description": "Vulnerability corrected upstream by https://github.com/intlify/vue-i18n/commit/43391d20e7c85403cb59bdb21b5d542819f54042",
         "fix_available": true
@@ -44,7 +33,8 @@
     "verification_date": "2026-12-23",
     "verified_by": [
       "upstream:github-advisory-database",
-      "importer:advisories-v1"
+      "importer:advisories-v1",
+      "review:language-model"
     ],
     "license": "MIT",
     "source_url": "https://github.com/intlify/vue-i18n/commit/43391d20e7c85403cb59bdb21b5d542819f54042",
@@ -59,8 +49,8 @@
     ],
     "location": {
       "file": "packages/shared/src/sanitize.ts",
-      "line_start": 32,
-      "line_end": 35
+      "line_start": 158,
+      "line_end": 169
     },
     "summary": "Vue I18n: escapeParameter does not prevent XSS through srcdoc in translation messages"
   }

@@ -17,17 +17,6 @@
         "severity": "high",
         "location": {
           "file": "router/utils/common.go",
-          "line_start": 25,
-          "line_end": 26
-        },
-        "description": "Vulnerability corrected upstream by https://github.com/traPtitech/traQ/commit/3db29e7771661f6418d88d186d8ff7817f5d6b6e",
-        "fix_available": true
-      },
-      {
-        "type": "CWE-79",
-        "severity": "high",
-        "location": {
-          "file": "router/utils/common.go",
           "line_start": 134,
           "line_end": 136
         },
@@ -44,7 +33,8 @@
     "verification_date": "2026-12-23",
     "verified_by": [
       "upstream:github-advisory-database",
-      "importer:advisories-v1"
+      "importer:advisories-v1",
+      "review:language-model"
     ],
     "license": "MIT",
     "source_url": "https://github.com/traPtitech/traQ/commit/3db29e7771661f6418d88d186d8ff7817f5d6b6e",
@@ -59,8 +49,8 @@
     ],
     "location": {
       "file": "router/utils/common.go",
-      "line_start": 26,
-      "line_end": 29
+      "line_start": 138,
+      "line_end": 140
     },
     "summary": "traQ: XSS in the User Uploaded File Retrieval API"
   }

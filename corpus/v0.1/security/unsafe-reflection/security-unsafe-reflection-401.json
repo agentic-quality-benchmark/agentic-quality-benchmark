@@ -17,19 +17,8 @@
         "severity": "high",
         "location": {
           "file": "src/lightning/pytorch/core/saving.py",
-          "line_start": 51,
-          "line_end": 52
-        },
-        "description": "Vulnerability corrected upstream by https://github.com/Lightning-AI/pytorch-lightning/commit/d710d689510d50e800f53b3cd773cbca20b1f86f",
-        "fix_available": true
-      },
-      {
-        "type": "CWE-470",
-        "severity": "high",
-        "location": {
-          "file": "src/lightning/pytorch/core/saving.py",
-          "line_start": 159,
-          "line_end": 159
+          "line_start": 161,
+          "line_end": 161
         },
         "description": "Vulnerability corrected upstream by https://github.com/Lightning-AI/pytorch-lightning/commit/d710d689510d50e800f53b3cd773cbca20b1f86f",
         "fix_available": true
@@ -44,7 +33,8 @@
     "verification_date": "2026-12-23",
     "verified_by": [
       "upstream:github-advisory-database",
-      "importer:advisories-v1"
+      "importer:advisories-v1",
+      "review:language-model"
     ],
     "license": "Apache-2.0",
     "source_url": "https://github.com/Lightning-AI/pytorch-lightning/commit/d710d689510d50e800f53b3cd773cbca20b1f86f",
@@ -59,8 +49,8 @@
     ],
     "location": {
       "file": "src/lightning/pytorch/core/saving.py",
-      "line_start": 52,
-      "line_end": 57
+      "line_start": 165,
+      "line_end": 170
     },
     "summary": "PyTorch Lightning allows arbitrary code execution through checkpoint _instantiator hyperparameters"
   }

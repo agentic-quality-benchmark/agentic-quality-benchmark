@@ -17,7 +17,7 @@
         "severity": "high",
         "location": {
           "file": "services/src/main/java/org/keycloak/protocol/oidc/utils/RedirectUtils.java",
-          "line_start": 157,
+          "line_start": 159,
           "line_end": 159
         },
         "description": "Vulnerability corrected upstream by https://github.com/keycloak/keycloak/commit/479620769073ac36b782dee65086ab35e8e5d14e",
@@ -33,7 +33,8 @@
     "verification_date": "2026-12-23",
     "verified_by": [
       "upstream:github-advisory-database",
-      "importer:advisories-v1"
+      "importer:advisories-v1",
+      "review:language-model"
     ],
     "license": "Apache-2.0",
     "source_url": "https://github.com/keycloak/keycloak/commit/479620769073ac36b782dee65086ab35e8e5d14e",

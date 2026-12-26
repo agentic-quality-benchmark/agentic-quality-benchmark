@@ -17,7 +17,7 @@
         "severity": "medium",
         "location": {
           "file": "indico/util/network.py",
-          "line_start": 23,
+          "line_start": 24,
           "line_end": 24
         },
         "description": "Vulnerability corrected upstream by https://github.com/indico/indico/commit/44540e70ab4e20a12f14ddba5218a33749a86736",
@@ -33,7 +33,8 @@
     "verification_date": "2026-12-23",
     "verified_by": [
       "upstream:github-advisory-database",
-      "importer:advisories-v1"
+      "importer:advisories-v1",
+      "review:language-model"
     ],
     "license": "MIT",
     "source_url": "https://github.com/indico/indico/commit/44540e70ab4e20a12f14ddba5218a33749a86736",
