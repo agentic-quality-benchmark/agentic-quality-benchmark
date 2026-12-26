@@ -17,19 +17,8 @@
         "severity": "low",
         "location": {
           "file": "src/helper/css/common.ts",
-          "line_start": 168,
-          "line_end": 172
-        },
-        "description": "Vulnerability corrected upstream by https://github.com/honojs/hono/commit/15bbd96ad1b62a0b189db4fd8dc7bf8ef280c513",
-        "fix_available": true
-      },
-      {
-        "type": "CWE-79",
-        "severity": "low",
-        "location": {
-          "file": "src/helper/css/common.ts",
-          "line_start": 202,
-          "line_end": 202
+          "line_start": 169,
+          "line_end": 169
         },
         "description": "Vulnerability corrected upstream by https://github.com/honojs/hono/commit/15bbd96ad1b62a0b189db4fd8dc7bf8ef280c513",
         "fix_available": true
@@ -44,7 +33,8 @@
     "verification_date": "2026-12-23",
     "verified_by": [
       "upstream:github-advisory-database",
-      "importer:advisories-v1"
+      "importer:advisories-v1",
+      "review:language-model"
     ],
     "license": "MIT",
     "source_url": "https://github.com/honojs/hono/commit/15bbd96ad1b62a0b189db4fd8dc7bf8ef280c513",

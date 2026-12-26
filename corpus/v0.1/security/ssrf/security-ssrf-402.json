@@ -17,18 +17,7 @@
         "severity": "medium",
         "location": {
           "file": "src/infra/net/ssrf.ts",
-          "line_start": 427,
-          "line_end": 428
-        },
-        "description": "Vulnerability corrected upstream by https://github.com/openclaw/openclaw/commit/c70f3d0dae52545e056eaa198bd4675b45f7f772",
-        "fix_available": true
-      },
-      {
-        "type": "CWE-918",
-        "severity": "medium",
-        "location": {
-          "file": "src/infra/net/ssrf.ts",
-          "line_start": 444,
+          "line_start": 445,
           "line_end": 445
         },
         "description": "Vulnerability corrected upstream by https://github.com/openclaw/openclaw/commit/c70f3d0dae52545e056eaa198bd4675b45f7f772",
@@ -44,7 +33,8 @@
     "verification_date": "2026-12-23",
     "verified_by": [
       "upstream:github-advisory-database",
-      "importer:advisories-v1"
+      "importer:advisories-v1",
+      "review:language-model"
     ],
     "license": "MIT",
     "source_url": "https://github.com/openclaw/openclaw/commit/c70f3d0dae52545e056eaa198bd4675b45f7f772",
@@ -59,8 +49,8 @@
     ],
     "location": {
       "file": "src/infra/net/ssrf.ts",
-      "line_start": 428,
-      "line_end": 444
+      "line_start": 462,
+      "line_end": 462
     },
     "summary": "OpenClaw: Trusted-host DNS checks could admit unspecified addresses"
   }

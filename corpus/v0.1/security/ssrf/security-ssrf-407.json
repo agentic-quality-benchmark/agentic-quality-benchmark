@@ -17,7 +17,7 @@
         "severity": "medium",
         "location": {
           "file": "ghost/core/core/server/lib/request-external.js",
-          "line_start": 141,
+          "line_start": 142,
           "line_end": 142
         },
         "description": "Vulnerability corrected upstream by https://github.com/TryGhost/Ghost/commit/9b7f2212970fade08ecbec543b405190471e38d4",
@@ -33,7 +33,8 @@
     "verification_date": "2026-12-23",
     "verified_by": [
       "upstream:github-advisory-database",
-      "importer:advisories-v1"
+      "importer:advisories-v1",
+      "review:language-model"
     ],
     "license": "MIT",
     "source_url": "https://github.com/TryGhost/Ghost/commit/9b7f2212970fade08ecbec543b405190471e38d4",

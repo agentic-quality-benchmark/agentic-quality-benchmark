@@ -97,8 +97,8 @@ describe('corpus v0.1', () => {
     const fixes = security.filter((s) => s.metadata.source.startsWith('ghsa:'));
     const beside = security.filter((s) => s.metadata.source.startsWith('stable-file:') && s.metadata.unchanged_since);
     const count = (list: CorpusSample[], language: string): number => list.filter((s) => s.language === language).length;
-    expect(beside.length).toBe(17);
-    expect(['typescript', 'java', 'go', 'python', 'javascript', 'rust'].map((l) => count(beside, l))).toEqual([4, 7, 6, 0, 0, 0]);
+    expect(beside.length).toBe(15);
+    expect(['typescript', 'java', 'go', 'python', 'javascript', 'rust'].map((l) => count(beside, l))).toEqual([4, 5, 6, 0, 0, 0]);
     const fixPaths = new Set(fixes.flatMap((s) => s.files.map((f) => `${repoOf(s)}:${f.path}`)));
     const perRepo = new Map<string, number>();
     for (const s of beside) {

@@ -17,7 +17,7 @@
         "severity": "critical",
         "location": {
           "file": "spring-webmvc/src/main/java/org/springframework/web/servlet/view/xslt/XsltView.java",
-          "line_start": 460,
+          "line_start": 465,
           "line_end": 465
         },
         "description": "Vulnerability corrected upstream by https://github.com/spring-projects/spring-framework/commit/692dbc9160de3b5de50ccedeee014716d0cedb7b",
@@ -33,7 +33,8 @@
     "verification_date": "2026-12-23",
     "verified_by": [
       "upstream:github-advisory-database",
-      "importer:advisories-v1"
+      "importer:advisories-v1",
+      "review:language-model"
     ],
     "license": "Apache-2.0",
     "source_url": "https://github.com/spring-projects/spring-framework/commit/692dbc9160de3b5de50ccedeee014716d0cedb7b",

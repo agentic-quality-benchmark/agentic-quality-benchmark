@@ -10,14 +10,16 @@
  *   - the CWE maps to a security category the corpus already has;
  *   - the fix changes exactly one existing source file, and nothing else but
  *     tests, documentation, changelogs and lock files;
- *   - the fix is at most three hunks, each narrow enough to point at;
+ *   - the fix is at most three hunks, each narrow, and at least one changed
+ *     line is a place to point at (see `labelChanges`);
  *   - the file is of moderate size and is fetched at the commit before the
  *     fix, and every line the patch shows is at the line the patch gives;
  *   - nothing in the file or its path names the advisory.
  *
- * One sample per advisory: the file before the fix, with one ground truth
- * issue per hunk at the lines the fix changed. Where a hunk only adds lines,
- * the issue is at the two lines the addition went between.
+ * One sample per advisory: the file before the fix, with a ground truth issue
+ * at each run of lines the fix removed or replaced. The rules are in
+ * advisory-rules.ts. Corrections from a review of the labels are read from
+ * `corpus/tools/advisory-overrides.json` and applied on top.
  *
  * The input is a snapshot written by `corpus/tools/fetch_advisories.py`. It
  * holds advisory metadata and patches; the code is fetched from each
@@ -27,6 +29,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import type { CorpusSample, Difficulty, GroundTruthIssue, Language, Severity } from '../types.js';
 import { parsePatch } from './bugsinpy.js';
@@ -35,6 +38,14 @@ import { applyFilePatch } from './patch-apply.js';
 import { PERMISSIVE_LICENSES, rustTestModule } from './swe-tasks.js';
 import { IMPORT_DATE, newReport, recordSample, shortHash, updateManifest, writeSample } from './common.js';
 import type { ImportReport } from './common.js';
+import {
+  applyOverride, categoryOf, changesOf, findGiveaway, isIncidentalPath, isTestPath, labelChanges, languageOf, readOverrides,
+} from './advisory-rules.js';
+
+export * from './advisory-rules.js';
+
+/** The reviewed corrections that ship with the repository */
+export const DEFAULT_OVERRIDES = fileURLToPath(new URL('../../../corpus/tools/advisory-overrides.json', import.meta.url));
 
 /** One row of the snapshot: an advisory and its fix commit. */
 export interface AdvisoryFix {
@@ -60,151 +71,7 @@ export interface AdvisoryFix {
   patch: string;
 }
 
-// ─── Which weakness classes are taken ───────────────────────────────────────
-
-/**
- * CWE id → the corpus category it belongs to and the `type` its ground truth
- * carries. Narrower ids are filed under the id the category already uses, as
- * the Juliet importer does (CWE-36 → CWE-22). A CWE that is not here has no
- * category in corpus v0.1, and its advisories are rejected.
- */
-export const CWE_CATEGORY: Readonly<Record<string, { category: string; type: string }>> = {
-  'CWE-22': { category: 'path-traversal', type: 'CWE-22' },
-  'CWE-23': { category: 'path-traversal', type: 'CWE-22' },
-  'CWE-36': { category: 'path-traversal', type: 'CWE-22' },
-  'CWE-77': { category: 'command-injection', type: 'CWE-78' },
-  'CWE-78': { category: 'command-injection', type: 'CWE-78' },
-  'CWE-79': { category: 'xss', type: 'CWE-79' },
-  'CWE-80': { category: 'xss', type: 'CWE-79' },
-  'CWE-89': { category: 'sql-injection', type: 'CWE-89' },
-  'CWE-90': { category: 'ldap-injection', type: 'CWE-90' },
-  'CWE-113': { category: 'http-response-splitting', type: 'CWE-113' },
-  'CWE-134': { category: 'format-string', type: 'CWE-134' },
-  'CWE-259': { category: 'hardcoded-secrets', type: 'CWE-798' },
-  'CWE-321': { category: 'hardcoded-secrets', type: 'CWE-798' },
-  'CWE-327': { category: 'crypto-weakness', type: 'CWE-327' },
-  'CWE-328': { category: 'crypto-weakness', type: 'CWE-328' },
-  'CWE-330': { category: 'crypto-weakness', type: 'CWE-330' },
-  'CWE-338': { category: 'crypto-weakness', type: 'CWE-338' },
-  'CWE-470': { category: 'unsafe-reflection', type: 'CWE-470' },
-  'CWE-601': { category: 'open-redirect', type: 'CWE-601' },
-  'CWE-643': { category: 'xpath-injection', type: 'CWE-643' },
-  'CWE-798': { category: 'hardcoded-secrets', type: 'CWE-798' },
-  'CWE-918': { category: 'ssrf', type: 'CWE-918' },
-};
-
-/**
- * The category of an advisory, or null. An advisory that names weaknesses of
- * two different categories is not taken: the importer cannot tell which of
- * them the changed lines are. Nor is one that also names a race or a memory
- * error: there the injection or traversal label is most likely a slip.
- */
-const OTHER_FAMILY = new Set(['CWE-119', 'CWE-120', 'CWE-125', 'CWE-190', 'CWE-362', 'CWE-366', 'CWE-415', 'CWE-416', 'CWE-476', 'CWE-787']);
-export function categoryOf(cwes: string[]): { category: string; type: string } | null {
-  if (cwes.some((c) => OTHER_FAMILY.has(c))) return null;
-  const mapped = cwes.map((c) => CWE_CATEGORY[c]).filter((m): m is { category: string; type: string } => Boolean(m));
-  if (mapped.length === 0 || mapped.some((m) => m.category !== mapped[0].category)) return null;
-  return mapped[0];
-}
-
 const SEVERITY: Record<string, Severity> = { low: 'low', medium: 'medium', moderate: 'medium', high: 'high', critical: 'critical' };
-
-// ─── Which changed files count ──────────────────────────────────────────────
-
-const LANGUAGE_BY_EXTENSION: Array<[RegExp, Language]> = [
-  [/\.tsx?$/, 'typescript'],
-  [/\.(js|jsx|mjs|cjs)$/, 'javascript'],
-  [/\.py$/, 'python'],
-  [/\.go$/, 'go'],
-  [/\.java$/, 'java'],
-  [/\.rs$/, 'rust'],
-];
-
-/** The language of a source file, or null when the importer does not take it. */
-export function languageOf(p: string): Language | null {
-  if (p.endsWith('.d.ts') || /\.min\.[cm]?js$/.test(p)) return null;
-  for (const [pattern, language] of LANGUAGE_BY_EXTENSION) if (pattern.test(p)) return language;
-  return null;
-}
-
-export const isTestPath = (p: string): boolean =>
-  /(^|\/)(tests?|__tests__|__mocks__|testing|testdata|test-?data|e2e|specs?|fixtures?|examples?|benches|fuzz|stories|playground|integration-tests?)\//i.test(p) ||
-  /\.(test|spec|stories|e2e|test-d)\.[cm]?[jt]sx?$/.test(p) ||
-  /_test\.(go|py|rs)$/.test(p) ||
-  /(^|\/)(test_[^/]*|conftest)\.py$/.test(p) ||
-  /(Tests?|IT|TestCase)\.java$/.test(p) ||
-  /(^|\/|_)tests?\.rs$/.test(p);
-
-/** Files a fix may change alongside the source file without blurring where the weakness was. */
-export const isIncidentalPath = (p: string): boolean =>
-  /\.(md|mdx|markdown|txt|rst|adoc|lock|snap)$/i.test(p) ||
-  /(^|\/)(CHANGELOG|CHANGES|NEWS|HISTORY|RELEASES|RELEASE_NOTES)(\.[a-z]+)?$/i.test(p) ||
-  /(^|\/)(\.changeset|changelog\.d|changes|newsfragments|docs?)\//.test(p) ||
-  /(^|\/)(package-lock\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml|yarn\.lock|Cargo\.lock|bun\.lockb?|go\.sum)$/.test(p);
-
-// ─── Does the file name its own advisory? ───────────────────────────────────
-
-const ANY_ADVISORY_ID = /CVE-\d{4}-\d{3,}|GHSA(-[0-9a-z]{4}){3}/i;
-const NEAR_WORDS = /vulnerab|exploit|CVE-/i;
-
-/**
- * What in a file would tell a reader that it is the subject of an advisory,
- * or null. An advisory id anywhere in the path or the text counts; the words
- * "vulnerab…", "exploit…" and "CVE-" count within `reach` lines of a hunk.
- */
-export function findGiveaway(filePath: string, lines: string[], hunks: Array<{ line_start: number; line_end: number }>, reach = 10): string | null {
-  const id = ANY_ADVISORY_ID.exec(filePath) ?? ANY_ADVISORY_ID.exec(lines.join('\n'));
-  if (id) return id[0];
-  for (const h of hunks) {
-    const from = Math.max(1, h.line_start - reach);
-    const to = Math.min(lines.length, h.line_end + reach);
-    for (let n = from; n <= to; n++) {
-      const word = NEAR_WORDS.exec(lines[n - 1]);
-      if (word) return word[0];
-    }
-  }
-  return null;
-}
-
-// ─── Hunks that only change imports or comments ─────────────────────────────
-
-/** The lines each hunk of one file adds, hunk by hunk, in patch order. */
-export function addedLinesByHunk(patch: string, filePath: string): string[][] {
-  const lines = patch.replace(/\r\n/g, '\n').split('\n');
-  let i = lines.findIndex((l) => l.startsWith('+++ ') && l.slice(4).trim().replace(/^b\//, '') === filePath);
-  const out: string[][] = [];
-  if (i < 0) return out;
-  for (i++; i < lines.length && !lines[i].startsWith('diff --git') && !lines[i].startsWith('--- '); i++) {
-    if (lines[i].startsWith('@@')) out.push([]);
-    else if (lines[i].startsWith('+') && out.length > 0) out[out.length - 1].push(lines[i].slice(1));
-  }
-  return out;
-}
-
-const IMPORT_LINE: Record<string, RegExp> = {
-  python: /^\s*(import\s+[\w.]+|from\s+[\w.]+\s+import\s)/,
-  typescript: /^\s*(import\s|(const|let|var)\s+[\w{}, ]+=\s*require\()/,
-  javascript: /^\s*(import\s|(const|let|var)\s+[\w{}, ]+=\s*require\()/,
-  go: /^\s*(import\s|(\w+\s+)?"[\w./-]+"\s*$)/,
-  java: /^import\s/,
-  rust: /^\s*(pub\s+)?use\s/,
-};
-
-const COMMENT_LINE: Record<string, RegExp> = { python: /^\s*#/ };
-const SLASH_COMMENT = /^\s*(\/\/|\/\*|\*\/|\*(\s|$))/;
-
-/**
- * True when a hunk changes nothing but import statements and comments. Such
- * a hunk comes with a fix (the new check needs a module, or a comment is
- * brought up to date) but is not where the weakness was, so it gets no
- * ground truth issue.
- */
-export function isImportOrCommentOnly(language: Language, removed: string[], added: string[]): boolean {
-  const imports = IMPORT_LINE[language];
-  const comment = COMMENT_LINE[language] ?? SLASH_COMMENT;
-  const changed = [...removed, ...added].filter((l) => l.trim() !== '');
-  return Boolean(imports) && changed.length > 0 && changed.every((l) => imports.test(l) || comment.test(l));
-}
 
 // ─── Import ─────────────────────────────────────────────────────────────────
 
@@ -228,6 +95,10 @@ export interface AdvisoriesImportOptions {
   maxHunkLines?: number;
   /** Most lines a hunk may add (default 30) */
   maxAddedLines?: number;
+  /** Most issues a sample may carry (default 3) */
+  maxIssues?: number;
+  /** Reviewed corrections, by advisory id (default: corpus/tools/advisory-overrides.json; null for none) */
+  overridesFile?: string | null;
   /** Number of the first sample id in each category (default 401) */
   firstId?: number;
   /** Fetch a URL as text; null when it does not exist. Injectable for tests. */
@@ -276,6 +147,8 @@ export async function importAdvisories(options: AdvisoriesImportOptions): Promis
   const maxHunks = options.maxHunks ?? 3;
   const maxHunkLines = options.maxHunkLines ?? 15;
   const maxAddedLines = options.maxAddedLines ?? 30;
+  const maxIssues = options.maxIssues ?? 3;
+  const overrides = readOverrides(options.overridesFile === undefined ? DEFAULT_OVERRIDES : options.overridesFile ?? undefined);
 
   const report = newReport('advisories');
 
@@ -310,6 +183,11 @@ export async function importAdvisories(options: AdvisoriesImportOptions): Promis
       continue;
     }
     seen.add(row.ghsa_id);
+    const override = overrides[row.ghsa_id];
+    if (override?.drop) {
+      reject('left out after a review of its label');
+      continue;
+    }
     if (!/^[0-9a-f]{40}$/.test(row.parent) || !/^[0-9a-f]{40}$/.test(row.fix_commit) || !/^[\w.-]+\/[\w.-]+$/.test(row.repo)) {
       reject('repository or commit id malformed');
       continue;
@@ -397,10 +275,8 @@ export async function importAdvisories(options: AdvisoriesImportOptions): Promis
         hunks = hunks.filter((h) => h.line_start < tests.start);
       }
     }
-    const additions = addedLinesByHunk(row.patch, target.path);
-    hunks = hunks.filter((h) => !isImportOrCommentOnly(language, h.removed.map((r) => r.text), additions[target.hunks.indexOf(h)] ?? []));
     if (hunks.length === 0) {
-      reject('fix changes only imports, comments or unit tests');
+      reject('fix changes only unit tests');
       continue;
     }
     if (hunks.some((h) => h.line_end - h.line_start + 1 > maxHunkLines)) {
@@ -420,25 +296,32 @@ export async function importAdvisories(options: AdvisoriesImportOptions): Promis
       reject('patch does not apply at the recorded lines of the fetched file');
       continue;
     }
-    const giveaway = findGiveaway(target.path, fileLines, hunks);
+    const kept = new Set(hunks.map((h) => target.hunks.indexOf(h)));
+    let labels = labelChanges(language, changesOf(row.patch, target.path).filter((c) => kept.has(c.hunk)), fileLines);
+    if (override) labels = applyOverride(labels, override, row.ghsa_id);
+    if (labels.length === 0 || labels.length > maxIssues) {
+      reject(labels.length === 0 ? 'no changed line is a place to point at' : `fix changes more than ${maxIssues} places`);
+      continue;
+    }
+    const giveaway = findGiveaway(target.path, fileLines, [...hunks, ...labels]);
     if (giveaway || content.toLowerCase().includes(row.ghsa_id.toLowerCase()) || (row.cve_id && content.toLowerCase().includes(row.cve_id.toLowerCase()))) {
       reject('file or path names an advisory, or has a giveaway word near the changed lines');
       continue;
     }
 
     const fixUrl = `https://github.com/${row.repo}/commit/${row.fix_commit}`;
-    const issues: GroundTruthIssue[] = hunks.map((h) => ({
+    const issues: GroundTruthIssue[] = labels.map((l) => ({
       type: cwe.type,
       severity,
-      location: { file: target.path, line_start: h.line_start, line_end: Math.min(h.line_end, fileLines.length) },
+      location: { file: target.path, line_start: l.line_start, line_end: Math.min(l.line_end, fileLines.length) },
       description: `Vulnerability corrected upstream by ${fixUrl}`,
       fix_available: true,
     }));
-    const landed = applied.hunks[target.hunks.indexOf(hunks[0])];
+    const landed = applied.hunks[labels[0].hunk];
     const difficulty: Difficulty = fileLines.length < 120 ? 3 : fileLines.length < 300 ? 4 : 5;
     const summary = (row.summary ?? '').trim();
     accepted.push({
-      id: '', // numbered below, once the set for each category is known
+      id: override?.id ?? '', // an unreviewed sample is numbered below, once the set is known
       domain: 'security',
       category: cwe.category,
       language,
@@ -450,7 +333,7 @@ export async function importAdvisories(options: AdvisoriesImportOptions): Promis
         sourcing_method: 'historical_bugfix',
         human_verified: false,
         verification_date: IMPORT_DATE,
-        verified_by: VERIFIED_BY,
+        verified_by: override ? [...VERIFIED_BY, 'review:language-model'] : VERIFIED_BY,
         license: row.license,
         source_url: fixUrl,
         source_date: row.published,
@@ -467,14 +350,24 @@ export async function importAdvisories(options: AdvisoriesImportOptions): Promis
     for (const key of [language, cwe.category]) taken.set(key, (taken.get(key) ?? 0) + 1);
   }
 
-  // Ids follow the source name within a category, not the order of selection.
+  // A reviewed sample keeps the id it was reviewed under. The others are numbered after every
+  // id a review has used in their category, in the order of their source name.
   accepted.sort((a, b) => (a.metadata.source < b.metadata.source ? -1 : a.metadata.source > b.metadata.source ? 1 : 0));
   const nextId = new Map<string, number>();
+  for (const [ghsa, entry] of Object.entries(overrides)) {
+    const [, category, number] = /^security-(.+)-(\d{3})$/.exec(entry.id)!;
+    nextId.set(category, Math.max(nextId.get(category) ?? 0, parseInt(number, 10) + 1));
+    // the file of an advisory that a review left out
+    const file = path.join(options.corpusDir, 'security', category, `${entry.id}.json`);
+    if (entry.drop && fs.existsSync(file) && fs.readFileSync(file, 'utf-8').includes(`"ghsa:${ghsa}@`)) fs.rmSync(file);
+  }
   const categories = new Set<string>();
   for (const sample of accepted) {
-    const n = nextId.get(sample.category) ?? options.firstId ?? 401;
-    nextId.set(sample.category, n + 1);
-    sample.id = `security-${sample.category}-${String(n).padStart(3, '0')}`;
+    if (!sample.id) {
+      const n = Math.max(nextId.get(sample.category) ?? 0, options.firstId ?? 401);
+      nextId.set(sample.category, n + 1);
+      sample.id = `security-${sample.category}-${String(n).padStart(3, '0')}`;
+    }
     categories.add(sample.category);
     recordSample(report, sample, writeSample(options.corpusDir, sample));
   }

@@ -17,19 +17,8 @@
         "severity": "medium",
         "location": {
           "file": "js/src/toggler.ts",
-          "line_start": 25,
-          "line_end": 26
-        },
-        "description": "Vulnerability corrected upstream by https://github.com/twbs/bootstrap/commit/9598cdc049926a161de7401d4ac05e091e6ed80d",
-        "fix_available": true
-      },
-      {
-        "type": "CWE-79",
-        "severity": "medium",
-        "location": {
-          "file": "js/src/toggler.ts",
           "line_start": 82,
-          "line_end": 83
+          "line_end": 82
         },
         "description": "Vulnerability corrected upstream by https://github.com/twbs/bootstrap/commit/9598cdc049926a161de7401d4ac05e091e6ed80d",
         "fix_available": true
@@ -44,7 +33,8 @@
     "verification_date": "2026-12-23",
     "verified_by": [
       "upstream:github-advisory-database",
-      "importer:advisories-v1"
+      "importer:advisories-v1",
+      "review:language-model"
     ],
     "license": "MIT",
     "source_url": "https://github.com/twbs/bootstrap/commit/9598cdc049926a161de7401d4ac05e091e6ed80d",
@@ -59,8 +49,8 @@
     ],
     "location": {
       "file": "js/src/toggler.ts",
-      "line_start": 26,
-      "line_end": 45
+      "line_start": 102,
+      "line_end": 103
     },
     "summary": "Bootstrap: The Toggler plugin turns sanitizer-approved `data-*` attributes into an executable inline event handler"
   }

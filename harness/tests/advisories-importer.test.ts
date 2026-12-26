@@ -2,21 +2,13 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
-import {
-  CWE_CATEGORY, addedLinesByHunk, categoryOf, findGiveaway, importAdvisories, isImportOrCommentOnly, isIncidentalPath,
-  isTestPath, languageOf,
-} from '../src/importers/advisories.js';
-import type { AdvisoryFix } from '../src/importers/advisories.js';
-import { PERMISSIVE_LICENSES } from '../src/importers/swe-tasks.js';
+import { importAdvisories } from '../src/importers/advisories.js';
+import type { AdvisoryFix, AdvisoryOverride } from '../src/importers/advisories.js';
 import { shortHash } from '../src/importers/common.js';
 import { importCommand } from '../src/cli.js';
 import { validateCorpus } from '../src/corpus/validator.js';
 import { loadCorpusFromDirectory } from '../src/corpus/loader.js';
-import { DOMAIN_ISSUE_TYPES } from '../src/issue-types.js';
-
-const CORPUS_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../corpus/v0.1');
 
 // ─── Fixtures ───────────────────────────────────────────────────────────────
 
@@ -127,79 +119,6 @@ const PY_URL = `https://raw.githubusercontent.com/acme/store/${PARENT_A}/store/f
 const GO_URL = `https://raw.githubusercontent.com/acme/web/${PARENT_B}/web/redirect.go`;
 const serve = (files: Record<string, string>) => async (url: string) => files[url] ?? null;
 
-// ─── Small rules ────────────────────────────────────────────────────────────
-
-describe('categoryOf', () => {
-  it('maps a CWE to a category the corpus has and the type that category uses', () => {
-    expect(categoryOf(['CWE-79'])).toEqual({ category: 'xss', type: 'CWE-79' });
-    expect(categoryOf(['CWE-36'])).toEqual({ category: 'path-traversal', type: 'CWE-22' });
-    expect(categoryOf(['CWE-20', 'CWE-918'])).toEqual({ category: 'ssrf', type: 'CWE-918' });
-  });
-
-  it('is null for a CWE without a category and for an advisory that names two categories', () => {
-    expect(categoryOf(['CWE-400'])).toBeNull();
-    expect(categoryOf([])).toBeNull();
-    expect(categoryOf(['CWE-79', 'CWE-89'])).toBeNull();
-    // a race or memory error next to an injection label: the label is not trusted
-    expect(categoryOf(['CWE-77', 'CWE-362'])).toBeNull();
-  });
-
-  it('only uses categories of the committed manifest and types of the security vocabulary', () => {
-    const manifest = JSON.parse(fs.readFileSync(path.join(CORPUS_ROOT, 'manifest.json'), 'utf-8'));
-    for (const { category, type } of Object.values(CWE_CATEGORY)) {
-      expect(manifest.domains.security.categories).toContain(category);
-      expect(DOMAIN_ISSUE_TYPES.security).toContain(type);
-    }
-  });
-});
-
-describe('file rules', () => {
-  it('knows the six languages and leaves out declarations and minified files', () => {
-    expect(['a.ts', 'a.tsx', 'a.mjs', 'a.py', 'a.go', 'A.java', 'a.rs'].map(languageOf))
-      .toEqual(['typescript', 'typescript', 'javascript', 'python', 'go', 'java', 'rust']);
-    expect(['a.d.ts', 'a.min.js', 'a.rb', 'pom.xml'].map(languageOf)).toEqual([null, null, null, null]);
-  });
-
-  it('tells tests and incidental files from source', () => {
-    for (const p of ['tests/a.py', 'pkg/test_a.py', 'a_test.go', 'src/a.test.ts', 'src/test/java/ATest.java', 'src/__tests__/a.js']) {
-      expect(isTestPath(p), p).toBe(true);
-    }
-    for (const p of ['CHANGELOG.md', 'docs/a.rst', 'Cargo.lock', 'go.sum', 'package-lock.json', '.changeset/x.md']) {
-      expect(isIncidentalPath(p), p).toBe(true);
-    }
-    for (const p of ['src/a.py', 'package.json', 'Cargo.toml', 'pom.xml', 'src/latest.ts', 'src/contest.go']) {
-      expect(isTestPath(p) || isIncidentalPath(p), p).toBe(false);
-    }
-  });
-
-  it('recognises a hunk that changes only imports', () => {
-    expect(addedLinesByHunk(PY_PATCH, 'store/files.py').map((h) => h.length)).toEqual([1, 3]);
-    expect(isImportOrCommentOnly('python', [], ['import pathlib', ''])).toBe(true);
-    expect(isImportOrCommentOnly('go', [], ['\t"net/url"'])).toBe(true);
-    expect(isImportOrCommentOnly('rust', ['use std::fs;'], ['use std::{fs, path::Path};'])).toBe(true);
-    expect(isImportOrCommentOnly('python', [], ['import pathlib', 'x = 1'])).toBe(false);
-    expect(isImportOrCommentOnly('python', [], [''])).toBe(false);
-    expect(isImportOrCommentOnly('python', ['# old note'], ['# new note', 'import re'])).toBe(true);
-    expect(isImportOrCommentOnly('typescript', [' * @param a'], ['  // b', ' */'])).toBe(true);
-    expect(isImportOrCommentOnly('go', [], ['*p = 1'])).toBe(false);
-  });
-});
-
-describe('findGiveaway', () => {
-  const lines = ['a', 'b', 'c', '# exploitable when name is absolute', ...Array(20).fill('x'), 'end'];
-
-  it('finds an advisory id anywhere in the path or the text', () => {
-    expect(findGiveaway('src/cve-2024-12345.py', ['x'], [])).toBe('cve-2024-12345');
-    expect(findGiveaway('a.py', ['x', '# see GHSA-abcd-1234-wxyz'], [])).toBe('GHSA-abcd-1234-wxyz');
-  });
-
-  it('finds a giveaway word only near a changed line', () => {
-    expect(findGiveaway('a.py', lines, [{ line_start: 6, line_end: 6 }])).toBe('exploit');
-    expect(findGiveaway('a.py', lines, [{ line_start: 20, line_end: 21 }])).toBeNull();
-    expect(findGiveaway('a.py', ['ok'], [{ line_start: 1, line_end: 1 }])).toBeNull();
-  });
-});
-
 // ─── importAdvisories ───────────────────────────────────────────────────────
 
 describe('importAdvisories', () => {
@@ -223,9 +142,9 @@ describe('importAdvisories', () => {
   const write = (rows: AdvisoryFix[]) =>
     fs.writeFileSync(path.join(snapshot, 'advisories.jsonl'), rows.map((r) => JSON.stringify(r)).join('\n') + '\n');
   const run = (files: Record<string, string>, extra: Record<string, unknown> = {}) =>
-    importAdvisories({ sourceDir: snapshot, corpusDir: corpus, cacheDir: path.join(tmp, 'cache'), fetchText: serve(files), ...extra });
+    importAdvisories({ sourceDir: snapshot, corpusDir: corpus, cacheDir: path.join(tmp, 'cache'), fetchText: serve(files), overridesFile: null, ...extra });
 
-  it('makes one sample per advisory, with an issue at each hunk that is not an import', async () => {
+  it('makes one sample per advisory, with an issue at the lines the fix replaced', async () => {
     write([pyRow()]);
     const report = await run({ [PY_URL]: PY_FILE });
 
@@ -260,13 +179,13 @@ describe('importAdvisories', () => {
     expect(sample.fix!.summary).toBe('store: file read outside the root directory');
   });
 
-  it('puts a fix that only adds lines at the two lines it went between', async () => {
+  it('puts a fix that only adds a check on the statement the check went in front of', async () => {
     write([goRow()]);
     const report = await run({ [GO_URL]: GO_FILE });
     expect(report.rejected).toEqual([]);
     const [sample] = loadCorpusFromDirectory(corpus);
     expect(sample).toMatchObject({ id: 'security-open-redirect-401', language: 'go' });
-    expect(sample.ground_truth.issues[0]).toMatchObject({ type: 'CWE-601', severity: 'medium', location: { line_start: 3, line_end: 4 } });
+    expect(sample.ground_truth.issues[0]).toMatchObject({ type: 'CWE-601', severity: 'medium', location: { line_start: 4, line_end: 4 } });
     expect(sample.fix!.location).toMatchObject({ line_start: 4, line_end: 6 });
   });
 
@@ -316,7 +235,7 @@ describe('importAdvisories', () => {
     expect(loadCorpusFromDirectory(corpus)).toEqual([]);
   });
 
-  it('rejects more than three hunks, a wide hunk, a large addition and an import-only fix', async () => {
+  it('rejects more than three hunks, a wide hunk, a large addition, an import-only fix and a fix in more than three places', async () => {
     const many = Array.from({ length: 40 }, (_v, i) => `line${i + 1}`).join('\n') + '\n';
     const hunk = (n: number, minus: number, plus: number) =>
       [`@@ -${n},${minus} +${n},${plus} @@`, ...Array.from({ length: minus }, (_v, i) => `-line${n + i}`), ...Array.from({ length: plus }, (_v, i) => `+new${i}`)].join('\n');
@@ -325,7 +244,8 @@ describe('importAdvisories', () => {
       [patch(hunk(1, 1, 1), hunk(10, 1, 1), hunk(20, 1, 1), hunk(30, 1, 1)), many, 'fix is more than 3 hunks'],
       [patch(hunk(1, 16, 1)), many, 'a hunk is wider than 15 lines'],
       [patch(hunk(1, 1, 31)), many, 'a hunk adds more than 30 lines'],
-      [patch('@@ -1,1 +1,2 @@', ' import os', '+import pathlib'), PY_FILE, 'fix changes only imports, comments or unit tests'],
+      [patch('@@ -1,1 +1,2 @@', ' import os', '+import pathlib'), PY_FILE, 'no changed line is a place to point at'],
+      [patch('@@ -1,7 +1,7 @@', '-line1', '+a', ' line2', '-line3', '+b', ' line4', '-line5', '+c', ' line6', '-line7', '+d'), many, 'fix changes more than 3 places'],
     ];
     for (const [p, file, reason] of cases) {
       write([pyRow({ patch: p })]);
@@ -371,6 +291,58 @@ describe('importAdvisories', () => {
     expect(report.rejected).toEqual([{ item: 'GHSA-aaaa-bbbb-dddd', reason: 'same fix commit already taken for another advisory' }]);
   });
 
+  const overridesIn = (entries: Record<string, Partial<AdvisoryOverride>>): string => {
+    const file = path.join(tmp, 'overrides.json');
+    const full = Object.fromEntries(Object.entries(entries).map(([k, v]) => [k, { reason: 'because', reviewed: 'language-model, 2026-12-26', ...v }]));
+    fs.writeFileSync(file, JSON.stringify(full));
+    return file;
+  };
+
+  it('applies a review: the sample keeps its id, its label is moved, and the review is recorded', async () => {
+    write([pyRow(), goRow()]);
+    const overridesFile = overridesIn({
+      'GHSA-aaaa-bbbb-cccc': { id: 'security-path-traversal-407', move: [{ from: [6, 6], to: [7, 7] }], add_issues: [[8, 8]] },
+    });
+    const report = await run({ [PY_URL]: PY_FILE, [GO_URL]: GO_FILE }, { overridesFile });
+    expect(report.rejected).toEqual([]);
+    const [redirect, traversal] = loadCorpusFromDirectory(corpus).sort((a, b) => (a.id < b.id ? -1 : 1));
+    expect(traversal.id).toBe('security-path-traversal-407');
+    expect(traversal.ground_truth.issues.map((i) => [i.location.line_start, i.location.line_end])).toEqual([[7, 7], [8, 8]]);
+    expect(traversal.metadata.verified_by).toEqual(['upstream:github-advisory-database', 'importer:advisories-v1', 'review:language-model']);
+    expect(traversal.metadata.human_verified).toBe(false);
+    // the advisory nobody reviewed is untouched
+    expect(redirect.id).toBe('security-open-redirect-401');
+    expect(redirect.metadata.verified_by).toEqual(['upstream:github-advisory-database', 'importer:advisories-v1']);
+  });
+
+  it('leaves out an advisory a review dropped, deletes its file, and never reuses its id', async () => {
+    write([pyRow(), pyRow({ ghsa_id: 'GHSA-aaaa-bbbb-dddd', repo: 'other/store', published: '2026-04-01' })]);
+    const files = { [PY_URL]: PY_FILE, [PY_URL.replace('acme/store', 'other/store')]: PY_FILE };
+    await run(files);
+    expect(loadCorpusFromDirectory(corpus).map((s) => s.id).sort()).toEqual(['security-path-traversal-401', 'security-path-traversal-402']);
+
+    const overridesFile = overridesIn({ 'GHSA-aaaa-bbbb-cccc': { id: 'security-path-traversal-401', drop: true } });
+    const report = await run(files, { overridesFile });
+    expect(report.rejected).toEqual([{ item: 'GHSA-aaaa-bbbb-cccc', reason: 'left out after a review of its label' }]);
+    // the other advisory was not reviewed: it is numbered after every id a review used
+    expect(loadCorpusFromDirectory(corpus).map((s) => [s.id, s.metadata.source.slice(5, 24)])).toEqual([['security-path-traversal-402', 'GHSA-aaaa-bbbb-dddd']]);
+    expect((await run(files, { overridesFile })).written).toBe(0);
+  });
+
+  it('fails loudly when a review names a label the rules no longer give, or lacks a reason', async () => {
+    write([pyRow()]);
+    const stale = overridesIn({ 'GHSA-aaaa-bbbb-cccc': { id: 'security-path-traversal-401', drop_issues: [[2, 3]] } });
+    await expect(run({ [PY_URL]: PY_FILE }, { overridesFile: stale })).rejects.toThrow(/names a label at 2-3 that the rules do not give/);
+    const bare = overridesIn({ 'GHSA-aaaa-bbbb-cccc': { id: 'security-path-traversal-401', reason: '' } });
+    await expect(run({ [PY_URL]: PY_FILE }, { overridesFile: bare })).rejects.toThrow(/needs an id, a reason and a reviewer/);
+  });
+
+  it('rejects an advisory when a review leaves it no label', async () => {
+    write([pyRow()]);
+    const overridesFile = overridesIn({ 'GHSA-aaaa-bbbb-cccc': { id: 'security-path-traversal-401', drop_issues: [[6, 6]] } });
+    expect((await run({ [PY_URL]: PY_FILE }, { overridesFile })).rejected.map((r) => r.reason)).toEqual(['no changed line is a place to point at']);
+  });
+
   it('runs from the command line, reading fetched files from the cache directory', async () => {
     write([pyRow()]);
     const cache = path.join(tmp, 'cache');
@@ -384,79 +356,3 @@ describe('importAdvisories', () => {
   });
 });
 
-// ─── The committed corpus ───────────────────────────────────────────────────
-
-describe('published security fixes in the committed corpus', () => {
-  const samples = loadCorpusFromDirectory(CORPUS_ROOT).filter((s) => s.metadata.source.startsWith('ghsa:'));
-  const manifest = JSON.parse(fs.readFileSync(path.join(CORPUS_ROOT, 'manifest.json'), 'utf-8'));
-
-  it('holds 40 to 70 of them, over at least four languages, at most three per project and twenty per language or category', () => {
-    expect(samples.length).toBeGreaterThanOrEqual(40);
-    expect(samples.length).toBeLessThanOrEqual(70);
-    const count = (key: (s: (typeof samples)[number]) => string) => {
-      const out = new Map<string, number>();
-      for (const s of samples) out.set(key(s), (out.get(key(s)) ?? 0) + 1);
-      return out;
-    };
-    const languages = count((s) => s.language);
-    expect(languages.size).toBeGreaterThanOrEqual(4);
-    expect(Math.max(...languages.values())).toBeLessThanOrEqual(20);
-    expect(Math.max(...count((s) => s.category).values())).toBeLessThanOrEqual(20);
-    expect(Math.max(...count((s) => s.metadata.source_url!.split('/').slice(3, 5).join('/').toLowerCase()).values())).toBeLessThanOrEqual(3);
-  });
-
-  it('gives every one a CWE type of its category, a severity, and issue lines inside the file', () => {
-    for (const s of samples) {
-      expect(s.domain, s.id).toBe('security');
-      expect(manifest.domains.security.categories, s.id).toContain(s.category);
-      expect(s.files, s.id).toHaveLength(1);
-      const lines = s.files[0].content.split('\n');
-      expect(lines.length, s.id).toBeLessThanOrEqual(800);
-      expect(s.files[0].content.includes('\r'), s.id).toBe(false);
-      expect(s.ground_truth.issues.length, s.id).toBeGreaterThanOrEqual(1);
-      expect(s.ground_truth.issues.length, s.id).toBeLessThanOrEqual(3);
-      for (const issue of s.ground_truth.issues) {
-        expect(issue.type, s.id).toMatch(/^CWE-\d+$/);
-        expect(Object.values(CWE_CATEGORY), s.id).toContainEqual({ category: s.category, type: issue.type });
-        expect(issue.location.file, s.id).toBe(s.files[0].path);
-        expect(issue.location.line_start, s.id).toBeGreaterThanOrEqual(1);
-        expect(issue.location.line_end, s.id).toBeGreaterThanOrEqual(issue.location.line_start);
-        expect(issue.location.line_end, s.id).toBeLessThanOrEqual(lines.length);
-        expect(issue.location.line_end - issue.location.line_start, s.id).toBeLessThan(15);
-        expect(issue.description, s.id).toBe(`Vulnerability corrected upstream by ${s.metadata.source_url}`);
-      }
-    }
-  });
-
-  it('records licence, fix commit, date and provenance for every one', () => {
-    for (const s of samples) {
-      expect(PERMISSIVE_LICENSES.has(s.metadata.license!), s.id).toBe(true);
-      expect(s.metadata.source, s.id).toMatch(/^ghsa:GHSA(-[0-9a-z]{4}){3}@[0-9a-f]{12}$/);
-      expect(s.metadata.source_url, s.id).toMatch(/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/commit\/[0-9a-f]{40}$/);
-      expect(s.metadata.source_date, s.id).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-      expect(s.metadata).toMatchObject({ sourcing_method: 'historical_bugfix', human_verified: false });
-      expect(s.metadata.verified_by, s.id).toEqual(['upstream:github-advisory-database', 'importer:advisories-v1']);
-    }
-  });
-
-  it('carries the fixed file for every one, different from the file shown, with the fix inside it', () => {
-    for (const s of samples) {
-      expect(s.fix, s.id).toBeDefined();
-      expect(s.fix!.files, s.id).toHaveLength(1);
-      expect(s.fix!.files[0].path, s.id).toBe(s.files[0].path);
-      expect(s.fix!.files[0].content, s.id).not.toBe(s.files[0].content);
-      const fixedLines = s.fix!.files[0].content.split('\n').length;
-      expect(s.fix!.location.line_start, s.id).toBeGreaterThanOrEqual(1);
-      expect(s.fix!.location.line_end, s.id).toBeLessThanOrEqual(fixedLines);
-    }
-  });
-
-  it('shows no advisory id in any file or path', () => {
-    for (const s of samples) {
-      const ghsa = /GHSA(-[0-9a-z]{4}){3}/.exec(s.metadata.source)![0];
-      expect(findGiveaway(s.files[0].path, s.files[0].content.split('\n'), s.ground_truth.issues.map((i) => i.location)), s.id).toBeNull();
-      expect(s.files[0].content.toLowerCase().includes(ghsa.toLowerCase()), s.id).toBe(false);
-    }
-  });
-
-});

@@ -39,7 +39,7 @@
         "severity": "medium",
         "location": {
           "file": "markup/goldmark/render_hooks.go",
-          "line_start": 448,
+          "line_start": 453,
           "line_end": 453
         },
         "description": "Vulnerability corrected upstream by https://github.com/gohugoio/hugo/commit/479fe6c654937a850b65e74551dc4e857d52898f",
@@ -55,7 +55,8 @@
     "verification_date": "2026-12-23",
     "verified_by": [
       "upstream:github-advisory-database",
-      "importer:advisories-v1"
+      "importer:advisories-v1",
+      "review:language-model"
     ],
     "license": "Apache-2.0",
     "source_url": "https://github.com/gohugoio/hugo/commit/479fe6c654937a850b65e74551dc4e857d52898f",

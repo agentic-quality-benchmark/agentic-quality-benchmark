@@ -17,17 +17,6 @@
         "severity": "medium",
         "location": {
           "file": "src/banks/registries/directory.py",
-          "line_start": 26,
-          "line_end": 27
-        },
-        "description": "Vulnerability corrected upstream by https://github.com/masci/banks/commit/a215f6d779966945c56e0af5abed1ae5916fd9d3",
-        "fix_available": true
-      },
-      {
-        "type": "CWE-22",
-        "severity": "medium",
-        "location": {
-          "file": "src/banks/registries/directory.py",
           "line_start": 44,
           "line_end": 44
         },
@@ -55,7 +44,8 @@
     "verification_date": "2026-12-23",
     "verified_by": [
       "upstream:github-advisory-database",
-      "importer:advisories-v1"
+      "importer:advisories-v1",
+      "review:language-model"
     ],
     "license": "MIT",
     "source_url": "https://github.com/masci/banks/commit/a215f6d779966945c56e0af5abed1ae5916fd9d3",
@@ -70,8 +60,8 @@
     ],
     "location": {
       "file": "src/banks/registries/directory.py",
-      "line_start": 27,
-      "line_end": 50
+      "line_start": 68,
+      "line_end": 69
     },
     "summary": "Banks: Path traversal in `DirectoryPromptRegistry.set()` allows arbitrary file write outside the registry root"
   }

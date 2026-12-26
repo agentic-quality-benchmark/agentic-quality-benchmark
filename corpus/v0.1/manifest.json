@@ -21,7 +21,7 @@
         "unsafe-reflection"
       ],
       "target_samples": 200,
-      "current_samples": 279,
+      "current_samples": 270,
       "status": "in-progress"
     },
     "defects": {
@@ -200,6 +200,6 @@
     "rust": "10%"
   },
   "total_target_samples": 1680,
-  "total_current_samples": 1215,
+  "total_current_samples": 1206,
   "held_out_percentage": 30
 }

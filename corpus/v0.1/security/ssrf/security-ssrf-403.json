@@ -17,17 +17,6 @@
         "severity": "high",
         "location": {
           "file": "jwt/jwks_client.py",
-          "line_start": 16,
-          "line_end": 17
-        },
-        "description": "Vulnerability corrected upstream by https://github.com/jpadilla/pyjwt/commit/0a795b8e1f6ef08f634aa7086fc41cc6d5ce3e56",
-        "fix_available": true
-      },
-      {
-        "type": "CWE-918",
-        "severity": "high",
-        "location": {
-          "file": "jwt/jwks_client.py",
           "line_start": 118,
           "line_end": 120
         },
@@ -44,7 +33,8 @@
     "verification_date": "2026-12-23",
     "verified_by": [
       "upstream:github-advisory-database",
-      "importer:advisories-v1"
+      "importer:advisories-v1",
+      "review:language-model"
     ],
     "license": "MIT",
     "source_url": "https://github.com/jpadilla/pyjwt/commit/0a795b8e1f6ef08f634aa7086fc41cc6d5ce3e56",
@@ -59,8 +49,8 @@
     ],
     "location": {
       "file": "jwt/jwks_client.py",
-      "line_start": 17,
-      "line_end": 29
+      "line_start": 131,
+      "line_end": 135
     },
     "summary": "PyJWT: PyJWKClient follows redirects when fetching JWKS"
   }

@@ -91,7 +91,7 @@ export const DEFAULT_QUOTA: Record<Target, Quota> = {
   security: { typescript: 8, python: 4 },
 };
 
-/** Beside the published security fixes: per language, no more clean files than there are fixes (60 in all). */
+/** Beside the published security fixes: the most clean files per language. The fixes in the corpus cap it further. */
 export const DEFAULT_ADVISORY_QUOTA: Quota = { typescript: 18, python: 16, go: 12, java: 7, javascript: 5, rust: 2 };
 
 /** Most files from one project where no limit is set for the domain and language. */
@@ -268,11 +268,14 @@ export async function importStableFiles(options: StableFilesImportOptions): Prom
   const accepted: Record<Target, CorpusSample[]> = { defects: [], security: [] };
   const languages = [...new Set(rows.map((r) => r.language))].sort();
 
+  const fixesIn = (language: string): number =>
+    [...existing.security.flawed].filter(([key]) => key.startsWith(`${language}:`)).reduce((sum, [, n]) => sum + n, 0);
   for (const language of languages) {
     const left: Record<Pool, number> = {
       defects: quota.defects[language] ?? 0,
       security: quota.security[language] ?? 0,
-      advisory: (options.advisoryQuota ?? DEFAULT_ADVISORY_QUOTA)[language] ?? 0,
+      // Never more clean files beside the fixes than there are fixes of that language in the corpus
+      advisory: Math.min((options.advisoryQuota ?? DEFAULT_ADVISORY_QUOTA)[language] ?? 0, fixesIn(language)),
     };
     const open = (): boolean => left.defects + left.security + left.advisory > 0;
     const byRepo = new Map<string, StableFile[]>();
@@ -303,6 +306,8 @@ export async function importStableFiles(options: StableFilesImportOptions): Prom
     }
 
     // One file per project and round, so that no project dominates.
+    const hasFix = (repo: string): boolean =>
+      [...existing.security.flawed.keys()].some((key) => key.toLowerCase().endsWith(`:${repo.toLowerCase()}`));
     for (let progress = true; progress && open(); ) {
       progress = false;
       for (const repo of repos) {
@@ -314,6 +319,8 @@ export async function importStableFiles(options: StableFilesImportOptions): Prom
           const row = list.shift() as StableFile;
           const target: Target = row.domain ?? inCorpus(row) ?? (isSecurityPath(row.path) && left.security > 0 ? 'security' : 'defects');
           const pool: Pool = row.domain ? 'advisory' : target;
+          // A file beside a security fix is kept only while that fix is a sample in the corpus
+          if (row.domain && !hasFix(repo)) continue;
           if (left[pool] === 0 || count[target] >= limit[target]) continue;
           const text = await load(row);
           if (text === null) continue;

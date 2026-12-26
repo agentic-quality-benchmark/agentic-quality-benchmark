@@ -1,0 +1,489 @@
+{
+ "GHSA-27mw-82g8-phjj": {
+  "id": "security-xss-401",
+  "reason": "Confirmed. The header value is put into an attribute unescaped.",
+  "reviewed": "language-model, 2026-12-26"
+ },
+ "GHSA-2cv4-cqwr-gwf7": {
+  "id": "security-path-traversal-401",
+  "reason": "Confirmed. The rebuilt path is returned without a second test for a prefix.",
+  "reviewed": "language-model, 2026-12-26"
+ },
+ "GHSA-2mf3-mr2r-r4vf": {
+  "id": "security-path-traversal-402",
+  "drop_issues": [
+   [
+    15,
+    15
+   ]
+  ],
+  "reason": "Line 15 is the function signature, changed to add an option; the unchecked resolve is line 34.",
+  "reviewed": "language-model, 2026-12-26"
+ },
+ "GHSA-2v95-h47v-g4x9": {
+  "id": "security-ssrf-401",
+  "reason": "Confirmed. A backslash is not refused before the URL is split.",
+  "reviewed": "language-model, 2026-12-26"
+ },
+ "GHSA-3gg2-335m-rxc6": {
+  "id": "security-xss-402",
+  "drop_issues": [
+   [
+    202,
+    202
+   ]
+  ],
+  "move": [
+   {
+    "from": [
+     168,
+     172
+    ],
+    "to": [
+     169,
+     169
+    ]
+   }
+  ],
+  "reason": "One weakness labelled twice. The escape that looks only inside one value is line 169; line 202 is where the fix made up for it.",
+  "reviewed": "language-model, 2026-12-26"
+ },
+ "GHSA-3hhw-38pf-pxj6": {
+  "id": "security-path-traversal-403",
+  "move": [
+   {
+    "from": [
+     190,
+     190
+    ],
+    "to": [
+     191,
+     191
+    ]
+   }
+  ],
+  "reason": "The check was added at the top of the function; the unchecked open() is one line further down.",
+  "reviewed": "language-model, 2026-12-26"
+ },
+ "GHSA-3x93-p86w-5jvh": {
+  "id": "security-command-injection-401",
+  "drop_issues": [
+   [
+    8,
+    9
+   ]
+  ],
+  "reason": "One weakness: the command string built at 8-9 is run at 11. One label, at the exec call.",
+  "reviewed": "language-model, 2026-12-26"
+ },
+ "GHSA-4whp-jx7j-xvrm": {
+  "id": "security-xss-403",
+  "reason": "Confirmed. The class name is written unescaped.",
+  "reviewed": "language-model, 2026-12-26"
+ },
+ "GHSA-56qh-7rgp-wfgr": {
+  "id": "security-command-injection-402",
+  "drop_issues": [
+   [
+    164,
+    166
+   ]
+  ],
+  "reason": "One weakness, an incomplete list of refused git options. One label, at the list; the clone branch at 164-166 is part of the same check.",
+  "reviewed": "language-model, 2026-12-26"
+ },
+ "GHSA-6j45-w2wp-gg6g": {
+  "id": "security-path-traversal-404",
+  "move": [
+   {
+    "from": [
+     64,
+     64
+    ],
+    "to": [
+     62,
+     62
+    ]
+   }
+  ],
+  "reason": "The check was added after the existing, incomplete guard at line 62; the label goes on that guard.",
+  "reviewed": "language-model, 2026-12-26"
+ },
+ "GHSA-72p2-79fg-pvph": {
+  "id": "security-ssrf-402",
+  "reason": "Confirmed. The test does not cover unspecified addresses.",
+  "reviewed": "language-model, 2026-12-26"
+ },
+ "GHSA-72qq-p3r5-f7wq": {
+  "id": "security-xss-404",
+  "reason": "Confirmed. The URL is opened whatever its scheme.",
+  "reviewed": "language-model, 2026-12-26"
+ },
+ "GHSA-75mw-h36v-2jv7": {
+  "id": "security-xss-405",
+  "drop": true,
+  "reason": "The two labelled lines are right, but the same unescaped %s into HTML is at lines 111, 117, 176-177, 234-235 and 250, which the fix left alone. A tool that reports them would be counted wrong.",
+  "reviewed": "language-model, 2026-12-26"
+ },
+ "GHSA-75qf-886x-5xf2": {
+  "id": "security-path-traversal-405",
+  "drop_issues": [
+   [
+    172,
+    172
+   ]
+  ],
+  "move": [
+   {
+    "from": [
+     163,
+     166
+    ],
+    "to": [
+     163,
+     163
+    ]
+   }
+  ],
+  "reason": "Line 172 only returns the path. The four replaced lines are one write; the label goes on its first line.",
+  "reviewed": "language-model, 2026-12-26"
+ },
+ "GHSA-7cj7-rcw6-p68v": {
+  "id": "security-sql-injection-401",
+  "reason": "Confirmed. The key is put into a Cypher query (CWE-943 is the narrower class; the advisory also names CWE-89).",
+  "reviewed": "language-model, 2026-12-26"
+ },
+ "GHSA-7mfx-xg57-53c9": {
+  "id": "security-path-traversal-406",
+  "drop_issues": [
+   [
+    302,
+    304
+   ]
+  ],
+  "reason": "One weakness labelled twice: the weak check (47-52) and its call (302-304). The check is kept.",
+  "reviewed": "language-model, 2026-12-26"
+ },
+ "GHSA-7ph3-grqh-pv9v": {
+  "id": "security-sql-injection-402",
+  "drop": true,
+  "reason": "The fix swaps two arguments of a validation call. That is not SQL injection, and it cannot be seen without the function called.",
+  "reviewed": "language-model, 2026-12-26"
+ },
+ "GHSA-83rm-6c8r-g728": {
+  "id": "security-xss-406",
+  "reason": "Confirmed. Kept where the fix was made: the place a missing srcdoc test belongs. The file has no single line that is wrong.",
+  "reviewed": "language-model, 2026-12-26"
+ },
+ "GHSA-85gg-2gfq-q95m": {
+  "id": "security-path-traversal-407",
+  "reason": "Confirmed. The containment test is on the path as written, so a symlink passes.",
+  "reviewed": "language-model, 2026-12-26"
+ },
+ "GHSA-85h6-5m3v-gx37": {
+  "id": "security-xss-407",
+  "reason": "Confirmed. The message is returned unescaped. The same raw message is also an exported field of ByCLI (line 209), which the fix left alone.",
+  "reviewed": "language-model, 2026-12-26"
+ },
+ "GHSA-8q4p-mhxr-fq83": {
+  "id": "security-open-redirect-401",
+  "reason": "Confirmed. The offset leaves a backslash after the host unencoded.",
+  "reviewed": "language-model, 2026-12-26"
+ },
+ "GHSA-8r7q-r9mx-35rh": {
+  "id": "security-format-string-401",
+  "reason": "Confirmed. The message is passed as the format string.",
+  "reviewed": "language-model, 2026-12-26"
+ },
+ "GHSA-9ghw-48h5-v2w5": {
+  "id": "security-path-traversal-408",
+  "drop": true,
+  "reason": "The fix puts a new middleware in front of the proxy; the weakness is in what the proxy does with the path, which this file does not show.",
+  "reviewed": "language-model, 2026-12-26"
+ },
+ "GHSA-9jrq-w75r-8gcw": {
+  "id": "security-xss-408",
+  "drop": true,
+  "reason": "The replaced lines strip a query string, which is not the weakness; the real fix is an added normalisation whose need the file does not show.",
+  "reviewed": "language-model, 2026-12-26"
+ },
+ "GHSA-9v7f-9g4p-ffgj": {
+  "id": "security-ssrf-403",
+  "reason": "Confirmed. The request follows redirects.",
+  "reviewed": "language-model, 2026-12-26"
+ },
+ "GHSA-c947-3pg5-gm8q": {
+  "id": "security-command-injection-403",
+  "drop": true,
+  "reason": "The fix adds a quoting method for fish; nothing in this file shows the quoting, so the weakness cannot be judged from it.",
+  "reviewed": "language-model, 2026-12-26"
+ },
+ "GHSA-cjm2-j6cm-6p6m": {
+  "id": "security-open-redirect-402",
+  "reason": "Confirmed. The pattern does not cover a semicolon after the two dots.",
+  "reviewed": "language-model, 2026-12-26"
+ },
+ "GHSA-cxjq-mrr5-89rv": {
+  "id": "security-path-traversal-409",
+  "drop_issues": [
+   [
+    51,
+    51
+   ]
+  ],
+  "reason": "Line 51 is where a logger variable was added. The other label is the right place.",
+  "reviewed": "language-model, 2026-12-26"
+ },
+ "GHSA-f4vv-55c2-5789": {
+  "id": "security-hardcoded-secrets-401",
+  "drop": true,
+  "reason": "No secret is in this file: the fix changes which tokens authenticate (CWE-287). The hard-coded secret is in another file, and CWE-287 has no category in the corpus.",
+  "reviewed": "language-model, 2026-12-26"
+ },
+ "GHSA-fjwv-jf2v-j499": {
+  "id": "security-ssrf-404",
+  "reason": "Confirmed. Both URLs from the payload are fetched unchecked.",
+  "reviewed": "language-model, 2026-12-26"
+ },
+ "GHSA-fw8g-cg8f-9j28": {
+  "id": "security-xss-409",
+  "reason": "Confirmed. The label value is put into tick HTML unescaped.",
+  "reviewed": "language-model, 2026-12-26"
+ },
+ "GHSA-g2v6-rqmx-r4w6": {
+  "id": "security-xss-410",
+  "reason": "Confirmed. The pattern does not cover a carriage return.",
+  "reviewed": "language-model, 2026-12-26"
+ },
+ "GHSA-g366-23fw-ggp6": {
+  "id": "security-ssrf-405",
+  "reason": "Confirmed. Any external image URL is fetched.",
+  "reviewed": "language-model, 2026-12-26"
+ },
+ "GHSA-h5g6-xmh4-hc37": {
+  "id": "security-open-redirect-403",
+  "move": [
+   {
+    "from": [
+     117,
+     117
+    ],
+    "to": [
+     113,
+     113
+    ]
+   }
+  ],
+  "reason": "The check was added after the target is built; the label goes on the line that takes the path as the redirect target.",
+  "reviewed": "language-model, 2026-12-26"
+ },
+ "GHSA-hc8w-h2mf-hp59": {
+  "id": "security-command-injection-404",
+  "reason": "Confirmed. PowerShell command built with the image path.",
+  "reviewed": "language-model, 2026-12-26"
+ },
+ "GHSA-j839-gqq4-gf9j": {
+  "id": "security-xss-411",
+  "drop_issues": [
+   [
+    226,
+    226
+   ]
+  ],
+  "reason": "Line 226 is a declaration the fix moved up; the weak scheme test is line 213.",
+  "reviewed": "language-model, 2026-12-26"
+ },
+ "GHSA-j9v4-rhgr-4m5f": {
+  "id": "security-http-response-splitting-401",
+  "reason": "Confirmed. The request's Vary header is copied into the response.",
+  "reviewed": "language-model, 2026-12-26"
+ },
+ "GHSA-jj7h-c3hg-m23x": {
+  "id": "security-open-redirect-404",
+  "drop": true,
+  "reason": "The changed function decides whether a URL uses a secure transport; it does not redirect. Its class (CWE-183 or CWE-319) has no category in the corpus.",
+  "reviewed": "language-model, 2026-12-26"
+ },
+ "GHSA-m37j-52j7-pjw7": {
+  "id": "security-path-traversal-410",
+  "move": [
+   {
+    "from": [
+     179,
+     179
+    ],
+    "to": [
+     176,
+     176
+    ]
+   }
+  ],
+  "reason": "The first check was added after the path is joined at line 176; the label goes on the join. Line 284 is right.",
+  "reviewed": "language-model, 2026-12-26"
+ },
+ "GHSA-mcv8-8m8x-48pg": {
+  "id": "security-xss-412",
+  "drop_issues": [
+   [
+    448,
+    448
+   ]
+  ],
+  "reason": "Line 448 is where the URL is read; the unchecked write is line 453. The other two labels are right.",
+  "reviewed": "language-model, 2026-12-26"
+ },
+ "GHSA-mmpx-jh39-wrv6": {
+  "id": "security-xss-413",
+  "reason": "Confirmed. Inline content is served without a script policy.",
+  "reviewed": "language-model, 2026-12-26"
+ },
+ "GHSA-mxm6-v9r6-r94c": {
+  "id": "security-xss-414",
+  "reason": "Confirmed. Only the protocol is tested, and one attribute is not tested at all.",
+  "reviewed": "language-model, 2026-12-26"
+ },
+ "GHSA-p74g-f95m-7fx7": {
+  "id": "security-xss-415",
+  "reason": "Confirmed. The file is served inline unless asked otherwise. ServeUserIcon (57-61) does the same and was left alone.",
+  "reviewed": "language-model, 2026-12-26"
+ },
+ "GHSA-p8rw-8qj3-hf33": {
+  "id": "security-path-traversal-411",
+  "drop": true,
+  "reason": "The changed lines are an import and a docstring; the real fix is a new check on a field this file never mentions.",
+  "reviewed": "language-model, 2026-12-26"
+ },
+ "GHSA-pc63-qcmh-9cmg": {
+  "id": "security-path-traversal-412",
+  "reason": "Confirmed. The stylesheet location is used as given.",
+  "reviewed": "language-model, 2026-12-26"
+ },
+ "GHSA-phv8-wgjp-g4p9": {
+  "id": "security-path-traversal-413",
+  "drop": true,
+  "reason": "The fix overrides two methods inherited from a library; the weakness is in the library's defaults and is not visible in this file.",
+  "reviewed": "language-model, 2026-12-26"
+ },
+ "GHSA-pj28-6c95-2682": {
+  "id": "security-xss-416",
+  "move": [
+   {
+    "from": [
+     82,
+     83
+    ],
+    "to": [
+     82,
+     82
+    ]
+   }
+  ],
+  "reason": "Line 83 is the return of the incomplete test at line 82.",
+  "reviewed": "language-model, 2026-12-26"
+ },
+ "GHSA-pjvx-prjx-h659": {
+  "id": "security-path-traversal-414",
+  "reason": "Confirmed. The file name from cell metadata is used as given.",
+  "reviewed": "language-model, 2026-12-26"
+ },
+ "GHSA-q7m3-rhxg-7vxr": {
+  "id": "security-path-traversal-415",
+  "drop": true,
+  "reason": "The fix is one option on a parameter definition. The path is read and used in three other places, and nothing says which of them to point at.",
+  "reviewed": "language-model, 2026-12-26"
+ },
+ "GHSA-qqmf-gpg7-g8gw": {
+  "id": "security-unsafe-reflection-401",
+  "move": [
+   {
+    "from": [
+     160,
+     160
+    ],
+    "to": [
+     161,
+     161
+    ]
+   }
+  ],
+  "reason": "The check was added in front of two lines; the import by name is the second.",
+  "reviewed": "language-model, 2026-12-26"
+ },
+ "GHSA-rp95-xpg9-c2cq": {
+  "id": "security-open-redirect-405",
+  "reason": "Confirmed. The wildcard test does not cover an authority the parser could not read.",
+  "reviewed": "language-model, 2026-12-26"
+ },
+ "GHSA-vcx7-pfrh-mcfg": {
+  "id": "security-path-traversal-416",
+  "drop": true,
+  "reason": "The same unchecked file name is used in downloadFile (line 252), which the fix left alone. A tool that reports it would be counted wrong.",
+  "reviewed": "language-model, 2026-12-26"
+ },
+ "GHSA-vgf9-9mxx-hq54": {
+  "id": "security-path-traversal-417",
+  "reason": "Confirmed. The name cleaning leaves path characters in.",
+  "reviewed": "language-model, 2026-12-26"
+ },
+ "GHSA-vr5f-w35q-98jp": {
+  "id": "security-path-traversal-418",
+  "drop": true,
+  "reason": "The missing check is at the right place, but no file-system use of the value is visible in this file.",
+  "reviewed": "language-model, 2026-12-26"
+ },
+ "GHSA-vvr2-h2jp-838m": {
+  "id": "security-path-traversal-419",
+  "reason": "Confirmed. The path is joined to the root without a containment test.",
+  "reviewed": "language-model, 2026-12-26"
+ },
+ "GHSA-vxgm-5rmg-5w8g": {
+  "id": "security-ssrf-406",
+  "move": [
+   {
+    "from": [
+     100,
+     100
+    ],
+    "to": [
+     98,
+     98
+    ]
+   }
+  ],
+  "reason": "The redirect check was added inside the HTTP client literal; the label goes on the line that opens it.",
+  "reviewed": "language-model, 2026-12-26"
+ },
+ "GHSA-wg6q-6289-32hp": {
+  "id": "security-crypto-weakness-401",
+  "drop": true,
+  "reason": "The location is right, but the weakness is a signature check that passes when nothing was checked (CWE-347), not a broken algorithm. CWE-347 has no category in the corpus.",
+  "reviewed": "language-model, 2026-12-26"
+ },
+ "GHSA-wvp2-4qqp-4h3r": {
+  "id": "security-ssrf-407",
+  "reason": "Confirmed. Kept where the fix was made: the address falls through to 'not private' here. The mapped-address tests at 102-119, which run before normalisation, are an equally fair place to point.",
+  "reviewed": "language-model, 2026-12-26"
+ },
+ "GHSA-x8wg-4xgc-vr54": {
+  "id": "security-path-traversal-420",
+  "reason": "Confirmed. Both paths are built from a name and version taken as given.",
+  "reviewed": "language-model, 2026-12-26"
+ },
+ "GHSA-xxhq-69mf-w8cr": {
+  "id": "security-open-redirect-406",
+  "move": [
+   {
+    "from": [
+     4,
+     5
+    ],
+    "to": [
+     5,
+     5
+    ]
+   }
+  ],
+  "reason": "Line 4 is the signature, changed only to rename the parameter; the weak test is line 5.",
+  "reviewed": "language-model, 2026-12-26"
+ }
+}

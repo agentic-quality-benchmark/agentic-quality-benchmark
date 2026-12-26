@@ -17,18 +17,7 @@
         "severity": "medium",
         "location": {
           "file": "internal/integrations/ingestors/sns/sns.go",
-          "line_start": 67,
-          "line_end": 68
-        },
-        "description": "Vulnerability corrected upstream by https://github.com/hatchet-dev/hatchet/commit/2d211bce16e5022afaf95780de82dc30e0bcba98",
-        "fix_available": true
-      },
-      {
-        "type": "CWE-918",
-        "severity": "medium",
-        "location": {
-          "file": "internal/integrations/ingestors/sns/sns.go",
-          "line_start": 127,
+          "line_start": 128,
           "line_end": 128
         },
         "description": "Vulnerability corrected upstream by https://github.com/hatchet-dev/hatchet/commit/2d211bce16e5022afaf95780de82dc30e0bcba98",
@@ -39,7 +28,7 @@
         "severity": "medium",
         "location": {
           "file": "internal/integrations/ingestors/sns/sns.go",
-          "line_start": 149,
+          "line_start": 150,
           "line_end": 150
         },
         "description": "Vulnerability corrected upstream by https://github.com/hatchet-dev/hatchet/commit/2d211bce16e5022afaf95780de82dc30e0bcba98",
@@ -55,7 +44,8 @@
     "verification_date": "2026-12-23",
     "verified_by": [
       "upstream:github-advisory-database",
-      "importer:advisories-v1"
+      "importer:advisories-v1",
+      "review:language-model"
     ],
     "license": "MIT",
     "source_url": "https://github.com/hatchet-dev/hatchet/commit/2d211bce16e5022afaf95780de82dc30e0bcba98",
@@ -70,8 +60,8 @@
     ],
     "location": {
       "file": "internal/integrations/ingestors/sns/sns.go",
-      "line_start": 68,
-      "line_end": 94
+      "line_start": 155,
+      "line_end": 158
     },
     "summary": "Hatchet: SSRF via Unsigned UnsubscribeURL in SNS UnsubscribeConfirmation Handler"
   }
