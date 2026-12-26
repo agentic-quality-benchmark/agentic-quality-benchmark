@@ -53,6 +53,8 @@ class Child {
   busy = false;
   dead = false;
   usage: AdapterUsage | undefined;
+  /** Called with the adapter's version and resources as each reply reports them */
+  onState: (version: string | undefined, resources: unknown) => void = () => {};
   private nextId = 1;
   private pending = new Map<number, Pending>();
 
@@ -70,6 +72,7 @@ class Child {
       this.settle(reply.id);
       clearTimeout(waiting.timer);
       if (reply.usage && typeof reply.usage === 'object') this.usage = reply.usage as AdapterUsage;
+      this.onState(reply.version, reply.resources);
       if (reply.ok) {
         waiting.resolve(reply.result);
       } else {
@@ -167,8 +170,16 @@ export async function startProcessAdapter(spec: string, options: ProcessAdapterO
   let isSetUp = false;
   let restarts = 0;
 
+  let resources: unknown = null;
+  /** Set once the first child has described the adapter */
+  const proxy: { adapter?: AQBToolAdapter } = {};
+
   const spawn = async (): Promise<{ child: Child; description: HostDescription }> => {
     const child = new Child(hostPath, execArgv);
+    child.onState = (version, declared) => {
+      if (proxy.adapter && typeof version === 'string') proxy.adapter.version = version;
+      if (declared) resources = declared;
+    };
     child.busy = true;
     children.push(child);
     child.proc.on('exit', () => {
@@ -210,6 +221,7 @@ export async function startProcessAdapter(spec: string, options: ProcessAdapterO
     await Promise.all(children.filter((c) => !c.dead).map((c) => c.call(op, undefined, options.startTimeoutMs ?? 60_000)));
   };
 
+  resources = description.resources;
   const adapter: AQBToolAdapter & { isolation: 'child-process'; restarts: () => number } = {
     name: description.name,
     version: description.version,
@@ -234,7 +246,8 @@ export async function startProcessAdapter(spec: string, options: ProcessAdapterO
       }
     },
   };
-  if (description.resources) adapter.declareResources = () => description.resources as DeclaredResources;
+  proxy.adapter = adapter;
+  if (description.resources) adapter.declareResources = () => resources as DeclaredResources;
   if (description.has.verifyClaim) {
     adapter.verifyClaim = (receipt: Receipt) => dispatch('verifyClaim', receipt) as Promise<ReceiptAnswer>;
   }

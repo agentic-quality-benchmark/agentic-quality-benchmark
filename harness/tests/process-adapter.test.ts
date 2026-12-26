@@ -48,6 +48,13 @@ describe('process adapter', () => {
     expect(adapter.isolation).toBe('child-process');
   });
 
+  it('picks up a version and resources the adapter only knows after setup()', async () => {
+    const adapter = await start();
+    await adapter.setup!();
+    expect(adapter.version).toBe('1.2.4');
+    expect(adapter.declareResources?.()).toEqual({ tools: ['found-in-setup'], network: false });
+  });
+
   it('runs analyze() in another process and returns its findings', async () => {
     const adapter = await start();
     const pid = await pidOf(adapter);

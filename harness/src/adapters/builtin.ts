@@ -2,7 +2,7 @@
  * Built-in adapters and adapter loading for the CLI.
  *
  * The registry starts empty. The CLI resolves `--adapter <value>` here:
- *   - a built-in name (eslint, semgrep, axe, claude-cli) is constructed and registered;
+ *   - a built-in name (eslint, semgrep, axe, aqe, claude-cli) is constructed and registered;
  *     `claude-cli:<model>` picks the model, e.g. claude-cli:sonnet;
  *   - a path to a module (./my-adapter.ts) is imported and registered;
  *   - a name that exists only as a stub is refused with the reason.
@@ -23,6 +23,7 @@ import { SemgrepAdapter } from './semgrep-adapter.js';
 import { AxeAdapter } from './axe-adapter.js';
 import { ClaudeCliAdapter } from './claude-cli-adapter.js';
 import { BlindGuessAdapter } from './blind-adapter.js';
+import { AQEAdapter } from './aqe-adapter.js';
 import { startProcessAdapter } from './process-adapter.js';
 import type { ProcessAdapterOptions } from './process-adapter.js';
 
@@ -48,6 +49,10 @@ export const BUILTIN_ADAPTERS: Record<string, BuiltinAdapterInfo> = {
     description: 'Built-in static HTML accessibility checks (not axe-core)',
     create: () => new AxeAdapter(),
   },
+  aqe: {
+    description: 'Agentic QE security scan (needs `aqe` in PATH); security domain, JavaScript and TypeScript, no model',
+    create: () => new AQEAdapter(),
+  },
   'claude-cli': {
     description: 'A model through the Claude Code CLI (needs `claude` signed in); claude-cli:<model> picks the model',
     create: () => new ClaudeCliAdapter(),
@@ -56,7 +61,6 @@ export const BUILTIN_ADAPTERS: Record<string, BuiltinAdapterInfo> = {
 
 /** Names that exist in the source tree but cannot be run from the CLI, and why. */
 export const UNAVAILABLE_ADAPTERS: Record<string, string> = {
-  aqe: 'the AQE adapter is a stub that returns no findings; it is not runnable yet',
   'llm-raw':
     'the llm-raw adapter needs an LLM call function; wrap it in a module and pass its path, ' +
     'e.g. --adapter ./my-llm-adapter.ts',

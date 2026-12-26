@@ -82,8 +82,8 @@ describe('aqb run, spawned', () => {
   }, 30_000);
 
   it('exits 3 with the reason for a stub adapter', () => {
-    const r = run(['run', '-a', 'aqe', '-c', corpusDir]);
+    const r = run(['run', '-a', 'llm-raw', '-c', corpusDir]);
     expect(r.code).toBe(3);
-    expect(r.stderr).toMatch(/stub/);
+    expect(r.stderr).toMatch(/not available/);
   }, 30_000);
 });

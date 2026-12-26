@@ -5,7 +5,12 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 export default {
   name: 'faulty',
   version: '1.2.3',
-  declareResources: () => ({ tools: [], network: false }),
+  declareResources() {
+    return { tools: this.version === '1.2.3' ? [] : ['found-in-setup'], network: false };
+  },
+  async setup() {
+    this.version = '1.2.4';
+  },
   async analyze(sample) {
     const text = sample.files[0]?.content ?? '';
     if (text.includes('EXIT')) process.exit(7);

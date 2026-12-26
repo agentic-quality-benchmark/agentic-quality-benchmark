@@ -28,6 +28,9 @@ export interface HostReply {
   /** The adapter's own verdict on whether the error is worth a retry, when it gave one */
   transient?: boolean;
   usage?: unknown;
+  /** The adapter's version and declared resources now: both can change in setup() or as it runs */
+  version?: string;
+  resources?: unknown;
 }
 
 /** What the harness learns about the adapter when the child has loaded it. */
@@ -73,18 +76,19 @@ async function handle(request: HostRequest): Promise<unknown> {
   }
 }
 
-function usage(): unknown {
+/** What the harness keeps up to date after every call. */
+function state(): Pick<HostReply, 'usage' | 'version' | 'resources'> {
   try {
-    return adapter?.getUsage?.();
+    return { usage: adapter?.getUsage?.(), version: adapter?.version, resources: adapter?.declareResources?.() ?? null };
   } catch {
-    return undefined;
+    return {};
   }
 }
 
 if (typeof process.send === 'function') {
   process.on('message', (message: HostRequest) => {
     handle(message).then(
-      (result) => process.send!({ id: message.id, ok: true, result: result ?? null, usage: usage() } satisfies HostReply),
+      (result) => process.send!({ id: message.id, ok: true, result: result ?? null, ...state() } satisfies HostReply),
       (err: unknown) => {
         const marked = (err as { transient?: unknown } | null)?.transient;
         process.send!({
@@ -92,7 +96,7 @@ if (typeof process.send === 'function') {
           ok: false,
           error: err instanceof Error ? err.message : String(err),
           ...(typeof marked === 'boolean' ? { transient: marked } : {}),
-          usage: usage(),
+          ...state(),
         } satisfies HostReply);
       },
     );

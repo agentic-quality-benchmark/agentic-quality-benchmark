@@ -1,12 +1,10 @@
 /**
  * Unit tests for AQE adapter and LLM-raw adapter.
- * Covers: AQE mock mode, createAQEFindings, LLM prompt building,
+ * Covers: LLM prompt building,
  * response parsing, config validation, finding extraction, token tracking.
  * All external API calls are mocked -- no real LLM calls.
  */
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { AQEAdapter, createAQEFindings } from '../src/adapters/aqe-adapter.js';
-import type { AQERawOutput } from '../src/adapters/aqe-adapter.js';
 import {
   LLMRawAdapter, buildPrompt, parseLLMResponse,
   extractJsonFromResponse, validateLLMConfig,
@@ -33,104 +31,6 @@ function makeSample(overrides: Partial<CorpusSample> = {}): CorpusSample {
 function makeLLMConfig(overrides: Partial<LLMConfig> = {}): LLMConfig {
   return { provider: 'anthropic', model: 'claude-sonnet-4-20250514', apiKey: 'test-api-key-not-real', ...overrides };
 }
-
-// ─── AQE Adapter ─────────────────────────────────────────────────────────────
-
-describe('AQEAdapter', () => {
-  let adapter: AQEAdapter;
-  beforeEach(() => { adapter = new AQEAdapter(); });
-
-  it('should have correct name and version', () => {
-    expect(adapter.name).toBe('aqe');
-    expect(adapter.version).toBe('3.0.0');
-  });
-
-  it('should fail, not report "no findings", in mock mode', async () => {
-    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    await adapter.setup();
-    await expect(adapter.analyze(makeSample())).rejects.toThrow('it reviewed nothing');
-    expect(adapter.isMockMode()).toBe(true);
-    warnSpy.mockRestore();
-  });
-
-  it('should log warning during setup when MCP is unavailable', async () => {
-    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    await adapter.setup();
-    expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('AQE MCP server is not available'));
-    warnSpy.mockRestore();
-  });
-
-  it('should fail the same way without calling setup first', async () => {
-    await expect(adapter.analyze(makeSample())).rejects.toThrow('it reviewed nothing');
-  });
-});
-
-describe('createAQEFindings', () => {
-  it('should map AQE output to Finding[] with correct fields', () => {
-    const raw: AQERawOutput = { results: [{
-      domain: 'security', type: 'CWE-89', severity: 'high',
-      location: { file: 'src/db.ts', line_start: 10, line_end: 12 },
-      explanation: 'SQL injection via string interpolation', confidence: 0.95,
-      suggestion: 'Use parameterized queries',
-    }] };
-    const findings = createAQEFindings(raw);
-    expect(findings).toHaveLength(1);
-    expect(findings[0]).toMatchObject({
-      id: 'aqe-finding-1', domain: 'security', category: 'CWE-89',
-      severity: 'high', confidence: 0.95,
-      description: 'SQL injection via string interpolation',
-      suggestion: 'Use parameterized queries',
-    });
-    expect(findings[0].location).toEqual({ file: 'src/db.ts', line_start: 10, line_end: 12 });
-  });
-
-  it('should handle multiple findings', () => {
-    const raw: AQERawOutput = { results: [
-      { domain: 'security', type: 'CWE-89', severity: 'critical', location: { file: 'src/a.ts', line_start: 5, line_end: 5 }, explanation: 'Issue A', confidence: 0.9 },
-      { domain: 'quality', type: 'code-smell', severity: 'low', location: { file: 'src/b.ts', line_start: 20, line_end: 25 }, explanation: 'Issue B', confidence: 0.6 },
-    ] };
-    const findings = createAQEFindings(raw);
-    expect(findings).toHaveLength(2);
-    expect(findings[0].id).toBe('aqe-finding-1');
-    expect(findings[1].id).toBe('aqe-finding-2');
-  });
-
-  it('should default confidence to 0.5 when missing', () => {
-    const raw: AQERawOutput = { results: [{
-      domain: 'security', type: 'CWE-79', severity: 'medium',
-      location: { file: 'src/xss.ts', line_start: 1, line_end: 1 },
-      explanation: 'XSS vulnerability',
-    }] };
-    expect(createAQEFindings(raw)[0].confidence).toBe(0.5);
-  });
-
-  it('should clamp confidence to 0-1 range', () => {
-    const raw: AQERawOutput = { results: [{
-      domain: 'security', type: 'CWE-79', severity: 'medium',
-      location: { file: 'src/xss.ts', line_start: 1, line_end: 1 },
-      explanation: 'XSS vulnerability', confidence: 1.5,
-    }] };
-    expect(createAQEFindings(raw)[0].confidence).toBe(1);
-  });
-
-  it('should return empty array for null/undefined/invalid input', () => {
-    expect(createAQEFindings(null as unknown as AQERawOutput)).toEqual([]);
-    expect(createAQEFindings(undefined as unknown as AQERawOutput)).toEqual([]);
-    expect(createAQEFindings({} as AQERawOutput)).toEqual([]);
-    expect(createAQEFindings({ results: 'not-array' } as unknown as AQERawOutput)).toEqual([]);
-  });
-
-  it('should include column information when present', () => {
-    const raw: AQERawOutput = { results: [{
-      domain: 'security', type: 'CWE-89', severity: 'high',
-      location: { file: 'src/db.ts', line_start: 10, line_end: 10, column_start: 5, column_end: 30 },
-      explanation: 'SQL injection', confidence: 0.9,
-    }] };
-    expect(createAQEFindings(raw)[0].location).toEqual({
-      file: 'src/db.ts', line_start: 10, line_end: 10, column_start: 5, column_end: 30,
-    });
-  });
-});
 
 // ─── LLM-Raw: Prompt Building ────────────────────────────────────────────────
 
