@@ -139,15 +139,34 @@ export function overlapWithPublic(heldOut: CorpusSample[], publicSamples: Corpus
  * Candidates that overlap the public corpus are dropped. The rest are put in
  * an order that depends on the key, and the first `limit` are taken, so the
  * choice can be repeated by the key's holder and guessed by nobody else.
+ *
+ * With `share`, the set is given the public corpus's mix instead: of each kind
+ * of sample (domain, origin, clean or flawed) it takes at most `share` times
+ * as many as the public corpus holds, and none of a kind the public corpus
+ * lacks. A set with another mix scores differently for that reason alone.
  */
-export function selectHeldOut(candidates: CorpusSample[], publicSamples: CorpusSample[], key: Buffer, limit?: number): CorpusSample[] {
+export function selectHeldOut(
+  candidates: CorpusSample[], publicSamples: CorpusSample[], key: Buffer, limit?: number, share?: number,
+): CorpusSample[] {
+  const kind = (s: CorpusSample) => `${s.domain}|${s.metadata.source.split(':')[0]}|${s.ground_truth.issues.length === 0 ? 'clean' : 'flawed'}`;
+  const room = new Map<string, number>();
+  if (share !== undefined) {
+    for (const s of publicSamples) room.set(kind(s), (room.get(kind(s)) ?? 0) + share);
+  }
   const overlapping = new Set(overlapWithPublic(candidates, publicSamples).map((line) => line.slice(0, line.indexOf(':'))));
   const rank = (s: CorpusSample) => createHmac('sha256', key).update(`select:${s.metadata.source}:${s.id}`).digest('hex');
   const ordered = candidates
     .filter((s) => !overlapping.has(s.id))
     .map((s) => ({ s, r: rank(s) }))
     .sort((a, b) => (a.r < b.r ? -1 : a.r > b.r ? 1 : 0))
-    .map(({ s }) => s);
+    .map(({ s }) => s)
+    .filter((s) => {
+      if (share === undefined) return true;
+      const left = room.get(kind(s)) ?? 0;
+      if (left < 1) return false;
+      room.set(kind(s), left - 1);
+      return true;
+    });
   return limit === undefined ? ordered : ordered.slice(0, limit);
 }
 

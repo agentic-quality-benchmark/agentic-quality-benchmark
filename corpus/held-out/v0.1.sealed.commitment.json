@@ -1,0 +1,19 @@
+{
+  "format": "aqb-held-out-1",
+  "samples": 415,
+  "clean_samples": 87,
+  "by_domain": {
+    "defects": 312,
+    "security": 103
+  },
+  "by_language": {
+    "go": 6,
+    "java": 138,
+    "python": 48,
+    "rust": 44,
+    "typescript": 179
+  },
+  "content_sha256": "10720cda00136d7e0cb6d47c81f25f004d8a924f10f182e3f2e9d491099b2bb2",
+  "sealed_sha256": "28ac085f995966fa36bd39d264cb7e795a3992b4d549c2e39f374df2023a629c",
+  "sealed_on": "2026-12-26"
+}

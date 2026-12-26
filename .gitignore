@@ -9,8 +9,11 @@ coverage/
 .vscode/settings.json
 
 # Held-out corpus (never committed to public repo)
+# Held-out samples are never committed in the clear; only the sealed file and its commitment are
 corpus/held-out/*
 !corpus/held-out/.gitkeep
+!corpus/held-out/*.sealed
+!corpus/held-out/*.sealed.commitment.json
 .claude-flow/
 .agentic-qe/
 

@@ -68,7 +68,7 @@ Commands:
   import-stable-files  Import long-unchanged project files as clean samples (--source, --corpus, --cache)
   import-advisories Import files as they were before a published security fix (--source, --corpus, --cache)
   held-out-keygen   Write a new key for a held-out set (--key)
-  held-out-select   Choose held-out samples from candidates, dropping public ones (--source, --corpus, --key, --output, --limit)
+  held-out-select   Choose held-out samples from candidates, dropping public ones (--source, --corpus, --key, --output, --share)
   held-out-seal     Seal samples into one encrypted file (--source, --corpus, --key, --output)
   held-out-open     Open a sealed set into an empty directory (--input, --key, --output)
   held-out-run      Run a tool on a sealed set; prints totals only (--input, --key, --adapter, --against)

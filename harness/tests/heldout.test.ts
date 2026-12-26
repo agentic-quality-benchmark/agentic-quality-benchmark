@@ -136,6 +136,22 @@ describe('choosing the set', () => {
   });
 });
 
+describe('choosing the set with the public mix', () => {
+  it('takes of each kind at most the given share of what the public corpus holds, and no other kind', () => {
+    const key = parseKey('ab'.repeat(32));
+    const contracts = publicSamples.filter((s) => s.domain === 'contracts');
+    const clean = contracts.filter((s) => s.ground_truth.issues.length === 0).length;
+    const candidates = [
+      ...contracts.map((s, i) => ({ ...s, id: `${s.id}-x`, files: s.files.map((f) => ({ ...f, content: `${f.content}\n// other ${i}\n` })) })),
+      { ...contracts[0], id: 'odd-1', domain: 'no-such-domain' as never, files: [{ path: 'a', content: 'unique one' }] },
+    ];
+    const chosen = selectHeldOut(candidates, publicSamples, key, undefined, 0.4);
+    expect(chosen.every((s) => s.domain === 'contracts')).toBe(true);
+    expect(chosen.filter((s) => s.ground_truth.issues.length === 0)).toHaveLength(Math.floor(clean * 0.4));
+    expect(chosen.filter((s) => s.ground_truth.issues.length > 0)).toHaveLength(Math.floor((contracts.length - clean) * 0.4));
+  });
+});
+
 describe('public against held-out', () => {
   it('flags a recall that is clearly better on public samples', () => {
     const [recall] = heldOutGap({ found: 80, missed: 20, clean: 50, clean_flagged: 5 }, { found: 40, missed: 60, clean: 50, clean_flagged: 5 });

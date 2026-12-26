@@ -2,7 +2,7 @@
  * `aqb held-out-*`: make, open and run against the sealed held-out set.
  *
  *   held-out-keygen --key <file>
- *   held-out-select --source <candidate samples dir> --corpus <public corpus dir> --key <file> --output <empty dir> [--limit N]
+ *   held-out-select --source <candidate samples dir> --corpus <public corpus dir> --key <file> --output <empty dir> [--limit N] [--share 0.5]
  *   held-out-seal   --source <plain samples dir> --corpus <public corpus dir> --key <file> --output <sealed file>
  *   held-out-open   --input <sealed file> --key <file> --output <empty dir>
  *   held-out-run    --input <sealed file> --key <file> --adapter <name> [--against <public results.json>]
@@ -83,7 +83,7 @@ function select(args: ParsedArgs): string {
   if (fs.existsSync(output) && fs.readdirSync(output).length > 0) throw new CliError(`Output directory is not empty: ${output}`, 2);
   const candidates = loadCorpusFromDirectory(need(args.source, '--source <candidate samples dir>'));
   const publicSamples = loadCorpusFromDirectory(need(args.corpus, '--corpus <public corpus dir>'));
-  const chosen = selectHeldOut(candidates, publicSamples, readKey(need(args.key, '--key <file>')), args.limit);
+  const chosen = selectHeldOut(candidates, publicSamples, readKey(need(args.key, '--key <file>')), args.limit, args.share);
   writePlain(output, chosen);
   return `Chose ${chosen.length} of ${candidates.length} candidates into ${output} (candidates already public were dropped).`;
 }

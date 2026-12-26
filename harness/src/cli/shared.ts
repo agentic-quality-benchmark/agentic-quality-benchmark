@@ -7,6 +7,8 @@ export interface ParsedArgs {
   cache?: string;
   /** File holding the held-out key */
   key?: string;
+  /** held-out-select: size of each kind of sample as a fraction of the public corpus's */
+  share?: number;
   runs?: number;
   sample?: number;
   concurrency?: number;
