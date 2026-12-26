@@ -1,0 +1,32 @@
+{
+  "id": "security-adversarial-negatives-219",
+  "domain": "security",
+  "category": "adversarial-negatives",
+  "language": "go",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "service/rbac/permission/user.go",
+      "content": "package permission\n\nconst (\n\t// GetUser ユーザー情報取得権限\n\tGetUser = Permission(\"get_user\")\n\t// RegisterUser 新規ユーザー登録権限\n\tRegisterUser = Permission(\"register_user\")\n\t// GetMe 自ユーザー情報取得権限\n\tGetMe = Permission(\"get_me\")\n\t// GetOIDCUserInfo 自ユーザー情報取得権限 (OIDC専用)\n\tGetOIDCUserInfo = Permission(\"get_oidc_userinfo\")\n\t// EditMe 自ユーザー情報変更権限\n\tEditMe = Permission(\"edit_me\")\n\t// ChangeMyIcon 自ユーザーアイコン変更権限\n\tChangeMyIcon = Permission(\"change_my_icon\")\n\t// ChangeMyPassword 自ユーザーパスワード変更権限\n\tChangeMyPassword = Permission(\"change_my_password\")\n\t// EditOtherUsers 他ユーザー情報変更権限\n\tEditOtherUsers = Permission(\"edit_other_users\")\n\t// GetUserQRCode ユーザーQRコード取得権限\n\tGetUserQRCode = Permission(\"get_user_qr_code\")\n\t// GetUserTag ユーザータグ取得権限\n\tGetUserTag = Permission(\"get_user_tag\")\n\t// EditUserTag ユーザータグ編集権限\n\tEditUserTag = Permission(\"edit_user_tag\")\n\t// GetUserGroup ユーザーグループ取得権限\n\tGetUserGroup = Permission(\"get_user_group\")\n\t// CreateUserGroup ユーザーグループ作成権限\n\tCreateUserGroup = Permission(\"create_user_group\")\n\t// CreateSpecialUserGroup 特殊ユーザーグループ作成権限\n\tCreateSpecialUserGroup = Permission(\"create_special_user_group\")\n\t// EditUserGroup ユーザーグループ編集権限\n\tEditUserGroup = Permission(\"edit_user_group\")\n\t// DeleteUserGroup ユーザーグループ削除権限\n\tDeleteUserGroup = Permission(\"delete_user_group\")\n\t// AllUserGroupsAdmin すべてのユーザーグループの編集/削除権限\n\tAllUserGroupsAdmin = Permission(\"edit_others_user_group\")\n\t// WebRTC WebRTC利用権限\n\tWebRTC = Permission(\"web_rtc\")\n\t// GetMySessions セッションリスト取得権限\n\tGetMySessions = Permission(\"get_my_sessions\")\n\t// DeleteMySessions セッション削除権限\n\tDeleteMySessions = Permission(\"delete_my_sessions\")\n\t// GetMyExternalAccount 外部ログインアカウント情報取得権限\n\tGetMyExternalAccount = Permission(\"get_my_external_account\")\n\t// EditMyExternalAccount 外部ログインアカウント情報編集権限\n\tEditMyExternalAccount = Permission(\"edit_my_external_account\")\n\t// GetUnread 未読メッセージ一覧の取得権限\n\tGetUnread = Permission(\"get_unread\")\n\t// DeleteUnread メッセージ既読化権限\n\tDeleteUnread = Permission(\"delete_unread\")\n\n\t// GetClipFolder クリップフォルダ取得権限\n\tGetClipFolder = Permission(\"get_clip_folder\")\n\t// CreateClipFolder クリップフォルダ作成権限\n\tCreateClipFolder = Permission(\"create_clip_folder\")\n\t// EditClipFolder クリップフォルダ編集権限\n\tEditClipFolder = Permission(\"edit_clip_folder\")\n\t// DeleteClipFolder クリップフォルダ削除権限\n\tDeleteClipFolder = Permission(\"delete_clip_folder\")\n)\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "stable-file:traPtitech/traQ:service/rbac/permission/user.go@b0d8aab2f652",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:project-history",
+      "importer:stable-files-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/traPtitech/traQ/blob/b0d8aab2f6527699efbe6c607212c7e9e8cd6297/service/rbac/permission/user.go",
+    "source_date": "2026-06-26",
+    "unchanged_since": "2024-06-25",
+    "unchanged_until": "2026-12-26"
+  }
+}
