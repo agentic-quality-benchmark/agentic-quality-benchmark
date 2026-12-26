@@ -6,7 +6,7 @@
 | **Initiative** | A score that is zero for guessing, and one rule for partial matches |
 | **Proposed By** | Mathew Beane (implemented in PR #7) |
 | **Date** | 2026-12-24 |
-| **Status** | Proposed |
+| **Status** | Accepted |
 
 ---
 
@@ -80,6 +80,7 @@ Each match now carries its `sample_id`, which the per-sample scoring needs.
 | Status | Approver | Date |
 |--------|----------|------|
 | Proposed | — | 2026-12-24 |
+| Accepted | Dragan Spiridonov | 2026-12-26 |
 
 ---
 

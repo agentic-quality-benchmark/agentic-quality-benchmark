@@ -6,7 +6,7 @@
 | **Initiative** | Evaluation Engine |
 | **Proposed By** | Architecture Team |
 | **Date** | 2026-03-09 |
-| **Status** | Proposed |
+| **Status** | Accepted |
 
 ---
 
@@ -280,6 +280,7 @@ Concurrency Pool (default: 4 slots)
 | Status | Approver | Date |
 |--------|----------|------|
 | Proposed | Architecture Team | 2026-03-09 |
+| Accepted | Dragan Spiridonov | 2026-12-26 |
 
 ---
 

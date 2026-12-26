@@ -6,7 +6,7 @@
 | **Initiative** | CLI and API Gateway |
 | **Proposed By** | Architecture Team |
 | **Date** | 2026-03-09 |
-| **Status** | Proposed |
+| **Status** | Accepted |
 
 > **Amended by [ADR-019](ADR-019-v0.1-corrections-to-scoring-corpus-and-isolation.md) (2026-12-24):** commands were added: `validate-corpus`, three importers, and `paired`, `stability`, `residual`, `receipt`.
 
@@ -357,6 +357,7 @@ AQB Evaluation: semgrep v1.60.0
 | Status | Approver | Date |
 |--------|----------|------|
 | Proposed | Architecture Team | 2026-03-09 |
+| Accepted | Dragan Spiridonov | 2026-12-26 |
 
 ---
 

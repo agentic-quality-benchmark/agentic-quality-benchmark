@@ -6,7 +6,7 @@
 | **Initiative** | Metrics and Scoring |
 | **Proposed By** | Architecture Team |
 | **Date** | 2026-03-09 |
-| **Status** | Proposed |
+| **Status** | Accepted |
 
 > **Amended by [ADR-019](ADR-019-v0.1-corrections-to-scoring-corpus-and-isolation.md) (2026-12-24):** fabrication rate is now clean samples with a finding over clean samples evaluated; cost is unknown, not zero, when unreported.
 
@@ -287,6 +287,7 @@ CI_upper = F1_{975}  (97.5th percentile)
 | Status | Approver | Date |
 |--------|----------|------|
 | Proposed | Architecture Team | 2026-03-09 |
+| Accepted | Dragan Spiridonov | 2026-12-26 |
 
 ---
 
