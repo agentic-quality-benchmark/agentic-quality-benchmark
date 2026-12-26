@@ -328,6 +328,20 @@ describe('importStableFiles', () => {
       beside('acme/h', 'internal/auth/gone.go', { until_date: '2021-12-31' }),
     ]);
     const options = { sourceDir: source, corpusDir: corpus, cacheDir: path.join(dir, 'cache'), fetchText: async (url: string) => contents.get(url) ?? null };
+    // Without the fix itself in the corpus, nothing beside it is taken
+    const alone = await importStableFiles({ ...options, quota: { defects: {}, security: {} }, advisoryQuota: { go: 10 } });
+    expect(alone.written).toBe(0);
+    const fix = (repo: string, n: number): void => {
+      const folder = path.join(corpus, 'security', 'xss');
+      fs.mkdirSync(folder, { recursive: true });
+      fs.writeFileSync(path.join(folder, `security-xss-40${n}.json`), JSON.stringify({
+        id: `security-xss-40${n}`, domain: 'security', category: 'xss', language: 'go', difficulty: 3,
+        files: [{ path: 'web/render.go', content: 'package web\n' }],
+        ground_truth: { issues: [{ type: 'CWE-79', severity: 'high', location: { file: 'web/render.go', line_start: 1, line_end: 1 }, description: 'd', fix_available: true }], false_positives: [] },
+        metadata: { source: `ghsa:GHSA-${n}@abc`, source_url: `https://github.com/${repo}/commit/abc` },
+      }));
+    };
+    ['acme/g', 'acme/g', 'acme/g', 'acme/n', 'acme/y', 'acme/h'].forEach((repo, n) => fix(repo, n + 1));
     const report = await importStableFiles({ ...options, quota: { defects: {}, security: {} }, advisoryQuota: { go: 10 } });
     // Three per project; a path that names no security concern and a span under two years are dropped.
     expect(read('security').map((s) => [s.id, s.language, s.files[0].path])).toEqual([
