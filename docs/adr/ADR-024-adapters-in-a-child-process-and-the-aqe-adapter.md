@@ -66,10 +66,10 @@ Two cases are errors of the sample, not empty reviews:
 
 "No findings" in either case would give an unread file the score of a clean review.
 
-First run, AQE 3.16.1 on the security domain of the 1,104-sample corpus (2026-12-26): 15 of 201
-samples analysed, 186 failed as unsupported language. Three findings, precision 0.50, recall
-0.017 with the failed samples' issues counted as missed, findings on 2 of the 9 clean samples it
-read.
+First run, AQE 3.16.1 on the security domain of the 1,206-sample corpus (2026-12-26): 40 of 270
+samples analysed, 230 failed as unsupported language. 34 findings, 3 of them matching a labelled
+issue: precision 0.088, recall 0.013 with the failed samples' issues counted as missed, findings
+on 3 of the 13 clean samples it read. The raw result is in `results/2026-12-26-aqe/`.
 
 ---
 

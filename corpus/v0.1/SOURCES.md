@@ -10,7 +10,7 @@ Every sample records its origin in `metadata.source`. There are seven origins.
 | SWE-rebench V2 | 296 | Rust 106, TypeScript 190 | the upstream project's licence, in `metadata.license` | the fixing pull request of each bug |
 | SWE-bench-Live MultiLang | 13 | Rust 3, TypeScript 10 | the upstream project's licence, in `metadata.license` | the fixing pull request of each bug |
 | GitHub Advisory Database | 53 | TypeScript 16, Go 13, Python 12, Java 5, JavaScript 5, Rust 2 | the upstream project's licence, in `metadata.license` | the advisory's CWE and its fix commit |
-| Long-unchanged project files | 136 | TypeScript 59, Python 36, Rust 28, Java 7, Go 6 | the upstream project's licence, in `metadata.license` | the project's history: no change in two years |
+| Long-unchanged project files | 134 | TypeScript 59, Python 36, Rust 28, Go 6, Java 5 | the upstream project's licence, in `metadata.license` | the project's history: no change in two years |
 
 The counts are those of the committed corpus; `manifest.json` holds the per-domain numbers.
 
@@ -284,9 +284,9 @@ What to keep in mind:
   four kept samples (path traversal 402 and 404, XSS 407 and 415); the overrides file says where.
 - **The file may hold other weaknesses.** Only the published one is in ground truth, so a correct
   report of another one counts against the tool.
-- **Few of these projects have a clean file beside them.** 17 clean files from 9 of the 52
+- **Few of these projects have a clean file beside them.** 15 clean files from 8 of the 45
   projects are in the security domain (see "Files beside the published security fixes" below),
-  which brings its share of clean samples to 60 of 279 (21.5%). For the other 43 projects, and
+  which brings its share of clean samples to 58 of 270 (21.5%). For the other 37 projects, and
   for every JavaScript, Rust and Python one, the project still gives the answer away.
 - **The fixed files and the summaries can name the advisory.** Five fixed files hold a CVE or
   GHSA id in a comment. Neither is shown in a detection run; the paired fix run shows the fixed
@@ -295,9 +295,9 @@ What to keep in mind:
 ## Long-unchanged project files
 
 The real bugs had no clean counterparts, so the fabrication rate was measured on constructed code
-only. These 136 samples are clean real code: one source file each. 119 are from the projects the
+only. These 134 samples are clean real code: one source file each. 119 are from the projects the
 Rust, TypeScript and Python bugs come from, so that a clean file cannot be told from a flawed one
-by its project, language or style; the other 17 are from the projects of the published security
+by its project, language or style; the other 15 are from the projects of the published security
 fixes and follow a different rule, described at the end of this section.
 
 A file is used only if all of this holds:
@@ -355,8 +355,9 @@ None of these six projects has a vulnerable file in the corpus.
 
 ### Files beside the published security fixes
 
-17 more clean files in the security domain come from the projects of the 60 published security
-fixes: 7 Java, 6 Go and 4 TypeScript, from 9 projects. For these the two-year rule is turned
+15 more clean files in the security domain come from the projects of the 53 published security
+fixes: 6 Go, 5 Java and 4 TypeScript, from 8 projects. A file is kept only while its project's
+fix is itself a sample, and per language there are never more such files than fixes. For these the two-year rule is turned
 round, because most of the advisories are from 2026 and "two years later" does not exist yet:
 
 - **The file did not change for the two years before the fix, and has not changed since.** It is
@@ -372,8 +373,8 @@ round, because most of the advisories are from 2026 and "two years later" does n
 - **Its path names a security concern.** The words are those above and also: valid, validate,
   validator(s), validation, guard(s), token(s), login, signin, sanitise, sanitiser, sanitization,
   xss, redirect(s), upload(s), tls, cert(s), certificate(s), security. A word counts only as a
-  whole word of the path, after splitting camelCase. 4 of the 17 files match
-  only the added words, and one of the 9 projects (vuejs/core) gave a file only because of them.
+  whole word of the path, after splitting camelCase. When 17 files were first taken, 4 of them
+  matched only the added words, and one project (vuejs/core) gave a file only because of them.
 - **The same exclusions, size limits and licences** as above, and also no file at the top of a
   repository, under `bin/`, or in third-party code a project repackages (`cglib`, `asm`,
   `objenesis`, `javapoet`).
@@ -391,6 +392,10 @@ at the first rule that removes it, in column order):
 | javascript | 5 | 4 | 4568 | 2570 | 4 | 974 | 951 | 69 | 0 | 0 | 0 |
 | rust | 2 | 2 | 719 | 235 | 2 | 108 | 356 | 18 | 0 | 0 | 0 |
 
+The table was measured on the first import of 60 fixes from 52 projects, which gave 17 files.
+After the label review dropped 13 fixes, the 3 files of one project went with its fix and one
+file from another project took a freed place: 15 files remain.
+
 8 of the 52 projects have less than two years of history before their fix. In 35 more no file
 passed every rule, most often because no file with such a path stayed unchanged. So the clean
 files cover Java, Go and TypeScript only. Python, JavaScript and Rust have none from these
@@ -401,7 +406,7 @@ Two years without a change is evidence that nobody found a defect, not proof tha
 
 ## Samples written for AQB in December 2026
 
-204 samples were written by a language model (Claude) on 2026-12-25: 190 that bring twelve thin
+213 samples were written by a language model (Claude), 204 of them on 2026-12-25: 190 that bring twelve thin
 domains to 25 samples each, and 14 clean security samples that give each security category a
 clean counterpart. They are marked `verified_by: ["author:language-model", "unreviewed"]`. Line
 numbers in their ground truth were computed from text anchors, not typed. A second model pass
@@ -434,7 +439,8 @@ rewritten without changing a line number. Imported project code keeps its own co
 
 - **Juliet and BugsInPy are public and old.** Language models have very likely seen both, and may
   have seen the fixes. A good score on these samples is weaker evidence than the same score on
-  code a model cannot have seen. The held-out set this benchmark plans does not exist yet.
+  code a model cannot have seen. The sealed held-out set (`corpus/held-out/`) is drawn from the same
+  public datasets, so it does not change this.
 - **The Rust and TypeScript bugs are public too**, and both source datasets are published for
   training and evaluating coding agents. Split a result on `metadata.source_date` to see how much
   of it comes from bugs older than the model.
@@ -443,8 +449,8 @@ rewritten without changing a line number. Imported project code keeps its own co
   upstream category (SWE-rebench V2) or is `medium` (SWE-bench-Live); it was not assessed.
 - **Clean real code is not made from fixed files.** A file with one bug fixed is not known to be
   free of others, here or for BugsInPy. The clean real code is the long-unchanged files above.
-- **No sample has been reviewed by a person.** `metadata.human_verified` is `false` on all 1,112.
-  On imported samples `verified_by` names the upstream dataset and the importer. On the 168
+- **No sample has been reviewed by a person.** `metadata.human_verified` is `false` on all 1,206.
+  On imported samples `verified_by` names the upstream dataset and the importer. On the 167
   samples written for AQB before December 2026, `verified_by` and `verification_date` hold placeholder role names
   (`aqb-team`, `domain-reviewer` and similar) and dates; no review took place, so their labels
   are unchecked. The schema requires both fields, which is why they are still there.
