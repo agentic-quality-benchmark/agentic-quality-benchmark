@@ -1,0 +1,31 @@
+{
+  "id": "defects-adversarial-negatives-306",
+  "domain": "defects",
+  "category": "adversarial-negatives",
+  "language": "python",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "luigi/configuration.py",
+      "content": "# -*- coding: utf-8 -*-\n#\n# Copyright 2012-2015 Spotify AB\n#\n# Licensed under the Apache License, Version 2.0 (the \"License\");\n# you may not use this file except in compliance with the License.\n# You may obtain a copy of the License at\n#\n# http://www.apache.org/licenses/LICENSE-2.0\n#\n# Unless required by applicable law or agreed to in writing, software\n# distributed under the License is distributed on an \"AS IS\" BASIS,\n# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n# See the License for the specific language governing permissions and\n# limitations under the License.\n#\n\n\"\"\"\nluigi.configuration provides some convenience wrappers around Python's\nConfigParser to get configuration options from config files.\n\nThe default location for configuration files is luigi.cfg (or client.cfg) in the current\nworking directory, then /etc/luigi/client.cfg.\n\nConfiguration has largely been superseded by parameters since they can\ndo essentially everything configuration can do, plus a tighter integration\nwith the rest of Luigi.\n\nSee :doc:`/configuration` for more info.\n\"\"\"\n\nimport logging\nimport os\nimport warnings\n\ntry:\n    from ConfigParser import ConfigParser, NoOptionError, NoSectionError\nexcept ImportError:\n    from configparser import ConfigParser, NoOptionError, NoSectionError\n\n\nclass LuigiConfigParser(ConfigParser):\n    NO_DEFAULT = object()\n    _instance = None\n    _config_paths = [\n        '/etc/luigi/client.cfg',  # Deprecated old-style global luigi config\n        '/etc/luigi/luigi.cfg',\n        'client.cfg',  # Deprecated old-style local luigi config\n        'luigi.cfg',\n    ]\n    if 'LUIGI_CONFIG_PATH' in os.environ:\n        config_file = os.environ['LUIGI_CONFIG_PATH']\n        if not os.path.isfile(config_file):\n            warnings.warn(\"LUIGI_CONFIG_PATH points to a file which does not exist. Invalid file: {path}\".format(path=config_file))\n        else:\n            _config_paths.append(config_file)\n\n    @classmethod\n    def add_config_path(cls, path):\n        cls._config_paths.append(path)\n        cls.reload()\n\n    @classmethod\n    def instance(cls, *args, **kwargs):\n        \"\"\" Singleton getter \"\"\"\n        if cls._instance is None:\n            cls._instance = cls(*args, **kwargs)\n            loaded = cls._instance.reload()\n            logging.getLogger('luigi-interface').info('Loaded %r', loaded)\n\n        return cls._instance\n\n    @classmethod\n    def reload(cls):\n        # Warn about deprecated old-style config paths.\n        deprecated_paths = [p for p in cls._config_paths if os.path.basename(p) == 'client.cfg' and os.path.exists(p)]\n        if deprecated_paths:\n            warnings.warn(\"Luigi configuration files named 'client.cfg' are deprecated if favor of 'luigi.cfg'. \" +\n                          \"Found: {paths!r}\".format(paths=deprecated_paths),\n                          DeprecationWarning)\n\n        return cls.instance().read(cls._config_paths)\n\n    def _get_with_default(self, method, section, option, default, expected_type=None, **kwargs):\n        \"\"\"\n        Gets the value of the section/option using method.\n\n        Returns default if value is not found.\n\n        Raises an exception if the default value is not None and doesn't match the expected_type.\n        \"\"\"\n        try:\n            return method(self, section, option, **kwargs)\n        except (NoOptionError, NoSectionError):\n            if default is LuigiConfigParser.NO_DEFAULT:\n                raise\n            if expected_type is not None and default is not None and \\\n               not isinstance(default, expected_type):\n                raise\n            return default\n\n    def get(self, section, option, default=NO_DEFAULT, **kwargs):\n        return self._get_with_default(ConfigParser.get, section, option, default, **kwargs)\n\n    def getboolean(self, section, option, default=NO_DEFAULT):\n        return self._get_with_default(ConfigParser.getboolean, section, option, default, bool)\n\n    def getint(self, section, option, default=NO_DEFAULT):\n        return self._get_with_default(ConfigParser.getint, section, option, default, int)\n\n    def getfloat(self, section, option, default=NO_DEFAULT):\n        return self._get_with_default(ConfigParser.getfloat, section, option, default, float)\n\n    def getintdict(self, section):\n        try:\n            return dict((key, int(value)) for key, value in self.items(section))\n        except NoSectionError:\n            return {}\n\n    def set(self, section, option, value=None):\n        if not ConfigParser.has_section(self, section):\n            ConfigParser.add_section(self, section)\n\n        return ConfigParser.set(self, section, option, value)\n\n\ndef get_config():\n    \"\"\"\n    Convenience method (for backwards compatibility) for accessing config singleton.\n    \"\"\"\n    return LuigiConfigParser.instance()\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "stable-file:spotify/luigi:luigi/configuration.py@3c90bcdac63d",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:project-history",
+      "importer:stable-files-v1"
+    ],
+    "license": "Apache-2.0",
+    "source_url": "https://github.com/spotify/luigi/blob/3c90bcdac63d978dbdaeae408420e22b963c9863/luigi/configuration.py",
+    "source_date": "2016-04-11",
+    "unchanged_until": "2018-05-09"
+  }
+}

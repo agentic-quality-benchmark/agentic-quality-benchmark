@@ -4,12 +4,13 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { gitBlobId, importStableFiles, isSecurityPath } from '../src/importers/stable-files.js';
+import { gitBlobId, importStableFiles, isAdvisoryPath, isSecurityPath } from '../src/importers/stable-files.js';
 import type { StableFile } from '../src/importers/stable-files.js';
 import { commentLines, findVerdictWords, pathWords, verdictWordWarnings } from '../src/corpus/tells.js';
 import { loadCorpusFromDirectory, loadManifest } from '../src/corpus/loader.js';
 import { validateCorpus, validateSample } from '../src/corpus/validator.js';
 import { MIN_ADVERSARIAL_RATIO } from '../src/corpus/rules.js';
+import { SampleMetadataSchema } from '../src/schemas.js';
 import type { CorpusSample } from '../src/types.js';
 
 const CORPUS_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../corpus/v0.1');
@@ -90,11 +91,34 @@ describe('corpus v0.1', () => {
     }
   });
 
-  it('holds more than 20 samples in every domain but the clean-code stress set', () => {
+  it('holds clean files beside the published security fixes, unchanged for two years before and up to the fetch', () => {
+    const security = samples.filter((s) => s.domain === 'security');
+    const repoOf = (s: CorpusSample): string => /github\.com\/([^/]+\/[^/]+)\//.exec(s.metadata.source_url ?? '')?.[1] ?? '';
+    const fixes = security.filter((s) => s.metadata.source.startsWith('ghsa:'));
+    const beside = security.filter((s) => s.metadata.source.startsWith('stable-file:') && s.metadata.unchanged_since);
+    const count = (list: CorpusSample[], language: string): number => list.filter((s) => s.language === language).length;
+    expect(beside.length).toBe(15);
+    expect(['typescript', 'java', 'go', 'python', 'javascript', 'rust'].map((l) => count(beside, l))).toEqual([4, 5, 6, 0, 0, 0]);
+    const fixPaths = new Set(fixes.flatMap((s) => s.files.map((f) => `${repoOf(s)}:${f.path}`)));
+    const perRepo = new Map<string, number>();
+    for (const s of beside) {
+      expect(fixes.some((f) => repoOf(f) === repoOf(s) && f.language === s.language), s.id).toBe(true);
+      expect(fixPaths.has(`${repoOf(s)}:${s.files[0].path}`), s.id).toBe(false);
+      expect(count(beside, s.language), s.language).toBeLessThanOrEqual(count(fixes, s.language));
+      perRepo.set(repoOf(s), (perRepo.get(repoOf(s)) ?? 0) + 1);
+      const days = (Date.parse(s.metadata.source_date as string) - Date.parse(s.metadata.unchanged_since as string)) / 86_400_000;
+      expect(days, s.id).toBeGreaterThanOrEqual(730);
+      expect((s.metadata.unchanged_until as string) >= (s.metadata.source_date as string), s.id).toBe(true);
+      expect(isAdvisoryPath(s.files[0].path), s.id).toBe(true);
+    }
+    expect(Math.max(...perRepo.values())).toBeLessThanOrEqual(3);
+  });
+
+  it('holds more than 20 samples in every domain', () => {
     const counts = new Map<string, number>();
     for (const s of samples) counts.set(s.domain, (counts.get(s.domain) ?? 0) + 1);
     for (const [domain, count] of counts) {
-      if (domain !== 'fabrication-stress-test') expect(count, domain).toBeGreaterThan(20);
+      expect(count, domain).toBeGreaterThan(20);
     }
   });
 
@@ -116,6 +140,27 @@ describe('corpus v0.1', () => {
       const clean = mine.filter((s) => s.ground_truth.issues.length === 0);
       expect(clean.length, language).toBeGreaterThan(0);
       expect(clean.length / mine.length, language).toBeGreaterThan(0.1);
+    }
+  });
+
+  it('holds at least 30 clean real Python files, no project giving more than 10 or more than its bugs', () => {
+    const python = samples.filter((s) => s.domain === 'defects' && s.language === 'python');
+    const repoOf = (s: CorpusSample): string => /github\.com\/([^/]+\/[^/]+)\//.exec(s.metadata.source_url ?? '')?.[1] ?? '';
+    const tally = (list: CorpusSample[]): Map<string, number> => {
+      const counts = new Map<string, number>();
+      for (const s of list) counts.set(repoOf(s), (counts.get(repoOf(s)) ?? 0) + 1);
+      return counts;
+    };
+    const clean = python.filter((s) => s.metadata.source.startsWith('stable-file:'));
+    const bugs = tally(python.filter((s) => s.metadata.source.startsWith('bugsinpy')));
+    expect(clean.length).toBe(35);
+    for (const [repo, count] of tally(clean)) {
+      expect(bugs.get(repo) ?? 0, repo).toBeGreaterThan(0);
+      expect(count, repo).toBeLessThanOrEqual(Math.min(10, Math.max(4, bugs.get(repo) ?? 0)));
+    }
+    for (const s of clean) {
+      const days = (Date.parse(s.metadata.unchanged_until as string) - Date.parse(s.metadata.source_date as string)) / 86_400_000;
+      expect(days, s.id).toBeGreaterThanOrEqual(730);
     }
   });
 
@@ -188,6 +233,9 @@ describe('importStableFiles', () => {
     expect(isSecurityPath('src/auth/tokenStore.ts')).toBe(true);
     expect(isSecurityPath('src/PasswordField.tsx')).toBe(true);
     expect(isSecurityPath('src/author/tokenizer.ts')).toBe(false);
+    expect(isAdvisoryPath('pkg/tls/CertStore.go')).toBe(true);
+    expect(isAdvisoryPath('src/author/tokenizer.ts')).toBe(false);
+    expect(isSecurityPath('pkg/tls/generate.go')).toBe(false);
   });
 
   it('writes a clean sample with the evidence in its metadata', async () => {
@@ -228,6 +276,91 @@ describe('importStableFiles', () => {
     fs.rmSync(path.join(corpus, 'defects'), { recursive: true });
     await run({ defects: { typescript: 10 }, security: {} });
     expect(read('defects').map((s) => s.files[0].path).sort()).toEqual(['src/a1.ts', 'src/a2.ts', 'src/a3.ts', 'src/a4.ts', 'src/b1.ts']);
+  });
+
+  it('lets a domain and language have its own per-project limit, bounded by the project\'s flawed samples', async () => {
+    const flawed = (id: string, repo: string): void => {
+      const folder = path.join(corpus, 'defects', 'null-deref');
+      fs.mkdirSync(folder, { recursive: true });
+      fs.writeFileSync(path.join(folder, `${id}.json`), JSON.stringify({
+        id, domain: 'defects', category: 'null-deref', language: 'typescript', difficulty: 2,
+        files: [{ path: 'src/x.ts', content: 'x\n' }],
+        ground_truth: { issues: [{ type: 'null-deref' }], false_positives: [] },
+        metadata: { source: `swe-x:${id}`, source_url: `https://github.com/${repo}/blob/abc/src/x.ts` },
+      }));
+    };
+    for (let i = 0; i < 6; i++) flawed(`defects-null-deref-90${i}`, 'acme/a');
+    const names = (repo: string, n: number): StableFile[] => Array.from({ length: n }, (_, i) => row(repo, `src/${repo.slice(-1)}${i}.ts`));
+    write([...names('acme/a', 9), ...names('acme/b', 9)]);
+    const options = { sourceDir: source, corpusDir: corpus, cacheDir: path.join(dir, 'cache'), fetchText: async (url: string) => contents.get(url) ?? null };
+    await importStableFiles({ ...options, quota: { defects: { typescript: 50 }, security: {} }, maxPerRepo: { defects: { typescript: 8 } } });
+    const perRepo = (repo: string): number => read('defects').filter((s) => s.metadata.source.includes(`:${repo}:`)).length;
+    // acme/a has 6 flawed samples, acme/b none: 6 and the base limit of 4.
+    expect([perRepo('acme/a'), perRepo('acme/b')]).toEqual([6, 4]);
+  });
+
+  it('keeps the id of a sample already in the corpus and numbers new ones after the highest', async () => {
+    write([row('acme/m', 'src/m.ts'), row('acme/z', 'src/z.ts')]);
+    await run();
+    const before = read('defects').map((s) => [s.id, s.files[0].path]);
+    expect(before).toEqual([['defects-adversarial-negatives-201', 'src/m.ts'], ['defects-adversarial-negatives-202', 'src/z.ts']]);
+    // A hand-written sample holds the next number; a project that sorts first arrives later.
+    const folder = path.join(corpus, 'defects', 'adversarial-negatives');
+    const other = { ...read('defects')[0], id: 'defects-adversarial-negatives-203', metadata: { ...read('defects')[0].metadata, source: 'synthetic' } };
+    fs.writeFileSync(path.join(folder, `${other.id}.json`), JSON.stringify(other));
+    write([row('acme/a', 'src/a.ts'), row('acme/m', 'src/a-first.ts'), row('acme/m', 'src/m.ts'), row('acme/z', 'src/z.ts')]);
+    const report = await run({ defects: { typescript: 3 }, security: {} });
+    expect(report.written).toBe(1);
+    expect(report.unchanged).toBe(2);
+    const after = read('defects').filter((s) => s.metadata.source !== 'synthetic').map((s) => [s.id, s.files[0].path]);
+    expect(after).toEqual([...before, ['defects-adversarial-negatives-204', 'src/a.ts']]);
+  });
+
+  it('takes a file listed beside a security fix into the security domain, with the span it was checked over', async () => {
+    const beside = (repo: string, filePath: string, extra: Partial<StableFile> = {}): StableFile => row(repo, filePath, {
+      language: 'go', domain: 'security', since_commit: 'c'.repeat(40), since_date: '2020-01-05', base_date: '2022-01-10', until_date: '2024-02-01', ...extra,
+    });
+    write([
+      beside('acme/g', 'internal/auth/verify.go'),
+      beside('acme/g', 'internal/session/store.go'), beside('acme/g', 'pkg/crypto/a.go'), beside('acme/g', 'pkg/crypto/b.go'),
+      beside('acme/n', 'internal/render/list.go'),
+      beside('acme/y', 'internal/auth/young.go', { since_date: '2021-06-01' }),
+      beside('acme/h', 'internal/auth/gone.go', { until_date: '2021-12-31' }),
+    ]);
+    const options = { sourceDir: source, corpusDir: corpus, cacheDir: path.join(dir, 'cache'), fetchText: async (url: string) => contents.get(url) ?? null };
+    // Without the fix itself in the corpus, nothing beside it is taken
+    const alone = await importStableFiles({ ...options, quota: { defects: {}, security: {} }, advisoryQuota: { go: 10 } });
+    expect(alone.written).toBe(0);
+    const fix = (repo: string, n: number): void => {
+      const folder = path.join(corpus, 'security', 'xss');
+      fs.mkdirSync(folder, { recursive: true });
+      fs.writeFileSync(path.join(folder, `security-xss-40${n}.json`), JSON.stringify({
+        id: `security-xss-40${n}`, domain: 'security', category: 'xss', language: 'go', difficulty: 3,
+        files: [{ path: 'web/render.go', content: 'package web\n' }],
+        ground_truth: { issues: [{ type: 'CWE-79', severity: 'high', location: { file: 'web/render.go', line_start: 1, line_end: 1 }, description: 'd', fix_available: true }], false_positives: [] },
+        metadata: { source: `ghsa:GHSA-${n}@abc`, source_url: `https://github.com/${repo}/commit/abc` },
+      }));
+    };
+    ['acme/g', 'acme/g', 'acme/g', 'acme/n', 'acme/y', 'acme/h'].forEach((repo, n) => fix(repo, n + 1));
+    const report = await importStableFiles({ ...options, quota: { defects: {}, security: {} }, advisoryQuota: { go: 10 } });
+    // Three per project; a path that names no security concern and a span under two years are dropped.
+    expect(read('security').map((s) => [s.id, s.language, s.files[0].path])).toEqual([
+      ['security-adversarial-negatives-201', 'go', 'internal/auth/verify.go'],
+      ['security-adversarial-negatives-202', 'go', 'internal/session/store.go'],
+      ['security-adversarial-negatives-203', 'go', 'pkg/crypto/a.go'],
+    ]);
+    expect(read('defects')).toEqual([]);
+    expect(read('security')[0].metadata).toMatchObject({ source_date: '2022-01-10', unchanged_since: '2020-01-05', unchanged_until: '2024-02-01' });
+    expect(validateSample(read('security')[0] as unknown as Record<string, unknown>).errors).toEqual([]);
+    expect(report.rejected.map((r) => r.reason).sort()).toEqual(['path names no security concern', 'unchanged for too short a time', 'unchanged for too short a time']);
+    const again = await importStableFiles({ ...options, quota: { defects: {}, security: {} }, advisoryQuota: { go: 10 } });
+    expect([again.written, again.unchanged]).toEqual([0, 3]);
+  });
+
+  it('accepts unchanged_since in the sample schema only as a date', () => {
+    const metadata = { source: 'stable-file:x', sourcing_method: 'adversarial_negative', human_verified: false, verification_date: '2026-12-23', verified_by: ['a', 'b'] };
+    expect(SampleMetadataSchema.safeParse({ ...metadata, unchanged_since: '2020-01-05' }).success).toBe(true);
+    expect(SampleMetadataSchema.safeParse({ ...metadata, unchanged_since: 'long ago' }).success).toBe(false);
   });
 
   it('rejects a file that is not the recorded blob, too short, generated, unlicensed or unchanged too briefly', async () => {

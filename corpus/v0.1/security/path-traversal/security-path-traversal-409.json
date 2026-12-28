@@ -1,0 +1,57 @@
+{
+  "id": "security-path-traversal-409",
+  "domain": "security",
+  "category": "path-traversal",
+  "language": "go",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "pkg/middlewares/replacepathregex/replace_path_regex.go",
+      "content": "package replacepathregex\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"net/http\"\n\t\"net/url\"\n\t\"regexp\"\n\t\"strings\"\n\n\t\"github.com/opentracing/opentracing-go/ext\"\n\t\"github.com/traefik/traefik/v2/pkg/config/dynamic\"\n\t\"github.com/traefik/traefik/v2/pkg/log\"\n\t\"github.com/traefik/traefik/v2/pkg/middlewares\"\n\t\"github.com/traefik/traefik/v2/pkg/middlewares/replacepath\"\n\t\"github.com/traefik/traefik/v2/pkg/tracing\"\n)\n\nconst typeName = \"ReplacePathRegex\"\n\n// ReplacePathRegex is a middleware used to replace the path of a URL request with a regular expression.\ntype replacePathRegex struct {\n\tnext        http.Handler\n\tregexp      *regexp.Regexp\n\treplacement string\n\tname        string\n}\n\n// New creates a new replace path regex middleware.\nfunc New(ctx context.Context, next http.Handler, config dynamic.ReplacePathRegex, name string) (http.Handler, error) {\n\tlog.FromContext(middlewares.GetLoggerCtx(ctx, name, typeName)).Debug(\"Creating middleware\")\n\n\texp, err := regexp.Compile(strings.TrimSpace(config.Regex))\n\tif err != nil {\n\t\treturn nil, fmt.Errorf(\"error compiling regular expression %s: %w\", config.Regex, err)\n\t}\n\n\treturn &replacePathRegex{\n\t\tregexp:      exp,\n\t\treplacement: strings.TrimSpace(config.Replacement),\n\t\tnext:        next,\n\t\tname:        name,\n\t}, nil\n}\n\nfunc (rp *replacePathRegex) GetTracingInformation() (string, ext.SpanKindEnum) {\n\treturn rp.name, tracing.SpanKindNoneEnum\n}\n\nfunc (rp *replacePathRegex) ServeHTTP(rw http.ResponseWriter, req *http.Request) {\n\tcurrentPath := req.URL.RawPath\n\tif currentPath == \"\" {\n\t\tcurrentPath = req.URL.EscapedPath()\n\t}\n\n\tif rp.regexp != nil && rp.regexp.MatchString(currentPath) {\n\t\treq.Header.Add(replacepath.ReplacedPathHeader, currentPath)\n\t\treq.URL.RawPath = rp.regexp.ReplaceAllString(currentPath, rp.replacement)\n\n\t\t// as replacement can introduce escaped characters\n\t\t// Path must remain an unescaped version of RawPath\n\t\t// Doesn't handle multiple times encoded replacement (`/` => `%2F` => `%252F` => ...)\n\t\tvar err error\n\t\treq.URL.Path, err = url.PathUnescape(req.URL.RawPath)\n\t\tif err != nil {\n\t\t\tlog.FromContext(middlewares.GetLoggerCtx(context.Background(), rp.name, typeName)).Error(err)\n\t\t\thttp.Error(rw, err.Error(), http.StatusInternalServerError)\n\t\t\treturn\n\t\t}\n\n\t\treq.RequestURI = req.URL.RequestURI()\n\t}\n\n\trp.next.ServeHTTP(rw, req)\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "CWE-22",
+        "severity": "critical",
+        "location": {
+          "file": "pkg/middlewares/replacepathregex/replace_path_regex.go",
+          "line_start": 71,
+          "line_end": 71
+        },
+        "description": "Vulnerability corrected upstream by https://github.com/traefik/traefik/commit/3f10dd442479530560f010167cac2947676d9b29",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "ghsa:GHSA-cxjq-mrr5-89rv@1983c43b5372",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:github-advisory-database",
+      "importer:advisories-v1",
+      "review:language-model"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/traefik/traefik/commit/3f10dd442479530560f010167cac2947676d9b29",
+    "source_date": "2026-08-06"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "pkg/middlewares/replacepathregex/replace_path_regex.go",
+        "content": "package replacepathregex\n\nimport (\n\t\"context\"\n\t\"fmt\"\n\t\"net/http\"\n\t\"net/url\"\n\t\"regexp\"\n\t\"strings\"\n\n\t\"github.com/opentracing/opentracing-go/ext\"\n\t\"github.com/traefik/traefik/v2/pkg/config/dynamic\"\n\t\"github.com/traefik/traefik/v2/pkg/log\"\n\t\"github.com/traefik/traefik/v2/pkg/middlewares\"\n\t\"github.com/traefik/traefik/v2/pkg/middlewares/replacepath\"\n\t\"github.com/traefik/traefik/v2/pkg/tracing\"\n)\n\nconst typeName = \"ReplacePathRegex\"\n\n// ReplacePathRegex is a middleware used to replace the path of a URL request with a regular expression.\ntype replacePathRegex struct {\n\tnext        http.Handler\n\tregexp      *regexp.Regexp\n\treplacement string\n\tname        string\n}\n\n// New creates a new replace path regex middleware.\nfunc New(ctx context.Context, next http.Handler, config dynamic.ReplacePathRegex, name string) (http.Handler, error) {\n\tlog.FromContext(middlewares.GetLoggerCtx(ctx, name, typeName)).Debug(\"Creating middleware\")\n\n\texp, err := regexp.Compile(strings.TrimSpace(config.Regex))\n\tif err != nil {\n\t\treturn nil, fmt.Errorf(\"error compiling regular expression %s: %w\", config.Regex, err)\n\t}\n\n\treturn &replacePathRegex{\n\t\tregexp:      exp,\n\t\treplacement: strings.TrimSpace(config.Replacement),\n\t\tnext:        next,\n\t\tname:        name,\n\t}, nil\n}\n\nfunc (rp *replacePathRegex) GetTracingInformation() (string, ext.SpanKindEnum) {\n\treturn rp.name, tracing.SpanKindNoneEnum\n}\n\nfunc (rp *replacePathRegex) ServeHTTP(rw http.ResponseWriter, req *http.Request) {\n\tlogger := log.FromContext(middlewares.GetLoggerCtx(req.Context(), rp.name, typeName))\n\n\tcurrentPath := req.URL.RawPath\n\tif currentPath == \"\" {\n\t\tcurrentPath = req.URL.EscapedPath()\n\t}\n\n\tif rp.regexp != nil && rp.regexp.MatchString(currentPath) {\n\t\treq.Header.Add(replacepath.ReplacedPathHeader, currentPath)\n\t\treq.URL.RawPath = rp.regexp.ReplaceAllString(currentPath, rp.replacement)\n\n\t\t// as replacement can introduce escaped characters\n\t\t// Path must remain an unescaped version of RawPath\n\t\t// Doesn't handle multiple times encoded replacement (`/` => `%2F` => `%252F` => ...)\n\t\tvar err error\n\t\treq.URL.Path, err = url.PathUnescape(req.URL.RawPath)\n\t\tif err != nil {\n\t\t\tlog.FromContext(middlewares.GetLoggerCtx(context.Background(), rp.name, typeName)).Error(err)\n\t\t\thttp.Error(rw, err.Error(), http.StatusInternalServerError)\n\t\t\treturn\n\t\t}\n\n\t\treq.RequestURI = req.URL.RequestURI()\n\n\t\t// Here we are sanitizing the URL when the path is not empty,\n\t\t// as the JoinPath method is adding a leading slash if the path is empty.\n\t\tpath := req.URL.Path\n\t\tif path != \"\" {\n\t\t\treq.URL = req.URL.JoinPath()\n\t\t}\n\n\t\t// Stop here if the normalization of the path produces a different path.\n\t\tif path != req.URL.Path {\n\t\t\tlogger.Debugf(\"Rejecting request, sanitized path: %q is not equivalent to stripped path: %q\", path, req.URL.Path)\n\t\t\thttp.Error(rw, http.StatusText(http.StatusBadRequest), http.StatusBadRequest)\n\t\t\treturn\n\t\t}\n\t}\n\n\trp.next.ServeHTTP(rw, req)\n}\n"
+      }
+    ],
+    "location": {
+      "file": "pkg/middlewares/replacepathregex/replace_path_regex.go",
+      "line_start": 74,
+      "line_end": 87
+    },
+    "summary": "Traefik: Authentication Bypass via Path Traversal in ReplacePathRegex Middleware"
+  }
+}

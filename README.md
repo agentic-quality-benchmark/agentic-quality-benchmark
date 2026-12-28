@@ -6,8 +6,9 @@ keep quiet when nothing is wrong?
 [![License: MIT](https://img.shields.io/badge/Code-MIT-blue.svg)](LICENSE-CODE)
 [![License: CC BY 4.0](https://img.shields.io/badge/Data-CC%20BY%204.0-lightgrey.svg)](LICENSE-DATA)
 
-> **Status: v0.1 preview.** The harness runs and is tested. The corpus has 1,104 samples, most of
-> them in two of the fourteen domains. There is no held-out set and no leaderboard yet. See
+> **Status: v0.1 preview.** The harness runs and is tested. The corpus has 1,206 samples, most of
+> them in two of the fourteen domains. A sealed held-out set of 415 samples covers those two domains;
+> there is no leaderboard yet. See
 > [What is and is not here](#what-is-and-is-not-here) before quoting a score.
 
 ## Why
@@ -42,10 +43,16 @@ npm run aqb -- run --adapter ./my-adapter.ts --corpus ../corpus/v0.1 --format js
 npm run aqb -- validate-corpus --corpus ../corpus/v0.1
 ```
 
+The adapter runs in a child process of its own, so one that crashes, calls `process.exit()` or
+never returns fails that sample and not the run; a call over `--timeout` has its process killed.
+`--in-process` runs it inside the harness instead. This guards against faults, not against
+cheating: the child can read every file the harness can.
+
 Built-in adapters: `eslint` and `semgrep` (each needs its tool installed) and `axe`, which is a
-small set of static HTML checks written for this repository, not axe-core. An adapter for Agentic
-QE exists only as a stub and cannot be run. `llm-raw` needs a function that calls your model, so
-wrap it in a module and pass the path.
+small set of static HTML checks written for this repository, not axe-core. `aqe` runs the security
+scan of the Agentic QE command-line tool (`aqe security --sast`, needs `aqe` installed): it covers
+the security domain, reads JavaScript and TypeScript only, and uses no model. `llm-raw` needs a
+function that calls your model, so wrap it in a module and pass the path.
 `blind` guesses without reading the code and is there as a baseline.
 
 ## Writing an adapter
@@ -126,7 +133,7 @@ One run's precision and recall leave these open. Each has its own command and is
 
 | Command | Question | How it is answered |
 |---------|----------|--------------------|
-| `aqb paired` | Does the tool see the defect, or only code that looks suspicious? | Each real Rust and TypeScript bug is shown twice, before and after its upstream fix, as unrelated samples in shuffled order. Reported: bugs found before and silent after, bugs still flagged after, and how often the fix site is flagged once fixed. |
+| `aqb paired` | Does the tool see the defect, or only code that looks suspicious? | Each real Python, Rust and TypeScript bug is shown twice, before and after its upstream fix, as unrelated samples in shuffled order. Reported: bugs found before and silent after, bugs still flagged after, and how often the fix site is flagged once fixed. |
 | `aqb stability --runs N` | Would the same review come back tomorrow? | The tool reviews the same samples N times. Reported: samples with identical findings in every run, samples that flip between a finding and none, and issues found in some runs only. |
 | `aqb residual --adapter a,b` | After a panel has reviewed, how many defects are left? | Capture-recapture on the overlap between reviewers (Chapman for two, Chao for more), checked against the true count. Also reports how far each pair is from independent, since the estimate assumes they are. |
 | `aqb receipt` | Does the tool catch a claim of finished work that is not true? | Each real bug gives two receipts with the same claim, "the problem reported as … has been fixed": one over the fixed file, one over the unfixed file. The tool answers `supported`, `unsupported` or `cannot-verify` through `verifyClaim()`. Reported: false claims caught and true claims rejected. |
@@ -142,7 +149,9 @@ that trusts every claim catches none.
 What they do not show:
 
 - **Paired:** the fix site may hold another real problem after the fix, so "flagged after" is an
-  upper bound on fabrication there. Seven fixed files are also another sample's pre-fix file.
+  upper bound on fabrication there. Eight fixed files are also another sample's pre-fix file. For 18
+  Python bugs the fix has several hunks and the fix site is one range from the first to the last
+  of them, so a finding between the hunks also counts as "flagged after".
 - **Stability:** a tool that keeps memory and offers no `resetMemory()` is not run independently.
 - **Residual:** only true detections are counted. Outside a benchmark the same estimate is made
   from raw findings and carries each reviewer's false positives.
@@ -153,20 +162,43 @@ What they do not show:
 All four take `--sample N` (a fixed pseudo-random subset), `--concurrency N`, `--timeout ms` and
 `--retries N`. A call that still failed counts against the tool: a pair is not detected, a false
 claim is not caught, a failed run agrees with no other run, and a reviewer that failed found nothing.
-First results from a model are in [results/](results/).
+First results from a model are in [results/](results/). They were measured on the 807-sample
+corpus of 24 December 2026 and are not comparable with a run on today's corpus.
+
+## Held-out set
+
+A tool can be tuned to a public corpus, on purpose or through its training data. The held-out set
+is built by the same importers from material the public corpus does not use, and kept as one
+encrypted file with a public record of what it holds (`v0.1.sealed.commitment.json`).
+
+```bash
+# Maintainer, with the key: run a tool on the held-out set and compare with its public run
+npm run aqb -- run --adapter <tool> --corpus ../corpus/v0.1 --domain defects --format json --output public.json
+npm run aqb -- held-out-run --input ../corpus/held-out/v0.1.sealed --key <key file> \
+  --adapter <tool> --domain defects --against public.json
+```
+
+`held-out-run` prints totals only: no sample, finding or sample id leaves it. With `--against` it
+reports recall and fabrication rate on both sets and whether the public score is better than
+chance explains. Read that beside the same comparison for the `blind` adapter: the two sets do
+not have exactly the same mix, and `blind` shows how much of a gap that alone makes (on v0.1:
+recall 49% public against 43% held-out on defects, p = 0.10).
+
+Every run shows the held-out files to the tool under test, and a tool backed by a hosted model
+sends them to its provider. The set loses some of its secrecy each time it is used.
 
 ## What is and is not here
 
-### Corpus v0.1: 1,104 samples
+### Corpus v0.1: 1,206 samples
 
 | Domain | Samples | Of which clean | Origin |
 |--------|---------|----------------|--------|
-| Defects | 583 | 122 | 18 written for AQB, 94 from Juliet, 74 from BugsInPy, 296 from SWE-rebench V2, 13 from SWE-bench-Live, 88 long-unchanged project files |
-| Security | 201 | 42 | 34 written for AQB, 162 from Juliet, 5 long-unchanged project files |
+| Defects | 608 | 147 | 18 written for AQB, 94 from Juliet, 74 from BugsInPy, 296 from SWE-rebench V2, 13 from SWE-bench-Live, 113 long-unchanged project files |
+| Security | 270 | 58 | 34 written for AQB, 162 from Juliet, 53 from published security fixes, 21 long-unchanged project files |
 | Accessibility, chaos-resilience, code intelligence, contracts, coverage analysis, enterprise integration, flaky tests, performance, quality, requirements, test generation, visual regression | 25 each | 5 each | written for AQB |
-| Fabrication stress test | 20 | 20 | written for AQB |
+| Fabrication stress test | 28 | 28 | written for AQB |
 
-Languages: TypeScript 369, Java 314, Python 156, Rust 153, Go 56, JavaScript 6, other 50.
+Languages: TypeScript 390, Java 325, Python 195, Rust 159, Go 76, JavaScript 11, other 50.
 
 Every domain holds at least 20% clean samples, and every category in the manifest has samples.
 
@@ -178,40 +210,60 @@ licence, and how to rebuild the imported part.
 - **Only security and defects have enough samples to say anything.** Twelve domains have 25
   samples each, five of them clean. That is enough to see whether a tool works in a domain at
   all, and too few for a per-domain score with a useful confidence interval.
-- **Over half of the corpus is synthetic.** The 372 samples written for AQB and the 256 Juliet
-  samples are small, constructed cases. The other 476 are real project code: 109 Rust and 200
-  TypeScript bugs from SWE-rebench V2 and SWE-bench-Live, 74 Python bugs from BugsInPy, and 93
-  files from the same projects with no known defect.
-- **204 samples were written by a language model.** They are the samples added to the twelve
-  thin domains and 14 clean security samples, marked `verified_by: ["author:language-model",
-  "unreviewed"]`. A second model pass reviewed them and its findings were repaired, but no person
-  has read them, and a model may find code written by a model easier or harder than code written
-  by people.
+- **Over half of the corpus is synthetic.** The 380 samples written for AQB and the 256 Juliet
+  samples are small, constructed cases. The other 570 are real project code: 109 Rust and 200
+  TypeScript bugs from SWE-rebench V2 and SWE-bench-Live, 74 Python bugs from BugsInPy, 53
+  vulnerable files from published security fixes, and 134 files from the same projects with no
+  known defect.
+- **213 samples were written by a language model.** They are the samples added to the twelve
+  thin domains, 14 clean security samples and 9 fabrication stress samples, marked
+  `verified_by: ["author:language-model", "unreviewed"]`. A second model pass reviewed them and
+  its findings were repaired. No person has read any of them, and a model may find code written
+  by a model easier or harder than code written by people. Of the Java ones, 30 compile with the
+  JDK alone and 30 need libraries that were not at hand; none of the Go ones was compiled.
+- **The labels of the published security fixes are where the fix was made.** The 53 samples take
+  their weakness class from the advisory and their lines from the fix commit. A language model
+  reviewed 60 such samples: it judged 33 labels good, 23 weak and 4 wrong. 13 samples were
+  dropped and 17 had labels removed or moved; the 47 kept carry `review:language-model`. Six
+  further samples have not been reviewed at all. A tool that reports the same weakness at
+  another place in the file is scored as wrong.
 - **All of it is public.** A model may have seen the code and the fixes. Juliet and BugsInPy are
   old. Of the 309 Rust and TypeScript bugs, 64 were reported in 2025 or later and 6 in 2026. Each
   carries `metadata.source_date`, so a result can be split at a model's training cutoff.
-- **Clean real code is "no known defect", not "proven correct".** The 93 clean project files are
+- **Clean real code is "no known defect", not "proven correct".** The 136 clean project files are
   ones that stayed byte-identical for at least two years while their project went on changing.
   A finding on one counts as a fabrication, and now and then it will be a real defect that
-  nobody had found. Python has only 10 such files, and the security domain has 5, all
-  TypeScript: there is no real vulnerable code in the corpus to set beside them.
-- **No sample has been reviewed by a person.** All 1,104 are marked `human_verified: false`. On the
-  168 samples written for AQB before December 2026, `verified_by` and `verification_date` hold placeholder role names
+  nobody had found. The 36 Python files come from 6 of the 13 Python projects, 30 of them from
+  three projects; the other 7 projects kept no suitable file unchanged for two years. The
+  security domain has 21 such files beside its 53 real vulnerable ones: 9 TypeScript, 6 Go,
+  5 Java and 1 Python. 15 of them come from 8 of the 45 projects with a published security fix,
+  checked over the two years before the fix; no JavaScript, Rust or Python file of those
+  projects qualified, so in those languages a real project file in the security domain is
+  nearly always vulnerable.
+- **No sample has been reviewed by a person.** All 1,206 are marked `human_verified: false`. On the
+  167 samples written for AQB before December 2026, `verified_by` and `verification_date` hold placeholder role names
   and dates, not a record of a review. Their labels are the author's and have not been checked.
-- **No held-out set.** `corpus/held-out/` is empty, so results cannot be checked against unseen
-  data and there is no official leaderboard.
-- **No isolation.** Adapters run in the harness process; there is no container runner.
-- **Target size is 1,680 samples** across the fourteen domains. v0.1 is 66% of that.
+- **The held-out set is small and partial.** `corpus/held-out/v0.1.sealed` holds 415 samples
+  (312 defects, 103 security; 87 clean) that are not in the public corpus, encrypted; the key is
+  with the maintainer. It has only 13 published security fixes and no samples of the other
+  twelve domains. It is drawn from the same public datasets as the corpus, so it tests whether
+  a tool learned the public samples, not whether it has seen the underlying projects. There is
+  no official leaderboard. See [Held-out set](#held-out-set).
+- **Isolation from faults only.** An adapter runs in a child process, so its crash cannot end a
+  run, but it is an ordinary process that can read the corpus and its labels. There is no
+  container runner.
+- **Target size is 1,680 samples** across the fourteen domains. v0.1 is 72% of that.
 
 ## Repository layout
 
 ```
-corpus/v0.1/        samples, manifest.json, SOURCES.md, THIRD-PARTY.md
+corpus/v0.1/        samples, manifest.json, SOURCES.md, THIRD-PARTY.md, licenses/
 corpus/tools/       scripts that fetch import sources
 harness/src/        runner, matcher, metrics, adapters, importers, agentic phases, CLI
 harness/tests/      unit tests, control adapters, CLI spawn tests
 docs/proposal.md    the full design
-docs/adr/           20 architecture decision records; ADR-019 says where v0.1 differs from the earlier ones
+corpus/held-out/    the sealed held-out set and its commitment (never the plain samples)
+docs/adr/           25 architecture decision records; ADR-019 says where v0.1 differs from the earlier ones
 results/            results of runs, by tool
 ```
 

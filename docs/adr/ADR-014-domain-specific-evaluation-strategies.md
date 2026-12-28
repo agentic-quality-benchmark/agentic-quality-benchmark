@@ -6,7 +6,7 @@
 | **Initiative** | Domain-Specific Evaluation |
 | **Proposed By** | Architecture Team |
 | **Date** | 2026-03-09 |
-| **Status** | Proposed |
+| **Status** | Accepted |
 
 ---
 
@@ -472,6 +472,7 @@ corpus/v0.2/manifest.json:
 | Status | Approver | Date |
 |--------|----------|------|
 | Proposed | Architecture Team | 2026-03-09 |
+| Accepted | Dragan Spiridonov | 2026-12-26 |
 
 ---
 

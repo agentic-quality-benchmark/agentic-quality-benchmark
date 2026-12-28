@@ -15,6 +15,13 @@
  * Only bugs whose fix touches a single non-test source file of moderate
  * size are taken, so that the defect can be pointed at.
  *
+ * Each sample also carries, under `fix`, the same file after the fix. It is
+ * rebuilt by applying the bug's patch to the pre-fix text and must equal the
+ * file in the project's repository at the fix commit, or the bug is
+ * rejected. `fix.location` is one range, from the first to the last line the
+ * fix changed, in the fixed file's line numbers. `fix.summary` is the
+ * subject line of the fix commit, read from the GitHub API.
+ *
  * No clean samples are made from the fixed versions: a file with one bug
  * fixed is not known to be free of others, and the fabrication rate needs
  * samples that are.
@@ -27,6 +34,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import type { CorpusSample, Difficulty, GroundTruthIssue } from '../types.js';
+import { applyFilePatch } from './patch-apply.js';
 import { IMPORT_DATE, newReport, recordSample, shortHash, updateManifest, writeSample } from './common.js';
 import type { ImportReport } from './common.js';
 
@@ -168,8 +176,11 @@ export interface BugsInPyImportOptions {
   fetchText?: (url: string) => Promise<string | null>;
 }
 
+/** GitHub API calls carry GITHUB_TOKEN when it is set: without it the API allows 60 calls an hour. */
 async function defaultFetch(url: string): Promise<string | null> {
-  const response = await fetch(url);
+  const token = url.startsWith('https://api.github.com/') ? process.env.GITHUB_TOKEN : undefined;
+  const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
+  const response = await fetch(url, { headers });
   if (response.status === 404) return null;
   if (!response.ok) throw new Error(`GET ${url} returned ${response.status}`);
   return response.text();
@@ -179,6 +190,19 @@ function readInfo(file: string): Record<string, string> {
   const info: Record<string, string> = {};
   for (const m of fs.readFileSync(file, 'utf-8').matchAll(/(\w+)\s*=\s*"([^"]*)"/g)) info[m[1]] = m[2];
   return info;
+}
+
+/** First line of the commit message in a GitHub API commit response; null when there is none. */
+export function commitSubject(apiResponse: string): string | null {
+  let message: unknown;
+  try {
+    message = (JSON.parse(apiResponse) as { commit?: { message?: unknown } }).commit?.message;
+  } catch {
+    return null;
+  }
+  if (typeof message !== 'string') return null;
+  const subject = message.replace(/\r\n/g, '\n').split('\n')[0].trim();
+  return subject === '' ? null : subject;
 }
 
 const VERIFIED_BY = ['upstream:bugsinpy', 'importer:bugsinpy-v1'];
@@ -237,7 +261,8 @@ export async function importBugsInPy(options: BugsInPyImportOptions): Promise<Im
         continue;
       }
 
-      const changed = parsePatch(fs.readFileSync(patchFile, 'utf-8')).filter((f) => !isTestPath(f.path));
+      const patchText = fs.readFileSync(patchFile, 'utf-8');
+      const changed = parsePatch(patchText).filter((f) => !isTestPath(f.path));
       const sources = changed.filter((f) => f.path.endsWith('.py') && !f.path.startsWith('(new)'));
       if (changed.length !== 1 || sources.length !== 1) {
         reject('fix does not touch exactly one existing source file');
@@ -270,6 +295,34 @@ export async function importBugsInPy(options: BugsInPyImportOptions): Promise<Im
         continue;
       }
 
+      // The fixed file: rebuilt from the pre-fix text and the patch, then
+      // compared with the file the project has at the fix commit.
+      const applied = applyFilePatch(text, patchText, target.path);
+      if (!applied || applied.hunks.length === 0) {
+        reject('patch could not be applied to rebuild the fixed file');
+        continue;
+      }
+      const upstreamFixed = await cachedFetch(`https://raw.githubusercontent.com/${repo}/${fixed}/${target.path}`);
+      if (upstreamFixed === null) {
+        reject('file not found at the fix commit');
+        continue;
+      }
+      if (upstreamFixed.replace(/\r\n/g, '\n') !== applied.text) {
+        reject('rebuilt fixed file differs from the file at the fix commit');
+        continue;
+      }
+      const commit = await cachedFetch(`https://api.github.com/repos/${repo}/commits/${fixed}`);
+      const summary = commit === null ? null : commitSubject(commit);
+      if (summary === null) {
+        reject('fix commit has no message that can be read');
+        continue;
+      }
+      // SampleFix holds one location: the span from the first to the last changed line
+      const landed = {
+        line_start: Math.min(...applied.hunks.map((h) => h.new_start)),
+        line_end: Math.max(...applied.hunks.map((h) => h.new_end)),
+      };
+
       const fixUrl = `https://github.com/${repo}/commit/${fixed}`;
       const issues: GroundTruthIssue[] = target.hunks.map((h) => ({
         type: CATEGORY,
@@ -296,6 +349,11 @@ export async function importBugsInPy(options: BugsInPyImportOptions): Promise<Im
           verified_by: VERIFIED_BY,
           license,
           source_url: fixUrl,
+        },
+        fix: {
+          files: [{ path: target.path, content: applied.text }],
+          location: { file: target.path, ...landed },
+          summary,
         },
       };
       recordSample(report, sample, writeSample(options.corpusDir, sample));

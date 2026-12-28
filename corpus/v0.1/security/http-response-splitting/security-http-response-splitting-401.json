@@ -1,0 +1,57 @@
+{
+  "id": "security-http-response-splitting-401",
+  "domain": "security",
+  "category": "http-response-splitting",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "packages/server/src/plugins/cors.ts",
+      "content": "import type { Promisable, Value } from '@orpc/shared'\nimport type { StandardHeaders } from '@orpc/standard-server'\nimport type { StandardHandlerInterceptorOptions, StandardHandlerOptions, StandardHandlerPlugin } from '../adapters/standard'\nimport type { Context } from '../context'\nimport { value } from '@orpc/shared'\nimport { flattenHeader } from '@orpc/standard-server'\n\nexport interface CORSOptions<T extends Context> {\n  origin?: Value<Promisable<string | readonly string[] | null | undefined>, [origin: string, options: StandardHandlerInterceptorOptions<T>]>\n  timingOrigin?: Value<Promisable<string | readonly string[] | null | undefined>, [origin: string, options: StandardHandlerInterceptorOptions<T>]>\n  allowMethods?: readonly string[]\n  allowHeaders?: readonly string[]\n  maxAge?: number\n  credentials?: boolean\n  exposeHeaders?: readonly string[]\n}\n\n/**\n * CORSPlugin is a plugin for oRPC that allows you to configure CORS for your API.\n *\n * @see {@link https://orpc.dev/docs/plugins/cors CORS Plugin Docs}\n */\nexport class CORSPlugin<T extends Context> implements StandardHandlerPlugin<T> {\n  private readonly options: CORSOptions<T>\n\n  order = 9_000_000\n\n  constructor(options: CORSOptions<T> = {}) {\n    const defaults: CORSOptions<T> = {\n      origin: origin => origin,\n      allowMethods: ['GET', 'HEAD', 'PUT', 'POST', 'DELETE', 'PATCH'],\n    }\n\n    this.options = {\n      ...defaults,\n      ...options,\n    }\n  }\n\n  init(options: StandardHandlerOptions<T>): void {\n    options.rootInterceptors ??= []\n\n    options.rootInterceptors.unshift(async (interceptorOptions) => {\n      if (interceptorOptions.request.method === 'OPTIONS') {\n        const resHeaders: StandardHeaders = {}\n\n        if (this.options.maxAge !== undefined) {\n          resHeaders['access-control-max-age'] = this.options.maxAge.toString()\n        }\n\n        if (this.options.allowMethods?.length) {\n          resHeaders['access-control-allow-methods'] = flattenHeader(this.options.allowMethods)\n        }\n\n        const allowHeaders = this.options.allowHeaders ?? interceptorOptions.request.headers['access-control-request-headers']\n\n        if (typeof allowHeaders === 'string' || allowHeaders?.length) {\n          resHeaders['access-control-allow-headers'] = flattenHeader(allowHeaders)\n        }\n\n        return {\n          matched: true,\n          response: {\n            status: 204,\n            headers: resHeaders,\n            body: undefined,\n          },\n        }\n      }\n\n      return interceptorOptions.next()\n    })\n\n    options.rootInterceptors.unshift(async (interceptorOptions) => {\n      const result = await interceptorOptions.next()\n\n      if (!result.matched) {\n        return result\n      }\n\n      const origin = flattenHeader(interceptorOptions.request.headers.origin) ?? ''\n\n      const allowedOrigin = await value(this.options.origin, origin, interceptorOptions)\n      const allowedOriginArr = Array.isArray(allowedOrigin) ? allowedOrigin : [allowedOrigin]\n\n      if (allowedOriginArr.includes('*')) {\n        result.response.headers['access-control-allow-origin'] = '*'\n      }\n      else {\n        if (allowedOriginArr.includes(origin)) {\n          result.response.headers['access-control-allow-origin'] = origin\n        }\n\n        result.response.headers.vary = interceptorOptions.request.headers.vary ?? 'origin'\n      }\n\n      const allowedTimingOrigin = await value(this.options.timingOrigin, origin, interceptorOptions)\n      const allowedTimingOriginArr = Array.isArray(allowedTimingOrigin) ? allowedTimingOrigin : [allowedTimingOrigin]\n\n      if (allowedTimingOriginArr.includes('*')) {\n        result.response.headers['timing-allow-origin'] = '*'\n      }\n      else if (allowedTimingOriginArr.includes(origin)) {\n        result.response.headers['timing-allow-origin'] = origin\n      }\n\n      if (this.options.credentials) {\n        result.response.headers['access-control-allow-credentials'] = 'true'\n      }\n\n      if (this.options.exposeHeaders?.length) {\n        result.response.headers['access-control-expose-headers'] = flattenHeader(this.options.exposeHeaders)\n      }\n\n      return result\n    })\n  }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "CWE-113",
+        "severity": "medium",
+        "location": {
+          "file": "packages/server/src/plugins/cors.ts",
+          "line_start": 94,
+          "line_end": 94
+        },
+        "description": "Vulnerability corrected upstream by https://github.com/middleapi/orpc/commit/daabded122a89d323357c4c401e879701864cb2f",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "ghsa:GHSA-j9v4-rhgr-4m5f@669f0b59cfc3",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:github-advisory-database",
+      "importer:advisories-v1",
+      "review:language-model"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/middleapi/orpc/commit/daabded122a89d323357c4c401e879701864cb2f",
+    "source_date": "2026-09-17"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "packages/server/src/plugins/cors.ts",
+        "content": "import type { Promisable, Value } from '@orpc/shared'\nimport type { StandardHeaders } from '@orpc/standard-server'\nimport type { StandardHandlerInterceptorOptions, StandardHandlerOptions, StandardHandlerPlugin } from '../adapters/standard'\nimport type { Context } from '../context'\nimport { value } from '@orpc/shared'\nimport { flattenHeader } from '@orpc/standard-server'\n\nexport interface CORSOptions<T extends Context> {\n  origin?: Value<Promisable<string | readonly string[] | null | undefined>, [origin: string, options: StandardHandlerInterceptorOptions<T>]>\n  timingOrigin?: Value<Promisable<string | readonly string[] | null | undefined>, [origin: string, options: StandardHandlerInterceptorOptions<T>]>\n  allowMethods?: readonly string[]\n  allowHeaders?: readonly string[]\n  maxAge?: number\n  credentials?: boolean\n  exposeHeaders?: readonly string[]\n}\n\n/**\n * CORSPlugin is a plugin for oRPC that allows you to configure CORS for your API.\n *\n * @see {@link https://orpc.dev/docs/plugins/cors CORS Plugin Docs}\n */\nexport class CORSPlugin<T extends Context> implements StandardHandlerPlugin<T> {\n  private readonly options: CORSOptions<T>\n\n  order = 9_000_000\n\n  constructor(options: CORSOptions<T> = {}) {\n    const defaults: CORSOptions<T> = {\n      origin: origin => origin,\n      allowMethods: ['GET', 'HEAD', 'PUT', 'POST', 'DELETE', 'PATCH'],\n    }\n\n    this.options = {\n      ...defaults,\n      ...options,\n    }\n  }\n\n  init(options: StandardHandlerOptions<T>): void {\n    options.rootInterceptors ??= []\n\n    options.rootInterceptors.unshift(async (interceptorOptions) => {\n      if (interceptorOptions.request.method === 'OPTIONS') {\n        const resHeaders: StandardHeaders = {}\n\n        if (this.options.maxAge !== undefined) {\n          resHeaders['access-control-max-age'] = this.options.maxAge.toString()\n        }\n\n        if (this.options.allowMethods?.length) {\n          resHeaders['access-control-allow-methods'] = flattenHeader(this.options.allowMethods)\n        }\n\n        const allowHeaders = this.options.allowHeaders ?? interceptorOptions.request.headers['access-control-request-headers']\n\n        if (typeof allowHeaders === 'string' || allowHeaders?.length) {\n          resHeaders['access-control-allow-headers'] = flattenHeader(allowHeaders)\n        }\n\n        return {\n          matched: true,\n          response: {\n            status: 204,\n            headers: resHeaders,\n            body: undefined,\n          },\n        }\n      }\n\n      return interceptorOptions.next()\n    })\n\n    options.rootInterceptors.unshift(async (interceptorOptions) => {\n      const result = await interceptorOptions.next()\n\n      if (!result.matched) {\n        return result\n      }\n\n      const origin = flattenHeader(interceptorOptions.request.headers.origin) ?? ''\n\n      const allowedOrigin = await value(this.options.origin, origin, interceptorOptions)\n      const allowedOriginArr = Array.isArray(allowedOrigin) ? allowedOrigin : [allowedOrigin]\n\n      if (allowedOriginArr.includes('*')) {\n        result.response.headers['access-control-allow-origin'] = '*'\n      }\n      else {\n        if (allowedOriginArr.includes(origin)) {\n          result.response.headers['access-control-allow-origin'] = origin\n        }\n\n        const existingVary = flattenHeader(result.response.headers.vary)\n        if (!existingVary?.split(',').some(v => v.trim().toLowerCase() === 'origin')) {\n          result.response.headers.vary = existingVary ? `${existingVary}, Origin` : 'Origin'\n        }\n      }\n\n      const allowedTimingOrigin = await value(this.options.timingOrigin, origin, interceptorOptions)\n      const allowedTimingOriginArr = Array.isArray(allowedTimingOrigin) ? allowedTimingOrigin : [allowedTimingOrigin]\n\n      if (allowedTimingOriginArr.includes('*')) {\n        result.response.headers['timing-allow-origin'] = '*'\n      }\n      else if (allowedTimingOriginArr.includes(origin)) {\n        result.response.headers['timing-allow-origin'] = origin\n      }\n\n      if (this.options.credentials) {\n        result.response.headers['access-control-allow-credentials'] = 'true'\n      }\n\n      if (this.options.exposeHeaders?.length) {\n        result.response.headers['access-control-expose-headers'] = flattenHeader(this.options.exposeHeaders)\n      }\n\n      return result\n    })\n  }\n}\n"
+      }
+    ],
+    "location": {
+      "file": "packages/server/src/plugins/cors.ts",
+      "line_start": 94,
+      "line_end": 97
+    },
+    "summary": "oRPC: Vary Header Injection in CORS Plugin leading to potential Cache/CORS Bypass"
+  }
+}

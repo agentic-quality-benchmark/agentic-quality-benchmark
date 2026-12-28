@@ -1,0 +1,32 @@
+{
+  "id": "security-adversarial-negatives-220",
+  "domain": "security",
+  "category": "adversarial-negatives",
+  "language": "go",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "service/ws/session.go",
+      "content": "package ws\n\nimport (\n\t\"sync\"\n\t\"time\"\n\n\t\"github.com/gofrs/uuid\"\n\t\"github.com/gorilla/websocket\"\n\n\t\"github.com/traPtitech/traQ/service/viewer\"\n\t\"github.com/traPtitech/traQ/utils/random\"\n)\n\n// Session WebSocketセッション\ntype Session interface {\n\tKey() string\n\t// UserID このセッションのUserID\n\tUserID() uuid.UUID\n\t// ViewState このセッションのチャンネル閲覧状態\n\tViewState() (channelID uuid.UUID, state viewer.State)\n\t// TimelineStreaming このセッションのタイムラインストリーミングが有効かどうか\n\tTimelineStreaming() bool\n}\n\ntype session struct {\n\tkey      string\n\tuserID   uuid.UUID\n\tconn     *websocket.Conn\n\tstreamer *Streamer\n\n\tviewState struct {\n\t\tchannelID uuid.UUID\n\t\tstate     viewer.State\n\t}\n\tenabledTimelineStreaming bool\n\n\t*sync.RWMutex\n\tsend      chan *rawMessage\n\tclosed    bool\n\tcloseWait *sync.Cond\n}\n\nfunc newSession(userID uuid.UUID, conn *websocket.Conn, streamer *Streamer) *session {\n\tmu := sync.RWMutex{}\n\treturn &session{\n\t\tkey:      random.AlphaNumeric(20),\n\t\tuserID:   userID,\n\t\tconn:     conn,\n\t\tstreamer: streamer,\n\n\t\tRWMutex:   &mu,\n\t\tsend:      make(chan *rawMessage, messageBufferSize),\n\t\tclosed:    false,\n\t\tcloseWait: sync.NewCond(&mu),\n\t}\n}\n\nfunc (s *session) ReadLoop() {\n\tdefer s.close()\n\n\ts.conn.SetReadLimit(maxReadMessageSize)\n\t_ = s.conn.SetReadDeadline(time.Now().Add(pongWait))\n\ts.conn.SetPongHandler(func(string) error {\n\t\t_ = s.conn.SetReadDeadline(time.Now().Add(pongWait))\n\t\treturn nil\n\t})\n\n\tfor {\n\t\tt, m, err := s.conn.ReadMessage()\n\t\tif err != nil {\n\t\t\treturn\n\t\t}\n\n\t\tif t == websocket.TextMessage {\n\t\t\ts.commandHandler(string(m))\n\t\t}\n\n\t\tif t == websocket.BinaryMessage {\n\t\t\t// unsupported\n\t\t\t_ = s.WriteMessage(&rawMessage{t: websocket.CloseMessage, data: websocket.FormatCloseMessage(websocket.CloseUnsupportedData, \"binary message is not supported.\")})\n\t\t\treturn\n\t\t}\n\t}\n}\n\nfunc (s *session) WriteLoop() {\n\tticker := time.NewTicker(pingPeriod)\n\tdefer ticker.Stop()\n\tdefer s.close()\n\n\tfor {\n\t\tselect {\n\t\tcase msg, ok := <-s.send:\n\t\t\tif !ok {\n\t\t\t\treturn\n\t\t\t}\n\n\t\t\tif err := s.write(msg.t, msg.data); err != nil {\n\t\t\t\treturn\n\t\t\t}\n\n\t\t\tif msg.t == websocket.CloseMessage {\n\t\t\t\treturn\n\t\t\t}\n\n\t\tcase <-ticker.C:\n\t\t\t_ = s.write(websocket.PingMessage, []byte{})\n\t\t}\n\t}\n}\n\nfunc (s *session) WriteMessage(msg *rawMessage) error {\n\ts.RLock()\n\tdefer s.RUnlock()\n\tif s.closed {\n\t\treturn ErrAlreadyClosed\n\t}\n\n\tselect {\n\tcase s.send <- msg:\n\t\treturn nil\n\tdefault:\n\t\treturn ErrBufferIsFull\n\t}\n}\n\nfunc (s *session) write(messageType int, data []byte) error {\n\t_ = s.conn.SetWriteDeadline(time.Now().Add(writeWait))\n\treturn s.conn.WriteMessage(messageType, data)\n}\n\nfunc (s *session) close() {\n\ts.Lock()\n\tdefer s.Unlock()\n\n\tif !s.closed {\n\t\ts.closed = true\n\t\ts.closeWait.Broadcast()\n\t\t_ = s.conn.Close()\n\t\tclose(s.send)\n\t}\n}\n\nfunc (s *session) WaitForClose() {\n\ts.Lock()\n\tfor !s.closed {\n\t\ts.closeWait.Wait()\n\t}\n\ts.Unlock()\n}\n\n// Key implements Session interface.\nfunc (s *session) Key() string {\n\treturn s.key\n}\n\n// UserID implements Session interface.\nfunc (s *session) UserID() uuid.UUID {\n\treturn s.userID\n}\n\n// ViewState implements Session interface.\nfunc (s *session) ViewState() (uuid.UUID, viewer.State) {\n\ts.RLock()\n\tdefer s.RUnlock()\n\treturn s.viewState.channelID, s.viewState.state\n}\n\n// TimelineStreaming implements Session interface.\nfunc (s *session) TimelineStreaming() bool {\n\ts.RLock()\n\tdefer s.RUnlock()\n\treturn s.enabledTimelineStreaming\n}\n\nfunc (s *session) setViewState(cid uuid.UUID, state viewer.State) {\n\ts.Lock()\n\tdefer s.Unlock()\n\ts.viewState.channelID = cid\n\ts.viewState.state = state\n}\n\nfunc (s *session) setTimelineStreaming(enabled bool) {\n\ts.Lock()\n\tdefer s.Unlock()\n\ts.enabledTimelineStreaming = enabled\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "stable-file:traPtitech/traQ:service/ws/session.go@b0d8aab2f652",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:project-history",
+      "importer:stable-files-v1"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/traPtitech/traQ/blob/b0d8aab2f6527699efbe6c607212c7e9e8cd6297/service/ws/session.go",
+    "source_date": "2026-06-26",
+    "unchanged_since": "2024-06-25",
+    "unchanged_until": "2026-12-26"
+  }
+}

@@ -58,7 +58,7 @@ export interface SampleFix {
   files: SampleFile[];
   /** Where the fix landed, in the fixed file's line numbers */
   location: Location;
-  /** What was reported upstream, in one line (the issue title) */
+  /** What was reported or fixed upstream, in one line (the issue title, or the fix commit's subject) */
   summary?: string;
 }
 
@@ -123,6 +123,11 @@ export interface SampleMetadata {
    * into samples older and newer than a model's training cutoff.
    */
   source_date?: string;
+  /**
+   * For real code with no known defect that was checked backwards from `source_date`:
+   * the date from which the file is known unchanged
+   */
+  unchanged_since?: string;
   /** For real code with no known defect: the date up to which the file is known unchanged */
   unchanged_until?: string;
 }
@@ -183,6 +188,17 @@ export interface AQBToolAdapter {
    * the run and compared between runs; what is left out counts as unverified.
    */
   declareResources?(): DeclaredResources;
+
+  /**
+   * Optional: wait until the adapter can take a call. The harness awaits it
+   * before it starts a sample's clock, so time the adapter needs to get going
+   * again (a child process restarted after a crash) is not charged to the
+   * next sample.
+   */
+  ready?(): Promise<void>;
+
+  /** Set by the harness when the adapter runs in a child process (adapters/process-adapter.ts) */
+  isolation?: 'child-process';
 }
 
 /** A claim that some work was done, with the files it concerns. */

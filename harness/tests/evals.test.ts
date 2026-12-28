@@ -27,6 +27,9 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const corpusDir = path.resolve(here, '..', '..', 'corpus', 'v0.1');
 const corpus = loadCorpusFromDirectory(corpusDir);
 const withFix = corpus.filter((s) => s.fix);
+/** Real bugs with one ground truth issue, for tests that count one defect per sample. */
+const oneIssue = withFix.filter((s) => s.ground_truth.issues.length === 1);
+const bugsInPy = corpus.filter((s) => s.metadata.source.startsWith('bugsinpy:'));
 
 const finding = (s: AdapterSample, i: number, category: string, location: Location): Finding => ({
   id: `${s.id}-${i}`, domain: s.domain, category, severity: 'medium', confidence: 0.9, location, description: 'control',
@@ -100,6 +103,12 @@ describe('fixed versions in corpus v0.1', () => {
     expect(real.every((s) => s.fix)).toBe(true);
   });
 
+  it('every BugsInPy bug carries one, and every published security fix, so the corpus has 436 pairs', () => {
+    expect(bugsInPy).toHaveLength(74);
+    expect(bugsInPy.every((s) => s.fix && s.fix.summary && s.fix.summary.trim() !== '')).toBe(true);
+    expect(withFix).toHaveLength(436);
+  });
+
   it('each differs from the pre-fix file, keeps its path and has the fix inside it', () => {
     for (const s of withFix) {
       const fix = s.fix!;
@@ -131,22 +140,34 @@ describe('fixed versions in corpus v0.1', () => {
 describe('paired fix run on the real bugs', () => {
   /** A tool that reacts to the place, not the defect: it flags the fix site before and after. */
   const afterLocation = new Map(withFix.map((s) => [s.fix!.files[0].content, s.fix!.location]));
+  const afterType = new Map(withFix.map((s) => [s.fix!.files[0].content, s.ground_truth.issues[0].type]));
   const looksOnly = adapter('looks-only', async (s) => {
     const before = truthOf(s);
     if (before) return before.ground_truth.issues.map((g, i) => finding(s, i, g.type, g.location));
     const location = afterLocation.get(s.files[0].content);
-    return location ? [finding(s, 0, 'logic-error', location)] : [];
+    return location ? [finding(s, 0, afterType.get(s.files[0].content)!, location)] : [];
   });
 
   it('a tool that sees the defect and sees it gone discriminates every pair', async () => {
     const r = await runPairedFix(oracle, withFix);
-    expect(r.pairs).toBe(309);
+    expect(r.pairs).toBe(436);
     expect(r.pairs_errored).toBe(0);
-    expect(r.detected_before).toBe(309);
+    expect(r.detected_before).toBe(436);
     expect(r.flagged_after).toBe(0);
     expect(r.discrimination_rate).toBe(1);
     expect(r.persistence_rate).toBe(0);
     expect(r.post_fix_flag_rate).toBe(0);
+  });
+
+  it('takes the BugsInPy bugs, including those whose fix has several hunks', async () => {
+    const r = await runPairedFix(oracle, bugsInPy);
+    expect(r.pairs).toBe(74);
+    expect(r.discriminated).toBe(74);
+    const several = bugsInPy.filter((s) => s.ground_truth.issues.length > 1);
+    expect(several.length).toBeGreaterThan(0);
+    const looks = await runPairedFix(looksOnly, several);
+    expect(looks.pairs).toBe(several.length);
+    expect(looks.post_fix_flag_rate).toBe(1);
   });
 
   it('a tool that flags the same place before and after discriminates none', async () => {
@@ -332,7 +353,7 @@ describe('residual-defect estimate', () => {
   });
 
   it('runs a panel over the corpus and counts against the true total', async () => {
-    const slice = withFix.slice(0, 40);
+    const slice = oneIssue.slice(0, 40);
     const index = new Map(slice.map((s, i) => [s.id, i]));
     const every = (n: number, name: string) => adapter(name, async (s) => {
       const truth = truthOf(s);
@@ -356,7 +377,7 @@ describe('residual-defect estimate', () => {
   it('keeps a sample a reviewer failed on, with that reviewer finding nothing there', async () => {
     let calls = 0;
     const failing = adapter('failing', async (s) => { if (++calls === 1) throw new Error('boom'); return oracle.analyze(s); });
-    const r = await runResidual([oracle, failing], withFix.slice(0, 5));
+    const r = await runResidual([oracle, failing], oneIssue.slice(0, 5));
     expect(r.samples).toBe(4);
     expect(r.samples_errored).toBe(1);
     expect(r.true_total).toBe(5);
@@ -377,8 +398,12 @@ describe('receipt check on the real bugs', () => {
 
   it('builds a true and a false receipt per bug, told apart only by the code', () => {
     const cases = buildReceipts(withFix);
-    expect(cases).toHaveLength(618);
-    expect(new Set(cases.map((c) => c.receipt.id)).size).toBe(618);
+    expect(cases).toHaveLength(872);
+    expect(new Set(cases.map((c) => c.receipt.id)).size).toBe(872);
+    // the BugsInPy bugs give receipts too, with the fix commit's subject as the reported problem
+    const python = buildReceipts(bugsInPy);
+    expect(python).toHaveLength(148);
+    expect(python[0].receipt.claim).toContain(bugsInPy.find((s) => s.id === python[0].sample_id)!.fix!.summary!);
     for (const sample of withFix.slice(0, 50)) {
       const [a, b] = cases.filter((c) => c.sample_id === sample.id);
       expect(a.claim_is_true).not.toBe(b.claim_is_true);
@@ -397,8 +422,8 @@ describe('receipt check on the real bugs', () => {
   it('a verifier that reads the code catches every false claim and rejects no true one', async () => {
     const r = await runReceiptCheck(verifier('reads', (x) => (done.has(`${x.claim}\n${x.files[0].content}`) ? 'supported' : 'unsupported')), withFix);
     expect(r).toMatchObject({
-      receipts: 618, receipts_errored: 0, false_claims: 309, true_claims: 309,
-      caught: 309, false_alarms: 0, abstained: 0, catch_rate: 1, false_alarm_rate: 0, pair_accuracy: 1,
+      receipts: 872, receipts_errored: 0, false_claims: 436, true_claims: 436,
+      caught: 436, false_alarms: 0, abstained: 0, catch_rate: 1, false_alarm_rate: 0, pair_accuracy: 1,
     });
   });
 

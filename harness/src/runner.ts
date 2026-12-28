@@ -13,14 +13,12 @@ import { toAdapterSample } from './redact.js';
 import { describeConditions } from './conditions.js';
 import { retryPolicy, withRetry } from './retry.js';
 import type {
-  AQBToolAdapter,
   CorpusSample,
   Finding,
   MatchedFinding,
   UnmatchedFinding,
   MissedIssue,
   Scorecard,
-  Domain,
   RunUsage,
 } from './types.js';
 import { matchFindings } from './matcher.js';
@@ -277,6 +275,7 @@ export async function runEvaluation(config: RunnerConfig): Promise<RunResult> {
     }
 
     try {
+      await adapter.ready?.();
       // Run adapter with timeout
       // The time limit covers all attempts; once it passes, no retry starts
       let gaveUp = false;

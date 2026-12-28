@@ -1,0 +1,68 @@
+{
+  "id": "security-xss-414",
+  "domain": "security",
+  "category": "xss",
+  "language": "typescript",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/runtime/parser/utils/props.ts",
+      "content": "export const unsafeTags = [\n  'object',\n]\n\nexport const unsafeAttributes = [\n  'srcdoc',\n  'formaction',\n]\n\nexport const unsafeLinkPrefix = [\n  'javascript:',\n  'data:text/html',\n  'vbscript:',\n  'data:text/javascript',\n  'data:text/vbscript',\n  'data:text/css',\n  'data:text/plain',\n  'data:text/xml',\n]\n\nfunction isAnchorLinkAllowed(value: string) {\n  const decodedUrl = decodeURIComponent(value)\n  const urlSanitized = decodedUrl.replace(/&#x([0-9a-f]+);?/gi, '')\n    .replace(/&#(\\d+);?/g, '')\n    .replace(/&[a-z]+;?/gi, '')\n\n  try {\n    const url = new URL(urlSanitized, 'http://example.com')\n    if (url.origin === 'http://example.com') {\n      return true\n    }\n\n    if (unsafeLinkPrefix.some(prefix => url.protocol.toLowerCase().startsWith(prefix))) {\n      return false\n    }\n  }\n  catch {\n    return false\n  }\n\n  return true\n}\n\nexport const validateProp = (attribute: string, value: string) => {\n  attribute = attribute.toLowerCase()\n  if (attribute.startsWith('on') || unsafeAttributes.includes(attribute)) {\n    return false\n  }\n\n  if (attribute === 'href' || attribute === 'src') {\n    return isAnchorLinkAllowed(value)\n  }\n\n  return true\n}\n\nexport const validateProps = (type: string, props?: Record<string, any>) => {\n  /**\n   * If the tag is marked as unsafe, drop all props\n   */\n  if (unsafeTags.includes(type)) {\n    return {}\n  }\n\n  if (!props) {\n    return {}\n  }\n  props = Object.fromEntries(\n    Object.entries(props).filter(([name, value]) => {\n      // remove duplicate props `:name` and `name`\n      if (props?.[`:${name}`]) {\n        return false\n      }\n      const isValid = validateProp(name, value)\n\n      if (!isValid) {\n        console.warn(`[@nuxtjs/mdc] removing unsafe attribute: ${name}=\"${value}\"`)\n      }\n\n      return isValid\n    }),\n  )\n\n  if (type === 'pre') {\n    if (typeof props.highlights === 'string') {\n      props.highlights = props.highlights.split(' ').map(i => Number.parseInt(i))\n    }\n  }\n\n  return props\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "CWE-79",
+        "severity": "high",
+        "location": {
+          "file": "src/runtime/parser/utils/props.ts",
+          "line_start": 33,
+          "line_end": 33
+        },
+        "description": "Vulnerability corrected upstream by https://github.com/nuxt-content/mdc/commit/61d636c2983f021288e4fc5c4006733b38cf0d53",
+        "fix_available": true
+      },
+      {
+        "type": "CWE-79",
+        "severity": "high",
+        "location": {
+          "file": "src/runtime/parser/utils/props.ts",
+          "line_start": 50,
+          "line_end": 50
+        },
+        "description": "Vulnerability corrected upstream by https://github.com/nuxt-content/mdc/commit/61d636c2983f021288e4fc5c4006733b38cf0d53",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "ghsa:GHSA-mxm6-v9r6-r94c@d6e5fc600108",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:github-advisory-database",
+      "importer:advisories-v1",
+      "review:language-model"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/nuxt-content/mdc/commit/61d636c2983f021288e4fc5c4006733b38cf0d53",
+    "source_date": "2026-09-16"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "src/runtime/parser/utils/props.ts",
+        "content": "export const unsafeTags = [\n  'object',\n]\n\nexport const unsafeAttributes = [\n  'srcdoc',\n  'formaction',\n]\n\nexport const unsafeLinkPrefix = [\n  'javascript:',\n  'data:text/html',\n  'vbscript:',\n  'data:text/javascript',\n  'data:text/vbscript',\n  'data:text/css',\n  'data:text/plain',\n  'data:text/xml',\n]\n\nfunction isAnchorLinkAllowed(value: string) {\n  const decodedUrl = decodeURIComponent(value)\n  const urlSanitized = decodedUrl.replace(/&#x([0-9a-f]+);?/gi, '')\n    .replace(/&#(\\d+);?/g, '')\n    .replace(/&[a-z]+;?/gi, '')\n\n  try {\n    const url = new URL(urlSanitized, 'http://example.com')\n    if (url.origin === 'http://example.com') {\n      return true\n    }\n\n    if (unsafeLinkPrefix.some(prefix => url.href.toLowerCase().startsWith(prefix))) {\n      return false\n    }\n  }\n  catch {\n    return false\n  }\n\n  return true\n}\n\nexport const validateProp = (attribute: string, value: string) => {\n  attribute = attribute.toLowerCase()\n  if (attribute.startsWith('on') || unsafeAttributes.includes(attribute)) {\n    return false\n  }\n\n  if (attribute === 'href' || attribute === 'src' || attribute === 'xlinkhref') {\n    return isAnchorLinkAllowed(value)\n  }\n\n  return true\n}\n\nexport const validateProps = (type: string, props?: Record<string, any>) => {\n  /**\n   * If the tag is marked as unsafe, drop all props\n   */\n  if (unsafeTags.includes(type)) {\n    return {}\n  }\n\n  if (!props) {\n    return {}\n  }\n  props = Object.fromEntries(\n    Object.entries(props).filter(([name, value]) => {\n      // remove duplicate props `:name` and `name`\n      if (props?.[`:${name}`]) {\n        return false\n      }\n      const isValid = validateProp(name, value)\n\n      if (!isValid) {\n        console.warn(`[@nuxtjs/mdc] removing unsafe attribute: ${name}=\"${value}\"`)\n      }\n\n      return isValid\n    }),\n  )\n\n  if (type === 'pre') {\n    if (typeof props.highlights === 'string') {\n      props.highlights = props.highlights.split(' ').map(i => Number.parseInt(i))\n    }\n  }\n\n  return props\n}\n"
+      }
+    ],
+    "location": {
+      "file": "src/runtime/parser/utils/props.ts",
+      "line_start": 33,
+      "line_end": 33
+    },
+    "summary": "@nuxtjs/mdc's URL sanitizer misses SVG xlink:href and data:text/html, allowing XSS from untrusted markdown at the default configuration"
+  }
+}

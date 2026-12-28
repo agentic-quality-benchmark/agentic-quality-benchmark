@@ -6,7 +6,7 @@
 | **Initiative** | Corpus Sourcing |
 | **Proposed By** | Architecture Team |
 | **Date** | 2026-03-09 |
-| **Status** | Proposed |
+| **Status** | Accepted |
 
 > **Amended by [ADR-019](ADR-019-v0.1-corrections-to-scoring-corpus-and-isolation.md) (2026-12-24):** the real sources at v0.1 are Juliet, BugsInPy, SWE-rebench V2 and SWE-bench-Live; human verification has not happened.
 
@@ -350,6 +350,7 @@ A structured sourcing strategy ensures corpus quality, diversity, and contaminat
 | Status | Approver | Date |
 |--------|----------|------|
 | Proposed | Architecture Team | 2026-03-09 |
+| Accepted | Dragan Spiridonov | 2026-12-26 |
 
 ---
 

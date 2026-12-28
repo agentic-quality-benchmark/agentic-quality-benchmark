@@ -35,11 +35,12 @@ export async function callSafely<T>(
 
 /** Run an adapter on one sample. Null when it throws or takes longer than the limit. */
 export async function analyzeSafely(
-  adapter: Pick<AQBToolAdapter, 'analyze'>,
+  adapter: Pick<AQBToolAdapter, 'analyze' | 'ready'>,
   sample: AdapterSample,
   timeoutMs: number,
   retry: RetryPolicy = NO_RETRY,
 ): Promise<Finding[] | null> {
+  await adapter.ready?.().catch(() => undefined);
   const result = await callSafely(() => adapter.analyze(sample), timeoutMs, retry);
   return Array.isArray(result) ? result : null;
 }

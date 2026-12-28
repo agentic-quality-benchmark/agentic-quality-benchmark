@@ -30,8 +30,8 @@ jobs:
       - name: Type check
         run: cd harness && npx tsc --noEmit
       - name: Lint
-        run: cd harness && npm run lint || true  # lint may not be configured yet
+        run: cd harness && npm run lint
       - name: Test
         run: cd harness && npx vitest run
       - name: Build
-        run: cd harness && npm run build || true  # build may not be configured yet
+        run: cd harness && npm run build

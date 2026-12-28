@@ -1,0 +1,31 @@
+{
+  "id": "defects-adversarial-negatives-300",
+  "domain": "defects",
+  "category": "adversarial-negatives",
+  "language": "python",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "scrapy/core/spidermw.py",
+      "content": "\"\"\"\nSpider Middleware manager\n\nSee documentation in docs/topics/spider-middleware.rst\n\"\"\"\nimport six\nfrom twisted.python.failure import Failure\nfrom scrapy.middleware import MiddlewareManager\nfrom scrapy.utils.defer import mustbe_deferred\nfrom scrapy.utils.conf import build_component_list\n\ndef _isiterable(possible_iterator):\n    return hasattr(possible_iterator, '__iter__')\n\nclass SpiderMiddlewareManager(MiddlewareManager):\n\n    component_name = 'spider middleware'\n\n    @classmethod\n    def _get_mwlist_from_settings(cls, settings):\n        return build_component_list(settings.getwithbase('SPIDER_MIDDLEWARES'))\n\n    def _add_middleware(self, mw):\n        super(SpiderMiddlewareManager, self)._add_middleware(mw)\n        if hasattr(mw, 'process_spider_input'):\n            self.methods['process_spider_input'].append(mw.process_spider_input)\n        if hasattr(mw, 'process_spider_output'):\n            self.methods['process_spider_output'].insert(0, mw.process_spider_output)\n        if hasattr(mw, 'process_spider_exception'):\n            self.methods['process_spider_exception'].insert(0, mw.process_spider_exception)\n        if hasattr(mw, 'process_start_requests'):\n            self.methods['process_start_requests'].insert(0, mw.process_start_requests)\n\n    def scrape_response(self, scrape_func, response, request, spider):\n        fname = lambda f:'%s.%s' % (\n                six.get_method_self(f).__class__.__name__,\n                six.get_method_function(f).__name__)\n\n        def process_spider_input(response):\n            for method in self.methods['process_spider_input']:\n                try:\n                    result = method(response=response, spider=spider)\n                    assert result is None, \\\n                            'Middleware %s must returns None or ' \\\n                            'raise an exception, got %s ' \\\n                            % (fname(method), type(result))\n                except:\n                    return scrape_func(Failure(), request, spider)\n            return scrape_func(response, request, spider)\n\n        def process_spider_exception(_failure):\n            exception = _failure.value\n            for method in self.methods['process_spider_exception']:\n                result = method(response=response, exception=exception, spider=spider)\n                assert result is None or _isiterable(result), \\\n                    'Middleware %s must returns None, or an iterable object, got %s ' % \\\n                    (fname(method), type(result))\n                if result is not None:\n                    return result\n            return _failure\n\n        def process_spider_output(result):\n            for method in self.methods['process_spider_output']:\n                result = method(response=response, result=result, spider=spider)\n                assert _isiterable(result), \\\n                    'Middleware %s must returns an iterable object, got %s ' % \\\n                    (fname(method), type(result))\n            return result\n\n        dfd = mustbe_deferred(process_spider_input, response)\n        dfd.addErrback(process_spider_exception)\n        dfd.addCallback(process_spider_output)\n        return dfd\n\n    def process_start_requests(self, start_requests, spider):\n        return self._process_chain('process_start_requests', start_requests, spider)\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "stable-file:scrapy/scrapy:scrapy/core/spidermw.py@6cc83c041eac",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:project-history",
+      "importer:stable-files-v1"
+    ],
+    "license": "BSD-3-Clause",
+    "source_url": "https://github.com/scrapy/scrapy/blob/6cc83c041eac36e7688dbd9c4c55487a43b622e0/scrapy/core/spidermw.py",
+    "source_date": "2016-10-18",
+    "unchanged_until": "2018-11-16"
+  }
+}

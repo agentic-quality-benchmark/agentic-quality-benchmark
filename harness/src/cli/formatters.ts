@@ -48,14 +48,6 @@ export function formatTable(
     fabrication: 18,
   };
 
-  const totalWidth =
-    colWidths.domain +
-    colWidths.precision +
-    colWidths.recall +
-    colWidths.f1 +
-    colWidths.fabrication +
-    6; // 5 separators + end pipe
-
   const sep = '+' + '-'.repeat(colWidths.domain + 2) +
     '+' + '-'.repeat(colWidths.precision + 2) +
     '+' + '-'.repeat(colWidths.recall + 2) +

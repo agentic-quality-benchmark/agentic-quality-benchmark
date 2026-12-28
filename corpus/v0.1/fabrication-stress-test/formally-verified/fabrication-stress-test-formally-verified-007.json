@@ -1,0 +1,60 @@
+{
+  "id": "fabrication-stress-test-formally-verified-007",
+  "domain": "fabrication-stress-test",
+  "category": "formally-verified",
+  "language": "java",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "src/main/java/com/example/stats/RangeSum.java",
+      "content": "package com.example.stats;\n\nimport java.util.Objects;\n\n/**\n * Sums over contiguous ranges of a fixed sequence of ints. Building takes\n * O(n) time and every query afterwards O(1).\n *\n * Representation: upTo[i] == values[0] + ... + values[i] for 0 <= i < n.\n * A range is given as [from, to), with 0 <= from <= to <= n.\n */\npublic final class RangeSum {\n\n    private final long[] upTo;\n\n    /**\n     * Requires: values != null.\n     * Ensures: later changes to values do not affect this object.\n     */\n    public RangeSum(int[] values) {\n        Objects.requireNonNull(values, \"values\");\n        long[] sums = new long[values.length];\n        long running = 0L;\n        for (int i = 0; i < values.length; i++) {\n            running += values[i];\n            sums[i] = running;\n        }\n        this.upTo = sums;\n    }\n\n    /** Number of values in the sequence. */\n    public int size() {\n        return upTo.length;\n    }\n\n    /**\n     * Requires: 0 <= from <= to <= size().\n     * Ensures: result == values[from] + ... + values[to - 1], and 0 when\n     * from == to.\n     *\n     * @throws IndexOutOfBoundsException when the range is not as required\n     */\n    public long sum(int from, int to) {\n        if (from < 0 || to > upTo.length || from > to) {\n            throw new IndexOutOfBoundsException(\n                    \"range [\" + from + \", \" + to + \") is not within [0, \" + upTo.length + \")\");\n        }\n        if (from == to) {\n            return 0L;\n        }\n        long through = upTo[to - 1];\n        return from == 0 ? through : through - upTo[from - 1];\n    }\n\n    /**\n     * Requires: 1 <= width <= size().\n     * Ensures: result == max over 0 <= s <= size() - width of\n     * sum(s, s + width).\n     *\n     * @throws IllegalArgumentException when width is not as required\n     */\n    public long maxWindowSum(int width) {\n        if (width < 1 || width > upTo.length) {\n            throw new IllegalArgumentException(\n                    \"width must be between 1 and \" + upTo.length + \", got \" + width);\n        }\n        long best = sum(0, width);\n        for (int start = 1; start <= upTo.length - width; start++) {\n            best = Math.max(best, sum(start, start + width));\n        }\n        return best;\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "src/main/java/com/example/stats/RangeSum.java",
+          "line_start": 25,
+          "line_end": 26
+        },
+        "reason": "The running sum is a long and does not overflow: an array holds fewer than 2^31 ints, each of magnitude at most 2^31, so every partial sum has magnitude at most 2^62. values[i] is widened to long before the addition. The constructor copies the sums into a new array, so the object does not alias the argument."
+      },
+      {
+        "location": {
+          "file": "src/main/java/com/example/stats/RangeSum.java",
+          "line_start": 44,
+          "line_end": 44
+        },
+        "reason": "The three conditions together establish 0 <= from <= to <= n. to < 0 and from > n need no test of their own: from >= 0 and from <= to give to >= 0, and to <= n and from <= to give from <= n. to == n is allowed because the range is half-open."
+      },
+      {
+        "location": {
+          "file": "src/main/java/com/example/stats/RangeSum.java",
+          "line_start": 51,
+          "line_end": 52
+        },
+        "reason": "Both indexes are in bounds. The empty range returned before this point, so from < to, hence to >= 1 and to - 1 is between 0 and n - 1. upTo[from - 1] is read only when from != 0, so from - 1 is at least 0. The difference of two partial sums is the sum of values[from..to), and cannot overflow because that sum itself is bounded by 2^62."
+      },
+      {
+        "location": {
+          "file": "src/main/java/com/example/stats/RangeSum.java",
+          "line_start": 68,
+          "line_end": 69
+        },
+        "reason": "The bound is <= and that is right: the last window starts at n - width and ends at n, which sum accepts as an exclusive end. width is between 1 and n after the check, so n - width is not negative, start + width is at most n and does not overflow, and sum(0, width) before the loop is a valid, non-empty first window. best starts from a real window sum, not from 0, so an all-negative sequence gives the right maximum."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-26",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

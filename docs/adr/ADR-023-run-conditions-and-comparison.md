@@ -6,7 +6,7 @@
 | **Initiative** | Record what each run was given; compare only runs given the same |
 | **Proposed By** | Mathew Beane (implemented in PR #9); extended to the evals by Dragan Spiridonov |
 | **Date** | 2026-12-24 |
-| **Status** | Proposed |
+| **Status** | Accepted |
 
 ---
 
@@ -100,6 +100,7 @@ leave it out, and the result says "not reported".
 | Status | Approver | Date |
 |--------|----------|------|
 | Proposed | — | 2026-12-24 |
+| Accepted | Dragan Spiridonov | 2026-12-26 |
 
 ---
 

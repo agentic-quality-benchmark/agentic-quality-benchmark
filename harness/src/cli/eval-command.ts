@@ -39,7 +39,8 @@ export async function evalCommand(args: ParsedArgs): Promise<string> {
   const adapters = [];
   for (const value of wanted) {
     try {
-      adapters.push(registry.get(await resolveAdapter(value))!);
+      const isolate = args.inProcess ? undefined : { callTimeoutMs: args.timeout ?? 30_000 };
+      adapters.push(registry.get(await resolveAdapter(value, registry, isolate))!);
     } catch (err) {
       throw new CliError(err instanceof Error ? err.message : String(err), 3);
     }

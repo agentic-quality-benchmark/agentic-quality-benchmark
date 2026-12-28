@@ -46,12 +46,16 @@ export interface RunConditions {
     /** Hash of the matcher settings and of its results on fixed probes */
     digest: string;
   };
-  /** 'in-process': adapter code runs in the harness and can read the corpus files */
-  isolation: 'in-process';
+  /**
+   * 'in-process': adapter code runs in the harness. 'child-process': it runs in
+   * its own process, so a crash or a hang cannot stop the run. Either way it
+   * can read the corpus files.
+   */
+  isolation: 'in-process' | 'child-process';
 }
 
 export interface ConditionsInput {
-  adapter: Pick<AQBToolAdapter, 'declareResources'>;
+  adapter: Pick<AQBToolAdapter, 'declareResources' | 'isolation'>;
   selected: CorpusSample[];
   /** Defaults to `selected` (nothing failed) */
   scored?: CorpusSample[];
@@ -138,7 +142,7 @@ export function describeConditions(input: ConditionsInput): RunConditions {
     resources: input.adapter.declareResources?.() ?? null,
     budget: { timeout_ms: input.timeout_ms, concurrency: input.concurrency, retries: input.retries ?? 0 },
     grader: { harness_version: HARNESS_VERSION, digest: graderDigest() },
-    isolation: 'in-process',
+    isolation: input.adapter.isolation ?? 'in-process',
   };
 }
 

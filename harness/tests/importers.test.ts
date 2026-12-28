@@ -4,10 +4,13 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { stripJavaComments, splitMembers, reduceJulietFile, importJuliet } from '../src/importers/juliet.js';
-import { parsePatch, importBugsInPy, BUGSINPY_PROJECTS, BUGSINPY_EXCLUDED } from '../src/importers/bugsinpy.js';
+import { fileURLToPath } from 'node:url';
+
+import { parsePatch, importBugsInPy, commitSubject, BUGSINPY_PROJECTS, BUGSINPY_EXCLUDED } from '../src/importers/bugsinpy.js';
 import { findTelltale } from '../src/importers/common.js';
 import { validateCorpus } from '../src/corpus/validator.js';
 import { loadCorpusFromDirectory } from '../src/corpus/loader.js';
+import { CorpusSampleSchema } from '../src/schemas.js';
 
 // ─── Fixtures ───────────────────────────────────────────────────────────────
 
@@ -106,7 +109,7 @@ index 75fcc7c..2720cda 100644
 +    found = re.findall(r'unknown "([^"]+)"', command.output)[0]
      return found
 
-@@ -9,3 +9,4 @@ def other(x):
+@@ -9,2 +9,3 @@ def other(x):
      y = x
 +    y = y or 0
      return y
@@ -132,6 +135,24 @@ const BUGGY_FILE = [
   '    return y',
   '',
 ].join('\n');
+
+/** BUGGY_FILE after PATCH */
+const FIXED_FILE = BUGGY_FILE
+  .replace('[a-z]+', '[^"]+')
+  .replace('    y = x\n', '    y = x\n    y = y or 0\n');
+
+const BUGGY_URL = 'https://raw.githubusercontent.com/nvbn/thefuck/2ced7a7f33ae0bec3ffc7a43ce95330bdf6cfcb9/pkg/rules/fix_it.py';
+const FIXED_URL = 'https://raw.githubusercontent.com/nvbn/thefuck/444908c/pkg/rules/fix_it.py';
+const COMMIT_URL = 'https://api.github.com/repos/nvbn/thefuck/commits/444908c';
+const COMMIT = JSON.stringify({ sha: '444908c', commit: { message: 'Accept any quoted name in pick\n\nLonger text.\n' } });
+
+/** What the three URLs of the fixture bug return; `over` replaces some of them. */
+const upstream = (over: Record<string, string | null> = {}, seen: string[] = []) => async (url: string) => {
+  seen.push(url);
+  const pages: Record<string, string | null> = { [BUGGY_URL]: BUGGY_FILE, [FIXED_URL]: FIXED_FILE, [COMMIT_URL]: COMMIT, ...over };
+  if (!(url in pages)) throw new Error(`unexpected fetch: ${url}`);
+  return pages[url];
+};
 
 // ─── Juliet ─────────────────────────────────────────────────────────────────
 
@@ -282,10 +303,10 @@ describe('importers write a valid corpus', () => {
       sourceDir: bugsInPyCheckout('thefuck', PATCH),
       corpusDir: corpus,
       cacheDir: path.join(tmp, 'cache'),
-      fetchText: async (url) => { urls.push(url); return BUGGY_FILE; },
+      fetchText: upstream({}, urls),
     });
 
-    expect(urls).toEqual(['https://raw.githubusercontent.com/nvbn/thefuck/2ced7a7f33ae0bec3ffc7a43ce95330bdf6cfcb9/pkg/rules/fix_it.py']);
+    expect(urls).toEqual([BUGGY_URL, FIXED_URL, COMMIT_URL]);
     expect(report.written).toBe(1);
     const [sample] = loadCorpusFromDirectory(corpus);
     expect(sample.id).toBe('defects-logic-error-101');
@@ -298,6 +319,65 @@ describe('importers write a valid corpus', () => {
       human_verified: false,
       source_url: 'https://github.com/nvbn/thefuck/commit/444908c',
     });
+  });
+
+  it('BugsInPy: the sample carries the fixed file, where the fix landed and the commit subject', async () => {
+    const options = {
+      sourceDir: bugsInPyCheckout('thefuck', PATCH),
+      corpusDir: corpus,
+      cacheDir: path.join(tmp, 'cache'),
+      fetchText: upstream(),
+    };
+    await importBugsInPy(options);
+    const [sample] = loadCorpusFromDirectory(corpus);
+    expect(CorpusSampleSchema.safeParse(sample).success).toBe(true);
+    const fix = sample.fix!;
+    expect(fix.files).toEqual([{ path: 'pkg/rules/fix_it.py', content: FIXED_FILE }]);
+    expect(fix.files[0].content).not.toBe(sample.files[0].content);
+    // one range over both hunks: line 4 was replaced, line 10 was added
+    expect(fix.location).toEqual({ file: 'pkg/rules/fix_it.py', line_start: 4, line_end: 10 });
+    expect(fix.location.line_end).toBeLessThanOrEqual(FIXED_FILE.split('\n').length);
+    expect(fix.summary).toBe('Accept any quoted name in pick');
+
+    // a second run fetches nothing and rewrites nothing
+    const again = await importBugsInPy({ ...options, fetchText: async (url) => { throw new Error(`refetched ${url}`); } });
+    expect(again.written).toBe(0);
+    expect(again.unchanged).toBe(1);
+  });
+
+  it('BugsInPy: rejects a bug whose rebuilt fixed file is not the file at the fix commit', async () => {
+    const cases: Array<[Record<string, string | null>, string]> = [
+      [{ [FIXED_URL]: FIXED_FILE.replace('y or 0', 'y or 1') }, 'rebuilt fixed file differs from the file at the fix commit'],
+      [{ [FIXED_URL]: null }, 'file not found at the fix commit'],
+      [{ [COMMIT_URL]: JSON.stringify({ commit: { message: '  \n\nbody' } }) }, 'fix commit has no message that can be read'],
+      [{ [COMMIT_URL]: null }, 'fix commit has no message that can be read'],
+    ];
+    for (const [i, [over, reason]] of cases.entries()) {
+      const report = await importBugsInPy({
+        sourceDir: bugsInPyCheckout('thefuck', PATCH),
+        corpusDir: corpus,
+        cacheDir: path.join(tmp, `cache-${i}`),
+        fetchText: upstream(over),
+      });
+      expect(report.written).toBe(0);
+      expect(report.rejected.filter((r) => r.item.includes('/'))).toEqual([{ item: 'thefuck/1', reason }]);
+    }
+  });
+
+  it('BugsInPy: a fixed file with CRLF line endings upstream still matches', async () => {
+    const report = await importBugsInPy({
+      sourceDir: bugsInPyCheckout('thefuck', PATCH),
+      corpusDir: corpus,
+      cacheDir: path.join(tmp, 'cache'),
+      fetchText: upstream({ [BUGGY_URL]: BUGGY_FILE.replace(/\n/g, '\r\n'), [FIXED_URL]: FIXED_FILE.replace(/\n/g, '\r\n') }),
+    });
+    expect(report.written).toBe(1);
+  });
+
+  it('commitSubject: first line of the message, or null', () => {
+    expect(commitSubject(JSON.stringify({ commit: { message: 'One\r\n\r\nTwo' } }))).toBe('One');
+    expect(commitSubject(JSON.stringify({ commit: {} }))).toBeNull();
+    expect(commitSubject('not json')).toBeNull();
   });
 
   it('BugsInPy: rejects a bug when the patch does not match the fetched file', async () => {
@@ -317,6 +397,32 @@ describe('importers write a valid corpus', () => {
     for (const excluded of Object.keys(BUGSINPY_EXCLUDED)) expect(BUGSINPY_PROJECTS[excluded]).toBeUndefined();
     for (const { license } of Object.values(BUGSINPY_PROJECTS)) {
       expect(['MIT', 'BSD-3-Clause', 'Apache-2.0', 'Unlicense']).toContain(license);
+    }
+  });
+});
+
+// ─── The BugsInPy samples in the corpus ─────────────────────────────────────
+
+describe('BugsInPy samples in corpus v0.1', () => {
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  const samples = loadCorpusFromDirectory(path.resolve(here, '..', '..', 'corpus', 'v0.1'))
+    .filter((s) => s.metadata.source.startsWith('bugsinpy:'));
+
+  it('all 74 carry a fixed version that differs from the pre-fix file and holds the fix location', () => {
+    expect(samples).toHaveLength(74);
+    for (const s of samples) {
+      expect(CorpusSampleSchema.safeParse(s).success, s.id).toBe(true);
+      const fix = s.fix!;
+      expect(fix, s.id).toBeDefined();
+      expect(fix.files).toHaveLength(1);
+      expect(fix.files[0].path).toBe(s.files[0].path);
+      expect(fix.files[0].content).not.toBe(s.files[0].content);
+      expect(fix.location.file).toBe(s.files[0].path);
+      expect(fix.location.line_start).toBeGreaterThanOrEqual(1);
+      expect(fix.location.line_end).toBeGreaterThanOrEqual(fix.location.line_start);
+      expect(fix.location.line_end).toBeLessThanOrEqual(fix.files[0].content.split('\n').length);
+      expect((fix.summary ?? '').trim(), s.id).not.toBe('');
+      expect(fix.summary).not.toMatch(/[\r\n]/);
     }
   });
 });

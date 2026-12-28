@@ -6,7 +6,7 @@
 | **Initiative** | AQB Domain Model |
 | **Proposed By** | Architecture Team |
 | **Date** | 2026-03-09 |
-| **Status** | Proposed |
+| **Status** | Accepted |
 
 ---
 
@@ -289,6 +289,7 @@ A well-defined bounded context map enables:
 | Status | Approver | Date |
 |--------|----------|------|
 | Proposed | Architecture Team | 2026-03-09 |
+| Accepted | Dragan Spiridonov | 2026-12-26 |
 
 ---
 

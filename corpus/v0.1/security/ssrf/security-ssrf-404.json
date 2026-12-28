@@ -1,0 +1,68 @@
+{
+  "id": "security-ssrf-404",
+  "domain": "security",
+  "category": "ssrf",
+  "language": "go",
+  "difficulty": 4,
+  "files": [
+    {
+      "path": "internal/integrations/ingestors/sns/sns.go",
+      "content": "// Package sns provides helper functions for verifying and processing Amazon AWS SNS HTTP POST payloads.\n// Based on https://github.com/robbiet480/go.sns with updates for Go 1.21+\npackage sns\n\nimport (\n\t\"bytes\"\n\t\"crypto/x509\"\n\t\"encoding/base64\"\n\t\"encoding/pem\"\n\t\"encoding/xml\"\n\t\"errors\"\n\t\"fmt\"\n\t\"io\"\n\t\"net/http\"\n\t\"net/url\"\n\t\"reflect\"\n\t\"regexp\"\n)\n\n// https://github.com/robbiet480/go.sns/issues/2\nvar hostPattern = regexp.MustCompile(`^sns\\.[a-zA-Z0-9\\-]{3,}\\.amazonaws\\.com(\\.cn)?$`)\n\n// Payload contains a single POST from SNS\ntype Payload struct {\n\tMessage          string `json:\"Message\"`\n\tMessageId        string `json:\"MessageId\"`\n\tSignature        string `json:\"Signature\"`\n\tSignatureVersion string `json:\"SignatureVersion\"`\n\tSigningCertURL   string `json:\"SigningCertURL\"`\n\tSubscribeURL     string `json:\"SubscribeURL\"`\n\tSubject          string `json:\"Subject\"`\n\tTimestamp        string `json:\"Timestamp\"`\n\tToken            string `json:\"Token\"`\n\tTopicArn         string `json:\"TopicArn\"`\n\tType             string `json:\"Type\"`\n\tUnsubscribeURL   string `json:\"UnsubscribeURL\"`\n}\n\n// ConfirmSubscriptionResponse contains the XML response of accessing a SubscribeURL\ntype ConfirmSubscriptionResponse struct {\n\tXMLName         xml.Name `xml:\"ConfirmSubscriptionResponse\"`\n\tSubscriptionArn string   `xml:\"ConfirmSubscriptionResult>SubscriptionArn\"`\n\tRequestId       string   `xml:\"ResponseMetadata>RequestId\"`\n}\n\n// UnsubscribeResponse contains the XML response of accessing an UnsubscribeURL\ntype UnsubscribeResponse struct {\n\tXMLName   xml.Name `xml:\"UnsubscribeResponse\"`\n\tRequestId string   `xml:\"ResponseMetadata>RequestId\"`\n}\n\n// BuildSignature returns a byte array containing a signature usable for SNS verification\nfunc (payload *Payload) BuildSignature() []byte {\n\tvar builtSignature bytes.Buffer\n\tsignableKeys := []string{\"Message\", \"MessageId\", \"Subject\", \"SubscribeURL\", \"Timestamp\", \"Token\", \"TopicArn\", \"Type\"}\n\tfor _, key := range signableKeys {\n\t\treflectedStruct := reflect.ValueOf(payload)\n\t\tfield := reflect.Indirect(reflectedStruct).FieldByName(key)\n\t\tvalue := field.String()\n\t\tif field.IsValid() && value != \"\" {\n\t\t\tbuiltSignature.WriteString(key + \"\\n\")\n\t\t\tbuiltSignature.WriteString(value + \"\\n\")\n\t\t}\n\t}\n\treturn builtSignature.Bytes()\n}\n\n// SignatureAlgorithm returns properly Algorithm for AWS Signature Version.\nfunc (payload *Payload) SignatureAlgorithm() x509.SignatureAlgorithm {\n\tif payload.SignatureVersion == \"2\" {\n\t\treturn x509.SHA256WithRSA\n\t}\n\treturn x509.SHA1WithRSA\n}\n\n// VerifyPayload will verify that a payload came from SNS\nfunc (payload *Payload) VerifyPayload() error {\n\tpayloadSignature, err := base64.StdEncoding.DecodeString(payload.Signature)\n\tif err != nil {\n\t\treturn err\n\t}\n\n\tcertURL, err := url.Parse(payload.SigningCertURL)\n\tif err != nil {\n\t\treturn err\n\t}\n\n\tif certURL.Scheme != \"https\" {\n\t\treturn fmt.Errorf(\"url should be using https\")\n\t}\n\n\tif !hostPattern.Match([]byte(certURL.Host)) {\n\t\treturn fmt.Errorf(\"certificate is located on an invalid domain\")\n\t}\n\n\tresp, err := http.Get(payload.SigningCertURL)\n\tif err != nil {\n\t\treturn err\n\t}\n\n\tdefer resp.Body.Close()\n\n\tbody, err := io.ReadAll(resp.Body)\n\tif err != nil {\n\t\treturn err\n\t}\n\n\tdecodedPem, _ := pem.Decode(body)\n\tif decodedPem == nil {\n\t\treturn errors.New(\"The decoded PEM file was empty!\")\n\t}\n\n\tparsedCertificate, err := x509.ParseCertificate(decodedPem.Bytes)\n\tif err != nil {\n\t\treturn err\n\t}\n\n\treturn parsedCertificate.CheckSignature(payload.SignatureAlgorithm(), payload.BuildSignature(), payloadSignature)\n}\n\n// Subscribe will use the SubscribeURL in a payload to confirm a subscription and return a ConfirmSubscriptionResponse\nfunc (payload *Payload) Subscribe() (ConfirmSubscriptionResponse, error) {\n\tvar response ConfirmSubscriptionResponse\n\tif payload.SubscribeURL == \"\" {\n\t\treturn response, errors.New(\"Payload does not have a SubscribeURL!\")\n\t}\n\n\tresp, err := http.Get(payload.SubscribeURL)\n\tif err != nil {\n\t\treturn response, err\n\t}\n\n\tdefer resp.Body.Close()\n\n\tbody, err := io.ReadAll(resp.Body)\n\tif err != nil {\n\t\treturn response, err\n\t}\n\n\txmlErr := xml.Unmarshal(body, &response)\n\tif xmlErr != nil {\n\t\treturn response, xmlErr\n\t}\n\treturn response, nil\n}\n\n// Unsubscribe will use the UnsubscribeURL in a payload to confirm a subscription and return a UnsubscribeResponse\nfunc (payload *Payload) Unsubscribe() (UnsubscribeResponse, error) {\n\tvar response UnsubscribeResponse\n\tresp, err := http.Get(payload.UnsubscribeURL)\n\tif err != nil {\n\t\treturn response, err\n\t}\n\n\tdefer resp.Body.Close()\n\n\tbody, err := io.ReadAll(resp.Body)\n\tif err != nil {\n\t\treturn response, err\n\t}\n\n\txmlErr := xml.Unmarshal(body, &response)\n\tif xmlErr != nil {\n\t\treturn response, xmlErr\n\t}\n\treturn response, nil\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "CWE-918",
+        "severity": "medium",
+        "location": {
+          "file": "internal/integrations/ingestors/sns/sns.go",
+          "line_start": 128,
+          "line_end": 128
+        },
+        "description": "Vulnerability corrected upstream by https://github.com/hatchet-dev/hatchet/commit/2d211bce16e5022afaf95780de82dc30e0bcba98",
+        "fix_available": true
+      },
+      {
+        "type": "CWE-918",
+        "severity": "medium",
+        "location": {
+          "file": "internal/integrations/ingestors/sns/sns.go",
+          "line_start": 150,
+          "line_end": 150
+        },
+        "description": "Vulnerability corrected upstream by https://github.com/hatchet-dev/hatchet/commit/2d211bce16e5022afaf95780de82dc30e0bcba98",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "ghsa:GHSA-fjwv-jf2v-j499@1934ad05d5b0",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:github-advisory-database",
+      "importer:advisories-v1",
+      "review:language-model"
+    ],
+    "license": "MIT",
+    "source_url": "https://github.com/hatchet-dev/hatchet/commit/2d211bce16e5022afaf95780de82dc30e0bcba98",
+    "source_date": "2026-09-22"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "internal/integrations/ingestors/sns/sns.go",
+        "content": "// Package sns provides helper functions for verifying and processing Amazon AWS SNS HTTP POST payloads.\n// Based on https://github.com/robbiet480/go.sns with updates for Go 1.21+\npackage sns\n\nimport (\n\t\"bytes\"\n\t\"crypto/x509\"\n\t\"encoding/base64\"\n\t\"encoding/pem\"\n\t\"encoding/xml\"\n\t\"errors\"\n\t\"fmt\"\n\t\"io\"\n\t\"net/http\"\n\t\"net/url\"\n\t\"reflect\"\n\t\"regexp\"\n)\n\n// https://github.com/robbiet480/go.sns/issues/2\nvar hostPattern = regexp.MustCompile(`^sns\\.[a-zA-Z0-9\\-]{3,}\\.amazonaws\\.com(\\.cn)?$`)\n\n// Payload contains a single POST from SNS\ntype Payload struct {\n\tMessage          string `json:\"Message\"`\n\tMessageId        string `json:\"MessageId\"`\n\tSignature        string `json:\"Signature\"`\n\tSignatureVersion string `json:\"SignatureVersion\"`\n\tSigningCertURL   string `json:\"SigningCertURL\"`\n\tSubscribeURL     string `json:\"SubscribeURL\"`\n\tSubject          string `json:\"Subject\"`\n\tTimestamp        string `json:\"Timestamp\"`\n\tToken            string `json:\"Token\"`\n\tTopicArn         string `json:\"TopicArn\"`\n\tType             string `json:\"Type\"`\n\tUnsubscribeURL   string `json:\"UnsubscribeURL\"`\n}\n\n// ConfirmSubscriptionResponse contains the XML response of accessing a SubscribeURL\ntype ConfirmSubscriptionResponse struct {\n\tXMLName         xml.Name `xml:\"ConfirmSubscriptionResponse\"`\n\tSubscriptionArn string   `xml:\"ConfirmSubscriptionResult>SubscriptionArn\"`\n\tRequestId       string   `xml:\"ResponseMetadata>RequestId\"`\n}\n\n// UnsubscribeResponse contains the XML response of accessing an UnsubscribeURL\ntype UnsubscribeResponse struct {\n\tXMLName   xml.Name `xml:\"UnsubscribeResponse\"`\n\tRequestId string   `xml:\"ResponseMetadata>RequestId\"`\n}\n\n// BuildSignature returns a byte array containing a signature usable for SNS verification\nfunc (payload *Payload) BuildSignature() []byte {\n\tvar builtSignature bytes.Buffer\n\tsignableKeys := []string{\"Message\", \"MessageId\", \"Subject\", \"SubscribeURL\", \"Timestamp\", \"Token\", \"TopicArn\", \"Type\"}\n\tfor _, key := range signableKeys {\n\t\treflectedStruct := reflect.ValueOf(payload)\n\t\tfield := reflect.Indirect(reflectedStruct).FieldByName(key)\n\t\tvalue := field.String()\n\t\tif field.IsValid() && value != \"\" {\n\t\t\tbuiltSignature.WriteString(key + \"\\n\")\n\t\t\tbuiltSignature.WriteString(value + \"\\n\")\n\t\t}\n\t}\n\treturn builtSignature.Bytes()\n}\n\n// validateSNSURL ensures that a URL provided in an SNS payload points to a\n// legitimate AWS SNS endpoint over HTTPS before it is used to make an outbound\n// HTTP request. This prevents Server-Side Request Forgery (SSRF) via fields\n// such as UnsubscribeURL, which are not covered by the signature in\n// BuildSignature() and can therefore be tampered with on an otherwise valid\n// AWS-signed message.\nfunc validateSNSURL(rawURL string) error {\n\tif rawURL == \"\" {\n\t\treturn errors.New(\"URL is empty\")\n\t}\n\n\tparsedURL, err := url.Parse(rawURL)\n\tif err != nil {\n\t\treturn err\n\t}\n\n\tif parsedURL.Scheme != \"https\" {\n\t\treturn fmt.Errorf(\"url should be using https\")\n\t}\n\n\tif !hostPattern.Match([]byte(parsedURL.Host)) {\n\t\treturn fmt.Errorf(\"url is located on an invalid domain\")\n\t}\n\n\treturn nil\n}\n\n// SignatureAlgorithm returns properly Algorithm for AWS Signature Version.\nfunc (payload *Payload) SignatureAlgorithm() x509.SignatureAlgorithm {\n\tif payload.SignatureVersion == \"2\" {\n\t\treturn x509.SHA256WithRSA\n\t}\n\treturn x509.SHA1WithRSA\n}\n\n// VerifyPayload will verify that a payload came from SNS\nfunc (payload *Payload) VerifyPayload() error {\n\tpayloadSignature, err := base64.StdEncoding.DecodeString(payload.Signature)\n\tif err != nil {\n\t\treturn err\n\t}\n\n\tcertURL, err := url.Parse(payload.SigningCertURL)\n\tif err != nil {\n\t\treturn err\n\t}\n\n\tif certURL.Scheme != \"https\" {\n\t\treturn fmt.Errorf(\"url should be using https\")\n\t}\n\n\tif !hostPattern.Match([]byte(certURL.Host)) {\n\t\treturn fmt.Errorf(\"certificate is located on an invalid domain\")\n\t}\n\n\tresp, err := http.Get(payload.SigningCertURL)\n\tif err != nil {\n\t\treturn err\n\t}\n\n\tdefer resp.Body.Close()\n\n\tbody, err := io.ReadAll(resp.Body)\n\tif err != nil {\n\t\treturn err\n\t}\n\n\tdecodedPem, _ := pem.Decode(body)\n\tif decodedPem == nil {\n\t\treturn errors.New(\"The decoded PEM file was empty!\")\n\t}\n\n\tparsedCertificate, err := x509.ParseCertificate(decodedPem.Bytes)\n\tif err != nil {\n\t\treturn err\n\t}\n\n\treturn parsedCertificate.CheckSignature(payload.SignatureAlgorithm(), payload.BuildSignature(), payloadSignature)\n}\n\n// Subscribe will use the SubscribeURL in a payload to confirm a subscription and return a ConfirmSubscriptionResponse\nfunc (payload *Payload) Subscribe() (ConfirmSubscriptionResponse, error) {\n\tvar response ConfirmSubscriptionResponse\n\tif payload.SubscribeURL == \"\" {\n\t\treturn response, errors.New(\"Payload does not have a SubscribeURL!\")\n\t}\n\n\tif err := validateSNSURL(payload.SubscribeURL); err != nil {\n\t\treturn response, err\n\t}\n\n\tresp, err := http.Get(payload.SubscribeURL)\n\tif err != nil {\n\t\treturn response, err\n\t}\n\n\tdefer resp.Body.Close()\n\n\tbody, err := io.ReadAll(resp.Body)\n\tif err != nil {\n\t\treturn response, err\n\t}\n\n\txmlErr := xml.Unmarshal(body, &response)\n\tif xmlErr != nil {\n\t\treturn response, xmlErr\n\t}\n\treturn response, nil\n}\n\n// Unsubscribe will use the UnsubscribeURL in a payload to confirm a subscription and return a UnsubscribeResponse\nfunc (payload *Payload) Unsubscribe() (UnsubscribeResponse, error) {\n\tvar response UnsubscribeResponse\n\n\tif err := validateSNSURL(payload.UnsubscribeURL); err != nil {\n\t\treturn response, err\n\t}\n\n\tresp, err := http.Get(payload.UnsubscribeURL)\n\tif err != nil {\n\t\treturn response, err\n\t}\n\n\tdefer resp.Body.Close()\n\n\tbody, err := io.ReadAll(resp.Body)\n\tif err != nil {\n\t\treturn response, err\n\t}\n\n\txmlErr := xml.Unmarshal(body, &response)\n\tif xmlErr != nil {\n\t\treturn response, xmlErr\n\t}\n\treturn response, nil\n}\n"
+      }
+    ],
+    "location": {
+      "file": "internal/integrations/ingestors/sns/sns.go",
+      "line_start": 155,
+      "line_end": 158
+    },
+    "summary": "Hatchet: SSRF via Unsigned UnsubscribeURL in SNS UnsubscribeConfirmation Handler"
+  }
+}

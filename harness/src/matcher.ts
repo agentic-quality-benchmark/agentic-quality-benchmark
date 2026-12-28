@@ -72,7 +72,6 @@ export function matchFindings(
 } {
   const cfg = { ...DEFAULT_MATCHER_CONFIG, ...config };
   const groundTruth = sample.ground_truth.issues;
-  const fpMarkers = sample.ground_truth.false_positives;
 
   const true_positives: MatchedFinding[] = [];
   const false_positives: UnmatchedFinding[] = [];

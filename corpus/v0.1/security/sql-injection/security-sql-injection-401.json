@@ -1,0 +1,57 @@
+{
+  "id": "security-sql-injection-401",
+  "domain": "security",
+  "category": "sql-injection",
+  "language": "java",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "vector-stores/spring-ai-neo4j-store/src/main/java/org/springframework/ai/vectorstore/neo4j/filter/Neo4jVectorFilterExpressionConverter.java",
+      "content": "/*\n * Copyright 2023-present the original author or authors.\n *\n * Licensed under the Apache License, Version 2.0 (the \"License\");\n * you may not use this file except in compliance with the License.\n * You may obtain a copy of the License at\n *\n *      https://www.apache.org/licenses/LICENSE-2.0\n *\n * Unless required by applicable law or agreed to in writing, software\n * distributed under the License is distributed on an \"AS IS\" BASIS,\n * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n * See the License for the specific language governing permissions and\n * limitations under the License.\n */\n\npackage org.springframework.ai.vectorstore.neo4j.filter;\n\nimport org.springframework.ai.vectorstore.filter.Filter;\nimport org.springframework.ai.vectorstore.filter.Filter.Expression;\nimport org.springframework.ai.vectorstore.filter.Filter.Group;\nimport org.springframework.ai.vectorstore.filter.Filter.Key;\nimport org.springframework.ai.vectorstore.filter.converter.AbstractFilterExpressionConverter;\n\n/**\n * Converts {@link Expression} into Neo4j condition expression format.\n *\n * @author Gerrit Meier\n * @author Dimitrios Begnis\n */\npublic class Neo4jVectorFilterExpressionConverter extends AbstractFilterExpressionConverter {\n\n\t@Override\n\tprotected void doExpression(Expression expression, StringBuilder context) {\n\t\tif (expression.type() == Filter.ExpressionType.NIN) {\n\t\t\t// shift the \"<left> not in <right>\" into \"not <left> in <right>\"\n\t\t\tthis.doNot(new Expression(Filter.ExpressionType.NOT,\n\t\t\t\t\tnew Expression(Filter.ExpressionType.IN, expression.left(), expression.right())), context);\n\t\t}\n\t\telse {\n\t\t\tthis.convertOperand(expression.left(), context);\n\t\t\tcontext.append(this.getOperationSymbol(expression));\n\t\t\tthis.convertOperand(expression.right(), context);\n\t\t}\n\t}\n\n\tprivate String getOperationSymbol(Expression exp) {\n\t\treturn switch (exp.type()) {\n\t\t\tcase AND -> \" AND \";\n\t\t\tcase OR -> \" OR \";\n\t\t\tcase EQ -> \" = \";\n\t\t\tcase NE -> \" <> \";\n\t\t\tcase LT -> \" < \";\n\t\t\tcase LTE -> \" <= \";\n\t\t\tcase GT -> \" > \";\n\t\t\tcase GTE -> \" >= \";\n\t\t\tcase IN -> \" IN \";\n\t\t\tcase NOT, NIN -> \" NOT \";\n\t\t\t// you never know what the future might bring\n\t\t\tdefault -> throw new RuntimeException(\"Not supported expression type: \" + exp.type());\n\t\t};\n\t}\n\n\t@Override\n\tprotected void doNot(Expression expression, StringBuilder context) {\n\t\tFilter.ExpressionType expressionType = expression.type();\n\t\t// should not happen, but better safe than sorry\n\t\tif (expressionType != Filter.ExpressionType.NOT) {\n\t\t\tthrow new RuntimeException(\n\t\t\t\t\t\"Unsupported expression type %s. Only NOT is supported here\".formatted(expressionType));\n\t\t}\n\n\t\t// explicitly prefix the embedded expression with NOT\n\t\tcontext.append(\"NOT \").append(this.convertOperand(expression.left()));\n\t}\n\n\t@Override\n\tprotected void doKey(Key key, StringBuilder context) {\n\t\tcontext.append(\"node.\").append(\"`metadata.\").append(key.key().replace(\"\\\"\", \"\")).append(\"`\");\n\t}\n\n\t@Override\n\tprotected void doStartGroup(Group group, StringBuilder context) {\n\t\tcontext.append(\"(\");\n\t}\n\n\t@Override\n\tprotected void doEndGroup(Group group, StringBuilder context) {\n\t\tcontext.append(\")\");\n\t}\n\n\t/**\n\t * Serialize values using JSON serialization for Neo4j Cypher filter expressions.\n\t * Delegates to {@link #emitJsonValue(Object, StringBuilder)} for Jackson-based JSON\n\t * serialization.\n\t * @param value the value to serialize\n\t * @param context the context to append the JSON representation to\n\t */\n\t@Override\n\tprotected void doSingleValue(Object value, StringBuilder context) {\n\t\temitJsonValue(value, context);\n\t}\n\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [
+      {
+        "type": "CWE-89",
+        "severity": "high",
+        "location": {
+          "file": "vector-stores/spring-ai-neo4j-store/src/main/java/org/springframework/ai/vectorstore/neo4j/filter/Neo4jVectorFilterExpressionConverter.java",
+          "line_start": 79,
+          "line_end": 79
+        },
+        "description": "Vulnerability corrected upstream by https://github.com/spring-projects/spring-ai/commit/3a46c7dd00e4adc17a132b9438149bde94da244f",
+        "fix_available": true
+      }
+    ],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "ghsa:GHSA-7cj7-rcw6-p68v@7275cbab28d5",
+    "sourcing_method": "historical_bugfix",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:github-advisory-database",
+      "importer:advisories-v1",
+      "review:language-model"
+    ],
+    "license": "Apache-2.0",
+    "source_url": "https://github.com/spring-projects/spring-ai/commit/3a46c7dd00e4adc17a132b9438149bde94da244f",
+    "source_date": "2026-03-27"
+  },
+  "fix": {
+    "files": [
+      {
+        "path": "vector-stores/spring-ai-neo4j-store/src/main/java/org/springframework/ai/vectorstore/neo4j/filter/Neo4jVectorFilterExpressionConverter.java",
+        "content": "/*\n * Copyright 2023-present the original author or authors.\n *\n * Licensed under the Apache License, Version 2.0 (the \"License\");\n * you may not use this file except in compliance with the License.\n * You may obtain a copy of the License at\n *\n *      https://www.apache.org/licenses/LICENSE-2.0\n *\n * Unless required by applicable law or agreed to in writing, software\n * distributed under the License is distributed on an \"AS IS\" BASIS,\n * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n * See the License for the specific language governing permissions and\n * limitations under the License.\n */\n\npackage org.springframework.ai.vectorstore.neo4j.filter;\n\nimport org.neo4j.cypherdsl.support.schema_name.SchemaNames;\n\nimport org.springframework.ai.vectorstore.filter.Filter;\nimport org.springframework.ai.vectorstore.filter.Filter.Expression;\nimport org.springframework.ai.vectorstore.filter.Filter.Group;\nimport org.springframework.ai.vectorstore.filter.Filter.Key;\nimport org.springframework.ai.vectorstore.filter.converter.AbstractFilterExpressionConverter;\n\n/**\n * Converts {@link Expression} into Neo4j condition expression format.\n *\n * @author Gerrit Meier\n * @author Dimitrios Begnis\n */\npublic class Neo4jVectorFilterExpressionConverter extends AbstractFilterExpressionConverter {\n\n\t@Override\n\tprotected void doExpression(Expression expression, StringBuilder context) {\n\t\tif (expression.type() == Filter.ExpressionType.NIN) {\n\t\t\t// shift the \"<left> not in <right>\" into \"not <left> in <right>\"\n\t\t\tthis.doNot(new Expression(Filter.ExpressionType.NOT,\n\t\t\t\t\tnew Expression(Filter.ExpressionType.IN, expression.left(), expression.right())), context);\n\t\t}\n\t\telse {\n\t\t\tthis.convertOperand(expression.left(), context);\n\t\t\tcontext.append(this.getOperationSymbol(expression));\n\t\t\tthis.convertOperand(expression.right(), context);\n\t\t}\n\t}\n\n\tprivate String getOperationSymbol(Expression exp) {\n\t\treturn switch (exp.type()) {\n\t\t\tcase AND -> \" AND \";\n\t\t\tcase OR -> \" OR \";\n\t\t\tcase EQ -> \" = \";\n\t\t\tcase NE -> \" <> \";\n\t\t\tcase LT -> \" < \";\n\t\t\tcase LTE -> \" <= \";\n\t\t\tcase GT -> \" > \";\n\t\t\tcase GTE -> \" >= \";\n\t\t\tcase IN -> \" IN \";\n\t\t\tcase NOT, NIN -> \" NOT \";\n\t\t\t// you never know what the future might bring\n\t\t\tdefault -> throw new RuntimeException(\"Not supported expression type: \" + exp.type());\n\t\t};\n\t}\n\n\t@Override\n\tprotected void doNot(Expression expression, StringBuilder context) {\n\t\tFilter.ExpressionType expressionType = expression.type();\n\t\t// should not happen, but better safe than sorry\n\t\tif (expressionType != Filter.ExpressionType.NOT) {\n\t\t\tthrow new RuntimeException(\n\t\t\t\t\t\"Unsupported expression type %s. Only NOT is supported here\".formatted(expressionType));\n\t\t}\n\n\t\t// explicitly prefix the embedded expression with NOT\n\t\tcontext.append(\"NOT \").append(this.convertOperand(expression.left()));\n\t}\n\n\t@Override\n\tprotected void doKey(Key key, StringBuilder context) {\n\t\tString sanitized = SchemaNames.sanitize(\"metadata.\" + key.key(), true)\n\t\t\t.orElseThrow(() -> new IllegalArgumentException(\n\t\t\t\t\t\"Invalid or empty metadata key cannot be used in a Neo4j filter expression: '%s'\"\n\t\t\t\t\t\t.formatted(key.key())));\n\t\tcontext.append(\"node.\").append(sanitized);\n\t}\n\n\t@Override\n\tprotected void doStartGroup(Group group, StringBuilder context) {\n\t\tcontext.append(\"(\");\n\t}\n\n\t@Override\n\tprotected void doEndGroup(Group group, StringBuilder context) {\n\t\tcontext.append(\")\");\n\t}\n\n\t/**\n\t * Serialize values using JSON serialization for Neo4j Cypher filter expressions.\n\t * Delegates to {@link #emitJsonValue(Object, StringBuilder)} for Jackson-based JSON\n\t * serialization.\n\t * @param value the value to serialize\n\t * @param context the context to append the JSON representation to\n\t */\n\t@Override\n\tprotected void doSingleValue(Object value, StringBuilder context) {\n\t\temitJsonValue(value, context);\n\t}\n\n}\n"
+      }
+    ],
+    "location": {
+      "file": "vector-stores/spring-ai-neo4j-store/src/main/java/org/springframework/ai/vectorstore/neo4j/filter/Neo4jVectorFilterExpressionConverter.java",
+      "line_start": 81,
+      "line_end": 85
+    },
+    "summary": "Spring AI has a Cypher Injection vulnerability in Neo4jVectorFilterExpressionConverter"
+  }
+}

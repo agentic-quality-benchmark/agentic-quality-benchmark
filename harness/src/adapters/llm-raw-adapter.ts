@@ -42,7 +42,7 @@ export interface LLMConfig {
   systemPrompt?: string;
   /** Max tokens for the LLM response. Default: 4096. */
   maxTokens?: number;
-  /** Sampling temperature. Default: 0 (deterministic). */
+  /** Sampling temperature, passed to the call function. Unset: whatever that function does. */
   temperature?: number;
   /** Prices in USD per million tokens. Without it, cost is reported as unknown. */
   pricing?: { input_per_mtok_usd: number; output_per_mtok_usd: number };
@@ -65,7 +65,6 @@ export type LLMCallFn = (
 // ─── Constants ───────────────────────────────────────────────────────────────
 
 const DEFAULT_MAX_TOKENS = 4096;
-const DEFAULT_TEMPERATURE = 0;
 
 const DEFAULT_SYSTEM_PROMPT = `You are a code analysis expert. Analyze the provided code for bugs, security vulnerabilities, quality issues, and other defects.
 

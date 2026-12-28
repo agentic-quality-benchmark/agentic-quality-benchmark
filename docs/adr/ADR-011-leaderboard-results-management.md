@@ -6,7 +6,7 @@
 | **Initiative** | Leaderboard and Results |
 | **Proposed By** | Architecture Team |
 | **Date** | 2026-03-09 |
-| **Status** | Proposed |
+| **Status** | Accepted |
 
 ---
 
@@ -380,6 +380,7 @@ leaderboard/
 | Status | Approver | Date |
 |--------|----------|------|
 | Proposed | Architecture Team | 2026-03-09 |
+| Accepted | Dragan Spiridonov | 2026-12-26 |
 
 ---
 

@@ -1,200 +1,173 @@
 /**
- * AQE Adapter (STUB)
+ * Agentic QE (AQE) adapter: the `aqe` command-line tool's security scan.
  *
- * Wraps the Agentic QE (AQE) v3 MCP tools for use within the AQB evaluation
- * harness. Currently a stub that returns empty results — the MCP integration
- * is not yet implemented.
+ * Each sample's files are written to an empty directory and scanned with
+ * `aqe security --sast --format json`. That scan is AQE's built-in pattern
+ * rules. It uses no model, so a run costs nothing and repeats exactly. If
+ * Semgrep is installed, AQE adds its results; the adapter records which
+ * engines ran.
  *
- * STATUS: Stub. Returns empty findings. Not functional for evaluation.
- *
- * Once the MCP server is available, `runTool` can dispatch to:
- *   - mcp__agentic-qe__security_scan_comprehensive
- *   - mcp__agentic-qe__defect_predict
- *   - mcp__agentic-qe__quality_assess
- *   - etc.
- *
- * The `createAQEFindings` helper maps AQE-native output (which already uses
- * AQB-compatible fields) into validated Finding[].
+ * What this adapter does not cover, and says so instead of returning nothing:
+ *   - Domains other than security. AQE has other capabilities (test
+ *     generation, coverage, agents driven by a model); none of them is a
+ *     command that reviews a file and reports defects at lines.
+ *   - Files the scan did not analyse. The built-in rules read JavaScript and
+ *     TypeScript only. A sample none of whose files was analysed is an error
+ *     of that sample: "no findings" would score an unread file as a clean
+ *     review.
  */
 
-import { BaseAdapter } from './base-adapter.js';
-import type { AdapterSample, Finding, Domain, Severity } from '../types.js';
-import type { RawToolOutput } from './normalizer.js';
+import { execFile } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+import type { AdapterSample, AQBToolAdapter, DeclaredResources, Finding, Severity } from '../types.js';
 import { FindingSchema } from '../schemas.js';
 
-// ─── AQE Output Types ────────────────────────────────────────────────────────
+/** Run a command; resolve with its stdout and exit code whatever the code is. */
+export type Exec = (command: string, args: string[], cwd: string, timeoutMs: number) => Promise<{ stdout: string; code: number }>;
 
-/** Shape of a single finding returned by AQE MCP tools. */
-export interface AQEFinding {
-  domain: string;
-  type: string;
-  severity: string;
-  location: {
-    file: string;
-    line_start: number;
-    line_end: number;
-    column_start?: number;
-    column_end?: number;
-  };
-  explanation: string;
-  confidence?: number;
-  suggestion?: string;
-  metadata?: Record<string, unknown>;
+export interface AqeOptions {
+  /** Executable to run (default "aqe") */
+  command?: string;
+  /** Time limit of one scan in ms (default 120000) */
+  callTimeoutMs?: number;
+  /** Replace the process call. For tests. */
+  exec?: Exec;
 }
 
-/** Shape of raw AQE MCP tool output. */
-export interface AQERawOutput {
-  results: AQEFinding[];
-  tool_version?: string;
-  scan_duration_ms?: number;
-  token_usage?: {
-    prompt_tokens: number;
-    completion_tokens: number;
-    total_tokens: number;
+interface AqeVulnerability {
+  severity?: string;
+  type?: string;
+  file?: string;
+  line?: number;
+  message?: string;
+}
+
+interface AqeScan {
+  vulnerabilities?: AqeVulnerability[];
+  status?: string;
+  evidence?: {
+    files?: Array<{ path?: string; status?: string; reason?: string }>;
+    engines?: Array<{ id?: string; status?: string }>;
   };
 }
 
-// ─── Finding Factory ─────────────────────────────────────────────────────────
+const SEVERITIES = new Set<string>(['critical', 'high', 'medium', 'low', 'info']);
 
-/**
- * Map AQE-specific output into validated Finding[].
- *
- * AQE already uses AQB-compatible output, so the mapping is mostly direct.
- * Each finding is validated through the Zod schema; invalid entries are
- * silently dropped.
- */
-export function createAQEFindings(raw: AQERawOutput): Finding[] {
-  if (!raw || !Array.isArray(raw.results)) {
-    return [];
-  }
+const defaultExec: Exec = (command, args, cwd, timeoutMs) =>
+  new Promise((resolve, reject) => {
+    execFile(command, args, { cwd, timeout: timeoutMs, maxBuffer: 32 * 1024 * 1024 }, (error, stdout) => {
+      // `aqe security` exits 1 or 2 when it has findings; only a missing or killed process is a failure here
+      if (error && typeof error.code !== 'number') {
+        reject(new Error(`${command} failed: ${error.message.split('\n')[0]}`));
+        return;
+      }
+      resolve({ stdout, code: error ? (error.code as number) : 0 });
+    });
+  });
 
+/** Turn one scan result into findings. `root` is the directory the sample was written to. */
+export function findingsFromScan(scan: AqeScan, root: string, sample: AdapterSample): Finding[] {
   const findings: Finding[] = [];
-
-  for (let i = 0; i < raw.results.length; i++) {
-    const aqeFinding = raw.results[i];
-    if (!aqeFinding || typeof aqeFinding !== 'object') continue;
-
+  for (const [i, v] of (scan.vulnerabilities ?? []).entries()) {
+    if (!v || typeof v.file !== 'string' || typeof v.line !== 'number' || v.line < 1) continue;
+    const cwe = /\bCWE-\d+\b/.exec(v.message ?? '')?.[0];
     const candidate = {
-      id: `aqe-finding-${i + 1}`,
-      domain: aqeFinding.domain as Domain,
-      category: aqeFinding.type ?? 'unknown',
-      severity: (aqeFinding.severity ?? 'medium') as Severity,
-      confidence: normalizeConfidence(aqeFinding.confidence),
-      location: {
-        file: aqeFinding.location?.file ?? 'unknown',
-        line_start: aqeFinding.location?.line_start ?? 0,
-        line_end: aqeFinding.location?.line_end ?? aqeFinding.location?.line_start ?? 0,
-        ...(aqeFinding.location?.column_start !== undefined && {
-          column_start: aqeFinding.location.column_start,
-        }),
-        ...(aqeFinding.location?.column_end !== undefined && {
-          column_end: aqeFinding.location.column_end,
-        }),
-      },
-      description: aqeFinding.explanation ?? 'No description available',
-      ...(aqeFinding.suggestion && { suggestion: aqeFinding.suggestion }),
-      ...(aqeFinding.metadata && { metadata: aqeFinding.metadata }),
+      id: `aqe-${i + 1}`,
+      domain: sample.domain,
+      category: cwe ?? v.type ?? 'unknown',
+      severity: (SEVERITIES.has(v.severity ?? '') ? v.severity : 'medium') as Severity,
+      // The scan gives no confidence; 0.5 says so
+      confidence: 0.5,
+      location: { file: path.relative(root, v.file).split(path.sep).join('/'), line_start: v.line, line_end: v.line },
+      description: v.message ?? v.type ?? 'reported by aqe',
+      ...(v.type ? { metadata: { rule: v.type } } : {}),
     };
-
-    const result = FindingSchema.safeParse(candidate);
-    if (result.success) {
-      findings.push(result.data as Finding);
-    }
+    const parsed = FindingSchema.safeParse(candidate);
+    if (parsed.success) findings.push(parsed.data as Finding);
   }
-
   return findings;
 }
 
-/**
- * Normalize a confidence value to the 0-1 range.
- * Returns 0.5 as a default when the value is missing or invalid.
- */
-function normalizeConfidence(value: unknown): number {
-  if (typeof value !== 'number' || !Number.isFinite(value)) {
-    return 0.5;
+export class AQEAdapter implements AQBToolAdapter {
+  readonly name = 'aqe';
+  /** The installed `aqe` version, read in setup() */
+  version = 'unknown';
+
+  private readonly exec: Exec;
+  private workDir: string | undefined;
+  private engines = new Set<string>();
+  private scans = 0;
+
+  constructor(private readonly options: AqeOptions = {}) {
+    this.exec = options.exec ?? defaultExec;
   }
-  return Math.max(0, Math.min(1, value));
-}
 
-// ─── Adapter ─────────────────────────────────────────────────────────────────
+  private get command(): string {
+    return this.options.command ?? 'aqe';
+  }
 
-export class AQEAdapter extends BaseAdapter {
-  name = 'aqe';
-  version = '3.0.0';
+  /** No model and no network: the scan is local pattern matching. */
+  declareResources(): DeclaredResources {
+    return { tools: ['aqe security --sast', ...[...this.engines].sort().map((e) => `engine:${e}`)], network: false };
+  }
 
-  private mcpAvailable = false;
-
-  /**
-   * Check whether the AQE MCP server is reachable.
-   * Logs a warning if unavailable; the adapter falls back to mock mode.
-   */
   async setup(): Promise<void> {
+    this.workDir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'aqb-aqe-')));
+    const { stdout, code } = await this.exec(this.command, ['--version'], this.workDir, 30_000);
+    const version = stdout.trim().split('\n').pop()?.trim() ?? '';
+    if (code !== 0 || !/^\d+\.\d+/.test(version)) throw new Error(`${this.command} --version did not report a version`);
+    this.version = version;
+  }
+
+  async teardown(): Promise<void> {
+    if (this.workDir) fs.rmSync(this.workDir, { recursive: true, force: true });
+    this.workDir = undefined;
+  }
+
+  async analyze(sample: AdapterSample): Promise<Finding[]> {
+    if (sample.domain !== 'security') {
+      throw Object.assign(new Error(`aqe security scan does not review the ${sample.domain} domain`), { transient: false });
+    }
+    if (!this.workDir) await this.setup();
+    const root = fs.mkdtempSync(path.join(this.workDir!, 's-'));
     try {
-      // In a real implementation this would attempt to call
-      // mcp__agentic-qe__aqe_health to verify connectivity.
-      // For now, MCP tools are not directly callable from adapter code,
-      // so we default to unavailable.
-      this.mcpAvailable = false;
-
-      if (!this.mcpAvailable) {
-        console.warn(
-          '[AQEAdapter] AQE MCP server is not available. ' +
-          'Running in mock mode: analyze() will fail on every sample.',
-        );
+      for (const file of sample.files) {
+        const target = path.resolve(root, file.path);
+        if (!target.startsWith(root + path.sep)) throw new Error(`sample file path leaves the sample: ${file.path}`);
+        fs.mkdirSync(path.dirname(target), { recursive: true });
+        fs.writeFileSync(target, file.content);
       }
-    } catch {
-      this.mcpAvailable = false;
-      console.warn(
-        '[AQEAdapter] Failed to connect to AQE MCP server. ' +
-        'Running in mock mode.',
+      const { stdout, code } = await this.exec(
+        this.command, ['security', '--sast', '--target', root, '--format', 'json'], root, this.options.callTimeoutMs ?? 120_000,
       );
+      let scan: AqeScan;
+      try {
+        scan = JSON.parse(stdout.slice(stdout.indexOf('{'))) as AqeScan;
+      } catch {
+        throw new Error(`${this.command} did not return JSON (exit code ${code})`);
+      }
+      if (!Array.isArray(scan.vulnerabilities)) throw new Error(`${this.command} returned no "vulnerabilities" list`);
+      const files = scan.evidence?.files ?? [];
+      const analysed = files.filter((f) => f.status === 'analyzed');
+      if (analysed.length === 0) {
+        const reason = files.find((f) => f.reason)?.reason ?? 'no file was analysed';
+        throw Object.assign(new Error(`aqe did not analyse this sample: ${reason}`), { transient: false });
+      }
+      for (const engine of scan.evidence?.engines ?? []) {
+        if (engine.id && engine.status === 'completed') this.engines.add(engine.id);
+      }
+      this.scans++;
+      return findingsFromScan(scan, root, sample);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
     }
   }
 
-  /**
-   * Execute AQE analysis on a corpus sample.
-   *
-   * When the MCP server is available, this dispatches to the appropriate
-   * AQE tool based on the sample's domain. In mock mode, returns empty
-   * results.
-   */
-  async runTool(sample: AdapterSample): Promise<RawToolOutput> {
-    // Not "no findings": nothing reviewed the sample, and the runner must see that.
-    if (!this.mcpAvailable) {
-      throw new Error('AQE adapter is a stub with no connection to AQE: it reviewed nothing');
-    }
-
-    // Future: dispatch to domain-specific MCP tools
-    // e.g. security -> mcp__agentic-qe__security_scan_comprehensive
-    //      defects  -> mcp__agentic-qe__defect_predict
-    //      quality  -> mcp__agentic-qe__quality_assess
-    return {
-      tool: 'aqe',
-      raw: await this.callMCPTool(sample),
-      format: 'custom',
-    };
-  }
-
-  /**
-   * Override the base normalize to use the AQE-specific finding mapper.
-   */
-  protected normalize(output: RawToolOutput): Finding[] {
-    return createAQEFindings(output.raw as AQERawOutput);
-  }
-
-  /**
-   * Check whether the adapter is running in mock mode.
-   */
-  isMockMode(): boolean {
-    return !this.mcpAvailable;
-  }
-
-  /**
-   * Placeholder for actual MCP tool invocation.
-   * Will be replaced with real MCP client calls when the integration is ready.
-   */
-  private async callMCPTool(_sample: AdapterSample): Promise<AQERawOutput> {
-    // Stub — real implementation will use domain-routing logic
-    return { results: [] };
+  /** The scan uses no model: zero tokens, zero cost. */
+  getUsage() {
+    return { total_tokens: 0, cost_usd: this.scans > 0 ? 0 : null };
   }
 }

@@ -6,7 +6,7 @@
 | **Initiative** | Every result states what it covered and whether that is complete |
 | **Proposed By** | Mathew Beane (implemented in PR #8) |
 | **Date** | 2026-12-24 |
-| **Status** | Proposed |
+| **Status** | Accepted |
 
 ---
 
@@ -82,6 +82,7 @@ that directly.
 | Status | Approver | Date |
 |--------|----------|------|
 | Proposed | — | 2026-12-24 |
+| Accepted | Dragan Spiridonov | 2026-12-26 |
 
 ---
 

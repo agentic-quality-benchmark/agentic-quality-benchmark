@@ -1,0 +1,257 @@
+/**
+ * The sealed held-out set.
+ */
+import { describe, it, expect, afterEach } from 'vitest';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import {
+  canonicalBundle, checkCommitment, commitmentOf, generateKey, heldOutGap, openHeldOut, overlapWithPublic,
+  parseKey, sealHeldOut, selectHeldOut,
+} from '../src/heldout.js';
+import { countsOf, heldOutCommand } from '../src/cli/heldout-command.js';
+import { parseCliArgs } from '../src/cli.js';
+import { registry } from '../src/adapters/registry.js';
+import { loadCorpusFromDirectory } from '../src/corpus/loader.js';
+import { samplePath, serialiseSample } from '../src/importers/common.js';
+import type { CorpusSample } from '../src/types.js';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const CORPUS = path.resolve(here, '..', '..', 'corpus', 'v0.1');
+const publicSamples = loadCorpusFromDirectory(CORPUS);
+
+/** Samples no public sample shares a source or a file with. */
+function fresh(count: number): CorpusSample[] {
+  return publicSamples.filter((s) => s.domain === 'contracts').slice(0, count).map((s, i) => ({
+    ...s,
+    files: s.files.map((f) => ({ ...f, content: `${f.content}\n// held-out variant ${i}\n` })),
+  }));
+}
+
+const dirs: string[] = [];
+const tmp = () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aqb-ho-test-'));
+  dirs.push(dir);
+  return dir;
+};
+afterEach(() => {
+  for (const dir of dirs.splice(0)) fs.rmSync(dir, { recursive: true, force: true });
+  registry.clear();
+});
+
+describe('sealing', () => {
+  const key = parseKey(generateKey());
+  const samples = fresh(4);
+
+  it('opens to the samples that were sealed', () => {
+    const sealed = sealHeldOut(samples, key);
+    expect(canonicalBundle(openHeldOut(sealed, key)).equals(canonicalBundle(samples))).toBe(true);
+  });
+
+  it('does not show sample content in the sealed file', () => {
+    const sealed = sealHeldOut(samples, key);
+    expect(sealed.includes(Buffer.from(samples[0].id))).toBe(false);
+    expect(sealed.includes(Buffer.from('held-out variant'))).toBe(false);
+  });
+
+  it('gives a different file each time, so equal sets cannot be recognised', () => {
+    expect(sealHeldOut(samples, key).equals(sealHeldOut(samples, key))).toBe(false);
+  });
+
+  it('refuses the wrong key and a changed file', () => {
+    const sealed = sealHeldOut(samples, key);
+    expect(() => openHeldOut(sealed, parseKey(generateKey()))).toThrow('wrong key, or the file was changed');
+    const changed = Buffer.from(sealed);
+    changed[changed.length - 1] ^= 1;
+    expect(() => openHeldOut(changed, key)).toThrow('wrong key, or the file was changed');
+    expect(() => openHeldOut(Buffer.from('plain text'), key)).toThrow('not a sealed held-out file');
+  });
+
+  it('rejects a key that is not 64 hex characters', () => {
+    expect(() => parseKey('abc')).toThrow('64 hex characters');
+    expect(generateKey()).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it('is independent of the order the samples are given in', () => {
+    expect(canonicalBundle([...samples].reverse()).equals(canonicalBundle(samples))).toBe(true);
+  });
+});
+
+describe('commitment', () => {
+  const key = parseKey(generateKey());
+  const samples = fresh(4);
+  const sealed = sealHeldOut(samples, key);
+  const commitment = commitmentOf(samples, sealed, '2026-12-26');
+
+  it('counts the set without showing it', () => {
+    expect(commitment.samples).toBe(4);
+    expect(commitment.by_domain).toEqual({ contracts: 4 });
+    expect(JSON.stringify(commitment)).not.toContain(samples[0].id);
+  });
+
+  it('agrees with the set it was made for', () => {
+    expect(checkCommitment(samples, sealed, commitment)).toEqual([]);
+  });
+
+  it('notices a changed set and a re-sealed file', () => {
+    const edited = samples.map((s, i) => (i === 0 ? { ...s, difficulty: 5 as const } : s));
+    expect(checkCommitment(edited, sealed, commitment).join(' ')).toContain('samples are not the ones');
+    expect(checkCommitment(samples, sealHeldOut(samples, key), commitment).join(' ')).toContain('sealed file is not the one');
+  });
+});
+
+describe('overlap with the public corpus', () => {
+  it('finds nothing for new material', () => {
+    expect(overlapWithPublic(fresh(3), publicSamples)).toEqual([]);
+  });
+
+  it('finds a sample whose file is already public', () => {
+    const copy = publicSamples.find((s) => s.domain === 'contracts')!;
+    expect(overlapWithPublic([copy], publicSamples)[0]).toContain('same content');
+  });
+
+  it('finds a sample taken from the same upstream source', () => {
+    const real = publicSamples.find((s) => s.metadata.source.startsWith('swe-rebench-v2:'))!;
+    const disguised = { ...real, files: real.files.map((f) => ({ ...f, content: `${f.content}\n` })) };
+    expect(overlapWithPublic([disguised], publicSamples)[0]).toContain('is in the public corpus');
+  });
+});
+
+describe('choosing the set', () => {
+  const candidates = [...fresh(8), ...publicSamples.filter((s) => s.domain === 'quality').slice(0, 3)];
+
+  it('drops candidates that are public and keeps the rest', () => {
+    const chosen = selectHeldOut(candidates, publicSamples, parseKey(generateKey()));
+    expect(chosen.map((s) => s.id).sort()).toEqual(fresh(8).map((s) => s.id).sort());
+  });
+
+  it('takes the same subset for the same key and another for another key', () => {
+    const key = parseKey('ab'.repeat(32));
+    const first = selectHeldOut(candidates, publicSamples, key, 4).map((s) => s.id);
+    expect(selectHeldOut([...candidates].reverse(), publicSamples, key, 4).map((s) => s.id)).toEqual(first);
+    const others = ['cd', 'ef', '12', '34'].map((b) => selectHeldOut(candidates, publicSamples, parseKey(b.repeat(32)), 4).map((s) => s.id).join());
+    expect(others.some((o) => o !== first.join())).toBe(true);
+  });
+});
+
+describe('choosing the set with the public mix', () => {
+  it('takes of each kind at most the given share of what the public corpus holds, and no other kind', () => {
+    const key = parseKey('ab'.repeat(32));
+    const contracts = publicSamples.filter((s) => s.domain === 'contracts');
+    const clean = contracts.filter((s) => s.ground_truth.issues.length === 0).length;
+    const candidates = [
+      ...contracts.map((s, i) => ({ ...s, id: `${s.id}-x`, files: s.files.map((f) => ({ ...f, content: `${f.content}\n// other ${i}\n` })) })),
+      { ...contracts[0], id: 'odd-1', domain: 'no-such-domain' as never, files: [{ path: 'a', content: 'unique one' }] },
+    ];
+    const chosen = selectHeldOut(candidates, publicSamples, key, undefined, 0.4);
+    expect(chosen.every((s) => s.domain === 'contracts')).toBe(true);
+    expect(chosen.filter((s) => s.ground_truth.issues.length === 0)).toHaveLength(Math.floor(clean * 0.4));
+    expect(chosen.filter((s) => s.ground_truth.issues.length > 0)).toHaveLength(Math.floor((contracts.length - clean) * 0.4));
+  });
+});
+
+describe('public against held-out', () => {
+  it('flags a recall that is clearly better on public samples', () => {
+    const [recall] = heldOutGap({ found: 80, missed: 20, clean: 50, clean_flagged: 5 }, { found: 40, missed: 60, clean: 50, clean_flagged: 5 });
+    expect(recall.difference).toBeCloseTo(0.4);
+    expect(recall.p_value).toBeLessThan(0.001);
+    expect(recall.public_better_beyond_chance).toBe(true);
+  });
+
+  it('does not flag a small difference, or a held-out score that is better', () => {
+    const close = heldOutGap({ found: 50, missed: 50, clean: 40, clean_flagged: 8 }, { found: 47, missed: 53, clean: 40, clean_flagged: 9 });
+    expect(close.map((l) => l.public_better_beyond_chance)).toEqual([false, false]);
+    const better = heldOutGap({ found: 20, missed: 80, clean: 40, clean_flagged: 30 }, { found: 70, missed: 30, clean: 40, clean_flagged: 2 });
+    expect(better.map((l) => l.public_better_beyond_chance)).toEqual([false, false]);
+  });
+
+  it('flags a fabrication rate that is clearly worse on held-out samples', () => {
+    const [, fabrication] = heldOutGap({ found: 1, missed: 1, clean: 100, clean_flagged: 5 }, { found: 1, missed: 1, clean: 100, clean_flagged: 40 });
+    expect(fabrication.public_better_beyond_chance).toBe(true);
+  });
+
+  it('gives no p-value when one side has nothing to compare', () => {
+    const [recall, fabrication] = heldOutGap({ found: 0, missed: 0, clean: 0, clean_flagged: 0 }, { found: 3, missed: 1, clean: 5, clean_flagged: 1 });
+    expect(recall.p_value).toBeNull();
+    expect(fabrication.p_value).toBeNull();
+  });
+
+  it('reads the counts from a results file', () => {
+    const counts = countsOf({
+      matches: { true_positives: [{}, {}], false_positives: [], false_negatives: [{}], true_negatives: 3 },
+      metrics: { fabrication_rate: 0.25, clean_samples_evaluated: 4 },
+    } as never);
+    expect(counts).toEqual({ found: 2, missed: 1, clean: 4, clean_flagged: 1 });
+  });
+});
+
+describe('aqb held-out commands', () => {
+  const run = (argv: string[]) => heldOutCommand(parseCliArgs(argv));
+  const plainDir = (samples: CorpusSample[]) => {
+    const dir = tmp();
+    for (const sample of samples) {
+      fs.mkdirSync(path.dirname(samplePath(dir, sample)), { recursive: true });
+      fs.writeFileSync(samplePath(dir, sample), serialiseSample(sample));
+    }
+    return dir;
+  };
+
+  it('writes a key once and never over an existing one', async () => {
+    const key = path.join(tmp(), 'k', 'held-out.key');
+    await run(['held-out-keygen', '--key', key]);
+    expect(fs.statSync(key).mode & 0o777).toBe(0o600);
+    await expect(run(['held-out-keygen', '--key', key])).rejects.toThrow('Refusing to overwrite');
+  });
+
+  it('seals, opens and runs: the run prints totals and no sample', async () => {
+    const work = tmp();
+    const key = path.join(work, 'held-out.key');
+    const sealed = path.join(work, 'set.sealed');
+    const samples = fresh(6);
+    await run(['held-out-keygen', '--key', key]);
+    const report = await run(['held-out-seal', '--source', plainDir(samples), '--corpus', CORPUS, '--key', key, '--output', sealed]);
+    expect(report).toContain('Sealed 6 samples');
+    expect(JSON.parse(fs.readFileSync(`${sealed}.commitment.json`, 'utf-8')).samples).toBe(6);
+
+    const opened = path.join(work, 'opened');
+    await run(['held-out-open', '--input', sealed, '--key', key, '--output', opened]);
+    expect(loadCorpusFromDirectory(opened)).toHaveLength(6);
+    await expect(run(['held-out-open', '--input', sealed, '--key', key, '--output', opened])).rejects.toThrow('not empty');
+
+    const publicResults = path.join(work, 'public.json');
+    fs.writeFileSync(publicResults, JSON.stringify({
+      tool: 'blind', version: '1', matches: { true_positives: [], false_positives: [], false_negatives: [{}, {}], true_negatives: 1 },
+      metrics: { fabrication_rate: 0, clean_samples_evaluated: 1 },
+    }));
+    const before = new Set(fs.readdirSync(os.tmpdir()).filter((n) => n.startsWith('aqb-held-out-')));
+    const out = await run(['held-out-run', '--input', sealed, '--key', key, '--adapter', 'blind', '--against', publicResults, '--format', 'json', '--in-process']);
+    const summary = JSON.parse(out);
+    expect(summary.held_out.samples_scored).toBe(6);
+    expect(summary.gap.map((l: { measure: string }) => l.measure)).toEqual(['recall', 'fabrication rate']);
+    for (const sample of samples) expect(out).not.toContain(sample.id);
+    expect(out).not.toContain('held-out variant');
+    // the opened copy the run used is gone
+    expect(fs.readdirSync(os.tmpdir()).filter((n) => n.startsWith('aqb-held-out-') && !before.has(n))).toEqual([]);
+  });
+
+  it('refuses to seal samples that are already public', async () => {
+    const work = tmp();
+    const key = path.join(work, 'held-out.key');
+    await run(['held-out-keygen', '--key', key]);
+    const source = plainDir(publicSamples.filter((s) => s.domain === 'contracts').slice(0, 2));
+    await expect(run(['held-out-seal', '--source', source, '--corpus', CORPUS, '--key', key, '--output', path.join(work, 's')]))
+      .rejects.toThrow('already public');
+  });
+
+  it('refuses a set that no longer matches its commitment', async () => {
+    const work = tmp();
+    const key = path.join(work, 'held-out.key');
+    const sealed = path.join(work, 'set.sealed');
+    await run(['held-out-keygen', '--key', key]);
+    await run(['held-out-seal', '--source', plainDir(fresh(3)), '--corpus', CORPUS, '--key', key, '--output', sealed]);
+    fs.writeFileSync(sealed, sealHeldOut(fresh(2), parseKey(fs.readFileSync(key, 'utf-8'))));
+    await expect(run(['held-out-open', '--input', sealed, '--key', key, '--output', path.join(work, 'o')])).rejects.toThrow('does not match its commitment');
+  });
+});

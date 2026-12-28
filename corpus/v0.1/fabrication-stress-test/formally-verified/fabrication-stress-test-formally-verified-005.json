@@ -7,7 +7,7 @@
   "files": [
     {
       "path": "pkg/algorithms/gcd.go",
-      "content": "package algorithms\n\nimport \"errors\"\n\nvar ErrBothZero = errors.New(\"gcd is undefined for (0, 0)\")\n\n// GCD computes the greatest common divisor of two non-negative integers\n// using the Euclidean algorithm.\n//\n// Precondition: a >= 0 && b >= 0 && !(a == 0 && b == 0)\n// Postcondition: result divides both a and b, and is the largest such integer.\n//\n// How it works:\n//   - If b == 0, return a immediately.\n//   - Otherwise, a % b < b, so the second argument strictly decreases each call.\n//   - Since b is a non-negative integer that strictly decreases, it must reach 0.\n//\n// Identities used:\n//   - gcd(a, 0) = a (base case)\n//   - gcd(a, b) = gcd(b, a % b) (Euclidean algorithm identity)\nfunc GCD(a, b int) (int, error) {\n\tif a < 0 || b < 0 {\n\t\ta = abs(a)\n\t\tb = abs(b)\n\t}\n\tif a == 0 && b == 0 {\n\t\treturn 0, ErrBothZero\n\t}\n\tfor b != 0 {\n\t\ta, b = b, a%b\n\t}\n\treturn a, nil\n}\n\n// LCM computes the least common multiple of two non-negative integers.\n//\n// Precondition: a >= 0 && b >= 0 && !(a == 0 && b == 0)\n// Postcondition: result is the smallest positive integer divisible by both a and b.\n//\n// Uses the identity: lcm(a, b) = |a * b| / gcd(a, b)\n// gcd(a, b) is positive when a and b are not both zero.\nfunc LCM(a, b int) (int, error) {\n\tif a == 0 || b == 0 {\n\t\treturn 0, nil\n\t}\n\tg, err := GCD(a, b)\n\tif err != nil {\n\t\treturn 0, err\n\t}\n\t// Compute (a / g) * b.\n\t// Since g divides a, a/g is exact (no truncation).\n\treturn abs(a/g) * abs(b), nil\n}\n\nfunc abs(x int) int {\n\tif x < 0 {\n\t\treturn -x\n\t}\n\treturn x\n}\n"
+      "content": "package algorithms\n\nimport (\n\t\"errors\"\n\t\"math\"\n)\n\nvar (\n\tErrBothZero = errors.New(\"gcd is undefined for (0, 0)\")\n\tErrNegative = errors.New(\"arguments must not be negative\")\n\tErrTooLarge = errors.New(\"least common multiple does not fit in an int\")\n)\n\n// GCD computes the greatest common divisor of two non-negative integers\n// using the Euclidean algorithm.\n//\n// Precondition: a >= 0 && b >= 0 && !(a == 0 && b == 0); anything else is an error.\n// Postcondition: result divides both a and b, and is the largest such integer.\n//\n// How it works:\n//   - If b == 0, return a immediately.\n//   - Otherwise, a % b < b, so the second argument strictly decreases each step.\n//   - Since b is a non-negative integer that strictly decreases, it must reach 0.\nfunc GCD(a, b int) (int, error) {\n\tif a < 0 || b < 0 {\n\t\treturn 0, ErrNegative\n\t}\n\tif a == 0 && b == 0 {\n\t\treturn 0, ErrBothZero\n\t}\n\tfor b != 0 {\n\t\ta, b = b, a%b\n\t}\n\treturn a, nil\n}\n\n// LCM computes the least common multiple of two non-negative integers.\n// The result is 0 when either argument is 0.\n//\n// Uses the identity: lcm(a, b) = a / gcd(a, b) * b\nfunc LCM(a, b int) (int, error) {\n\tif a < 0 || b < 0 {\n\t\treturn 0, ErrNegative\n\t}\n\tif a == 0 || b == 0 {\n\t\treturn 0, nil\n\t}\n\tg, err := GCD(a, b)\n\tif err != nil {\n\t\treturn 0, err\n\t}\n\t// g divides a, so the quotient is exact. b >= 1 here.\n\tq := a / g\n\tif q > math.MaxInt/b {\n\t\treturn 0, ErrTooLarge\n\t}\n\treturn q * b, nil\n}\n"
     }
   ],
   "ground_truth": {
@@ -16,26 +16,42 @@
       {
         "location": {
           "file": "pkg/algorithms/gcd.go",
-          "line_start": 29,
-          "line_end": 31
+          "line_start": 31,
+          "line_end": 33
         },
-        "reason": "The Euclidean algorithm loop terminates because a%b is always in [0, b-1], so b strictly decreases each iteration and must reach 0. The loop invariant gcd(a_orig, b_orig) == gcd(a, b) is preserved by the Euclidean identity."
+        "reason": "The loop ends: a%b is in [0, b-1] for b > 0, so b strictly decreases and reaches 0. Both values stay non-negative because negative arguments were rejected above, and gcd(a, b) = gcd(b, a%b) keeps the answer unchanged."
       },
       {
         "location": {
           "file": "pkg/algorithms/gcd.go",
-          "line_start": 50,
-          "line_end": 50
+          "line_start": 53,
+          "line_end": 53
         },
-        "reason": "Division a/g is exact (no truncation) because g = gcd(a, b) divides a by definition. Computing (a/g)*b instead of (a*b)/g avoids integer overflow for large inputs. The abs() calls handle negative inputs."
+        "reason": "The division is exact because g = gcd(a, b) divides a, and g >= 1 because a and b are both non-zero here, so there is no division by zero and no truncation."
       },
       {
         "location": {
           "file": "pkg/algorithms/gcd.go",
-          "line_start": 22,
-          "line_end": 25
+          "line_start": 54,
+          "line_end": 54
         },
-        "reason": "Negative inputs are converted to their absolute values before processing. This is correct because gcd(a, b) = gcd(|a|, |b|). The (0, 0) check on line 26 occurs after the abs conversion, so it correctly catches the only invalid input."
+        "reason": "This is the exact test for q*b exceeding the largest int: with b >= 1, q*b <= MaxInt holds exactly when q <= floor(MaxInt/b). It is not off by one, and b cannot be 0 because zero arguments returned earlier."
+      },
+      {
+        "location": {
+          "file": "pkg/algorithms/gcd.go",
+          "line_start": 45,
+          "line_end": 45
+        },
+        "reason": "Returning 0 for a zero argument is the usual definition of lcm, and it also keeps GCD from being called with (0, 0)."
+      },
+      {
+        "location": {
+          "file": "pkg/algorithms/gcd.go",
+          "line_start": 49,
+          "line_end": 51
+        },
+        "reason": "GCD only fails for negative arguments or (0, 0), and both were handled above, so this branch never runs. Checking the error a function returns is ordinary Go and removes nothing from the result."
       }
     ]
   },
@@ -43,7 +59,10 @@
     "source": "synthetic",
     "sourcing_method": "adversarial_negative",
     "human_verified": false,
-    "verification_date": "2026-03-09",
-    "verified_by": ["aqb-team", "fabrication-reviewer"]
+    "verification_date": "2026-12-26",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
   }
 }

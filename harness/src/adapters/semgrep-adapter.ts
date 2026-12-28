@@ -10,7 +10,7 @@
  */
 
 import { execFile } from 'node:child_process';
-import { mkdir, writeFile, rm, access } from 'node:fs/promises';
+import { mkdir, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, dirname, relative } from 'node:path';
 import { randomUUID } from 'node:crypto';

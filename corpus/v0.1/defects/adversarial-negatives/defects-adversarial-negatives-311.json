@@ -1,0 +1,31 @@
+{
+  "id": "defects-adversarial-negatives-311",
+  "domain": "defects",
+  "category": "adversarial-negatives",
+  "language": "python",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "luigi/contrib/mysqldb.py",
+      "content": "# -*- coding: utf-8 -*-\n#\n# Copyright 2012-2015 Spotify AB\n#\n# Licensed under the Apache License, Version 2.0 (the \"License\");\n# you may not use this file except in compliance with the License.\n# You may obtain a copy of the License at\n#\n# http://www.apache.org/licenses/LICENSE-2.0\n#\n# Unless required by applicable law or agreed to in writing, software\n# distributed under the License is distributed on an \"AS IS\" BASIS,\n# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n# See the License for the specific language governing permissions and\n# limitations under the License.\n#\n\nimport logging\n\nimport luigi\n\nlogger = logging.getLogger('luigi-interface')\n\ntry:\n    import mysql.connector\n    from mysql.connector import errorcode\nexcept ImportError as e:\n    logger.warning(\"Loading MySQL module without the python package mysql-connector-python. \\\n        This will crash at runtime if MySQL functionality is used.\")\n\n\nclass MySqlTarget(luigi.Target):\n    \"\"\"\n    Target for a resource in MySql.\n    \"\"\"\n\n    marker_table = luigi.configuration.get_config().get('mysql', 'marker-table', 'table_updates')\n\n    def __init__(self, host, database, user, password, table, update_id):\n        \"\"\"\n        Initializes a MySqlTarget instance.\n\n        :param host: MySql server address. Possibly a host:port string.\n        :type host: str\n        :param database: database name.\n        :type database: str\n        :param user: database user\n        :type user: str\n        :param password: password for specified user.\n        :type password: str\n        :param update_id: an identifier for this data set.\n        :type update_id: str\n        \"\"\"\n        if ':' in host:\n            self.host, self.port = host.split(':')\n            self.port = int(self.port)\n        else:\n            self.host = host\n            self.port = 3306\n        self.database = database\n        self.user = user\n        self.password = password\n        self.table = table\n        self.update_id = update_id\n\n    def touch(self, connection=None):\n        \"\"\"\n        Mark this update as complete.\n\n        IMPORTANT, If the marker table doesn't exist,\n        the connection transaction will be aborted and the connection reset.\n        Then the marker table will be created.\n        \"\"\"\n        self.create_marker_table()\n\n        if connection is None:\n            connection = self.connect()\n            connection.autocommit = True  # if connection created here, we commit it here\n\n        connection.cursor().execute(\n            \"\"\"INSERT INTO {marker_table} (update_id, target_table)\n               VALUES (%s, %s)\n               ON DUPLICATE KEY UPDATE\n               update_id = VALUES(update_id)\n            \"\"\".format(marker_table=self.marker_table),\n            (self.update_id, self.table)\n        )\n        # make sure update is properly marked\n        assert self.exists(connection)\n\n    def exists(self, connection=None):\n        if connection is None:\n            connection = self.connect()\n            connection.autocommit = True\n        cursor = connection.cursor()\n        try:\n            cursor.execute(\"\"\"SELECT 1 FROM {marker_table}\n                WHERE update_id = %s\n                LIMIT 1\"\"\".format(marker_table=self.marker_table),\n                           (self.update_id,)\n                           )\n            row = cursor.fetchone()\n        except mysql.connector.Error as e:\n            if e.errno == errorcode.ER_NO_SUCH_TABLE:\n                row = None\n            else:\n                raise\n        return row is not None\n\n    def connect(self, autocommit=False):\n        connection = mysql.connector.connect(user=self.user,\n                                             password=self.password,\n                                             host=self.host,\n                                             port=self.port,\n                                             database=self.database,\n                                             autocommit=autocommit)\n        return connection\n\n    def create_marker_table(self):\n        \"\"\"\n        Create marker table if it doesn't exist.\n\n        Using a separate connection since the transaction might have to be reset.\n        \"\"\"\n        connection = self.connect(autocommit=True)\n        cursor = connection.cursor()\n        try:\n            cursor.execute(\n                \"\"\" CREATE TABLE {marker_table} (\n                        id            BIGINT(20)    NOT NULL AUTO_INCREMENT,\n                        update_id     VARCHAR(128)  NOT NULL,\n                        target_table  VARCHAR(128),\n                        inserted      TIMESTAMP DEFAULT NOW(),\n                        PRIMARY KEY (update_id),\n                        KEY id (id)\n                    )\n                \"\"\"\n                .format(marker_table=self.marker_table)\n            )\n        except mysql.connector.Error as e:\n            if e.errno == errorcode.ER_TABLE_EXISTS_ERROR:\n                pass\n            else:\n                raise\n        connection.close()\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": []
+  },
+  "metadata": {
+    "source": "stable-file:spotify/luigi:luigi/contrib/mysqldb.py@b7768da96357",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-23",
+    "verified_by": [
+      "upstream:project-history",
+      "importer:stable-files-v1"
+    ],
+    "license": "Apache-2.0",
+    "source_url": "https://github.com/spotify/luigi/blob/b7768da963570bd2223d97c1035f811c2eaf30b4/luigi/contrib/mysqldb.py",
+    "source_date": "2015-07-11",
+    "unchanged_until": "2017-08-08"
+  }
+}

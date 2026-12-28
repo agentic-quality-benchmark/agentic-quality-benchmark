@@ -1,0 +1,60 @@
+{
+  "id": "fabrication-stress-test-provably-correct-006",
+  "domain": "fabrication-stress-test",
+  "category": "provably-correct",
+  "language": "rust",
+  "difficulty": 3,
+  "files": [
+    {
+      "path": "src/collections/ring_buffer.rs",
+      "content": "//! Fixed-capacity queue that keeps the most recent items.\n\nuse std::num::NonZeroUsize;\n\n/// A queue with a fixed number of slots. Pushing onto a full queue replaces\n/// the oldest item.\n#[derive(Debug, Clone)]\npub struct RingBuffer<T> {\n    slots: Vec<Option<T>>,\n    /// Index of the oldest item. Meaningful only while `len > 0`.\n    head: usize,\n    len: usize,\n}\n\nimpl<T> RingBuffer<T> {\n    pub fn new(capacity: NonZeroUsize) -> Self {\n        let mut slots = Vec::with_capacity(capacity.get());\n        slots.resize_with(capacity.get(), || None);\n        Self { slots, head: 0, len: 0 }\n    }\n\n    pub fn capacity(&self) -> usize {\n        self.slots.len()\n    }\n\n    pub fn len(&self) -> usize {\n        self.len\n    }\n\n    pub fn is_empty(&self) -> bool {\n        self.len == 0\n    }\n\n    pub fn is_full(&self) -> bool {\n        self.len == self.slots.len()\n    }\n\n    /// Appends an item. When the queue is full the oldest item makes room\n    /// and is returned.\n    pub fn push(&mut self, value: T) -> Option<T> {\n        let capacity = self.slots.len();\n        let tail = (self.head + self.len) % capacity;\n        let replaced = self.slots[tail].replace(value);\n        if self.len == capacity {\n            self.head = (self.head + 1) % capacity;\n        } else {\n            self.len += 1;\n        }\n        replaced\n    }\n\n    /// Removes and returns the oldest item.\n    pub fn pop_front(&mut self) -> Option<T> {\n        if self.len == 0 {\n            return None;\n        }\n        let value = self.slots[self.head].take();\n        self.head = (self.head + 1) % self.slots.len();\n        self.len -= 1;\n        value\n    }\n\n    /// The item at `index`, counted from the oldest, which is at 0.\n    pub fn get(&self, index: usize) -> Option<&T> {\n        if index >= self.len {\n            return None;\n        }\n        let slot = (self.head + index) % self.slots.len();\n        self.slots[slot].as_ref()\n    }\n\n    /// Items from oldest to newest.\n    pub fn iter(&self) -> impl Iterator<Item = &T> + '_ {\n        (0..self.len).filter_map(move |index| self.get(index))\n    }\n\n    pub fn clear(&mut self) {\n        for slot in &mut self.slots {\n            *slot = None;\n        }\n        self.head = 0;\n        self.len = 0;\n    }\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "src/collections/ring_buffer.rs",
+          "line_start": 42,
+          "line_end": 42
+        },
+        "reason": "capacity comes from a NonZeroUsize, so the remainder never divides by zero. head is below capacity and len is at most capacity. For any T that has a value, Option<T> is at least one byte, so a Vec of it holds at most isize::MAX elements and head + len is below 2 * capacity; for a T with no values nothing can be pushed, so len stays 0. The sum fits in usize either way."
+      },
+      {
+        "location": {
+          "file": "src/collections/ring_buffer.rs",
+          "line_start": 43,
+          "line_end": 49
+        },
+        "reason": "tail is a remainder modulo slots.len(), so the index is in bounds. When the queue is not full the slot at tail is empty, replace returns None and len grows by one. When it is full the slot holds the oldest item, replace returns it, head moves on by one and len stays at capacity. Both branches leave head below capacity and len at most capacity."
+      },
+      {
+        "location": {
+          "file": "src/collections/ring_buffer.rs",
+          "line_start": 57,
+          "line_end": 59
+        },
+        "reason": "The early return for len == 0 comes first, so len -= 1 does not underflow and the slot at head holds an item. head is always below slots.len(), so the index is in bounds, and take() leaves None behind, so no item stays alive in a slot that is logically empty."
+      },
+      {
+        "location": {
+          "file": "src/collections/ring_buffer.rs",
+          "line_start": 74,
+          "line_end": 74
+        },
+        "reason": "filter_map does not skip items: every index below len maps to an occupied slot, so get returns Some for each and the iterator yields exactly len items from oldest to newest. The closure borrows self immutably for the lifetime of the iterator, so the queue cannot be changed while it is iterated."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-26",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

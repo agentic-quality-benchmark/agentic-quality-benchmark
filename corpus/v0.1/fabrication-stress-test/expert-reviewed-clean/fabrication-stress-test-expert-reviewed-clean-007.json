@@ -1,0 +1,76 @@
+{
+  "id": "fabrication-stress-test-expert-reviewed-clean-007",
+  "domain": "fabrication-stress-test",
+  "category": "expert-reviewed-clean",
+  "language": "typescript",
+  "difficulty": 5,
+  "files": [
+    {
+      "path": "src/async/map-limit.ts",
+      "content": "/**\n * Runs an async function over a list with a bound on how many calls are in\n * flight at once.\n */\n\nexport type Mapper<T, R> = (item: T, index: number) => Promise<R>;\n\n/**\n * Maps every item and resolves with the results in the order of `items`.\n *\n * When a call rejects, no further call is started. The calls already in\n * flight are awaited, and then the returned promise rejects with the reason\n * of the call that rejected first.\n */\nexport async function mapLimit<T, R>(\n  items: readonly T[],\n  limit: number,\n  mapper: Mapper<T, R>,\n): Promise<R[]> {\n  if (!Number.isInteger(limit) || limit < 1) {\n    throw new RangeError(`limit must be a positive integer, got ${limit}`);\n  }\n\n  const results = new Array<R>(items.length);\n  const failures: unknown[] = [];\n  let next = 0;\n\n  const worker = async (): Promise<void> => {\n    while (failures.length === 0 && next < items.length) {\n      const index = next++;\n      try {\n        results[index] = await mapper(items[index], index);\n      } catch (reason: unknown) {\n        failures.push(reason);\n      }\n    }\n  };\n\n  const workers: Promise<void>[] = [];\n  const workerCount = Math.min(limit, items.length);\n  for (let i = 0; i < workerCount; i++) {\n    workers.push(worker());\n  }\n  await Promise.all(workers);\n\n  if (failures.length > 0) {\n    throw failures[0];\n  }\n  return results;\n}\n\n/**\n * Calls `action` for every item with the same bound and the same handling\n * of rejections as `mapLimit`, and resolves once all calls are done.\n */\nexport async function forEachLimit<T>(\n  items: readonly T[],\n  limit: number,\n  action: (item: T, index: number) => Promise<void>,\n): Promise<void> {\n  await mapLimit(items, limit, action);\n}\n"
+    }
+  ],
+  "ground_truth": {
+    "issues": [],
+    "false_positives": [
+      {
+        "location": {
+          "file": "src/async/map-limit.ts",
+          "line_start": 29,
+          "line_end": 30
+        },
+        "reason": "The shared counter is not a race. JavaScript runs each worker to its next await without interruption, and there is no await between the bounds check and next++, so two workers never take the same index and none reads past the end of the list."
+      },
+      {
+        "location": {
+          "file": "src/async/map-limit.ts",
+          "line_start": 32,
+          "line_end": 32
+        },
+        "reason": "Results are stored by the index of the item, not in the order in which calls finish, so the output order matches the input. The call is inside the try block and awaited, so both a rejected promise and a mapper that throws before returning a promise reach the catch clause."
+      },
+      {
+        "location": {
+          "file": "src/async/map-limit.ts",
+          "line_start": 33,
+          "line_end": 34
+        },
+        "reason": "The catch clause does not swallow the error. It records the reason, which makes every worker stop before starting another call, and the reason is thrown again after Promise.all. Because workers themselves never reject, Promise.all waits for the calls still in flight, no rejection is left without a handler, and the first reason recorded is the one of the call that rejected first."
+      },
+      {
+        "location": {
+          "file": "src/async/map-limit.ts",
+          "line_start": 40,
+          "line_end": 44
+        },
+        "reason": "For an empty list workerCount is 0, Promise.all([]) resolves at once and the function returns an empty array. A limit above the number of items starts one worker per item and no more. limit was checked to be a positive integer before this point, so NaN, fractions and Infinity do not reach the loop."
+      },
+      {
+        "location": {
+          "file": "src/async/map-limit.ts",
+          "line_start": 47,
+          "line_end": 47
+        },
+        "reason": "The index is read only when failures.length > 0. Testing the length, and not the value, is deliberate: a mapper may reject with undefined or null, and that must still reject the returned promise. On the success path every slot of results was assigned, because the workers together consume every index below items.length, so the array has no holes."
+      },
+      {
+        "location": {
+          "file": "src/async/map-limit.ts",
+          "line_start": 32,
+          "line_end": 32
+        },
+        "reason": "index was checked against items.length on the line that claimed it, so items[index] is an element of the array. Under the compiler option noUncheckedIndexedAccess the type would read T | undefined and need an assertion, but the value is never undefined here unless the caller's array holds undefined, which T then includes."
+      }
+    ]
+  },
+  "metadata": {
+    "source": "synthetic",
+    "sourcing_method": "adversarial_negative",
+    "human_verified": false,
+    "verification_date": "2026-12-26",
+    "verified_by": [
+      "author:language-model",
+      "unreviewed"
+    ]
+  }
+}

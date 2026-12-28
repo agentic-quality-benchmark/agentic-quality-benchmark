@@ -4,7 +4,6 @@
  * Provides corpus loading, validation, and reporting utilities.
  */
 
-import type { CorpusSample } from '../types.js';
 import {
   validateCorpus,
   type ValidationResult,
