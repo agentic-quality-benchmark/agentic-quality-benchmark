@@ -6,7 +6,7 @@
 | **Initiative** | A way to tell a tool that learned the job from one that learned the public samples |
 | **Proposed By** | Dragan Spiridonov |
 | **Date** | 2026-12-26 |
-| **Status** | Proposed |
+| **Status** | Accepted |
 | **Amends** | ADR-015, ADR-019 |
 
 ---
@@ -122,6 +122,7 @@ blind control a gap with p = 0.006, which is why step 3 exists.
 | Status | Approver | Date |
 |--------|----------|------|
 | Proposed | Dragan Spiridonov | 2026-12-26 |
+| Accepted | Dragan Spiridonov | 2026-12-28 |
 
 ---
 
