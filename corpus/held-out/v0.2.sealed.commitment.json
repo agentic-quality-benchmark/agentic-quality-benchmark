@@ -1,0 +1,34 @@
+{
+  "format": "aqb-held-out-1",
+  "samples": 570,
+  "clean_samples": 130,
+  "by_domain": {
+    "accessibility": 10,
+    "chaos-resilience": 10,
+    "code-intelligence": 10,
+    "contracts": 10,
+    "coverage-analysis": 10,
+    "defects": 312,
+    "enterprise-integration": 10,
+    "fabrication-stress-test": 11,
+    "flaky-tests": 10,
+    "performance": 10,
+    "quality": 10,
+    "requirements": 10,
+    "security": 127,
+    "test-generation": 10,
+    "visual-regression": 10
+  },
+  "by_language": {
+    "go": 32,
+    "java": 156,
+    "javascript": 7,
+    "other": 18,
+    "python": 79,
+    "rust": 56,
+    "typescript": 222
+  },
+  "content_sha256": "09431da77d253a62e16af20975c24346465e2b627b67e587d86f35ee81f76be3",
+  "sealed_sha256": "6d20eebb7c2388d732eac7d6a6344bee78d58e3f9fd6facf785477e2d64a86a9",
+  "sealed_on": "2026-12-28"
+}
