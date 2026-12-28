@@ -17,55 +17,100 @@
         "severity": "high",
         "location": {
           "file": "specs/notification-system.md",
-          "line_start": 19,
-          "line_end": 19
+          "line_start": 20,
+          "line_end": 20
         },
         "description": "REQ-NOTIF-002 says retry 'a sufficient number of times' — no specific retry count or backoff strategy defined",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "specs/notification-system.md",
+            "line_start": 19,
+            "line_end": 19
+          }
+        ]
       },
       {
         "type": "ambiguity",
         "severity": "medium",
         "location": {
           "file": "specs/notification-system.md",
-          "line_start": 20,
-          "line_end": 20
+          "line_start": 21,
+          "line_end": 21
         },
         "description": "REQ-NOTIF-002 says critical notifications have 'higher priority' — no definition of priority levels or how priority affects delivery timing",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "specs/notification-system.md",
+            "line_start": 20,
+            "line_end": 20
+          }
+        ]
       },
       {
         "type": "ambiguity",
         "severity": "high",
         "location": {
           "file": "specs/notification-system.md",
-          "line_start": 25,
-          "line_end": 26
+          "line_start": 27,
+          "line_end": 27
         },
         "description": "REQ-NOTIF-003 says not disturb during 'inappropriate times' — no default quiet hours defined and 'inappropriate' is subjective",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "specs/notification-system.md",
+            "line_start": 26,
+            "line_end": 26
+          },
+          {
+            "file": "specs/notification-system.md",
+            "line_start": 25,
+            "line_end": 26
+          }
+        ]
       },
       {
         "type": "ambiguity",
         "severity": "medium",
         "location": {
           "file": "specs/notification-system.md",
-          "line_start": 30,
-          "line_end": 30
+          "line_start": 32,
+          "line_end": 32
         },
         "description": "REQ-NOTIF-004 says avoid 'too many notifications' — no specific rate limit defined (per hour, per day?)",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "specs/notification-system.md",
+            "line_start": 31,
+            "line_end": 31
+          },
+          {
+            "file": "specs/notification-system.md",
+            "line_start": 30,
+            "line_end": 30
+          }
+        ]
       },
       {
         "type": "ambiguity",
         "severity": "low",
         "location": {
           "file": "specs/notification-system.md",
-          "line_start": 35,
-          "line_end": 35
+          "line_start": 37,
+          "line_end": 37
         },
         "description": "REQ-NOTIF-005 says archived after 'a reasonable period' — no specific retention period defined (30 days, 90 days, 1 year?)",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "specs/notification-system.md",
+            "line_start": 35,
+            "line_end": 35
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -75,6 +120,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-20",
-    "verified_by": ["aqb-team", "domain-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "domain-reviewer"
+    ]
   }
 }

@@ -17,44 +17,102 @@
         "severity": "high",
         "location": {
           "file": "specs/user-management.md",
-          "line_start": 14,
-          "line_end": 15
+          "line_start": 16,
+          "line_end": 16
         },
         "description": "REQ-USR-002 says admins can delete 'any user account' but then restricts admin account deletion to 'super-admins' — but REQ-USR-001 does not list 'super-admin' as a valid role",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "specs/user-management.md",
+            "line_start": 15,
+            "line_end": 15
+          },
+          {
+            "file": "specs/user-management.md",
+            "line_start": 7,
+            "line_end": 7
+          },
+          {
+            "file": "specs/user-management.md",
+            "line_start": 37,
+            "line_end": 37
+          },
+          {
+            "file": "specs/user-management.md",
+            "line_start": 14,
+            "line_end": 15
+          }
+        ]
       },
       {
         "type": "inconsistency",
         "severity": "high",
         "location": {
           "file": "specs/user-management.md",
-          "line_start": 18,
-          "line_end": 25
+          "line_start": 20,
+          "line_end": 20
         },
         "description": "REQ-USR-003 says accounts are created by administrators, but REQ-USR-004 allows self-registration — contradictory account creation models with no reconciliation",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "specs/user-management.md",
+            "line_start": 26,
+            "line_end": 26
+          },
+          {
+            "file": "specs/user-management.md",
+            "line_start": 18,
+            "line_end": 25
+          }
+        ]
       },
       {
         "type": "inconsistency",
         "severity": "medium",
         "location": {
           "file": "specs/user-management.md",
-          "line_start": 21,
-          "line_end": 32
+          "line_start": 22,
+          "line_end": 22
         },
         "description": "REQ-USR-003 says temporary passwords expire after 24 hours, but REQ-USR-005 says temporary passwords expire after 48 hours — contradictory expiration times",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "specs/user-management.md",
+            "line_start": 33,
+            "line_end": 33
+          },
+          {
+            "file": "specs/user-management.md",
+            "line_start": 21,
+            "line_end": 32
+          }
+        ]
       },
       {
         "type": "inconsistency",
         "severity": "critical",
         "location": {
           "file": "specs/user-management.md",
-          "line_start": 36,
+          "line_start": 38,
           "line_end": 38
         },
         "description": "REQ-USR-006 says deleted accounts are recoverable within 30 days, but also says all data is permanently removed immediately for GDPR — these are mutually exclusive requirements",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "specs/user-management.md",
+            "line_start": 39,
+            "line_end": 39
+          },
+          {
+            "file": "specs/user-management.md",
+            "line_start": 36,
+            "line_end": 38
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -64,6 +122,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-20",
-    "verified_by": ["aqb-team", "domain-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "domain-reviewer"
+    ]
   }
 }

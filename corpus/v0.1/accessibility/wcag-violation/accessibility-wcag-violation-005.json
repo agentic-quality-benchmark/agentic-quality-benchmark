@@ -22,10 +22,32 @@
         "location": {
           "file": "public/js/site-nav.js",
           "line_start": 16,
-          "line_end": 28
+          "line_end": 16
         },
         "description": "The Services and Tracking submenus are opened only by the mouseenter and mouseleave listeners. The trigger buttons have no click or keydown handler, so pressing Enter or Space on a focused trigger does nothing, and the submenu lists stay hidden, which removes their links from the tab order. A keyboard user therefore cannot reach any of the five submenu pages from the navigation. WCAG 2.1.1 requires the menu to open from the keyboard, for example by toggling on the button's click event.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "public/js/site-nav.js",
+            "line_start": 27,
+            "line_end": 27
+          },
+          {
+            "file": "public/index.html",
+            "line_start": 15,
+            "line_end": 15
+          },
+          {
+            "file": "public/index.html",
+            "line_start": 25,
+            "line_end": 25
+          },
+          {
+            "file": "public/js/site-nav.js",
+            "line_start": 16,
+            "line_end": 28
+          }
+        ]
       }
     ],
     "false_positives": []

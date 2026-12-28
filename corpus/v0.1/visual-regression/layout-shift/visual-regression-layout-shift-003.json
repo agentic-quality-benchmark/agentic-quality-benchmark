@@ -25,7 +25,19 @@
           "line_end": 23
         },
         "description": "The hero picture switches to a 4:5 portrait crop (800x1000) at widths up to 600px, but that <source> has no width and height attributes, so the browser reserves space from the <img> attributes, 1600x900 (16:9). With `.hero img { width: 100%; height: auto }` the box is first laid out at 56% of the viewport width and then grows to 125% of it when the portrait file arrives, pushing the title and the whole article down on phones. The 1200x675 source keeps the 16:9 ratio and is not affected. Give the portrait <source> its own width=\"800\" height=\"1000\".",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/pages/destination.html",
+            "line_start": 26,
+            "line_end": 26
+          },
+          {
+            "file": "src/styles/destination.css",
+            "line_start": 35,
+            "line_end": 35
+          }
+        ]
       }
     ],
     "false_positives": []

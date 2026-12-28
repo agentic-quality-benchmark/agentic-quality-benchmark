@@ -17,11 +17,23 @@
         "severity": "high",
         "location": {
           "file": "src/usage/recorder.rs",
-          "line_start": 37,
+          "line_start": 38,
           "line_end": 38
         },
         "description": "record() awaits send() on a bounded channel, and every request handler awaits record() before returning its response. The forwarder drains at most 100 events per POST and waits up to 10 seconds for each POST, so when the analytics ingest endpoint is slow the 1024-slot queue fills and send() suspends every handler until a slot frees up. A slowdown of the analytics pipeline, whose events the forwarder already drops on error, thereby stalls the whole API. The request path should use try_send and drop (and count) the event when the queue is full.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/usage/recorder.rs",
+            "line_start": 31,
+            "line_end": 31
+          },
+          {
+            "file": "src/usage/recorder.rs",
+            "line_start": 37,
+            "line_end": 38
+          }
+        ]
       }
     ],
     "false_positives": []

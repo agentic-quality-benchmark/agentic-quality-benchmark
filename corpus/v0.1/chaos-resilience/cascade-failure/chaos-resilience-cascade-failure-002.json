@@ -18,10 +18,37 @@
         "location": {
           "file": "src/catalog/product-page-service.ts",
           "line_start": 57,
-          "line_end": 62
+          "line_end": 57
         },
         "description": "The review summary and the recommendations are fetched in the same Promise.all as the product and its price, so a rejection or timeout of either supplementary call rejects the whole load. The page model declares both as optional (reviews may be null, recommendations may be empty), yet an outage of the reviews or recommendations service makes every product page fail, and their 1500 ms timeouts also set the latency of the page. The two optional calls should be settled separately and fall back to null and an empty list.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/catalog/product-page-service.ts",
+            "line_start": 60,
+            "line_end": 60
+          },
+          {
+            "file": "src/catalog/product-page-service.ts",
+            "line_start": 61,
+            "line_end": 61
+          },
+          {
+            "file": "src/catalog/product-page-service.ts",
+            "line_start": 72,
+            "line_end": 72
+          },
+          {
+            "file": "src/catalog/product-page-service.ts",
+            "line_start": 78,
+            "line_end": 78
+          },
+          {
+            "file": "src/catalog/product-page-service.ts",
+            "line_start": 57,
+            "line_end": 62
+          }
+        ]
       }
     ],
     "false_positives": []

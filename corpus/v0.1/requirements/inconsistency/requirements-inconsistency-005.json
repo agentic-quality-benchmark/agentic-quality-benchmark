@@ -21,18 +21,47 @@
           "line_end": 37
         },
         "description": "REQ-TEL-005 requires charts over periods of up to 730 days drawn from hourly roll-ups, but REQ-TEL-003 deletes hourly roll-ups after 400 days. For any period that starts more than 400 days ago the hourly data the chart must plot no longer exists; only daily roll-ups are kept that long. The two requirements cannot both be met.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "specs/cold-store-telemetry.md",
+            "line_start": 39,
+            "line_end": 39
+          },
+          {
+            "file": "specs/cold-store-telemetry.md",
+            "line_start": 25,
+            "line_end": 25
+          }
+        ]
       },
       {
         "type": "inconsistency",
         "severity": "high",
         "location": {
           "file": "specs/cold-store-telemetry.md",
-          "line_start": 44,
+          "line_start": 45,
           "line_end": 45
         },
         "description": "REQ-TEL-006 raises the alert on 3 consecutive samples above the limit and demands it no later than 15 seconds after the first of them. REQ-TEL-001 fixes the sampling interval at 10 seconds, so the third sample is measured 20 seconds after the first. The condition cannot be known within the 15-second deadline, which makes the deadline impossible to meet.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "specs/cold-store-telemetry.md",
+            "line_start": 44,
+            "line_end": 44
+          },
+          {
+            "file": "specs/cold-store-telemetry.md",
+            "line_start": 12,
+            "line_end": 12
+          },
+          {
+            "file": "specs/cold-store-telemetry.md",
+            "line_start": 44,
+            "line_end": 45
+          }
+        ]
       }
     ],
     "false_positives": []

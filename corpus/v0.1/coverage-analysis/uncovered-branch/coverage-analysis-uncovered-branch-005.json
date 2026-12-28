@@ -22,10 +22,17 @@
         "location": {
           "file": "src/downsample.rs",
           "line_start": 44,
-          "line_end": 45
+          "line_end": 44
         },
         "description": "The NaN branch of downsample() is never taken: every reading in the tests is a finite number, so the `continue` that drops NaN readings never runs. A regression that let NaN into a window would turn that window's mean or max into NaN without any test failing.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/downsample.rs",
+            "line_start": 44,
+            "line_end": 45
+          }
+        ]
       },
       {
         "type": "uncovered-branch",

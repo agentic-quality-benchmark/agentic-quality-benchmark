@@ -22,10 +22,27 @@
         "location": {
           "file": "tests/notifications/test_dispatcher.py",
           "line_start": 62,
-          "line_end": 64
+          "line_end": 62
         },
         "description": "The test waits a fixed 10 ms for the background thread to deliver the notification and then asserts on what was sent. Nothing ties the assertion to the delivery: if the dispatcher thread is not scheduled within 10 ms, as happens on a loaded CI machine, transport.sent is still empty and the test fails. Dispatcher.drain() blocks until the queue has been processed and should be used here, as the neighbouring tests do.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "tests/notifications/test_dispatcher.py",
+            "line_start": 64,
+            "line_end": 64
+          },
+          {
+            "file": "tests/notifications/test_dispatcher.py",
+            "line_start": 57,
+            "line_end": 57
+          },
+          {
+            "file": "tests/notifications/test_dispatcher.py",
+            "line_start": 62,
+            "line_end": 64
+          }
+        ]
       }
     ],
     "false_positives": []

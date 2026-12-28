@@ -18,10 +18,22 @@
         "location": {
           "file": "internal/export/ledger_export.go",
           "line_start": 41,
-          "line_end": 42
+          "line_end": 41
         },
         "description": "The header row declares the third and fourth columns as amount_minor, currency, but each data row writes the currency third and the amount fourth. Every row therefore carries the currency code under amount_minor and the amount under currency, so the reconciliation platform either rejects the file or books values from the wrong column.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "internal/export/ledger_export.go",
+            "line_start": 14,
+            "line_end": 14
+          },
+          {
+            "file": "internal/export/ledger_export.go",
+            "line_start": 41,
+            "line_end": 42
+          }
+        ]
       }
     ],
     "false_positives": []

@@ -21,11 +21,23 @@
         "severity": "low",
         "location": {
           "file": "src/telemetry/metric-formatter.ts",
-          "line_start": 45,
-          "line_end": 54
+          "line_start": 47,
+          "line_end": 47
         },
         "description": "formatSummary() is not exported and nothing in the module calls it: formatMetric() dispatches only counter, gauge and histogram, and the Metric union has no summary kind. The function and the SUMMARY_QUANTILES constant that only it reads are dead code that no test going through formatMetric() can execute.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/telemetry/metric-formatter.ts",
+            "line_start": 45,
+            "line_end": 45
+          },
+          {
+            "file": "src/telemetry/metric-formatter.ts",
+            "line_start": 45,
+            "line_end": 54
+          }
+        ]
       }
     ],
     "false_positives": []

@@ -25,7 +25,14 @@
           "line_end": 26
         },
         "description": "Field number 4 of DeviceReading is reused within the same package: the released schema has int32 battery_millivolts = 4 (varint wire type), the next revision removes it and assigns tag 4 to string firmware_version (length-delimited). Devices and consumers built from the released schema fail to parse messages from the other side or misread the field; the removed field's number and name should have been reserved and the new field given a fresh tag.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "proto/released/fleet/telemetry/v1/reading.proto",
+            "line_start": 25,
+            "line_end": 25
+          }
+        ]
       },
       {
         "type": "breaking-change",
@@ -36,7 +43,19 @@
           "line_end": 12
         },
         "description": "POWER_SOURCE_USB was inserted with number 2, which renumbers the existing enum values: MAINS moves from 2 to 3 and SOLAR from 3 to 4. Enum values travel as numbers, so a reading sent as MAINS by a released device is decoded as USB by new code, and SOLAR as MAINS. The new value should have taken the next free number (4).",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "proto/next/fleet/telemetry/v1/reading.proto",
+            "line_start": 14,
+            "line_end": 14
+          },
+          {
+            "file": "proto/released/fleet/telemetry/v1/reading.proto",
+            "line_start": 12,
+            "line_end": 12
+          }
+        ]
       }
     ],
     "false_positives": []

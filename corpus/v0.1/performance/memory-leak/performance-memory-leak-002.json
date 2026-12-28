@@ -18,10 +18,22 @@
         "location": {
           "file": "app/quotes/pricing.py",
           "line_start": 59,
-          "line_end": 60
+          "line_end": 59
         },
         "description": "lru_cache is applied to an instance method with maxsize=None. The cache belongs to the function on the class, not to an instance, and each key contains self, so the cache holds a strong reference to every PriceCalculator that ever priced a line, together with its loaded price list. QuoteService.price_quote creates a new calculator for every quote, so none of them can be collected and the cache gains entries for each request without limit. Memory of the process grows for as long as it runs. A per-instance dict (or a bounded cache not keyed by self) keeps the memoisation for the life of one quote only.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "app/quotes/pricing.py",
+            "line_start": 86,
+            "line_end": 86
+          },
+          {
+            "file": "app/quotes/pricing.py",
+            "line_start": 59,
+            "line_end": 60
+          }
+        ]
       }
     ],
     "false_positives": []

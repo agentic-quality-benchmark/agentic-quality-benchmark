@@ -17,22 +17,41 @@
         "severity": "high",
         "location": {
           "file": "pkg/router/router.go",
-          "line_start": 79,
-          "line_end": 89
+          "line_start": 80,
+          "line_end": 80
         },
         "description": "Method handleMethodNotAllowed() is defined but never called — ServeHTTP() dispatches directly to notFound handler when no route matches, bypassing method-not-allowed detection entirely",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "pkg/router/router.go",
+            "line_start": 53,
+            "line_end": 53
+          },
+          {
+            "file": "pkg/router/router.go",
+            "line_start": 79,
+            "line_end": 89
+          }
+        ]
       },
       {
         "type": "unreachable-code",
         "severity": "low",
         "location": {
           "file": "pkg/router/router.go",
-          "line_start": 91,
-          "line_end": 97
+          "line_start": 93,
+          "line_end": 93
         },
         "description": "Method debugRoutes() is defined but never called from any code path — it exists only for development debugging and is unreachable in production",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "pkg/router/router.go",
+            "line_start": 91,
+            "line_end": 97
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -42,6 +61,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-20",
-    "verified_by": ["aqb-team", "domain-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "domain-reviewer"
+    ]
   }
 }

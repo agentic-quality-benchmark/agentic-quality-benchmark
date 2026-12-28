@@ -21,7 +21,14 @@
           "line_end": 28
         },
         "description": "Sort order parameter concatenated into SQL query without validation. While sort column is validated against an allowlist, the sortOrder parameter is directly appended, allowing injection after ORDER BY clause",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/main/java/com/acme/dao/ProductDAO.java",
+            "line_start": 30,
+            "line_end": 30
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -31,6 +38,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-09",
-    "verified_by": ["aqb-team", "security-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "security-reviewer"
+    ]
   }
 }

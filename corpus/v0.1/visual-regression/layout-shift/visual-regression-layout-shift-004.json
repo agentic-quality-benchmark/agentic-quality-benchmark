@@ -25,7 +25,24 @@
           "line_end": 20
         },
         "description": "The loading placeholder that UsagePanel renders while the usage request is in flight is 96px tall, but the `.chart` box that replaces it once the data arrives is 320px tall. The panel therefore grows by 224px on every load (and again each time projectId changes and the state returns to loading), which pushes everything below the panel down. The placeholder should reserve the same 320px as the chart.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/features/usage/UsagePanel.module.css",
+            "line_start": 28,
+            "line_end": 28
+          },
+          {
+            "file": "src/features/usage/UsagePanel.tsx",
+            "line_start": 52,
+            "line_end": 52
+          },
+          {
+            "file": "src/features/usage/UsagePanel.tsx",
+            "line_start": 64,
+            "line_end": 64
+          }
+        ]
       }
     ],
     "false_positives": []

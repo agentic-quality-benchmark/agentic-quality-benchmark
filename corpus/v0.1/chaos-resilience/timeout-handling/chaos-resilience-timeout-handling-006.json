@@ -17,22 +17,28 @@
         "severity": "medium",
         "location": {
           "file": "src/auth/introspection.rs",
-          "line_start": 10,
+          "line_start": 11,
           "line_end": 11
         },
         "description": "The per-attempt timeout (5 s) is longer than the deadline around the whole retry loop (1.5 s). An attempt that stalls can therefore never time out by itself: the outer timeout fires first and cancels the loop, so the retry on timeouts that introspect_with_retry is written for never runs. One stalled connection or slow provider node fails the token lookup with DeadlineExceeded after 1.5 s although a second attempt would have fitted. The attempt timeout must be a fraction of the deadline (for example 400 ms for three attempts).",
-        "fix_available": true
-      },
-      {
-        "type": "timeout-handling",
-        "severity": "medium",
-        "location": {
-          "file": "src/auth/introspection.rs",
-          "line_start": 77,
-          "line_end": 77
-        },
-        "description": "Each attempt is sent with a 5 s request timeout, but the whole retry loop runs inside timeout(LOOKUP_DEADLINE, ...) of 1.5 s. The request timeout applied here can never fire: a stalled attempt is cut off by the outer deadline first, which drops the loop, so the retry on timeouts never happens and the lookup fails with DeadlineExceeded after one attempt. The timeout set on the request must be well below the lookup deadline so that a stalled attempt ends in time for another one.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/auth/introspection.rs",
+            "line_start": 46,
+            "line_end": 46
+          },
+          {
+            "file": "src/auth/introspection.rs",
+            "line_start": 10,
+            "line_end": 11
+          },
+          {
+            "file": "src/auth/introspection.rs",
+            "line_start": 77,
+            "line_end": 77
+          }
+        ]
       }
     ],
     "false_positives": []

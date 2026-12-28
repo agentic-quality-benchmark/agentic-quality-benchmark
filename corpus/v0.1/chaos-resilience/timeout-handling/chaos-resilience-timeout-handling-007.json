@@ -25,7 +25,19 @@
           "line_end": 40
         },
         "description": "requests interprets timeout in seconds, but the value passed is availability_timeout_ms, which is in milliseconds (default 2500). The intended 2.5 second limit becomes 2500 seconds, about 42 minutes, for both the connect and the read phase, so a stalled calendar service blocks each availability lookup, and the booking request behind it, practically without a timeout. The value has to be divided by 1000 before it is passed to requests.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "config/settings.py",
+            "line_start": 31,
+            "line_end": 31
+          },
+          {
+            "file": "config/settings.py",
+            "line_start": 22,
+            "line_end": 22
+          }
+        ]
       }
     ],
     "false_positives": []

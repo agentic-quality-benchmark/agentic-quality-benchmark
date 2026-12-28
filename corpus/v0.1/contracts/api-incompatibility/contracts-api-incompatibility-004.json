@@ -25,7 +25,24 @@
           "line_end": 21
         },
         "description": "The provider serializes updated_at as a JSON number of Unix seconds (int64 from flag.UpdatedAt.Unix()), but the client decodes the same property into time.Time, whose UnmarshalJSON only accepts a quoted RFC 3339 string. Decoding fails for every 200 response, so GetFlag returns a decode error for each flag that exists and the client cannot read any flag.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "services/flags/handler.go",
+            "line_start": 27,
+            "line_end": 27
+          },
+          {
+            "file": "services/flags/handler.go",
+            "line_start": 52,
+            "line_end": 52
+          },
+          {
+            "file": "pkg/flagclient/client.go",
+            "line_start": 57,
+            "line_end": 57
+          }
+        ]
       }
     ],
     "false_positives": []

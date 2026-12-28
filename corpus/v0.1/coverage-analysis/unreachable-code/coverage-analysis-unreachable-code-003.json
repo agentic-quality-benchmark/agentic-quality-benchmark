@@ -18,10 +18,27 @@
         "location": {
           "file": "src/parcel_rates.rs",
           "line_start": 43,
-          "line_end": 44
+          "line_end": 43
         },
         "description": "The final else of classify() can never run. Any weight above MAX_WEIGHT_G (30_000) has already returned Err(TooHeavy), and STANDARD_MAX_WEIGHT_G is the same 30_000, so `weight_g <= STANDARD_MAX_WEIGHT_G` is always true when it is evaluated. ParcelClass::Freight is therefore never produced and no input can cover this branch.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/parcel_rates.rs",
+            "line_start": 41,
+            "line_end": 41
+          },
+          {
+            "file": "src/parcel_rates.rs",
+            "line_start": 23,
+            "line_end": 23
+          },
+          {
+            "file": "src/parcel_rates.rs",
+            "line_start": 43,
+            "line_end": 44
+          }
+        ]
       },
       {
         "type": "unreachable-code",

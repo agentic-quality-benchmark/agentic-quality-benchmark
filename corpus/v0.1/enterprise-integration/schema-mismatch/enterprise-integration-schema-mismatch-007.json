@@ -25,7 +25,19 @@
           "line_end": 7
         },
         "description": "The publisher's PaymentStatus includes 'partially_refunded' and publishes it with routing key payment.partially_refunded, which the consumer's payment.* binding delivers to the ledger queue. The consumer's status enum lists only authorized, captured, refunded and failed, so schema validation fails for partial refunds and they are dead-lettered. The ledger never records them and its balances drift from the payment system.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/ledger/payment-event-consumer.ts",
+            "line_start": 27,
+            "line_end": 27
+          },
+          {
+            "file": "src/payments/payment-events.ts",
+            "line_start": 5,
+            "line_end": 5
+          }
+        ]
       }
     ],
     "false_positives": []

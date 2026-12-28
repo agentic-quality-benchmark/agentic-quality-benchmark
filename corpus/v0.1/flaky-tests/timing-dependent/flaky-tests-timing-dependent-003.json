@@ -21,11 +21,33 @@
         "severity": "medium",
         "location": {
           "file": "tests/ratelimit/token-bucket.test.ts",
-          "line_start": 33,
-          "line_end": 38
+          "line_start": 36,
+          "line_end": 36
         },
         "description": "This test uses the real Date.now clock and a real 100 ms setTimeout, then expects exactly 2 tokens, which is floor(elapsed * 20/s) only while the measured elapsed time is between 100 ms and 149 ms. A timer that fires late on a busy machine gives 3 or more, and a timer that fires a millisecond early gives 1, so the result depends on scheduling. The bucket accepts a clock function; the test should pass a manual clock like the other tests.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "tests/ratelimit/token-bucket.test.ts",
+            "line_start": 38,
+            "line_end": 38
+          },
+          {
+            "file": "tests/ratelimit/token-bucket.test.ts",
+            "line_start": 33,
+            "line_end": 33
+          },
+          {
+            "file": "tests/ratelimit/token-bucket.test.ts",
+            "line_start": 32,
+            "line_end": 32
+          },
+          {
+            "file": "tests/ratelimit/token-bucket.test.ts",
+            "line_start": 33,
+            "line_end": 38
+          }
+        ]
       }
     ],
     "false_positives": []

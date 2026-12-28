@@ -28,11 +28,28 @@
         "severity": "low",
         "location": {
           "file": "src/utils/pagination.ts",
-          "line_start": 46,
+          "line_start": 48,
           "line_end": 48
         },
         "description": "Window size adjustment produces windowSize+1 pages when start is 1. The condition 'end - start < windowSize' adjusts end to 'start + windowSize', but since the loop is inclusive (i <= end), this generates windowSize+1 entries instead of windowSize. Should use 'start + windowSize - 1'",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/utils/pagination.ts",
+            "line_start": 46,
+            "line_end": 46
+          },
+          {
+            "file": "src/utils/pagination.ts",
+            "line_start": 50,
+            "line_end": 50
+          },
+          {
+            "file": "src/utils/pagination.ts",
+            "line_start": 46,
+            "line_end": 48
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -42,6 +59,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-09",
-    "verified_by": ["aqb-team", "defects-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "defects-reviewer"
+    ]
   }
 }

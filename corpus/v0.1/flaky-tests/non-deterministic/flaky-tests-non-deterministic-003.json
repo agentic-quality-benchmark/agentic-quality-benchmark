@@ -22,10 +22,27 @@
         "location": {
           "file": "tests/pricing/line-total.test.ts",
           "line_start": 10,
-          "line_end": 12
+          "line_end": 10
         },
         "description": "The test draws its quantity with Math.random() from 1 to 10 inclusive and expects the undiscounted list price, but lineTotalCents applies the 5% bulk rate from BULK_THRESHOLD = 10 units. Whenever the draw is 10 (about one run in ten) the function returns 11875 while the test expects 12500, so the test fails at random with no change in the code. The input should be fixed, or drawn from 1 to BULK_THRESHOLD - 1.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "tests/pricing/line-total.test.ts",
+            "line_start": 12,
+            "line_end": 12
+          },
+          {
+            "file": "tests/pricing/line-total.test.ts",
+            "line_start": 5,
+            "line_end": 5
+          },
+          {
+            "file": "tests/pricing/line-total.test.ts",
+            "line_start": 10,
+            "line_end": 12
+          }
+        ]
       }
     ],
     "false_positives": []

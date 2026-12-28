@@ -25,7 +25,14 @@
           "line_end": 53
         },
         "description": "The schema defines amount as an integer in the currency's minor unit, but the publisher writes the BigDecimal major-unit amount unchanged. A payment of 12.50 is serialized as 12.50, which is not an integer and fails validation; a whole amount such as 40 passes validation but is read by consumers as 40 cents, a hundredfold understatement of the captured sum.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "schemas/payment-captured.schema.json",
+            "line_start": 12,
+            "line_end": 12
+          }
+        ]
       },
       {
         "type": "schema-violation",
@@ -36,7 +43,19 @@
           "line_end": 56
         },
         "description": "method is written with Enum.name(), producing \"CARD\", \"BANK_TRANSFER\" or \"WALLET\". The schema enum only permits the lower-case values \"card\", \"bank_transfer\" and \"wallet\", so every published event fails validation on this property.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "schemas/payment-captured.schema.json",
+            "line_start": 18,
+            "line_end": 18
+          },
+          {
+            "file": "src/main/java/com/acme/billing/events/PaymentCapturedPublisher.java",
+            "line_start": 16,
+            "line_end": 16
+          }
+        ]
       }
     ],
     "false_positives": []

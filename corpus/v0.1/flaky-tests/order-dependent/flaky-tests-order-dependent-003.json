@@ -21,11 +21,23 @@
         "severity": "medium",
         "location": {
           "file": "tests/config/test_region.py",
-          "line_start": 19,
-          "line_end": 25
+          "line_start": 24,
+          "line_end": 24
         },
         "description": "test_region_is_read_from_environment assigns os.environ[\"DEPLOY_REGION\"] directly and never restores it, unlike the other tests, which use monkeypatch. The value stays set for the rest of the process. test_bucket_name_uses_default_region expects the default region without clearing the variable, so it passes only when it runs before that test; with random ordering, or when re-running the two in the opposite order, it gets \"acme-assets-eu-west\" and fails.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "tests/config/test_region.py",
+            "line_start": 20,
+            "line_end": 20
+          },
+          {
+            "file": "tests/config/test_region.py",
+            "line_start": 19,
+            "line_end": 25
+          }
+        ]
       }
     ],
     "false_positives": []

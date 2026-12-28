@@ -21,18 +21,42 @@
           "line_end": 35
         },
         "description": "REQ-APT-004 ends the check-in window 10 minutes after the start time but no requirement says what happens to a Confirmed appointment when the window passes without a check-in. The status No-show is declared in REQ-APT-001 and reported in REQ-APT-008, yet no requirement ever sets it, so such appointments stay Confirmed for good and the No-show list in the daily report is always empty.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "specs/clinic-appointments.md",
+            "line_start": 13,
+            "line_end": 13
+          },
+          {
+            "file": "specs/clinic-appointments.md",
+            "line_start": 60,
+            "line_end": 60
+          }
+        ]
       },
       {
         "type": "incompleteness",
         "severity": "medium",
         "location": {
           "file": "specs/clinic-appointments.md",
-          "line_start": 47,
+          "line_start": 48,
           "line_end": 48
         },
         "description": "REQ-APT-006 refers to a late-cancellation fee 'defined in REQ-APT-009', but the specification ends at REQ-APT-008 and states the fee nowhere. The amount, and how and when it is charged, are therefore undefined and the late-cancellation rule cannot be implemented.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "specs/clinic-appointments.md",
+            "line_start": 47,
+            "line_end": 47
+          },
+          {
+            "file": "specs/clinic-appointments.md",
+            "line_start": 47,
+            "line_end": 48
+          }
+        ]
       }
     ],
     "false_positives": []

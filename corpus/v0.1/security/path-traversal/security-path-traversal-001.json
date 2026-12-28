@@ -21,7 +21,19 @@
           "line_end": 11
         },
         "description": "Filename from URL parameter joined to base directory without path traversal validation. An attacker can use '../' sequences to read arbitrary files (e.g., /download/../../etc/passwd)",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/routes/files.ts",
+            "line_start": 14,
+            "line_end": 14
+          },
+          {
+            "file": "src/routes/files.ts",
+            "line_start": 20,
+            "line_end": 20
+          }
+        ]
       },
       {
         "type": "CWE-22",
@@ -32,7 +44,14 @@
           "line_end": 28
         },
         "description": "Folder and file parameters from URL joined to base directory without path traversal validation. Both parameters can contain '../' sequences",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/routes/files.ts",
+            "line_start": 31,
+            "line_end": 31
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -42,6 +61,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-09",
-    "verified_by": ["aqb-team", "security-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "security-reviewer"
+    ]
   }
 }

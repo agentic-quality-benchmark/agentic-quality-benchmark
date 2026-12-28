@@ -21,18 +21,14 @@
           "line_end": 9
         },
         "description": "MD5 used for password hashing. MD5 is cryptographically broken and unsuitable for password storage. Should use bcrypt, scrypt, or argon2",
-        "fix_available": true
-      },
-      {
-        "type": "CWE-327",
-        "severity": "high",
-        "location": {
-          "file": "app/auth/password_utils.py",
-          "line_start": 15,
-          "line_end": 15
-        },
-        "description": "MD5 used for password verification, consistent with the broken hash_password implementation",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "app/auth/password_utils.py",
+            "line_start": 15,
+            "line_end": 15
+          }
+        ]
       },
       {
         "type": "CWE-330",
@@ -53,6 +49,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-09",
-    "verified_by": ["aqb-team", "security-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "security-reviewer"
+    ]
   }
 }

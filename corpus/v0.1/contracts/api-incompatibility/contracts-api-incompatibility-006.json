@@ -22,10 +22,27 @@
         "location": {
           "file": "web/src/queries/account-overview.graphql",
           "line_start": 7,
-          "line_end": 8
+          "line_end": 7
         },
         "description": "The operation declares $accountId as Int! and passes it to Query.account(id:), which the schema types as ID!. A variable of type Int! is not allowed in a position expecting ID!, so the server rejects the whole AccountOverview operation at validation time before executing anything.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "web/src/queries/account-overview.graphql",
+            "line_start": 8,
+            "line_end": 8
+          },
+          {
+            "file": "schema/accounts.graphql",
+            "line_start": 60,
+            "line_end": 60
+          },
+          {
+            "file": "web/src/queries/account-overview.graphql",
+            "line_start": 7,
+            "line_end": 8
+          }
+        ]
       },
       {
         "type": "api-incompatibility",
@@ -33,10 +50,32 @@
         "location": {
           "file": "web/src/queries/account-overview.graphql",
           "line_start": 19,
-          "line_end": 23
+          "line_end": 19
         },
         "description": "The selection under invoices asks for number, issuedOn and total directly, but Account.invoices returns InvoiceConnection, whose only fields are edges, pageInfo and totalCount. Those fields live on Invoice and have to be selected through edges { node { ... } }; as written the query fails validation with 'Cannot query field number on type InvoiceConnection'.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "web/src/queries/account-overview.graphql",
+            "line_start": 21,
+            "line_end": 21
+          },
+          {
+            "file": "schema/accounts.graphql",
+            "line_start": 55,
+            "line_end": 55
+          },
+          {
+            "file": "schema/accounts.graphql",
+            "line_start": 44,
+            "line_end": 44
+          },
+          {
+            "file": "web/src/queries/account-overview.graphql",
+            "line_start": 19,
+            "line_end": 23
+          }
+        ]
       }
     ],
     "false_positives": []

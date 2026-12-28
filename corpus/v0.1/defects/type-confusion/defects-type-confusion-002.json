@@ -17,22 +17,51 @@
         "severity": "critical",
         "location": {
           "file": "services/event_processor.py",
-          "line_start": 83,
-          "line_end": 89
+          "line_start": 84,
+          "line_end": 84
         },
         "description": "_classify_event() uses duck typing via hasattr() instead of isinstance() to determine event type. This is fragile and incorrect: an AuditEvent has both 'action' and an 'actor_id' field but no 'user_id', so it works by accident. However, if any event dataclass is extended with overlapping attributes (e.g., adding a 'user_id' to AuditEvent for correlation), the classification silently misroutes events to wrong handlers. The 'not hasattr(event, resource)' guard on line 84 is a brittle workaround that breaks if UserEvent gains a 'resource' field",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "services/event_processor.py",
+            "line_start": 86,
+            "line_end": 86
+          },
+          {
+            "file": "services/event_processor.py",
+            "line_start": 88,
+            "line_end": 88
+          },
+          {
+            "file": "services/event_processor.py",
+            "line_start": 83,
+            "line_end": 89
+          }
+        ]
       },
       {
         "type": "type-confusion",
         "severity": "high",
         "location": {
           "file": "services/event_processor.py",
-          "line_start": 156,
+          "line_start": 157,
           "line_end": 157
         },
         "description": "_deserialize_event() returns the raw dict on line 157 as the else branch when event_type is unrecognized, but its return type annotation says Event (Union[UserEvent, SystemEvent, AuditEvent]). This means a plain dict flows through process_event() where _classify_event() calls hasattr() on a dict. Dict objects do not have dataclass-style attributes, so hasattr checks fail and raise ValueError. If the dict keys happen to match (e.g., via __getattr__), the event gets misclassified and _serialize_event() falls through to vars(), which fails on a dict",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "services/event_processor.py",
+            "line_start": 129,
+            "line_end": 129
+          },
+          {
+            "file": "services/event_processor.py",
+            "line_start": 156,
+            "line_end": 157
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -42,6 +71,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-09",
-    "verified_by": ["aqb-team", "defects-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "defects-reviewer"
+    ]
   }
 }

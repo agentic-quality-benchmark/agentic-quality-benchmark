@@ -21,11 +21,38 @@
         "severity": "medium",
         "location": {
           "file": "public/js/disclosure.js",
-          "line_start": 5,
-          "line_end": 9
+          "line_start": 8,
+          "line_end": 8
         },
         "description": "toggle() shows and hides the answer panel and flips a CSS class, but it never updates the button's aria-expanded attribute, which the markup sets to \"false\" on every question. After a question is opened, assistive technology still reports the button as collapsed, and it keeps doing so however often it is toggled, so a screen reader user cannot tell whether an answer is showing. WCAG 4.1.2 requires the expanded state to be programmatically determinable and kept in step with the UI; set aria-expanded to String(willOpen) in toggle().",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "public/js/disclosure.js",
+            "line_start": 5,
+            "line_end": 5
+          },
+          {
+            "file": "public/returns-help.html",
+            "line_start": 16,
+            "line_end": 16
+          },
+          {
+            "file": "public/returns-help.html",
+            "line_start": 25,
+            "line_end": 25
+          },
+          {
+            "file": "public/returns-help.html",
+            "line_start": 37,
+            "line_end": 37
+          },
+          {
+            "file": "public/js/disclosure.js",
+            "line_start": 5,
+            "line_end": 9
+          }
+        ]
       }
     ],
     "false_positives": []

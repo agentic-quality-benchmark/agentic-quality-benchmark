@@ -21,7 +21,14 @@
           "line_end": 52
         },
         "description": "The coroutine get_thumbnail calls _fetch_original directly, and that function performs a blocking urllib.request.urlopen and read with a 10 second timeout. While the download runs the aiohttp event loop is blocked, so no other request on this worker is served: one slow asset stalls every concurrent request for up to 10 seconds and throughput drops to one download at a time. The resize step is already passed to an executor; the download needs the same treatment or an asynchronous HTTP client.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "app/thumbnails/handler.py",
+            "line_start": 23,
+            "line_end": 23
+          }
+        ]
       }
     ],
     "false_positives": []

@@ -22,10 +22,27 @@
         "location": {
           "file": "src/payments/refunds.py",
           "line_start": 85,
-          "line_end": 87
+          "line_end": 85
         },
         "description": "The gateway-timeout path has no test. FakeGateway is only ever given a GatewayRejected, and the tests never import GatewayTimeout or RefundPending, so nothing checks that an unanswered refund is queued with mark_pending() under its idempotency key, that RefundPending is raised, and that record_refund() is not called. This is the path where money may have moved without the ledger knowing; a regression here loses or duplicates refunds unnoticed.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/payments/refunds.py",
+            "line_start": 87,
+            "line_end": 87
+          },
+          {
+            "file": "tests/test_refunds.py",
+            "line_start": 96,
+            "line_end": 96
+          },
+          {
+            "file": "src/payments/refunds.py",
+            "line_start": 85,
+            "line_end": 87
+          }
+        ]
       }
     ],
     "false_positives": []

@@ -29,10 +29,22 @@
         "location": {
           "file": "app/views/dashboard.py",
           "line_start": 13,
-          "line_end": 15
+          "line_end": 13
         },
         "description": "Nested N+1 queries: for each order, all order items are fetched (N queries), and for each order item, the product is fetched individually (M queries per order). For N orders with M items each, this produces 1 + N + N*M + N*M = O(N*M) queries, causing severe latency on large datasets.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "app/views/dashboard.py",
+            "line_start": 15,
+            "line_end": 15
+          },
+          {
+            "file": "app/views/dashboard.py",
+            "line_start": 13,
+            "line_end": 15
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -42,6 +54,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-25",
-    "verified_by": ["aqb-team", "domain-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "domain-reviewer"
+    ]
   }
 }

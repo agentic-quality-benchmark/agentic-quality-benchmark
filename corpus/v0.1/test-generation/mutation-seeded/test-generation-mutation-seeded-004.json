@@ -39,22 +39,46 @@
         "severity": "high",
         "location": {
           "file": "src/collections/sorted-set.ts",
-          "line_start": 68,
-          "line_end": 70
+          "line_start": 72,
+          "line_end": 72
         },
         "description": "Mutating 'endResult.index + 1' to 'endResult.index' in range() would exclude the high bound when it exists — no test verifies that range() is inclusive of both bounds when both exist in the set",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/collections/sorted-set.ts",
+            "line_start": 68,
+            "line_end": 68
+          },
+          {
+            "file": "src/collections/sorted-set.ts",
+            "line_start": 68,
+            "line_end": 70
+          }
+        ]
       },
       {
         "type": "mutation-seeded",
         "severity": "medium",
         "location": {
           "file": "src/collections/sorted-set.ts",
-          "line_start": 59,
-          "line_end": 62
+          "line_start": 61,
+          "line_end": 61
         },
         "description": "Mutating 'rank >= this.items.length' to 'rank > this.items.length' in at() would allow reading one past the end — no test for at(size) returning undefined",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/collections/sorted-set.ts",
+            "line_start": 60,
+            "line_end": 60
+          },
+          {
+            "file": "src/collections/sorted-set.ts",
+            "line_start": 59,
+            "line_end": 62
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -64,6 +88,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-20",
-    "verified_by": ["aqb-team", "test-gen-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "test-gen-reviewer"
+    ]
   }
 }

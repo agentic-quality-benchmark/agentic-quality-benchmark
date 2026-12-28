@@ -18,10 +18,47 @@
         "location": {
           "file": "src/inventory/stock-ledger.ts",
           "line_start": 42,
-          "line_end": 76
+          "line_end": 42
         },
         "description": "The four mutating methods of StockLedger report the same kinds of failure (unknown SKU, invalid quantity, not enough units) in four different ways: reserve throws a StockError, release returns false without a reason, adjust returns an { ok, reason } result object and ship returns an error code string or null. A caller has to remember a different convention for every method, a missed check on release or ship fails silently while reserve aborts the call, and the failures cannot be handled or logged uniformly. The class should use one convention for all four, for example a shared result type or StockError throughout.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/inventory/stock-ledger.ts",
+            "line_start": 26,
+            "line_end": 26
+          },
+          {
+            "file": "src/inventory/stock-ledger.ts",
+            "line_start": 51,
+            "line_end": 51
+          },
+          {
+            "file": "src/inventory/stock-ledger.ts",
+            "line_start": 59,
+            "line_end": 59
+          },
+          {
+            "file": "src/inventory/stock-ledger.ts",
+            "line_start": 69,
+            "line_end": 69
+          },
+          {
+            "file": "src/inventory/stock-ledger.ts",
+            "line_start": 17,
+            "line_end": 17
+          },
+          {
+            "file": "src/inventory/stock-ledger.ts",
+            "line_start": 19,
+            "line_end": 19
+          },
+          {
+            "file": "src/inventory/stock-ledger.ts",
+            "line_start": 42,
+            "line_end": 76
+          }
+        ]
       }
     ],
     "false_positives": []

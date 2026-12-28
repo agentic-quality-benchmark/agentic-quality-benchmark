@@ -18,32 +18,73 @@
         "location": {
           "file": "pkg/config/parser.go",
           "line_start": 16,
-          "line_end": 29
+          "line_end": 16
         },
         "description": "NewConfig() has no test for nil slice input — the function works but this edge case should be explicitly verified",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "pkg/config/parser.go",
+            "line_start": 18,
+            "line_end": 18
+          },
+          {
+            "file": "pkg/config/parser.go",
+            "line_start": 16,
+            "line_end": 29
+          }
+        ]
       },
       {
         "type": "edge-case",
         "severity": "medium",
         "location": {
           "file": "pkg/config/parser.go",
-          "line_start": 16,
-          "line_end": 29
+          "line_start": 19,
+          "line_end": 19
         },
         "description": "NewConfig() has no test for entries containing multiple '=' signs (e.g., 'URL=http://host?a=b') — SplitN handles this but behavior needs verification",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "pkg/config/parser.go",
+            "line_start": 16,
+            "line_end": 16
+          },
+          {
+            "file": "pkg/config/parser.go",
+            "line_start": 27,
+            "line_end": 27
+          },
+          {
+            "file": "pkg/config/parser.go",
+            "line_start": 16,
+            "line_end": 29
+          }
+        ]
       },
       {
         "type": "edge-case",
         "severity": "medium",
         "location": {
           "file": "pkg/config/parser.go",
-          "line_start": 38,
-          "line_end": 43
+          "line_start": 44,
+          "line_end": 44
         },
         "description": "GetInt() has no test for values with leading/trailing whitespace or values that overflow int — strconv.Atoi error messages should be verified",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "pkg/config/parser.go",
+            "line_start": 39,
+            "line_end": 39
+          },
+          {
+            "file": "pkg/config/parser.go",
+            "line_start": 38,
+            "line_end": 43
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -53,6 +94,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-20",
-    "verified_by": ["aqb-team", "test-gen-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "test-gen-reviewer"
+    ]
   }
 }

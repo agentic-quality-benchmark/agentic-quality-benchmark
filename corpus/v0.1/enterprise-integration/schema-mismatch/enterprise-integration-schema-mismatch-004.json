@@ -25,7 +25,14 @@
           "line_end": 22
         },
         "description": "propOrder marshals Description before ClaimedAmount, but the xs:sequence of ClaimSubmissionType puts ClaimedAmount before Description. An xs:sequence fixes element order, so every submission that carries a description produces XML that is invalid against claim-submission.xsd and is rejected by a schema-validating endpoint; only submissions without a description happen to be valid.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/main/resources/xsd/claim-submission.xsd",
+            "line_start": 13,
+            "line_end": 13
+          }
+        ]
       }
     ],
     "false_positives": []

@@ -18,10 +18,22 @@
         "location": {
           "file": "src/billing/rate_overrides.py",
           "line_start": 24,
-          "line_end": 25
+          "line_end": 24
         },
         "description": "The `except PermissionError` handler in load_overrides() can never run. PermissionError is a subclass of OSError, and the `except OSError` clause above it is tried first and catches every PermissionError, so the specific message about the service account is never produced and no test can cover this handler.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/billing/rate_overrides.py",
+            "line_start": 22,
+            "line_end": 22
+          },
+          {
+            "file": "src/billing/rate_overrides.py",
+            "line_start": 24,
+            "line_end": 25
+          }
+        ]
       }
     ],
     "false_positives": []

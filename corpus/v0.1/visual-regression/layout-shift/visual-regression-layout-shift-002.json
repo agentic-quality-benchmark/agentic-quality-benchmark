@@ -18,10 +18,27 @@
         "location": {
           "file": "src/components/AsyncBanner.tsx",
           "line_start": 31,
-          "line_end": 37
+          "line_end": 31
         },
         "description": "The banner is conditionally rendered after an async fetch completes. Before the data loads, no space is reserved for the banner. When it appears, the main-content below it shifts downward, causing a significant Cumulative Layout Shift. The banner should either be server-rendered or have a skeleton placeholder with fixed dimensions.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/components/AsyncBanner.tsx",
+            "line_start": 18,
+            "line_end": 18
+          },
+          {
+            "file": "src/components/AsyncBanner.tsx",
+            "line_start": 16,
+            "line_end": 16
+          },
+          {
+            "file": "src/components/AsyncBanner.tsx",
+            "line_start": 31,
+            "line_end": 37
+          }
+        ]
       },
       {
         "type": "layout-shift",
@@ -29,10 +46,27 @@
         "location": {
           "file": "src/components/AsyncBanner.tsx",
           "line_start": 39,
-          "line_end": 43
+          "line_end": 39
         },
         "description": "An ad slot is injected after a 2-second delay with a 250px height, pushing the main content down a second time. This creates two separate layout shifts: first when the banner loads, then again when the ad loads. The ad slot should have pre-allocated space with min-height to prevent the second shift.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/components/AsyncBanner.tsx",
+            "line_start": 24,
+            "line_end": 24
+          },
+          {
+            "file": "src/components/AsyncBanner.tsx",
+            "line_start": 41,
+            "line_end": 41
+          },
+          {
+            "file": "src/components/AsyncBanner.tsx",
+            "line_start": 39,
+            "line_end": 43
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -42,6 +76,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-25",
-    "verified_by": ["aqb-team", "domain-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "domain-reviewer"
+    ]
   }
 }

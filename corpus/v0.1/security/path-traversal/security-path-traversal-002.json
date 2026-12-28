@@ -21,18 +21,24 @@
           "line_end": 20
         },
         "description": "Insufficient path traversal sanitization. Replacing '..' with empty string can be bypassed with '..../' which becomes '../' after replacement. The resolved path is not verified to be within TEMPLATE_DIR",
-        "fix_available": true
-      },
-      {
-        "type": "CWE-22",
-        "severity": "high",
-        "location": {
-          "file": "src/main/java/com/acme/service/TemplateService.java",
-          "line_start": 37,
-          "line_end": 37
-        },
-        "description": "User-controlled locale value from Accept-Language header used to construct file path. Combined with the weak sanitization in loadTemplate, this provides an additional injection point",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/main/java/com/acme/service/TemplateService.java",
+            "line_start": 22,
+            "line_end": 22
+          },
+          {
+            "file": "src/main/java/com/acme/service/TemplateService.java",
+            "line_start": 29,
+            "line_end": 29
+          },
+          {
+            "file": "src/main/java/com/acme/service/TemplateService.java",
+            "line_start": 37,
+            "line_end": 37
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -42,6 +48,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-09",
-    "verified_by": ["aqb-team", "security-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "security-reviewer"
+    ]
   }
 }

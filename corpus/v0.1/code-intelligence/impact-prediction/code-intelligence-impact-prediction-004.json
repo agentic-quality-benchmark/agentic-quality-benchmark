@@ -29,7 +29,24 @@
           "line_end": 8
         },
         "description": "Importing app.geo.distance sets the precision of the thread's decimal context to 6 significant digits. The setting is not local to haversine_km: it applies to every Decimal operation that runs afterwards in the same thread. monthly_billing.py imports this module and then calls app.billing.invoice in the same thread, so invoice arithmetic is affected: sums and products of amounts are rounded to six significant digits (12345.67 becomes 12345.7), and to_cents() raises decimal.InvalidOperation for any value of 10000.00 or more, because quantize needs more digits than the context allows. A change made for distance formatting alters or breaks every invoice total. The rounding should use a local context (decimal.localcontext) or quantize the result.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "app/geo/distance.py",
+            "line_start": 17,
+            "line_end": 17
+          },
+          {
+            "file": "app/billing/invoice.py",
+            "line_start": 9,
+            "line_end": 9
+          },
+          {
+            "file": "app/jobs/monthly_billing.py",
+            "line_start": 12,
+            "line_end": 12
+          }
+        ]
       }
     ],
     "false_positives": []

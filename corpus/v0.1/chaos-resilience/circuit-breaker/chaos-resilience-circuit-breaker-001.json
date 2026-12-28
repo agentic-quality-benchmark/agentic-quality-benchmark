@@ -18,21 +18,75 @@
         "location": {
           "file": "services/recommendation_service.py",
           "line_start": 5,
-          "line_end": 50
+          "line_end": 5
         },
         "description": "No circuit breaker pattern is implemented. When the ML engine is down, every request still attempts up to 5 retries with exponential backoff (up to 16 seconds of sleeping per call). Under load, this causes thread pool exhaustion and cascading latency as all threads are blocked waiting on a known-dead service.",
-        "fix_available": false
+        "fix_available": false,
+        "also_at": [
+          {
+            "file": "services/recommendation_service.py",
+            "line_start": 10,
+            "line_end": 10
+          },
+          {
+            "file": "services/recommendation_service.py",
+            "line_start": 14,
+            "line_end": 14
+          },
+          {
+            "file": "services/recommendation_service.py",
+            "line_start": 33,
+            "line_end": 33
+          },
+          {
+            "file": "services/recommendation_service.py",
+            "line_start": 39,
+            "line_end": 39
+          },
+          {
+            "file": "services/recommendation_service.py",
+            "line_start": 5,
+            "line_end": 50
+          }
+        ]
       },
       {
         "type": "retry-storm",
         "severity": "high",
         "location": {
           "file": "services/recommendation_service.py",
-          "line_start": 12,
-          "line_end": 30
+          "line_start": 22,
+          "line_end": 22
         },
         "description": "Aggressive retry logic without jitter: the exponential backoff (2^attempt) is deterministic, so all concurrent callers retry at the same wall-clock time, creating thundering herd spikes that can overwhelm the ML engine as it recovers. Combined with the 5 retries + 1 final attempt, a single user request generates up to 6 outbound requests during failures.",
-        "fix_available": false
+        "fix_available": false,
+        "also_at": [
+          {
+            "file": "services/recommendation_service.py",
+            "line_start": 12,
+            "line_end": 12
+          },
+          {
+            "file": "services/recommendation_service.py",
+            "line_start": 8,
+            "line_end": 8
+          },
+          {
+            "file": "services/recommendation_service.py",
+            "line_start": 26,
+            "line_end": 26
+          },
+          {
+            "file": "services/recommendation_service.py",
+            "line_start": 50,
+            "line_end": 50
+          },
+          {
+            "file": "services/recommendation_service.py",
+            "line_start": 12,
+            "line_end": 30
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -42,6 +96,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-25",
-    "verified_by": ["aqb-team", "domain-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "domain-reviewer"
+    ]
   }
 }

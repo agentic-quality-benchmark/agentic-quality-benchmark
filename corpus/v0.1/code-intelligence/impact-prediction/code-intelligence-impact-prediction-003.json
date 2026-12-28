@@ -29,7 +29,19 @@
           "line_end": 17
         },
         "description": "chargePolicy() passes the shared DEFAULT_RETRY object as the target of Object.assign, so it does not build a one-off policy: it overwrites attempts and retryOnStatus on the module-level default itself (Readonly<> is a compile-time annotation that Object.assign does not honour). After the first charge() call every caller of withRetry that relies on the default policy is changed for the rest of the process: InventoryClient.getStock and PaymentClient.getCharge silently stop retrying 502/503/504 responses. A change meant for one call site alters the behaviour of every dependent of retry-policy.ts. The copy should be Object.assign({}, DEFAULT_RETRY, ...) or a spread.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/http/retry-policy.ts",
+            "line_start": 7,
+            "line_end": 7
+          },
+          {
+            "file": "src/clients/payment-client.ts",
+            "line_start": 38,
+            "line_end": 38
+          }
+        ]
       }
     ],
     "false_positives": []

@@ -21,11 +21,38 @@
         "severity": "medium",
         "location": {
           "file": "tests/fx/test_rates.py",
-          "line_start": 15,
-          "line_end": 22
+          "line_start": 19,
+          "line_end": 19
         },
         "description": "load_rates is wrapped in lru_cache, and neither the rates_file fixture nor any test calls load_rates.cache_clear(). Once any test has loaded the table, the cached dict is returned for the rest of the process whatever FX_RATES_FILE points to. test_missing_rates_file_raises therefore gets FileNotFoundError only if it runs before every test that uses rates_file (a failed load is not cached); run after one of them, convert succeeds from the cache and the test fails.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "tests/fx/test_rates.py",
+            "line_start": 22,
+            "line_end": 22
+          },
+          {
+            "file": "tests/fx/test_rates.py",
+            "line_start": 12,
+            "line_end": 12
+          },
+          {
+            "file": "tests/fx/test_rates.py",
+            "line_start": 15,
+            "line_end": 15
+          },
+          {
+            "file": "app/fx/rates.py",
+            "line_start": 11,
+            "line_end": 11
+          },
+          {
+            "file": "tests/fx/test_rates.py",
+            "line_start": 15,
+            "line_end": 22
+          }
+        ]
       }
     ],
     "false_positives": []

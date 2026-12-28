@@ -21,44 +21,92 @@
         "severity": "high",
         "location": {
           "file": "src/main/java/com/app/OrderService.java",
-          "line_start": 31,
-          "line_end": 34
+          "line_start": 32,
+          "line_end": 32
         },
         "description": "VIP discount branch never exercised — no test creates a VIP customer so the discount path is untested",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/main/java/com/app/OrderService.java",
+            "line_start": 34,
+            "line_end": 34
+          },
+          {
+            "file": "src/main/java/com/app/OrderService.java",
+            "line_start": 31,
+            "line_end": 34
+          }
+        ]
       },
       {
         "type": "uncovered-branch",
         "severity": "medium",
         "location": {
           "file": "src/main/java/com/app/OrderService.java",
-          "line_start": 36,
-          "line_end": 39
+          "line_start": 37,
+          "line_end": 37
         },
         "description": "Express shipping surcharge branch never exercised — no test provides a shipping date within 24 hours",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/main/java/com/app/OrderService.java",
+            "line_start": 39,
+            "line_end": 39
+          },
+          {
+            "file": "src/main/java/com/app/OrderService.java",
+            "line_start": 36,
+            "line_end": 39
+          }
+        ]
       },
       {
         "type": "uncovered-branch",
         "severity": "high",
         "location": {
           "file": "src/main/java/com/app/OrderService.java",
-          "line_start": 41,
-          "line_end": 43
+          "line_start": 42,
+          "line_end": 42
         },
         "description": "Credit limit exceeded branch never exercised — mockCustomer always returns high credit limit",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/main/java/com/app/OrderService.java",
+            "line_start": 44,
+            "line_end": 44
+          },
+          {
+            "file": "src/test/java/com/app/OrderServiceTest.java",
+            "line_start": 34,
+            "line_end": 34
+          },
+          {
+            "file": "src/main/java/com/app/OrderService.java",
+            "line_start": 41,
+            "line_end": 43
+          }
+        ]
       },
       {
         "type": "uncovered-branch",
         "severity": "medium",
         "location": {
           "file": "src/main/java/com/app/OrderService.java",
-          "line_start": 49,
-          "line_end": 50
+          "line_start": 51,
+          "line_end": 51
         },
         "description": "InventoryException catch block never exercised — no test simulates inventory reservation failure",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/main/java/com/app/OrderService.java",
+            "line_start": 49,
+            "line_end": 50
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -68,6 +116,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-20",
-    "verified_by": ["aqb-team", "domain-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "domain-reviewer"
+    ]
   }
 }

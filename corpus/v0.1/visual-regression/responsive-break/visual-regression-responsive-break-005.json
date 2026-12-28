@@ -22,10 +22,22 @@
         "location": {
           "file": "src/inbox/inbox-list.css",
           "line_start": 44,
-          "line_end": 45
+          "line_end": 44
         },
         "description": "`.message__body` is a flex item with the default `min-width: auto`, so it cannot shrink below the min-content width of its children, and the subject and preview lines are `white-space: nowrap`. The row is therefore as wide as the longest unwrapped line: on any viewport narrower than that text (every phone, for the first message) the row overflows the list, the timestamp is pushed off screen, the page scrolls sideways, and the `text-overflow: ellipsis` on the lines never takes effect. Adding `min-width: 0` to `.message__body` lets it shrink so the lines truncate.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/inbox/inbox-list.css",
+            "line_start": 51,
+            "line_end": 51
+          },
+          {
+            "file": "src/inbox/inbox-list.css",
+            "line_start": 44,
+            "line_end": 45
+          }
+        ]
       }
     ],
     "false_positives": []

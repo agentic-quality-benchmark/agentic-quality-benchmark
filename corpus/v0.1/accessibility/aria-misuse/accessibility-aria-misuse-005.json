@@ -21,18 +21,14 @@
           "line_end": 64
         },
         "description": "The amount input takes its name from aria-labelledby={`${fieldId}-label`}, but FieldLabel renders the label with id={`label-${fieldId}`}. No element with the id the input points at exists, so the reference resolves to nothing and the input has no accessible name: a screen reader announces an unnamed edit field (followed only by the format hint), although the label is visible on screen. The two ids must be built the same way. WCAG 4.1.2 requires form controls to have a programmatically determinable name.",
-        "fix_available": true
-      },
-      {
-        "type": "WCAG-4.1.2",
-        "severity": "high",
-        "location": {
-          "file": "src/forms/AmountField.tsx",
-          "line_start": 24,
-          "line_end": 24
-        },
-        "description": "The other end of the same defect as the aria-labelledby reference on the amount input: FieldLabel builds the label's id as `label-${fieldId}` (prefix form), while the input refers to `${fieldId}-label` (suffix form). Because this id is never the one the input points at, the aria-labelledby reference resolves to nothing and the input has no accessible name, which fails WCAG 4.1.2. Building the id here as `${fieldId}-label`, like the `-message` id next to it, makes the reference resolve.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/forms/AmountField.tsx",
+            "line_start": 24,
+            "line_end": 24
+          }
+        ]
       }
     ],
     "false_positives": []

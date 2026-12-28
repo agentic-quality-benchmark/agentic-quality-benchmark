@@ -21,11 +21,28 @@
         "severity": "high",
         "location": {
           "file": "app/api/quotes.py",
-          "line_start": 34,
+          "line_start": 35,
           "line_end": 35
         },
         "description": "FastAPI calls the dependency for every request, so each request gets a new TaxClient, and TaxClient creates its pybreaker.CircuitBreaker in __init__. The breaker therefore starts closed with a failure count of zero on every request and can never reach fail_max=5: the circuit never opens. When the tax service is down every quote request still waits for the full 3 s timeout, and the service is never given a pause. The client (or at least the breaker) has to be created once and shared, like the module-level httpx client.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "app/api/quotes.py",
+            "line_start": 39,
+            "line_end": 39
+          },
+          {
+            "file": "app/clients/tax_client.py",
+            "line_start": 36,
+            "line_end": 36
+          },
+          {
+            "file": "app/api/quotes.py",
+            "line_start": 34,
+            "line_end": 35
+          }
+        ]
       }
     ],
     "false_positives": []

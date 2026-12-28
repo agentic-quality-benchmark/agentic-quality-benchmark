@@ -22,10 +22,17 @@
         "location": {
           "file": "src/notifications.py",
           "line_start": 29,
-          "line_end": 36
+          "line_end": 29
         },
         "description": "Method send_sms() is deprecated (SMS provider contract ended) and has no callers in the codebase — dead code",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/notifications.py",
+            "line_start": 29,
+            "line_end": 36
+          }
+        ]
       },
       {
         "type": "dead-code",
@@ -33,10 +40,17 @@
         "location": {
           "file": "src/notifications.py",
           "line_start": 38,
-          "line_end": 41
+          "line_end": 38
         },
         "description": "Method send_push() is deprecated (migrated to WebSocket) and has no callers in the codebase — dead code",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/notifications.py",
+            "line_start": 38,
+            "line_end": 41
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -46,6 +60,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-20",
-    "verified_by": ["aqb-team", "domain-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "domain-reviewer"
+    ]
   }
 }

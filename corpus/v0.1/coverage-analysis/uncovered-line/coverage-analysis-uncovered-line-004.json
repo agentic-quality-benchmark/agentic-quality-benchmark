@@ -22,10 +22,17 @@
         "location": {
           "file": "src/inventory/stock_ledger.py",
           "line_start": 56,
-          "line_end": 60
+          "line_end": 56
         },
         "description": "StockLedger.release() is never called by any test, so none of its lines run: returning held units to the available pool for a cancelled order is unverified, as is its use of the reserved-quantity check with a release. A fault here would silently inflate or shrink available stock.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/inventory/stock_ledger.py",
+            "line_start": 56,
+            "line_end": 60
+          }
+        ]
       },
       {
         "type": "uncovered-line",
@@ -33,10 +40,17 @@
         "location": {
           "file": "src/inventory/stock_ledger.py",
           "line_start": 69,
-          "line_end": 71
+          "line_end": 69
         },
         "description": "StockLedger.reorder_candidates() is never called by any test, so its body never runs: the threshold comparison and the ordering of the returned SKUs are unverified.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/inventory/stock_ledger.py",
+            "line_start": 69,
+            "line_end": 71
+          }
+        ]
       }
     ],
     "false_positives": []

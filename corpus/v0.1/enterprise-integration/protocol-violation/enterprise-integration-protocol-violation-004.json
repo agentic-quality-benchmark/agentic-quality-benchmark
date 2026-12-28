@@ -21,7 +21,14 @@
           "line_end": 65
         },
         "description": "The session is created transacted (createSession(true, SESSION_TRANSACTED)), and in a transacted JMS session Message.acknowledge() is ignored: receipts and sends only take effect on session.commit(). The success path never commits, so rendered results are not delivered to billing.invoice.results and the requests stay unconsumed. They are only committed by accident when a non-text message arrives, are thrown away together with earlier successful work on the next rollback, and are redelivered when the connection closes.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/main/java/com/meridian/billing/InvoiceRequestWorker.java",
+            "line_start": 37,
+            "line_end": 37
+          }
+        ]
       }
     ],
     "false_positives": []

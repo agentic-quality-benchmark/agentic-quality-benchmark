@@ -17,55 +17,150 @@
         "severity": "critical",
         "location": {
           "file": "specs/file-upload.md",
-          "line_start": 5,
-          "line_end": 29
+          "line_start": 3,
+          "line_end": 3
         },
         "description": "No maximum file size specified — missing limit per file and per upload batch, which could lead to storage exhaustion or denial-of-service",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "specs/file-upload.md",
+            "line_start": 1,
+            "line_end": 1
+          },
+          {
+            "file": "specs/file-upload.md",
+            "line_start": 9,
+            "line_end": 9
+          },
+          {
+            "file": "specs/file-upload.md",
+            "line_start": 11,
+            "line_end": 11
+          },
+          {
+            "file": "specs/file-upload.md",
+            "line_start": 13,
+            "line_end": 13
+          },
+          {
+            "file": "specs/file-upload.md",
+            "line_start": 5,
+            "line_end": 29
+          }
+        ]
       },
       {
         "type": "incompleteness",
         "severity": "high",
         "location": {
           "file": "specs/file-upload.md",
-          "line_start": 12,
-          "line_end": 16
+          "line_start": 13,
+          "line_end": 13
         },
         "description": "REQ-UPL-002 lists accepted types but no specification of what happens when a user uploads a disallowed type — missing error handling behavior",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "specs/file-upload.md",
+            "line_start": 11,
+            "line_end": 11
+          },
+          {
+            "file": "specs/file-upload.md",
+            "line_start": 16,
+            "line_end": 16
+          },
+          {
+            "file": "specs/file-upload.md",
+            "line_start": 12,
+            "line_end": 16
+          }
+        ]
       },
       {
         "type": "incompleteness",
         "severity": "medium",
         "location": {
           "file": "specs/file-upload.md",
-          "line_start": 23,
-          "line_end": 25
+          "line_start": 26,
+          "line_end": 26
         },
         "description": "REQ-UPL-004 says files accessible via unique URL but no specification of access control — missing requirements for who can access uploaded files (public, owner-only, shared link?)",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "specs/file-upload.md",
+            "line_start": 23,
+            "line_end": 25
+          }
+        ]
       },
       {
         "type": "incompleteness",
         "severity": "medium",
         "location": {
           "file": "specs/file-upload.md",
-          "line_start": 5,
-          "line_end": 29
+          "line_start": 3,
+          "line_end": 3
         },
         "description": "No requirement for file deletion — missing specification for how users remove uploaded files and whether deletion is permanent or soft-delete",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "specs/file-upload.md",
+            "line_start": 1,
+            "line_end": 1
+          },
+          {
+            "file": "specs/file-upload.md",
+            "line_start": 28,
+            "line_end": 28
+          },
+          {
+            "file": "specs/file-upload.md",
+            "line_start": 30,
+            "line_end": 30
+          },
+          {
+            "file": "specs/file-upload.md",
+            "line_start": 5,
+            "line_end": 29
+          }
+        ]
       },
       {
         "type": "incompleteness",
         "severity": "low",
         "location": {
           "file": "specs/file-upload.md",
-          "line_start": 12,
-          "line_end": 16
+          "line_start": 13,
+          "line_end": 13
         },
         "description": "No specification for virus/malware scanning of uploaded files — security-critical gap for a file upload feature",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "specs/file-upload.md",
+            "line_start": 25,
+            "line_end": 25
+          },
+          {
+            "file": "specs/file-upload.md",
+            "line_start": 3,
+            "line_end": 3
+          },
+          {
+            "file": "specs/file-upload.md",
+            "line_start": 1,
+            "line_end": 1
+          },
+          {
+            "file": "specs/file-upload.md",
+            "line_start": 12,
+            "line_end": 16
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -75,6 +170,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-20",
-    "verified_by": ["aqb-team", "domain-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "domain-reviewer"
+    ]
   }
 }

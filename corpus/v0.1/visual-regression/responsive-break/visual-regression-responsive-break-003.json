@@ -29,7 +29,19 @@
           "line_end": 8
         },
         "description": "The hook reads `matchMedia(query).matches` on mount and when the query string changes, but never subscribes to the MediaQueryList `change` event, so the value is frozen at whatever the viewport was when the component mounted. ShipmentList therefore does not switch between the table and the card list when a phone or tablet is rotated or a window is resized: a view mounted in landscape keeps the six-column table squeezed into a portrait phone instead of the card layout, and one mounted narrow keeps the cards on a wide screen. The effect needs to add a `change` listener that calls setMatches and remove it on cleanup.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/hooks/useMediaQuery.ts",
+            "line_start": 5,
+            "line_end": 5
+          },
+          {
+            "file": "src/features/shipments/ShipmentList.tsx",
+            "line_start": 27,
+            "line_end": 27
+          }
+        ]
       }
     ],
     "false_positives": []

@@ -18,10 +18,22 @@
         "location": {
           "file": "src/main/java/com/example/auth/AccessController.java",
           "line_start": 28,
-          "line_end": 49
+          "line_end": 28
         },
         "description": "Complex boolean expression: the access control return statement chains 7 top-level OR conditions with nested AND/OR logic, making it extremely difficult to reason about correctness. Should be decomposed into a policy-based pattern with individual AccessRule objects.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/main/java/com/example/auth/AccessController.java",
+            "line_start": 9,
+            "line_end": 9
+          },
+          {
+            "file": "src/main/java/com/example/auth/AccessController.java",
+            "line_start": 28,
+            "line_end": 49
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -31,6 +43,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-20",
-    "verified_by": ["aqb-team", "quality-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "quality-reviewer"
+    ]
   }
 }

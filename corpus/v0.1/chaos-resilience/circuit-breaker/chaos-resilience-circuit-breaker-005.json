@@ -18,10 +18,22 @@
         "location": {
           "file": "src/main/java/com/meridian/fx/ExchangeRateClient.java",
           "line_start": 58,
-          "line_end": 59
+          "line_end": 58
         },
         "description": "recordSuccess() runs for every HTTP response before the status code is examined, so a 500, 503 or 429 answer resets the failure counter and closes the circuit. Only IOExceptions count as failures; a provider that is overloaded and answers with 5xx never opens the breaker, and a half-open trial that gets a 503 closes it again. Callers keep sending every request to the failing provider and the breaker gives no fail-fast. Server errors and 429 must be recorded as failures, and success only for a usable answer.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/main/java/com/meridian/fx/ExchangeRateClient.java",
+            "line_start": 60,
+            "line_end": 60
+          },
+          {
+            "file": "src/main/java/com/meridian/fx/ExchangeRateClient.java",
+            "line_start": 58,
+            "line_end": 59
+          }
+        ]
       }
     ],
     "false_positives": []

@@ -25,22 +25,23 @@
         "severity": "high",
         "location": {
           "file": "src/components/Sparkline.stories.tsx",
-          "line_start": 14,
+          "line_start": 15,
           "line_end": 15
         },
         "description": "The LongSeries story builds its 48 values with faker and no `faker.seed()` call, so the series is different every time the stories module is loaded. The test runner takes an image snapshot of every story in postVisit, so the LongSeries snapshot draws a different line on each run and never matches the stored image, although Sparkline has not changed. Seed faker before generating (for example `faker.seed(48)`) or use a literal array as the other stories do.",
-        "fix_available": true
-      },
-      {
-        "type": "screenshot-mismatch",
-        "severity": "high",
-        "location": {
-          "file": "src/components/Sparkline.stories.tsx",
-          "line_start": 28,
-          "line_end": 28
-        },
-        "description": "The other end of the same defect as the unseeded sampleSeries helper: this is where the LongSeries story takes its values from it. The 48 values come from faker with no seed, so they differ on every load of the stories module, and the image snapshot that the test runner takes of this story in postVisit draws a different line each run and never matches the stored image, although Sparkline has not changed. The story should use a literal array like the other stories, or the helper must seed faker.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/components/Sparkline.stories.tsx",
+            "line_start": 28,
+            "line_end": 28
+          },
+          {
+            "file": "src/components/Sparkline.stories.tsx",
+            "line_start": 14,
+            "line_end": 15
+          }
+        ]
       }
     ],
     "false_positives": []

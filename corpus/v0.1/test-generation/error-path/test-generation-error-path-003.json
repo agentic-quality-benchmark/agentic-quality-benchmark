@@ -17,55 +17,125 @@
         "severity": "high",
         "location": {
           "file": "pkg/pipeline/processor.go",
-          "line_start": 24,
-          "line_end": 38
+          "line_start": 28,
+          "line_end": 28
         },
         "description": "Execute() has no test for context cancellation between stages — when ctx is cancelled after stage 0 completes but before stage 1 begins, the select case should catch it and return a wrapped context.Canceled error",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "pkg/pipeline/processor.go",
+            "line_start": 24,
+            "line_end": 24
+          },
+          {
+            "file": "pkg/pipeline/processor.go",
+            "line_start": 24,
+            "line_end": 38
+          }
+        ]
       },
       {
         "type": "error-path",
         "severity": "high",
         "location": {
           "file": "pkg/pipeline/processor.go",
-          "line_start": 32,
-          "line_end": 34
+          "line_start": 33,
+          "line_end": 33
         },
         "description": "Execute() has no test for a stage that panics — a panic in a stage function would crash the entire process without recovery; error wrapping with stage index should be verified",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "pkg/pipeline/processor.go",
+            "line_start": 32,
+            "line_end": 34
+          }
+        ]
       },
       {
         "type": "error-path",
         "severity": "high",
         "location": {
           "file": "pkg/pipeline/processor.go",
-          "line_start": 42,
-          "line_end": 63
+          "line_start": 62,
+          "line_end": 62
         },
         "description": "ExecuteParallel() has no test for multiple stages failing simultaneously — only the first error in index order is returned; tests should verify which error surfaces when stages 0 and 2 both fail",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "pkg/pipeline/processor.go",
+            "line_start": 44,
+            "line_end": 44
+          },
+          {
+            "file": "pkg/pipeline/processor.go",
+            "line_start": 64,
+            "line_end": 64
+          },
+          {
+            "file": "pkg/pipeline/processor.go",
+            "line_start": 42,
+            "line_end": 63
+          }
+        ]
       },
       {
         "type": "error-path",
         "severity": "medium",
         "location": {
           "file": "pkg/pipeline/processor.go",
-          "line_start": 42,
-          "line_end": 63
+          "line_start": 52,
+          "line_end": 52
         },
         "description": "ExecuteParallel() has no test for context cancellation during parallel execution — goroutines do not check ctx.Done(), so cancelled context only affects stages that internally respect context",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "pkg/pipeline/processor.go",
+            "line_start": 54,
+            "line_end": 54
+          },
+          {
+            "file": "pkg/pipeline/processor.go",
+            "line_start": 44,
+            "line_end": 44
+          },
+          {
+            "file": "pkg/pipeline/processor.go",
+            "line_start": 42,
+            "line_end": 63
+          }
+        ]
       },
       {
         "type": "error-path",
         "severity": "low",
         "location": {
           "file": "pkg/pipeline/processor.go",
-          "line_start": 17,
-          "line_end": 19
+          "line_start": 18,
+          "line_end": 18
         },
         "description": "NewPipeline() with zero stages should be tested — Execute() on an empty pipeline returns the input unchanged, ExecuteParallel() returns an empty slice; both behaviors need verification",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "pkg/pipeline/processor.go",
+            "line_start": 24,
+            "line_end": 24
+          },
+          {
+            "file": "pkg/pipeline/processor.go",
+            "line_start": 44,
+            "line_end": 44
+          },
+          {
+            "file": "pkg/pipeline/processor.go",
+            "line_start": 17,
+            "line_end": 19
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -75,6 +145,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-20",
-    "verified_by": ["aqb-team", "test-gen-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "test-gen-reviewer"
+    ]
   }
 }

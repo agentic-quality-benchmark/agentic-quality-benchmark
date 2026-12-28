@@ -21,22 +21,33 @@
         "severity": "high",
         "location": {
           "file": "src/styles/card.css",
-          "line_start": 14,
-          "line_end": 21
+          "line_start": 19,
+          "line_end": 19
         },
         "description": "The .card-image container and its img element have no defined dimensions (no width/height attributes, no aspect-ratio CSS, no explicit height on the container). When images load, the browser cannot reserve space in advance, causing a Cumulative Layout Shift (CLS) as the card content below the image is pushed downward. This directly impacts Core Web Vitals CLS score.",
-        "fix_available": true
-      },
-      {
-        "type": "layout-shift",
-        "severity": "medium",
-        "location": {
-          "file": "src/components/Card.html",
-          "line_start": 11,
-          "line_end": 11
-        },
-        "description": "The img elements lack width and height HTML attributes. Modern browsers use these attributes to calculate aspect ratio before image load and reserve the correct space. Without them, the layout shifts when each image loads, compounded across multiple cards in the flex container.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/styles/card.css",
+            "line_start": 14,
+            "line_end": 14
+          },
+          {
+            "file": "src/components/Card.html",
+            "line_start": 11,
+            "line_end": 11
+          },
+          {
+            "file": "src/components/Card.html",
+            "line_start": 20,
+            "line_end": 20
+          },
+          {
+            "file": "src/styles/card.css",
+            "line_start": 14,
+            "line_end": 21
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -46,6 +57,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-25",
-    "verified_by": ["aqb-team", "domain-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "domain-reviewer"
+    ]
   }
 }

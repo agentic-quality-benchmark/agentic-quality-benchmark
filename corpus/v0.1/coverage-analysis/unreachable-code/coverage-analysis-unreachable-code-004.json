@@ -18,10 +18,17 @@
         "location": {
           "file": "src/fulfilment/order-state.ts",
           "line_start": 45,
-          "line_end": 46
+          "line_end": 45
         },
         "description": "The `to === 'pending'` branch of advance() is unreachable. No entry of TRANSITIONS lists 'pending' as a target, so canAdvance() is false for every order and advance() has already thrown TransitionError before this line; no test can cover the return inside it.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/fulfilment/order-state.ts",
+            "line_start": 45,
+            "line_end": 46
+          }
+        ]
       },
       {
         "type": "unreachable-code",
@@ -29,10 +36,17 @@
         "location": {
           "file": "src/fulfilment/order-state.ts",
           "line_start": 50,
-          "line_end": 51
+          "line_end": 50
         },
         "description": "The packed-order case inside the cancellation branch is unreachable. TRANSITIONS allows 'cancelled' only from 'pending' and 'picked'; packed -> cancelled is rejected by the canAdvance() check at the top, so the code that voids the label and restocks a packed order can never run, and labelVoided is never set to true by this function.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/fulfilment/order-state.ts",
+            "line_start": 50,
+            "line_end": 51
+          }
+        ]
       }
     ],
     "false_positives": []

@@ -17,11 +17,23 @@
         "severity": "high",
         "location": {
           "file": "src/budget/allocator.ts",
-          "line_start": 20,
-          "line_end": 27
+          "line_start": 23,
+          "line_end": 23
         },
         "description": "allocate() lacks test for allocating exactly the remaining budget (this.allocated + amount === this.total) — the '>' check should allow this but the boundary needs verification",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/budget/allocator.ts",
+            "line_start": 19,
+            "line_end": 19
+          },
+          {
+            "file": "src/budget/allocator.ts",
+            "line_start": 20,
+            "line_end": 27
+          }
+        ]
       },
       {
         "type": "boundary-condition",
@@ -29,10 +41,27 @@
         "location": {
           "file": "src/budget/allocator.ts",
           "line_start": 35,
-          "line_end": 42
+          "line_end": 35
         },
         "description": "allocatePercent() lacks tests for boundary values: pct=0 (should allocate nothing), pct=100 (should allocate entire budget), and floating-point precision near boundaries (e.g., pct=99.999)",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/budget/allocator.ts",
+            "line_start": 38,
+            "line_end": 38
+          },
+          {
+            "file": "src/budget/allocator.ts",
+            "line_start": 34,
+            "line_end": 34
+          },
+          {
+            "file": "src/budget/allocator.ts",
+            "line_start": 35,
+            "line_end": 42
+          }
+        ]
       },
       {
         "type": "boundary-condition",
@@ -40,21 +69,50 @@
         "location": {
           "file": "src/budget/allocator.ts",
           "line_start": 8,
-          "line_end": 11
+          "line_end": 8
         },
         "description": "Constructor lacks test for total=0 (zero budget is valid but edge case) and very large values near Number.MAX_SAFE_INTEGER",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/budget/allocator.ts",
+            "line_start": 9,
+            "line_end": 9
+          },
+          {
+            "file": "src/budget/allocator.ts",
+            "line_start": 8,
+            "line_end": 11
+          }
+        ]
       },
       {
         "type": "boundary-condition",
         "severity": "medium",
         "location": {
           "file": "src/budget/allocator.ts",
-          "line_start": 50,
-          "line_end": 55
+          "line_start": 49,
+          "line_end": 49
         },
         "description": "utilizationRate getter lacks test for fully-allocated budget (should return exactly 100) and for zero-budget edge case (division guard returns 0)",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/budget/allocator.ts",
+            "line_start": 50,
+            "line_end": 50
+          },
+          {
+            "file": "src/budget/allocator.ts",
+            "line_start": 53,
+            "line_end": 53
+          },
+          {
+            "file": "src/budget/allocator.ts",
+            "line_start": 50,
+            "line_end": 55
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -64,6 +122,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-20",
-    "verified_by": ["aqb-team", "test-gen-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "test-gen-reviewer"
+    ]
   }
 }

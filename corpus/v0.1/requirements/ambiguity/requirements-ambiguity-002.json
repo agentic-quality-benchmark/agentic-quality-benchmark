@@ -17,33 +17,36 @@
         "severity": "high",
         "location": {
           "file": "specs/search-feature.md",
-          "line_start": 15,
-          "line_end": 15
+          "line_start": 16,
+          "line_end": 16
         },
         "description": "REQ-SRCH-002 says results shall be 'relevant' — no definition of relevance ranking algorithm or acceptance criteria",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "specs/search-feature.md",
+            "line_start": 15,
+            "line_end": 15
+          }
+        ]
       },
       {
         "type": "ambiguity",
         "severity": "high",
         "location": {
           "file": "specs/search-feature.md",
-          "line_start": 15,
-          "line_end": 15
-        },
-        "description": "REQ-SRCH-002 says results returned in 'a timely manner' — no specific latency target defined (e.g., < 200ms p95)",
-        "fix_available": true
-      },
-      {
-        "type": "ambiguity",
-        "severity": "medium",
-        "location": {
-          "file": "specs/search-feature.md",
           "line_start": 16,
           "line_end": 16
         },
-        "description": "REQ-SRCH-002 specifies 'a reasonable number of items per page' — no specific page size defined (10, 20, 50?)",
-        "fix_available": true
+        "description": "REQ-SRCH-002 says results returned in 'a timely manner' — no specific latency target defined (e.g., < 200ms p95)",
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "specs/search-feature.md",
+            "line_start": 15,
+            "line_end": 15
+          }
+        ]
       },
       {
         "type": "ambiguity",
@@ -53,8 +56,33 @@
           "line_start": 17,
           "line_end": 17
         },
+        "description": "REQ-SRCH-002 specifies 'a reasonable number of items per page' — no specific page size defined (10, 20, 50?)",
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "specs/search-feature.md",
+            "line_start": 16,
+            "line_end": 16
+          }
+        ]
+      },
+      {
+        "type": "ambiguity",
+        "severity": "medium",
+        "location": {
+          "file": "specs/search-feature.md",
+          "line_start": 18,
+          "line_end": 18
+        },
         "description": "REQ-SRCH-002 says handle large result sets 'gracefully' — undefined behavior (truncate? lazy load? error message?)",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "specs/search-feature.md",
+            "line_start": 17,
+            "line_end": 17
+          }
+        ]
       },
       {
         "type": "ambiguity",
@@ -62,21 +90,40 @@
         "location": {
           "file": "specs/search-feature.md",
           "line_start": 29,
-          "line_end": 30
+          "line_end": 29
         },
         "description": "REQ-SRCH-004 says 'perform well under normal load' and 'scale appropriately' — no quantified performance targets or load definitions",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "specs/search-feature.md",
+            "line_start": 30,
+            "line_end": 30
+          },
+          {
+            "file": "specs/search-feature.md",
+            "line_start": 29,
+            "line_end": 30
+          }
+        ]
       },
       {
         "type": "ambiguity",
         "severity": "low",
         "location": {
           "file": "specs/search-feature.md",
-          "line_start": 33,
-          "line_end": 33
+          "line_start": 34,
+          "line_end": 34
         },
         "description": "REQ-SRCH-005 says provide 'periodic reports' — no frequency specified (daily, weekly, monthly?)",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "specs/search-feature.md",
+            "line_start": 33,
+            "line_end": 33
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -86,6 +133,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-20",
-    "verified_by": ["aqb-team", "domain-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "domain-reviewer"
+    ]
   }
 }

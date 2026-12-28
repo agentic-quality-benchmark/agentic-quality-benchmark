@@ -17,11 +17,23 @@
         "severity": "high",
         "location": {
           "file": "src/components/RoomPicker.tsx",
-          "line_start": 48,
+          "line_start": 49,
           "line_end": 49
         },
         "description": "The floor plan image uses its own file name as the text alternative (alt={room.planFile}, the same value that builds the src). A file name such as a .png path does not describe the room layout the image shows, so a screen reader user hears a meaningless file name and gets none of the information the plan gives sighted users when comparing rooms. WCAG 1.1.1 requires a text alternative that serves the same purpose as the image.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/components/RoomPicker.tsx",
+            "line_start": 46,
+            "line_end": 46
+          },
+          {
+            "file": "src/components/RoomPicker.tsx",
+            "line_start": 48,
+            "line_end": 49
+          }
+        ]
       }
     ],
     "false_positives": []

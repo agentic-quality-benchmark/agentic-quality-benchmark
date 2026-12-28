@@ -17,44 +17,72 @@
         "severity": "high",
         "location": {
           "file": "pkg/pagination/paginator.go",
-          "line_start": 43,
-          "line_end": 43
+          "line_start": 45,
+          "line_end": 45
         },
         "description": "Mutating '> 1' to '>= 1' in HasPrev calculation would survive — no test asserts that page 1 has HasPrev=false and page 2 has HasPrev=true",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "pkg/pagination/paginator.go",
+            "line_start": 43,
+            "line_end": 43
+          }
+        ]
       },
       {
         "type": "mutation-seeded",
         "severity": "high",
         "location": {
           "file": "pkg/pagination/paginator.go",
-          "line_start": 44,
-          "line_end": 44
+          "line_start": 46,
+          "line_end": 46
         },
         "description": "Mutating '<' to '<=' in HasNext calculation would survive — no test verifies the last page has HasNext=false while the second-to-last has HasNext=true",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "pkg/pagination/paginator.go",
+            "line_start": 44,
+            "line_end": 44
+          }
+        ]
       },
       {
         "type": "mutation-seeded",
         "severity": "medium",
         "location": {
           "file": "pkg/pagination/paginator.go",
-          "line_start": 35,
-          "line_end": 35
+          "line_start": 37,
+          "line_end": 37
         },
         "description": "Mutating '(currentPage - 1)' to 'currentPage' in offset calculation would survive — no test asserts that page 1 produces offset 0",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "pkg/pagination/paginator.go",
+            "line_start": 35,
+            "line_end": 35
+          }
+        ]
       },
       {
         "type": "mutation-seeded",
         "severity": "medium",
         "location": {
           "file": "pkg/pagination/paginator.go",
-          "line_start": 56,
-          "line_end": 56
+          "line_start": 57,
+          "line_end": 57
         },
         "description": "Mutating '>' to '>=' in 'end > p.Items' guard of PageRange() would produce an off-by-one on the last page — no test for a last page that is exactly full",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "pkg/pagination/paginator.go",
+            "line_start": 56,
+            "line_end": 56
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -64,6 +92,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-20",
-    "verified_by": ["aqb-team", "test-gen-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "test-gen-reviewer"
+    ]
   }
 }

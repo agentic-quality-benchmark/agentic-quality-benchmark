@@ -18,10 +18,72 @@
         "location": {
           "file": "src/main/java/com/example/validation/InputValidator.java",
           "line_start": 10,
-          "line_end": 115
+          "line_end": 10
         },
         "description": "Repeated validation patterns: name validation (null check, min length 2, max length 100) is copy-pasted in three methods. Email validation (null check, regex match) is repeated three times. Phone validation (null check, digit extraction, length range) is repeated three times with minor variation. Each field's validation should be extracted into reusable private methods.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/main/java/com/example/validation/InputValidator.java",
+            "line_start": 42,
+            "line_end": 42
+          },
+          {
+            "file": "src/main/java/com/example/validation/InputValidator.java",
+            "line_start": 82,
+            "line_end": 82
+          },
+          {
+            "file": "src/main/java/com/example/validation/InputValidator.java",
+            "line_start": 12,
+            "line_end": 12
+          },
+          {
+            "file": "src/main/java/com/example/validation/InputValidator.java",
+            "line_start": 44,
+            "line_end": 44
+          },
+          {
+            "file": "src/main/java/com/example/validation/InputValidator.java",
+            "line_start": 84,
+            "line_end": 84
+          },
+          {
+            "file": "src/main/java/com/example/validation/InputValidator.java",
+            "line_start": 23,
+            "line_end": 23
+          },
+          {
+            "file": "src/main/java/com/example/validation/InputValidator.java",
+            "line_start": 55,
+            "line_end": 55
+          },
+          {
+            "file": "src/main/java/com/example/validation/InputValidator.java",
+            "line_start": 95,
+            "line_end": 95
+          },
+          {
+            "file": "src/main/java/com/example/validation/InputValidator.java",
+            "line_start": 31,
+            "line_end": 31
+          },
+          {
+            "file": "src/main/java/com/example/validation/InputValidator.java",
+            "line_start": 63,
+            "line_end": 63
+          },
+          {
+            "file": "src/main/java/com/example/validation/InputValidator.java",
+            "line_start": 103,
+            "line_end": 103
+          },
+          {
+            "file": "src/main/java/com/example/validation/InputValidator.java",
+            "line_start": 10,
+            "line_end": 115
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -31,6 +93,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-20",
-    "verified_by": ["aqb-team", "quality-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "quality-reviewer"
+    ]
   }
 }

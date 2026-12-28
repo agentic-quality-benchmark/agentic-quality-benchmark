@@ -61,11 +61,23 @@
         "severity": "high",
         "location": {
           "file": "specs/data-export.md",
-          "line_start": 30,
-          "line_end": 32
+          "line_start": 31,
+          "line_end": 31
         },
         "description": "REQ-EXP-004 says exports available for 'a limited time' — no specific retention period defined (24 hours, 7 days?)",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "specs/data-export.md",
+            "line_start": 32,
+            "line_end": 32
+          },
+          {
+            "file": "specs/data-export.md",
+            "line_start": 30,
+            "line_end": 32
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -75,6 +87,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-20",
-    "verified_by": ["aqb-team", "domain-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "domain-reviewer"
+    ]
   }
 }

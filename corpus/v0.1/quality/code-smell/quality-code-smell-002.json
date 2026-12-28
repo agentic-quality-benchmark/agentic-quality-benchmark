@@ -17,44 +17,97 @@
         "severity": "low",
         "location": {
           "file": "src/report_generator.py",
-          "line_start": 34,
-          "line_end": 52
+          "line_start": 27,
+          "line_end": 27
         },
         "description": "Feature envy: generate_invoice method excessively accesses Customer fields (tier, discount_rate, tax_exempt, address, city, state, zip_code, country, email, phone, name) rather than delegating discount and address logic to the Customer class or dedicated value objects.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/report_generator.py",
+            "line_start": 36,
+            "line_end": 36
+          },
+          {
+            "file": "src/report_generator.py",
+            "line_start": 44,
+            "line_end": 44
+          },
+          {
+            "file": "src/report_generator.py",
+            "line_start": 49,
+            "line_end": 49
+          },
+          {
+            "file": "src/report_generator.py",
+            "line_start": 34,
+            "line_end": 52
+          }
+        ]
       },
       {
         "type": "code-smell",
         "severity": "low",
         "location": {
           "file": "src/report_generator.py",
-          "line_start": 82,
-          "line_end": 89
+          "line_start": 76,
+          "line_end": 76
         },
         "description": "Data clump: address, city, state, zip_code, country are passed together as separate parameters to _calculate_shipping. These should be grouped into an Address value object.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/report_generator.py",
+            "line_start": 78,
+            "line_end": 82
+          },
+          {
+            "file": "src/report_generator.py",
+            "line_start": 44,
+            "line_end": 47
+          },
+          {
+            "file": "src/report_generator.py",
+            "line_start": 82,
+            "line_end": 89
+          }
+        ]
       },
       {
         "type": "code-smell",
         "severity": "low",
         "location": {
           "file": "src/report_generator.py",
-          "line_start": 92,
-          "line_end": 107
+          "line_start": 88,
+          "line_end": 88
         },
         "description": "Long parameter list: _format_invoice takes 12 parameters. Address fields should be grouped into a value object, reducing the parameter count significantly.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/report_generator.py",
+            "line_start": 92,
+            "line_end": 107
+          }
+        ]
       },
       {
         "type": "code-smell",
         "severity": "low",
         "location": {
           "file": "src/report_generator.py",
-          "line_start": 112,
-          "line_end": 126
+          "line_start": 108,
+          "line_end": 108
         },
         "description": "Long parameter list: _format_statement takes 12 parameters. Same data clump of address fields repeated again, indicating missing Address abstraction.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/report_generator.py",
+            "line_start": 112,
+            "line_end": 126
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -64,6 +117,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-20",
-    "verified_by": ["aqb-team", "quality-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "quality-reviewer"
+    ]
   }
 }

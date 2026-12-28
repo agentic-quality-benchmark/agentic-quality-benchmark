@@ -29,7 +29,29 @@
           "line_end": 58
         },
         "description": "Money.equals and hashCode delegate to BigDecimal.equals and hashCode, which include the scale: 1250.5 and 1250.50 are different values and hash differently. Money.of keeps whatever scale the text has, so equality of two Money objects depends on how each was written. Both dependents rely on value equality. ReconciliationService compares an expected amount whose scale is at least 2 with a bank amount parsed from text such as \"1250.5\", so correct payments are reported as mismatches. FeeSchedule keys a HashMap by Money built from \"100.00\" and looks it up with the customer's text \"100\", so the fee is not found. hashCode a few lines below hashes the same unnormalised amount. The shared value type should compare with compareTo or normalise the scale on construction, and hash the normalised amount.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/main/java/com/acme/ledger/money/Money.java",
+            "line_start": 63,
+            "line_end": 63
+          },
+          {
+            "file": "src/main/java/com/acme/ledger/money/Money.java",
+            "line_start": 21,
+            "line_end": 21
+          },
+          {
+            "file": "src/main/java/com/acme/ledger/reconcile/ReconciliationService.java",
+            "line_start": 34,
+            "line_end": 34
+          },
+          {
+            "file": "src/main/java/com/acme/ledger/fees/FeeSchedule.java",
+            "line_start": 24,
+            "line_end": 24
+          }
+        ]
       }
     ],
     "false_positives": []

@@ -22,21 +22,27 @@
         "location": {
           "file": "src/billing/invoice.rs",
           "line_start": 70,
-          "line_end": 89
+          "line_end": 70
         },
         "description": "spread_discount is the same algorithm as apportion in credit_note.rs: split a total over weights in proportion, floor each share, then hand the leftover units to the largest remainders with ties going to the earlier line. The two are written in different styles (loop and tuple sort here, iterator chain and sort_by_key there) but compute identical results. The rounding rule of the billing module therefore lives in two places, and a change to one, such as a different tie-break, makes invoices and credit notes disagree by a minor unit per line. It should be one shared allocation function.",
-        "fix_available": true
-      },
-      {
-        "type": "duplication",
-        "severity": "medium",
-        "location": {
-          "file": "src/billing/credit_note.rs",
-          "line_start": 59,
-          "line_end": 73
-        },
-        "description": "apportion re-implements the proportional split with largest-remainder rounding that spread_discount in invoice.rs already provides: same zero-total case, same floor of total times weight over the sum of weights, same distribution of the leftover units by descending remainder and ascending line index. Only the names and the iterator style differ. Keeping a second copy of this rule means the refund split can drift from the discount split it is meant to mirror; both callers should use one function.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/billing/credit_note.rs",
+            "line_start": 59,
+            "line_end": 59
+          },
+          {
+            "file": "src/billing/invoice.rs",
+            "line_start": 70,
+            "line_end": 89
+          },
+          {
+            "file": "src/billing/credit_note.rs",
+            "line_start": 59,
+            "line_end": 73
+          }
+        ]
       }
     ],
     "false_positives": []

@@ -18,10 +18,27 @@
         "location": {
           "file": "src/main/java/com/util/ArrayUtils.java",
           "line_start": 14,
-          "line_end": 21
+          "line_end": 14
         },
         "description": "safeSlice() lacks tests for start == end (should return empty array), start == arr.length (should return empty), and negative start/end values (should clamp to 0)",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/main/java/com/util/ArrayUtils.java",
+            "line_start": 18,
+            "line_end": 18
+          },
+          {
+            "file": "src/main/java/com/util/ArrayUtils.java",
+            "line_start": 19,
+            "line_end": 19
+          },
+          {
+            "file": "src/main/java/com/util/ArrayUtils.java",
+            "line_start": 14,
+            "line_end": 21
+          }
+        ]
       },
       {
         "type": "boundary-condition",
@@ -29,21 +46,55 @@
         "location": {
           "file": "src/main/java/com/util/ArrayUtils.java",
           "line_start": 27,
-          "line_end": 36
+          "line_end": 27
         },
         "description": "rotate() lacks tests for positions == 0 (identity), positions == arr.length (full rotation = identity), positions == Integer.MIN_VALUE (modulo of extreme negative value)",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/main/java/com/util/ArrayUtils.java",
+            "line_start": 32,
+            "line_end": 32
+          },
+          {
+            "file": "src/main/java/com/util/ArrayUtils.java",
+            "line_start": 28,
+            "line_end": 28
+          },
+          {
+            "file": "src/main/java/com/util/ArrayUtils.java",
+            "line_start": 27,
+            "line_end": 36
+          }
+        ]
       },
       {
         "type": "boundary-condition",
         "severity": "medium",
         "location": {
           "file": "src/main/java/com/util/ArrayUtils.java",
-          "line_start": 42,
-          "line_end": 55
+          "line_start": 43,
+          "line_end": 43
         },
         "description": "binarySearch() lacks tests for single-element array, target at index 0, target at last index, and empty array (sorted.length - 1 would be -1 making while condition false immediately)",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/main/java/com/util/ArrayUtils.java",
+            "line_start": 47,
+            "line_end": 47
+          },
+          {
+            "file": "src/main/java/com/util/ArrayUtils.java",
+            "line_start": 45,
+            "line_end": 45
+          },
+          {
+            "file": "src/main/java/com/util/ArrayUtils.java",
+            "line_start": 42,
+            "line_end": 55
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -53,6 +104,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-20",
-    "verified_by": ["aqb-team", "test-gen-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "test-gen-reviewer"
+    ]
   }
 }

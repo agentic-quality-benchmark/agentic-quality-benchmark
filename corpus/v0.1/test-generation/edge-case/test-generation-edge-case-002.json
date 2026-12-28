@@ -17,44 +17,107 @@
         "severity": "high",
         "location": {
           "file": "src/auth/token_manager.py",
-          "line_start": 9,
-          "line_end": 25
+          "line_start": 19,
+          "line_end": 19
         },
         "description": "decode_jwt_payload() has no test for a token with fewer than 3 parts — accessing parts[1] raises IndexError on malformed tokens like '' or 'single-segment'",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/auth/token_manager.py",
+            "line_start": 18,
+            "line_end": 18
+          },
+          {
+            "file": "src/auth/token_manager.py",
+            "line_start": 9,
+            "line_end": 9
+          },
+          {
+            "file": "src/auth/token_manager.py",
+            "line_start": 9,
+            "line_end": 25
+          }
+        ]
       },
       {
         "type": "edge-case",
         "severity": "high",
         "location": {
           "file": "src/auth/token_manager.py",
-          "line_start": 9,
-          "line_end": 25
+          "line_start": 24,
+          "line_end": 24
         },
         "description": "decode_jwt_payload() has no test for non-base64 payload content — urlsafe_b64decode raises binascii.Error on invalid characters",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/auth/token_manager.py",
+            "line_start": 9,
+            "line_end": 9
+          },
+          {
+            "file": "src/auth/token_manager.py",
+            "line_start": 9,
+            "line_end": 25
+          }
+        ]
       },
       {
         "type": "edge-case",
         "severity": "medium",
         "location": {
           "file": "src/auth/token_manager.py",
-          "line_start": 28,
-          "line_end": 41
+          "line_start": 40,
+          "line_end": 40
         },
         "description": "is_token_expired() returns False when 'exp' claim is missing — needs test confirming this behavior and test for 'exp' set to 0 (epoch start)",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/auth/token_manager.py",
+            "line_start": 42,
+            "line_end": 42
+          },
+          {
+            "file": "src/auth/token_manager.py",
+            "line_start": 28,
+            "line_end": 28
+          },
+          {
+            "file": "src/auth/token_manager.py",
+            "line_start": 28,
+            "line_end": 41
+          }
+        ]
       },
       {
         "type": "edge-case",
         "severity": "medium",
         "location": {
           "file": "src/auth/token_manager.py",
-          "line_start": 44,
-          "line_end": 55
+          "line_start": 58,
+          "line_end": 58
         },
         "description": "extract_user_roles() has no test for roles claim being a non-list, non-string type (e.g., integer or nested object) — would return the raw value unchecked",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/auth/token_manager.py",
+            "line_start": 55,
+            "line_end": 55
+          },
+          {
+            "file": "src/auth/token_manager.py",
+            "line_start": 45,
+            "line_end": 45
+          },
+          {
+            "file": "src/auth/token_manager.py",
+            "line_start": 44,
+            "line_end": 55
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -64,6 +127,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-20",
-    "verified_by": ["aqb-team", "test-gen-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "test-gen-reviewer"
+    ]
   }
 }

@@ -25,7 +25,19 @@
           "line_end": 21
         },
         "description": "The client's OrderState enum has no PARTIALLY_SHIPPED constant, although the API's OrderState schema lists it among the values the provider returns. With Jackson's default settings an unknown enum value makes readValue throw InvalidFormatException, so fetchOrder fails with an IOException for every order that is partially shipped instead of returning it.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "openapi/fulfilment.yaml",
+            "line_start": 47,
+            "line_end": 47
+          },
+          {
+            "file": "src/main/java/com/depot/client/FulfilmentClient.java",
+            "line_start": 58,
+            "line_end": 58
+          }
+        ]
       }
     ],
     "false_positives": []

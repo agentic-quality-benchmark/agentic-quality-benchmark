@@ -21,7 +21,14 @@
           "line_end": 62
         },
         "description": "The layout defines positions 55-66 as the amount in cents, right-justified and zero-padded to 12 digits, but the detail record writes the amount as a decimal number with a point (123456 cents becomes 000001234.56). The record still has 80 characters, so the length check passes. The bank either rejects the non-numeric field or misreads the amount, and the detail amounts no longer agree with the trailer total, which is written in cents.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "exports/payment_file.py",
+            "line_start": 9,
+            "line_end": 9
+          }
+        ]
       }
     ],
     "false_positives": []

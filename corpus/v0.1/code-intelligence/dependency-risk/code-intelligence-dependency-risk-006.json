@@ -29,7 +29,19 @@
           "line_end": 8
         },
         "description": "reqwest is built with default-features = false and only the json feature, which removes the default TLS backend and enables no other (neither native-tls nor rustls-tls). The crate still compiles, because the client API does not depend on a TLS feature, but src/carrier.rs sends every request to an https:// URL. Without a TLS backend reqwest cannot connect to an https scheme, so CarrierClient::rates fails at run time on every call with a request error and the tool never returns a rate. The dependency needs a TLS feature, for example features = [\"json\", \"rustls-tls\"].",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/carrier.rs",
+            "line_start": 6,
+            "line_end": 6
+          },
+          {
+            "file": "src/carrier.rs",
+            "line_start": 23,
+            "line_end": 23
+          }
+        ]
       }
     ],
     "false_positives": []

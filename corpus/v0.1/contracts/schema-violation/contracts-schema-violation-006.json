@@ -29,7 +29,14 @@
           "line_end": 12
         },
         "description": "The third passenger's seat is \"14E\", but the schema pattern for seat is ^[0-9]{1,2}[A-D]$, which only allows the letters A to D. The example document does not validate against the booking schema, so consumer tests built on it exercise a payload the provider may never send.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "contracts/booking.schema.json",
+            "line_start": 32,
+            "line_end": 32
+          }
+        ]
       },
       {
         "type": "schema-violation",
@@ -37,10 +44,27 @@
         "location": {
           "file": "contracts/examples/booking-cancelled.json",
           "line_start": 16,
-          "line_end": 18
+          "line_end": 16
         },
         "description": "The cancellation object has cancelledAt and reason but lacks refundMinor, which the schema lists as required for cancellation (required: [cancelledAt, refundMinor]). The cancelled example therefore fails validation, and a consumer developed against it will not handle the refund amount that real cancelled bookings always carry.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "contracts/examples/booking-cancelled.json",
+            "line_start": 18,
+            "line_end": 18
+          },
+          {
+            "file": "contracts/booking.schema.json",
+            "line_start": 49,
+            "line_end": 49
+          },
+          {
+            "file": "contracts/examples/booking-cancelled.json",
+            "line_start": 16,
+            "line_end": 18
+          }
+        ]
       }
     ],
     "false_positives": []

@@ -18,10 +18,27 @@
         "location": {
           "file": "internal/notifications/dispatcher.go",
           "line_start": 43,
-          "line_end": 85
+          "line_end": 43
         },
         "description": "Feature envy: SendOrderConfirmation accesses 10 fields from User and its nested NotificationPrefs (IsActive, Timezone, Prefs.QuietHoursFrom, Prefs.QuietHoursTo, Prefs.EmailEnabled, Prefs.SMSEnabled, Prefs.PushEnabled, Name, Email, Phone, Language). The quiet-hours check and channel preference logic belong on the User or NotificationPrefs type.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "internal/notifications/dispatcher.go",
+            "line_start": 57,
+            "line_end": 57
+          },
+          {
+            "file": "internal/notifications/dispatcher.go",
+            "line_start": 69,
+            "line_end": 69
+          },
+          {
+            "file": "internal/notifications/dispatcher.go",
+            "line_start": 43,
+            "line_end": 85
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -31,6 +48,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-20",
-    "verified_by": ["aqb-team", "quality-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "quality-reviewer"
+    ]
   }
 }

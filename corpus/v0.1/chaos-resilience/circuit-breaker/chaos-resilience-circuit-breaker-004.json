@@ -18,10 +18,32 @@
         "location": {
           "file": "checkout/risk_scoring.py",
           "line_start": 44,
-          "line_end": 57
+          "line_end": 44
         },
         "description": "The client keeps no memory of the scoring service being down: every place-order request runs the full retry loop again. During an outage each checkout blocks for up to three attempts of 2.5 s plus backoff (about 8 s) before it gets the fallback decision that was available from the start, so request threads pile up and checkout latency collapses, while the struggling service keeps receiving three requests per order. A circuit breaker that opens after repeated failures and returns FALLBACK_DECISION immediately is missing.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "checkout/risk_scoring.py",
+            "line_start": 41,
+            "line_end": 41
+          },
+          {
+            "file": "checkout/risk_scoring.py",
+            "line_start": 26,
+            "line_end": 26
+          },
+          {
+            "file": "checkout/risk_scoring.py",
+            "line_start": 48,
+            "line_end": 48
+          },
+          {
+            "file": "checkout/risk_scoring.py",
+            "line_start": 44,
+            "line_end": 57
+          }
+        ]
       }
     ],
     "false_positives": []

@@ -18,10 +18,42 @@
         "location": {
           "file": "src/main/java/com/parcelhub/tracking/CarrierTrackingClient.java",
           "line_start": 44,
-          "line_end": 59
+          "line_end": 44
         },
         "description": "The loop sends up to eight requests back to back: there is no pause, backoff or jitter between attempts, and a 429 answer is retried immediately as well. When the carrier API is overloaded or rate limiting, each caller multiplies its load by eight within milliseconds, which deepens the overload and uses up the rate limit, and all callers retry at the same moment. Attempts need a growing, randomised delay (and fewer of them), honouring Retry-After on 429.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/main/java/com/parcelhub/tracking/CarrierTrackingClient.java",
+            "line_start": 16,
+            "line_end": 16
+          },
+          {
+            "file": "src/main/java/com/parcelhub/tracking/CarrierTrackingClient.java",
+            "line_start": 46,
+            "line_end": 46
+          },
+          {
+            "file": "src/main/java/com/parcelhub/tracking/CarrierTrackingClient.java",
+            "line_start": 54,
+            "line_end": 54
+          },
+          {
+            "file": "src/main/java/com/parcelhub/tracking/CarrierTrackingClient.java",
+            "line_start": 57,
+            "line_end": 57
+          },
+          {
+            "file": "src/main/java/com/parcelhub/tracking/CarrierTrackingClient.java",
+            "line_start": 59,
+            "line_end": 59
+          },
+          {
+            "file": "src/main/java/com/parcelhub/tracking/CarrierTrackingClient.java",
+            "line_start": 44,
+            "line_end": 59
+          }
+        ]
       }
     ],
     "false_positives": []

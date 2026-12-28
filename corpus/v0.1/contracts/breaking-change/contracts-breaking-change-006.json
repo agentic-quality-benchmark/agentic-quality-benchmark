@@ -25,7 +25,14 @@
           "line_end": 42
         },
         "description": "Order.items changed its return type from the list [LineItem!]! to the object type LineItemConnection!. Every existing operation that selects items { sku title quantity ... } now fails validation, because those fields do not exist on LineItemConnection; clients have to be rewritten to go through edges { node { ... } }.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "schema/v1/orders.graphql",
+            "line_start": 27,
+            "line_end": 27
+          }
+        ]
       },
       {
         "type": "breaking-change",
@@ -36,7 +43,14 @@
           "line_end": 75
         },
         "description": "The reason argument of cancelOrder changed from optional (String) to required (String!) with no default value. Existing clients that call cancelOrder(id: ...) without a reason, or pass a nullable variable, are rejected at validation time and can no longer cancel orders.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "schema/v1/orders.graphql",
+            "line_start": 57,
+            "line_end": 57
+          }
+        ]
       }
     ],
     "false_positives": []

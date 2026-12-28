@@ -29,7 +29,29 @@
           "line_end": 6
         },
         "description": "boto3 is imported at the top of the module that also holds LocalBackend and open_backend, but pyproject.toml declares boto3 only in the optional `s3` extra and the package has no required dependencies. A plain `pip install artifact-store` therefore produces a package whose artifact_store.backends cannot be imported: artifact_store.cli imports it, so the console script stops with ModuleNotFoundError: No module named 'boto3' before it parses its arguments, including for file:// URLs that never use S3. The import of the optional dependency should be deferred to S3Backend (or to a separate module loaded only for s3:// URLs).",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "pyproject.toml",
+            "line_start": 13,
+            "line_end": 13
+          },
+          {
+            "file": "pyproject.toml",
+            "line_start": 10,
+            "line_end": 10
+          },
+          {
+            "file": "artifact_store/backends.py",
+            "line_start": 38,
+            "line_end": 38
+          },
+          {
+            "file": "artifact_store/cli.py",
+            "line_start": 6,
+            "line_end": 6
+          }
+        ]
       }
     ],
     "false_positives": []

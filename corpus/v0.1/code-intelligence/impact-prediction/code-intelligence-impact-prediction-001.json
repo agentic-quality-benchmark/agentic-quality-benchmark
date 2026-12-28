@@ -21,11 +21,28 @@
         "severity": "high",
         "location": {
           "file": "src/core/user-service.ts",
-          "line_start": 20,
-          "line_end": 33
+          "line_start": 19,
+          "line_end": 19
         },
         "description": "The updateEmail method has high fan-out coupling: it directly depends on 5 external services (repo, cache, notifications, audit, analytics) plus event emission. Any signature or behavior change here propagates to at least 6 downstream consumers, making it a high-impact change point.",
-        "fix_available": false
+        "fix_available": false,
+        "also_at": [
+          {
+            "file": "src/core/user-service.ts",
+            "line_start": 8,
+            "line_end": 8
+          },
+          {
+            "file": "src/core/user-service.ts",
+            "line_start": 9,
+            "line_end": 9
+          },
+          {
+            "file": "src/core/user-service.ts",
+            "line_start": 20,
+            "line_end": 33
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -35,6 +52,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-25",
-    "verified_by": ["aqb-team", "domain-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "domain-reviewer"
+    ]
   }
 }

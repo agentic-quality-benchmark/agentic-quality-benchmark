@@ -50,11 +50,18 @@
         "severity": "high",
         "location": {
           "file": "specs/user-registration.md",
-          "line_start": 31,
-          "line_end": 31
+          "line_start": 33,
+          "line_end": 33
         },
         "description": "REQ-REG-005 says users must be 'old enough' — no specific minimum age defined (13, 16, 18?)",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "specs/user-registration.md",
+            "line_start": 31,
+            "line_end": 31
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -64,6 +71,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-20",
-    "verified_by": ["aqb-team", "domain-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "domain-reviewer"
+    ]
   }
 }

@@ -17,11 +17,28 @@
         "severity": "critical",
         "location": {
           "file": "src/templates/TemplateEditor.tsx",
-          "line_start": 40,
-          "line_end": 48
+          "line_start": 43,
+          "line_end": 43
         },
         "description": "The textarea's keydown handler calls preventDefault() on every Tab and Shift+Tab press and turns them into indent and outdent. No other key releases focus (there is no Escape or other documented way to leave), so once a keyboard user tabs into the editor they cannot move focus to anything after or before it and are stuck in the field. WCAG 2.1.2 requires that focus can be moved away with the keyboard alone, and that users are told the method if it is not a standard key.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/templates/TemplateEditor.tsx",
+            "line_start": 39,
+            "line_end": 39
+          },
+          {
+            "file": "src/templates/TemplateEditor.tsx",
+            "line_start": 64,
+            "line_end": 64
+          },
+          {
+            "file": "src/templates/TemplateEditor.tsx",
+            "line_start": 40,
+            "line_end": 48
+          }
+        ]
       }
     ],
     "false_positives": []

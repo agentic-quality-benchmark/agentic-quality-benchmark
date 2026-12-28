@@ -28,11 +28,23 @@
         "severity": "critical",
         "location": {
           "file": "app/services/image_processor.py",
-          "line_start": 32,
-          "line_end": 35
+          "line_start": 33,
+          "line_end": 33
         },
         "description": "User-controlled filename interpolated into shell command string passed to subprocess.run with shell=True. Despite using subprocess instead of os.system, shell=True enables the same command injection",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "app/services/image_processor.py",
+            "line_start": 34,
+            "line_end": 34
+          },
+          {
+            "file": "app/services/image_processor.py",
+            "line_start": 32,
+            "line_end": 35
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -42,6 +54,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-09",
-    "verified_by": ["aqb-team", "security-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "security-reviewer"
+    ]
   }
 }

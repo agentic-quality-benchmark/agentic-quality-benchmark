@@ -26,10 +26,27 @@
         "location": {
           "file": "src/styles/data-table-v2.css",
           "line_start": 46,
-          "line_end": 47
+          "line_end": 46
         },
         "description": "The new zebra rule has the same specificity (0,2,2) as `.data-table tbody tr:hover` and `.data-table tbody tr.is-selected` and comes after both, so it wins the cascade on even rows. Every second row no longer turns #f3f4f6 on hover and no longer shows the #dbeafe selected background (only the blue inset bar on the first cell remains). The changelog states that hover and selected highlights are unchanged. The stripe rule has to come before the hover and selected rules.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/styles/data-table-v2.css",
+            "line_start": 27,
+            "line_end": 27
+          },
+          {
+            "file": "src/styles/data-table-v2.css",
+            "line_start": 31,
+            "line_end": 31
+          },
+          {
+            "file": "src/styles/data-table-v2.css",
+            "line_start": 46,
+            "line_end": 47
+          }
+        ]
       }
     ],
     "false_positives": []

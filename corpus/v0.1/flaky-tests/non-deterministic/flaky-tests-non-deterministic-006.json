@@ -21,11 +21,38 @@
         "severity": "high",
         "location": {
           "file": "internal/feed/merge_test.go",
-          "line_start": 26,
-          "line_end": 34
+          "line_start": 33,
+          "line_end": 33
         },
         "description": "The test puts a quote on both buffered channels and then expects Next to return the primary one. Next reads both channels in a single select, and when several cases are ready Go picks one of them uniformly at random, so the backup quote is returned in about half of the runs and the test fails. Nothing in Next gives the primary stream priority; the test asserts an ordering the code does not provide.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "internal/feed/merge_test.go",
+            "line_start": 29,
+            "line_end": 29
+          },
+          {
+            "file": "internal/feed/merge_test.go",
+            "line_start": 27,
+            "line_end": 27
+          },
+          {
+            "file": "internal/feed/merge_test.go",
+            "line_start": 23,
+            "line_end": 23
+          },
+          {
+            "file": "internal/feed/merge.go",
+            "line_start": 21,
+            "line_end": 21
+          },
+          {
+            "file": "internal/feed/merge_test.go",
+            "line_start": 26,
+            "line_end": 34
+          }
+        ]
       }
     ],
     "false_positives": []

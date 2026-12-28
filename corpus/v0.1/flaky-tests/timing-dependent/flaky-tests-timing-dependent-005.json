@@ -22,10 +22,32 @@
         "location": {
           "file": "internal/health/heartbeat_test.go",
           "line_start": 13,
-          "line_end": 17
+          "line_end": 13
         },
         "description": "The test sleeps 110 ms of wall-clock time and then requires exactly 5 ticks of a 20 ms ticker. time.Sleep only promises a minimum duration: if the test goroutine resumes after 120 ms or more a sixth beat is counted, and if the ticker goroutine is starved a tick is dropped and fewer are counted. The count depends on scheduler timing, so the test fails intermittently on loaded machines.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "internal/health/heartbeat_test.go",
+            "line_start": 16,
+            "line_end": 16
+          },
+          {
+            "file": "internal/health/heartbeat_test.go",
+            "line_start": 11,
+            "line_end": 11
+          },
+          {
+            "file": "internal/health/heartbeat_test.go",
+            "line_start": 9,
+            "line_end": 9
+          },
+          {
+            "file": "internal/health/heartbeat_test.go",
+            "line_start": 13,
+            "line_end": 17
+          }
+        ]
       }
     ],
     "false_positives": [

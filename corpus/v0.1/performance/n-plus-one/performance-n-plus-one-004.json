@@ -17,11 +17,23 @@
         "severity": "high",
         "location": {
           "file": "internal/inventory/stock_report.go",
-          "line_start": 33,
+          "line_start": 34,
           "line_end": 34
         },
         "description": "LowStock loads the low-stock lines with one query and then calls warehouseName for each line, and warehouseName runs its own SELECT against warehouses. A report with N lines makes N+1 round trips to the database, most of them repeating the same lookup because many SKUs share a warehouse. The report slows down in proportion to the number of low-stock lines. The name belongs in the first query as a JOIN on warehouses, or the distinct warehouse ids should be resolved with one query.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "internal/inventory/stock_report.go",
+            "line_start": 70,
+            "line_end": 70
+          },
+          {
+            "file": "internal/inventory/stock_report.go",
+            "line_start": 33,
+            "line_end": 34
+          }
+        ]
       }
     ],
     "false_positives": []

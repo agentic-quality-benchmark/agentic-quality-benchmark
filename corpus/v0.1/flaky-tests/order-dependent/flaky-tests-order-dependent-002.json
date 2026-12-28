@@ -26,10 +26,27 @@
         "location": {
           "file": "tests/checkout/shipping.test.ts",
           "line_start": 20,
-          "line_end": 25
+          "line_end": 20
         },
         "description": "The promotion flag lives in a module-level Set. One test enables it and never resets it, and the next test expects the promotional fee (1500) without enabling the flag itself. That test passes only when it runs after the previous one: run alone, filtered with -t, or in a shuffled order, the flag is off and the fee is 2099. Each test should set the flag it needs and the suite should call resetFlags() after each test.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "tests/checkout/shipping.test.ts",
+            "line_start": 25,
+            "line_end": 25
+          },
+          {
+            "file": "tests/checkout/shipping.test.ts",
+            "line_start": 19,
+            "line_end": 19
+          },
+          {
+            "file": "tests/checkout/shipping.test.ts",
+            "line_start": 20,
+            "line_end": 25
+          }
+        ]
       }
     ],
     "false_positives": []

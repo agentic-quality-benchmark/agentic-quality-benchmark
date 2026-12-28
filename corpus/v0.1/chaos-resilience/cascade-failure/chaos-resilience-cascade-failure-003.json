@@ -17,11 +17,23 @@
         "severity": "high",
         "location": {
           "file": "workers/invoice_delivery.py",
-          "line_start": 69,
+          "line_start": 71,
           "line_end": 71
         },
         "description": "A message whose delivery failed transiently is published straight back to the same queue with no delay and no attempt count (publish is called without delay_seconds and the body carries no counter). While the mail provider is down or answering 429, every message is received, sent, failed and re-queued in a tight loop, so the worker hammers the provider as fast as it can pull messages and keeps it overloaded while it tries to recover. A message that keeps failing is retried forever and never reaches the dead-letter queue.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "workers/invoice_delivery.py",
+            "line_start": 69,
+            "line_end": 69
+          },
+          {
+            "file": "workers/invoice_delivery.py",
+            "line_start": 69,
+            "line_end": 71
+          }
+        ]
       }
     ],
     "false_positives": []

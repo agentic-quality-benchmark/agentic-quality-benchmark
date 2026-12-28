@@ -25,7 +25,14 @@
           "line_end": 5
         },
         "description": "The eventHistory array grows unboundedly. Every emitted event is pushed to this array with its full data payload and never pruned. Over time this will consume all available memory, especially in long-running applications with frequent events.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/services/event-bus.ts",
+            "line_start": 14,
+            "line_end": 14
+          }
+        ]
       },
       {
         "type": "memory-leak",
@@ -33,10 +40,32 @@
         "location": {
           "file": "src/components/DataGrid.ts",
           "line_start": 8,
-          "line_end": 15
+          "line_end": 8
         },
         "description": "DataGrid registers event handlers on the global EventBus in its constructor but the destroy() method does not unsubscribe them. The EventBus has no off() method. Each DataGrid instance that is created and destroyed leaks handler references, preventing garbage collection of destroyed DataGrid instances and their captured closures.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/components/DataGrid.ts",
+            "line_start": 13,
+            "line_end": 13
+          },
+          {
+            "file": "src/components/DataGrid.ts",
+            "line_start": 26,
+            "line_end": 26
+          },
+          {
+            "file": "src/services/event-bus.ts",
+            "line_start": 7,
+            "line_end": 7
+          },
+          {
+            "file": "src/components/DataGrid.ts",
+            "line_start": 8,
+            "line_end": 15
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -46,6 +75,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-25",
-    "verified_by": ["aqb-team", "domain-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "domain-reviewer"
+    ]
   }
 }

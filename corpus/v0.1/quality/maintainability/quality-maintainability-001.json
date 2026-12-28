@@ -17,11 +17,63 @@
         "severity": "medium",
         "location": {
           "file": "src/billing/invoice-generator.ts",
-          "line_start": 14,
-          "line_end": 30
+          "line_start": 15,
+          "line_end": 15
         },
         "description": "Magic numbers: discount thresholds (10000, 5000, 1000), discount rates (0.15, 0.10, 0.05, 0.08), tax rate (0.0825), free shipping threshold (500), shipping cost (12.99), and handling fees (25.0, 15.0, 5.0) are all hardcoded numeric literals without named constants. Changes to business rules require hunting through code.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/billing/invoice-generator.ts",
+            "line_start": 16,
+            "line_end": 16
+          },
+          {
+            "file": "src/billing/invoice-generator.ts",
+            "line_start": 17,
+            "line_end": 17
+          },
+          {
+            "file": "src/billing/invoice-generator.ts",
+            "line_start": 18,
+            "line_end": 18
+          },
+          {
+            "file": "src/billing/invoice-generator.ts",
+            "line_start": 19,
+            "line_end": 19
+          },
+          {
+            "file": "src/billing/invoice-generator.ts",
+            "line_start": 20,
+            "line_end": 20
+          },
+          {
+            "file": "src/billing/invoice-generator.ts",
+            "line_start": 23,
+            "line_end": 23
+          },
+          {
+            "file": "src/billing/invoice-generator.ts",
+            "line_start": 27,
+            "line_end": 27
+          },
+          {
+            "file": "src/billing/invoice-generator.ts",
+            "line_start": 28,
+            "line_end": 28
+          },
+          {
+            "file": "src/billing/invoice-generator.ts",
+            "line_start": 29,
+            "line_end": 29
+          },
+          {
+            "file": "src/billing/invoice-generator.ts",
+            "line_start": 14,
+            "line_end": 30
+          }
+        ]
       },
       {
         "type": "maintainability",
@@ -29,10 +81,32 @@
         "location": {
           "file": "src/billing/invoice-generator.ts",
           "line_start": 32,
-          "line_end": 34
+          "line_end": 32
         },
         "description": "Magic numbers: late fee rate (0.015), early payment discount (0.02), net days (30), and early days (10) are defined as local variables but only used for display. While better than inline literals, these should be configuration constants shared across the billing module.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/billing/invoice-generator.ts",
+            "line_start": 33,
+            "line_end": 33
+          },
+          {
+            "file": "src/billing/invoice-generator.ts",
+            "line_start": 34,
+            "line_end": 34
+          },
+          {
+            "file": "src/billing/invoice-generator.ts",
+            "line_start": 35,
+            "line_end": 35
+          },
+          {
+            "file": "src/billing/invoice-generator.ts",
+            "line_start": 32,
+            "line_end": 34
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -42,6 +116,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-20",
-    "verified_by": ["aqb-team", "quality-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "quality-reviewer"
+    ]
   }
 }

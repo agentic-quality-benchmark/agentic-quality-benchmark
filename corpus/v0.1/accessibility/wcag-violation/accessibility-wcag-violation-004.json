@@ -18,10 +18,27 @@
         "location": {
           "file": "src/settings/NotificationSettings.tsx",
           "line_start": 57,
-          "line_end": 63
+          "line_end": 57
         },
         "description": "The custom switch is a div with role=\"switch\" and tabIndex={0}, so it receives keyboard focus and is announced as a switch, but its only activation handler is onClick. A div does not turn Enter or Space into a click, and there is no onKeyDown or onKeyUp handler, so a keyboard user can focus each notification switch and cannot change it. WCAG 2.1.1 requires the toggle to be operable from the keyboard (Space, and usually Enter).",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/settings/NotificationSettings.tsx",
+            "line_start": 55,
+            "line_end": 55
+          },
+          {
+            "file": "src/settings/NotificationSettings.tsx",
+            "line_start": 63,
+            "line_end": 63
+          },
+          {
+            "file": "src/settings/NotificationSettings.tsx",
+            "line_start": 57,
+            "line_end": 63
+          }
+        ]
       }
     ],
     "false_positives": []

@@ -25,7 +25,14 @@
           "line_end": 8
         },
         "description": "The custom snapshot path contains only the test file path and the screenshot name, with no `{projectName}` token. The config runs every spec in two projects, `desktop` (Desktop Chrome, 1280x720 at scale factor 1) and `phone` (Pixel 7, a 412px-wide viewport at scale factor 2.625), so both resolve `order-summary.png` and the other names to the same baseline file. Whichever project recorded the baseline, the other one compares a screenshot of a different size and layout against it and fails with no UI change. Add `{projectName}` (for example `{arg}-{projectName}{ext}`) so each project has its own baselines.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "playwright.config.ts",
+            "line_start": 19,
+            "line_end": 19
+          }
+        ]
       }
     ],
     "false_positives": []

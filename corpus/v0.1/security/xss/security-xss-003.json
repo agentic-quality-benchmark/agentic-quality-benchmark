@@ -28,11 +28,18 @@
         "severity": "medium",
         "location": {
           "file": "internal/handlers/comment.go",
-          "line_start": 33,
+          "line_start": 34,
           "line_end": 34
         },
         "description": "Insufficient sanitization using simple string replacement of script tags. Trivially bypassed with event handlers (onerror, onload), alternative tags (img, svg), or case variations (SCRIPT)",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "internal/handlers/comment.go",
+            "line_start": 33,
+            "line_end": 34
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -42,6 +49,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-09",
-    "verified_by": ["aqb-team", "security-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "security-reviewer"
+    ]
   }
 }

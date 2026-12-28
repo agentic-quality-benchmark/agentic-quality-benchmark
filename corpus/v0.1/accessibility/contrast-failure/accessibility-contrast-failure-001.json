@@ -17,33 +17,69 @@
         "severity": "high",
         "location": {
           "file": "src/styles/theme.css",
-          "line_start": 3,
-          "line_end": 8
+          "line_start": 5,
+          "line_end": 5
         },
         "description": "Page header has medium-blue text (#6b93d4) on a blue background (#2563eb). The contrast ratio is approximately 2.1:1, failing WCAG 1.4.3 minimum of 4.5:1 for normal text and 3:1 for large text.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/styles/theme.css",
+            "line_start": 3,
+            "line_end": 3
+          },
+          {
+            "file": "src/styles/theme.css",
+            "line_start": 3,
+            "line_end": 8
+          }
+        ]
       },
       {
         "type": "WCAG-1.4.3",
         "severity": "high",
         "location": {
           "file": "src/styles/theme.css",
-          "line_start": 10,
-          "line_end": 16
+          "line_start": 11,
+          "line_end": 11
         },
         "description": "Sidebar navigation links have light gray text (#9ca3af) on a medium gray background (#6b7280). The contrast ratio is approximately 1.9:1, far below the 4.5:1 requirement for normal-sized link text.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/styles/theme.css",
+            "line_start": 10,
+            "line_end": 10
+          },
+          {
+            "file": "src/styles/theme.css",
+            "line_start": 10,
+            "line_end": 16
+          }
+        ]
       },
       {
         "type": "WCAG-1.4.3",
         "severity": "medium",
         "location": {
           "file": "src/styles/theme.css",
-          "line_start": 28,
-          "line_end": 34
+          "line_start": 30,
+          "line_end": 30
         },
         "description": "Warning badge has yellow text (#fbbf24) on a very light yellow background (#fef3c7). The contrast ratio is approximately 1.7:1, making the badge text virtually unreadable for users with low vision.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/styles/theme.css",
+            "line_start": 29,
+            "line_end": 29
+          },
+          {
+            "file": "src/styles/theme.css",
+            "line_start": 28,
+            "line_end": 34
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -53,6 +89,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-25",
-    "verified_by": ["aqb-team", "domain-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "domain-reviewer"
+    ]
   }
 }
