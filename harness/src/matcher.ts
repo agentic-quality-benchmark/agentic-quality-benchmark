@@ -133,13 +133,8 @@ function computeMatch(
   gt: GroundTruthIssue,
   cfg: MatcherConfig,
 ): { score: number; type: MatchType } | null {
-  // Step 1: File must match
-  if (!filesMatch(finding.location.file, gt.location.file)) {
-    return null;
-  }
-
-  // Step 2: Location proximity
-  const locationScore = computeLocationScore(finding.location, gt.location, cfg);
+  // Steps 1 and 2: right file, and near one of the places the issue is at
+  const locationScore = placeScore(finding, gt, cfg);
   if (locationScore === 0) {
     return null;
   }
@@ -163,10 +158,21 @@ function computeMatch(
 
 /** True when a finding is in the right file and place for an issue, whatever its type. */
 function pointsAt(finding: Finding, gt: GroundTruthIssue, cfg: MatcherConfig): boolean {
-  return (
-    filesMatch(finding.location.file, gt.location.file) &&
-    computeLocationScore(finding.location, gt.location, cfg) >= cfg.partialMatchThreshold
-  );
+  return placeScore(finding, gt, cfg) >= cfg.partialMatchThreshold;
+}
+
+/**
+ * How well a finding's location fits an issue: the best fit over the issue's
+ * own location and the other places it is accepted at (`also_at`). 0 when the
+ * finding is in another file or nowhere near any of them.
+ */
+function placeScore(finding: Finding, gt: GroundTruthIssue, cfg: MatcherConfig): number {
+  let best = 0;
+  for (const place of [gt.location, ...(gt.also_at ?? [])]) {
+    if (!filesMatch(finding.location.file, place.file)) continue;
+    best = Math.max(best, computeLocationScore(finding.location, place, cfg));
+  }
+  return best;
 }
 
 function filesMatch(a: string, b: string): boolean {

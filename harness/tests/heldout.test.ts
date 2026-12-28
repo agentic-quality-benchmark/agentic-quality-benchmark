@@ -152,6 +152,25 @@ describe('choosing the set with the public mix', () => {
   });
 });
 
+describe('adding to a set that exists', () => {
+  it('counts kept samples towards the share, and drops candidates that repeat one', () => {
+    const key = parseKey('ab'.repeat(32));
+    const contracts = publicSamples.filter((s) => s.domain === 'contracts');
+    const flawed = contracts.filter((s) => s.ground_truth.issues.length > 0);
+    const variant = (s: CorpusSample, tag: string): CorpusSample => ({
+      ...s, id: `${s.id}-${tag}`, files: s.files.map((f) => ({ ...f, content: `${f.content}\n// ${tag}\n` })),
+    });
+    const kept = flawed.slice(0, 3).map((s) => variant(s, 'kept'));
+    const candidates = [...contracts.map((s) => variant(s, 'new')), ...kept.map((s) => ({ ...s, id: `${s.id}-again` }))];
+    const room = Math.floor(flawed.length * 0.4);
+    const added = selectHeldOut(candidates, publicSamples, key, undefined, 0.4, kept);
+    expect(added.filter((s) => s.ground_truth.issues.length > 0)).toHaveLength(room - kept.length);
+    expect(added.some((s) => s.id.endsWith('-again'))).toBe(false);
+    const alone = selectHeldOut(candidates, publicSamples, key, undefined, 0.4);
+    expect(alone.filter((s) => s.ground_truth.issues.length > 0)).toHaveLength(room);
+  });
+});
+
 describe('public against held-out', () => {
   it('flags a recall that is clearly better on public samples', () => {
     const [recall] = heldOutGap({ found: 80, missed: 20, clean: 50, clean_flagged: 5 }, { found: 40, missed: 60, clean: 50, clean_flagged: 5 });

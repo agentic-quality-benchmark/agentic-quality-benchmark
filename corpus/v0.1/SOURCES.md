@@ -235,7 +235,14 @@ What was done with it:
   stays `false`: no person has checked a label.
 - A reviewed sample keeps its id, and the id of one left out is not used again.
 - Leaving 13 out made room under the category limit for 6 more path traversal advisories from the
-  same snapshot (ids 421 to 426). Nobody has reviewed those; they do not carry the review mark.
+  same snapshot (ids 421 to 426). A second review, on 2026-12-28, read those six: it judged 2
+  labels good, 3 weak and 1 wrong. Two labels were removed (a second label on one weakness, and a
+  line the fix only reflowed) and two were narrowed to the one line that is wrong. All 53 samples
+  now carry the review mark.
+- The same review went back to the four samples where a place other than the fix had been noted.
+  An issue can now name such places in `also_at`: a finding at any of them matches the issue.
+  Path traversal 402, 404 and 426 and XSS 407 have them. In XSS 415 the other place was judged
+  not to be the weakness, and its three-line label was narrowed to one line.
 
 Where the review was not followed: it proposed ranges of several lines for some labels, and one
 line was used instead, because of how the matcher treats ranges; it proposed moving one label
@@ -277,11 +284,16 @@ What to keep in mind:
 - **Published advisories are well known.** A language model may have seen the advisory, the fix or
   both. `metadata.source_date` is the date the advisory was published, so a result can be split by
   date: 52 are from 2026 (2026-02-18 to 2026-12-22) and one is from 2021.
-- **The class is the advisory's.** The review checked that it fits the code for 47 samples; for
-  the other 6 nobody did.
+- **The class is the advisory's.** A language model checked that it fits the code; no person did.
+  Path traversal 425 is the weakest fit: the advisory also lists link following (CWE-59), which
+  the matcher treats as related to path traversal, not the same.
 - **A label is where the fix was made.** A report at another place of the same flow, such as the
-  call that finally opens the file, counts against the tool. The review named such places in
-  four kept samples (path traversal 402 and 404, XSS 407 and 415); the overrides file says where.
+  call that finally opens the file, counts against the tool unless the issue lists that place in
+  `also_at`. Four samples do. The reviews looked for such places in the samples they flagged, not
+  in all 53, so others may exist. One issue is still credited once: a tool that reports both the
+  check and the call gets one match and one false positive.
+- **One upstream comment points near a label.** In path traversal 423 the project's own comment
+  above the labelled line names the attack. It is part of the real file and was kept.
 - **The file may hold other weaknesses.** Only the published one is in ground truth, so a correct
   report of another one counts against the tool.
 - **Few of these projects have a clean file beside them.** 15 clean files from 8 of the 45

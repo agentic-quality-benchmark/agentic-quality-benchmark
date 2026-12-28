@@ -91,6 +91,12 @@ export interface GroundTruthIssue {
   description: string;
   fix_available: boolean;
   fix_file?: string;       // Path to patch file
+  /**
+   * Other places that hold this same issue: for example the call that uses a
+   * value the labelled line fails to check. A finding at any of them matches
+   * the issue. Still one issue: one finding is credited for it.
+   */
+  also_at?: Location[];
 }
 
 export interface FalsePositiveMarker {

@@ -6,7 +6,7 @@
 | **Initiative** | A way to tell a tool that learned the job from one that learned the public samples |
 | **Proposed By** | Dragan Spiridonov |
 | **Date** | 2026-12-26 |
-| **Status** | Proposed |
+| **Status** | Accepted |
 | **Amends** | ADR-015, ADR-019 |
 
 ---
@@ -105,6 +105,70 @@ blind control a gap with p = 0.006, which is why step 3 exists.
 
 ---
 
+## Amendment, 2026-12-28: v0.2, a wider set
+
+`corpus/held-out/v0.2.sealed` replaces `v0.1.sealed`. It holds the same 415 samples and 155 more,
+570 in all, sealed with the same key. The v0.1 files are in the repository's history.
+
+| Kind | Public | v0.1 | v0.2 |
+|---|---|---|---|
+| Defects (all kinds, unchanged) | 608 | 312 | 312 |
+| Security: Juliet, flawed / clean | 143 / 19 | 78 / 10 | 78 / 10 |
+| Security: published security fixes | 53 | 13 | 29 |
+| Security: long-unchanged files (clean) | 21 | 2 | 10 |
+| Twelve other domains, flawed / clean | 240 / 60 | 0 | 96 / 24 |
+| Fabrication stress test (all clean) | 28 | 0 | 11 |
+| Written for AQB in defects and security | 52 | 0 | 0 |
+| SWE-bench-Live bugs | 13 | 0 | 0 |
+
+130 of the 570 are clean. Languages: TypeScript 222, Java 156, Python 79, Rust 56, Go 32,
+other 18, JavaScript 7.
+
+**How the additions were made.**
+
+- *Security fixes.* The advisory snapshot was widened from 4 to 10 pages per ecosystem. Of 133
+  candidates new to both sets, one language model read 55 against their upstream fixes and kept
+  30; a second, independent pass judged those 21 good, 8 weak and 1 wrong. Five were left out
+  (a file that names the attack beside the flaw, an unlabelled second weakness, and three where a
+  correct report elsewhere in the file would be punished), the wrong label was moved, and other
+  accepted places were added. From the 25 left, the keyed choice took 16, up to the 0.55 share.
+- *Clean security files.* 10 candidates by the importer's rules; a duplicate and one file whose
+  soundness cannot be shown from the file alone were left out. Each of the 8 kept is beside a
+  held-out fix from the same project.
+- *The thirteen other domains.* 131 samples written by a language model for this set, 10 per
+  domain (8 flawed, 2 clean) and 11 for the fabrication stress test, under the rules the public
+  samples were written under, with scenarios that differ from the public ones. A second model
+  reviewed every one: of the 131 it called 80 sound, 50 in need of a fix and 1 a near copy of a
+  public sample. The fixes were made; where a file's content changed, the new text was reviewed
+  again, which found two further faults in clean samples, also fixed. The last 15 content changes,
+  in three domains, were re-read by the model that made them and not by another.
+- `held-out-select --keep <dir>` chooses additions to a set that exists, counting the kept
+  samples towards the share of their kind.
+
+**What the reviews found, and what it means for the public samples.** Most of the 50 fixes were
+labels: a label of three or more lines gives no credit to a finding on the one line at fault, and
+one defect was sometimes listed as two issues. The held-out samples now have one-line labels with
+other accepted places (`also_at`). The public samples of the same thirteen domains were written
+under the same rules and have not had this review. So in those domains a held-out score is, for
+that reason alone, a little higher than a public one, which hides a gap and does not create one.
+Tightening the public labels the same way would remove the difference.
+
+**Blind control on v0.2.** No domain shows a gap that chance does not explain.
+
+| Blind control, recall | Public | Held-out | p |
+|---|---|---|---|
+| Defects | 49.4% | 43.0% | 0.10 |
+| Security | 5.6% | 1.8% | 0.11 |
+| The twelve other domains, one by one | 3% to 28% | 0% to 25% | 0.09 to 0.97 |
+
+**Still not done.** No person has read a held-out sample. With 10 samples a domain cannot be
+read on its own. The Go samples were not compiled. The private file of label corrections for the
+held-out security fixes is not kept: the corrected samples are in the sealed file, but the import
+cannot be repeated to the same result. No sample written for AQB in defects or security, and no
+SWE-bench-Live bug, is held out.
+
+---
+
 ## Consequences
 
 - New: `harness/src/heldout.ts`, `harness/src/cli/heldout-command.ts`, and the commands
@@ -122,6 +186,7 @@ blind control a gap with p = 0.006, which is why step 3 exists.
 | Status | Approver | Date |
 |--------|----------|------|
 | Proposed | Dragan Spiridonov | 2026-12-26 |
+| Accepted | Dragan Spiridonov | 2026-12-28 |
 
 ---
 

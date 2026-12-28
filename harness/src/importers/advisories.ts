@@ -316,6 +316,7 @@ export async function importAdvisories(options: AdvisoriesImportOptions): Promis
       location: { file: target.path, line_start: l.line_start, line_end: Math.min(l.line_end, fileLines.length) },
       description: `Vulnerability corrected upstream by ${fixUrl}`,
       fix_available: true,
+      ...(l.also_at ? { also_at: l.also_at.map(([a, b]) => ({ file: target.path, line_start: a, line_end: b })) } : {}),
     }));
     const landed = applied.hunks[labels[0].hunk];
     const difficulty: Difficulty = fileLines.length < 120 ? 3 : fileLines.length < 300 ? 4 : 5;

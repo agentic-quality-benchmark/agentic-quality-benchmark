@@ -207,6 +207,8 @@ export interface Label {
   line_end: number;
   /** Index of the `@@` hunk the label comes from; 0 for a label added by review */
   hunk: number;
+  /** Other places a review accepted for this same weakness, as line ranges */
+  also_at?: Array<[number, number]>;
 }
 
 /**
@@ -277,6 +279,11 @@ export interface AdvisoryOverride {
   move?: Array<{ from: Range; to: Range }>;
   /** Further places in the file that hold the same weakness and that the fix left alone */
   add_issues?: Range[];
+  /**
+   * Other places where the same weakness as an existing label would rightly be reported (its
+   * sink, or a second use of the unchecked value). `issue` is the label's range after `move`.
+   */
+  also_at?: Array<{ issue: Range; at: Range[] }>;
   reason: string;
   /** Who reviewed, and when */
   reviewed: string;
@@ -311,5 +318,6 @@ export function applyOverride(labels: Label[], entry: AdvisoryOverride, ghsa: st
     [label.line_start, label.line_end] = to;
   }
   for (const [line_start, line_end] of entry.add_issues ?? []) out.push({ line_start, line_end, hunk: 0 });
+  for (const { issue, at } of entry.also_at ?? []) out[find(issue)].also_at = at.map(([a, b]) => [a, b]);
   return out.sort((a, b) => a.line_start - b.line_start);
 }

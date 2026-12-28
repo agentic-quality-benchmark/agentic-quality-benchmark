@@ -113,6 +113,25 @@ export function validateGroundTruth(
 
     validateIssueSeverity(sampleId, issue, i, errors);
     validateIssueLocation(sampleId, issue, i, errors);
+    validateAlsoAt(sampleId, issue, i, errors);
+  }
+}
+
+/** `also_at` places are locations like any other, and none repeats the issue's own. */
+function validateAlsoAt(sampleId: string, issue: Record<string, unknown>, index: number, errors: ValidationError[]): void {
+  if (issue.also_at === undefined) return;
+  const field = `ground_truth.issues[${index}].also_at`;
+  const fail = (message: string) => errors.push({ sample_id: sampleId, field, message, severity: 'error' });
+  if (!Array.isArray(issue.also_at) || issue.also_at.length === 0) return void fail('also_at must be a non-empty list of locations');
+  const own = issue.location as Record<string, unknown> | undefined;
+  for (const place of issue.also_at as Array<Record<string, unknown>>) {
+    if (!place || typeof place.file !== 'string' || !place.file || typeof place.line_start !== 'number' || typeof place.line_end !== 'number') {
+      fail('Each also_at place needs a file, line_start and line_end');
+    } else if (place.line_start < 1 || place.line_start > place.line_end) {
+      fail(`also_at lines ${place.line_start}-${place.line_end} are not a range starting at 1 or later`);
+    } else if (own && place.file === own.file && place.line_start === own.line_start && place.line_end === own.line_end) {
+      fail('also_at repeats the location of the issue itself');
+    }
   }
 }
 

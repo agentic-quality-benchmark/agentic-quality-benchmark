@@ -6,7 +6,7 @@
 | **Initiative** | A faulty adapter fails its sample, not the run |
 | **Proposed By** | Dragan Spiridonov |
 | **Date** | 2026-12-26 |
-| **Status** | Proposed |
+| **Status** | Accepted |
 | **Amends** | ADR-004, ADR-010, ADR-019, ADR-023 |
 
 ---
@@ -93,6 +93,7 @@ on 3 of the 13 clean samples it read. The raw result is in `results/2026-12-26-a
 | Status | Approver | Date |
 |--------|----------|------|
 | Proposed | Dragan Spiridonov | 2026-12-26 |
+| Accepted | Dragan Spiridonov | 2026-12-28 |
 
 ---
 

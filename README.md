@@ -7,7 +7,7 @@ keep quiet when nothing is wrong?
 [![License: CC BY 4.0](https://img.shields.io/badge/Data-CC%20BY%204.0-lightgrey.svg)](LICENSE-DATA)
 
 > **Status: v0.1 preview.** The harness runs and is tested. The corpus has 1,206 samples, most of
-> them in two of the fourteen domains. A sealed held-out set of 415 samples covers those two domains;
+> them in two of the fourteen domains. A sealed held-out set of 570 samples covers every domain, thinly outside those two;
 > there is no leaderboard yet. See
 > [What is and is not here](#what-is-and-is-not-here) before quoting a score.
 
@@ -87,7 +87,7 @@ export default class MyToolAdapter implements AQBToolAdapter {
 
 | Metric | Meaning |
 |--------|---------|
-| Precision, recall, F1 | Against labelled issues, matched by file, line proximity and issue type. Partial matches count in proportion. |
+| Precision, recall, F1 | Against labelled issues, matched by file, line proximity and issue type. Partial matches count in proportion. An issue may list other accepted places (`also_at`); it is still credited once. |
 | Severity-weighted recall | Recall with critical issues weighted 3, high 2, medium 1, low 0.5 |
 | Fabrication rate | Clean samples that drew at least one finding, over clean samples evaluated |
 | Unsupported finding rate | Findings that match no ground truth, on any sample, over all findings |
@@ -169,20 +169,21 @@ corpus of 24 December 2026 and are not comparable with a run on today's corpus.
 
 A tool can be tuned to a public corpus, on purpose or through its training data. The held-out set
 is built by the same importers from material the public corpus does not use, and kept as one
-encrypted file with a public record of what it holds (`v0.1.sealed.commitment.json`).
+encrypted file with a public record of what it holds (`v0.2.sealed.commitment.json`).
 
 ```bash
 # Maintainer, with the key: run a tool on the held-out set and compare with its public run
 npm run aqb -- run --adapter <tool> --corpus ../corpus/v0.1 --domain defects --format json --output public.json
-npm run aqb -- held-out-run --input ../corpus/held-out/v0.1.sealed --key <key file> \
+npm run aqb -- held-out-run --input ../corpus/held-out/v0.2.sealed --key <key file> \
   --adapter <tool> --domain defects --against public.json
 ```
 
 `held-out-run` prints totals only: no sample, finding or sample id leaves it. With `--against` it
 reports recall and fabrication rate on both sets and whether the public score is better than
 chance explains. Read that beside the same comparison for the `blind` adapter: the two sets do
-not have exactly the same mix, and `blind` shows how much of a gap that alone makes (on v0.1:
-recall 49% public against 43% held-out on defects, p = 0.10).
+not have exactly the same mix, and `blind` shows how much of a gap that alone makes (on v0.2:
+recall 49% public against 43% held-out on defects, p = 0.10; 5.6% against 1.8% on security,
+p = 0.11).
 
 Every run shows the held-out files to the tool under test, and a tool backed by a hosted model
 sends them to its provider. The set loses some of its secrecy each time it is used.
@@ -224,9 +225,11 @@ licence, and how to rebuild the imported part.
 - **The labels of the published security fixes are where the fix was made.** The 53 samples take
   their weakness class from the advisory and their lines from the fix commit. A language model
   reviewed 60 such samples: it judged 33 labels good, 23 weak and 4 wrong. 13 samples were
-  dropped and 17 had labels removed or moved; the 47 kept carry `review:language-model`. Six
-  further samples have not been reviewed at all. A tool that reports the same weakness at
-  another place in the file is scored as wrong.
+  dropped and 17 had labels removed or moved. A second pass reviewed the 6 samples added
+  afterwards (2 good, 3 weak, 1 wrong) and corrected 3 of them, so all 53 now carry
+  `review:language-model`. No person has checked a label. A tool that reports the same weakness
+  at another place in the file is scored as wrong unless the issue lists that place (`also_at`);
+  four samples do.
 - **All of it is public.** A model may have seen the code and the fixes. Juliet and BugsInPy are
   old. Of the 309 Rust and TypeScript bugs, 64 were reported in 2025 or later and 6 in 2026. Each
   carries `metadata.source_date`, so a result can be split at a model's training cutoff.
@@ -243,12 +246,15 @@ licence, and how to rebuild the imported part.
 - **No sample has been reviewed by a person.** All 1,206 are marked `human_verified: false`. On the
   167 samples written for AQB before December 2026, `verified_by` and `verification_date` hold placeholder role names
   and dates, not a record of a review. Their labels are the author's and have not been checked.
-- **The held-out set is small and partial.** `corpus/held-out/v0.1.sealed` holds 415 samples
-  (312 defects, 103 security; 87 clean) that are not in the public corpus, encrypted; the key is
-  with the maintainer. It has only 13 published security fixes and no samples of the other
-  twelve domains. It is drawn from the same public datasets as the corpus, so it tests whether
-  a tool learned the public samples, not whether it has seen the underlying projects. There is
-  no official leaderboard. See [Held-out set](#held-out-set).
+- **The held-out set is small outside two domains.** `corpus/held-out/v0.2.sealed` holds 570
+  samples (312 defects, 127 security, 131 in the other thirteen domains; 130 clean) that are not
+  in the public corpus, encrypted; the key is with the maintainer. The other thirteen domains
+  have 10 or 11 samples each, written by a language model and reviewed by a second one, so a
+  single domain's gap cannot be read; only all thirteen together. Their labels are tighter than
+  the public ones (see ADR-025), which by itself raises a held-out score a little. The real-code
+  part is drawn from the same public datasets as the corpus, so it tests whether a tool learned
+  the public samples, not whether it has seen the underlying projects. There is no official
+  leaderboard. See [Held-out set](#held-out-set).
 - **Isolation from faults only.** An adapter runs in a child process, so its crash cannot end a
   run, but it is an ordinary process that can read the corpus and its labels. There is no
   container runner.
