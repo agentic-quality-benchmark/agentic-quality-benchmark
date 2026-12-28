@@ -79,6 +79,7 @@ export const CWE_TAXONOMY: Record<string, string[]> = {
   // ─── File / Path ────────────────────────────────────────────────────────────
   'CWE-22':  ['path-traversal', 'directory-traversal', 'lfi', 'rfi'],
   'CWE-23':  ['relative-path-traversal'],
+  'CWE-59':  ['link-following', 'symlink-following'],
   'CWE-36':  ['absolute-path-traversal'],
   'CWE-73':  ['external-control-of-file', 'file-path-injection'],
   'CWE-434': ['unrestricted-upload', 'file-upload', 'dangerous-file-upload'],

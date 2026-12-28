@@ -18,7 +18,7 @@
         "location": {
           "file": "router/utils/common.go",
           "line_start": 134,
-          "line_end": 136
+          "line_end": 134
         },
         "description": "Vulnerability corrected upstream by https://github.com/traPtitech/traQ/commit/3db29e7771661f6418d88d186d8ff7817f5d6b6e",
         "fix_available": true

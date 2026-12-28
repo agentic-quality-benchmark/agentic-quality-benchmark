@@ -17,22 +17,18 @@
         "severity": "medium",
         "location": {
           "file": "lib/previous-map.js",
-          "line_start": 89,
-          "line_end": 89
-        },
-        "description": "Vulnerability corrected upstream by https://github.com/postcss/postcss/commit/7beca139e70f9075c6b19700fcb00dd8033e5da8",
-        "fix_available": true
-      },
-      {
-        "type": "CWE-22",
-        "severity": "medium",
-        "location": {
-          "file": "lib/previous-map.js",
           "line_start": 92,
-          "line_end": 101
+          "line_end": 92
         },
         "description": "Vulnerability corrected upstream by https://github.com/postcss/postcss/commit/7beca139e70f9075c6b19700fcb00dd8033e5da8",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "lib/previous-map.js",
+            "line_start": 106,
+            "line_end": 106
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -44,7 +40,8 @@
     "verification_date": "2026-12-23",
     "verified_by": [
       "upstream:github-advisory-database",
-      "importer:advisories-v1"
+      "importer:advisories-v1",
+      "review:language-model"
     ],
     "license": "MIT",
     "source_url": "https://github.com/postcss/postcss/commit/7beca139e70f9075c6b19700fcb00dd8033e5da8",

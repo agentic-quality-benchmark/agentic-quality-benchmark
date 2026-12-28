@@ -90,7 +90,7 @@ const DOMAIN_CWE_GROUPS: Record<string, string[]> = {
   crypto:        ['CWE-310', 'CWE-326', 'CWE-327', 'CWE-328', 'CWE-330', 'CWE-338'],
   memory:        ['CWE-119', 'CWE-120', 'CWE-122', 'CWE-125', 'CWE-126', 'CWE-131', 'CWE-190', 'CWE-415', 'CWE-416', 'CWE-476', 'CWE-787', 'CWE-824'],
   info:          ['CWE-200', 'CWE-209', 'CWE-215', 'CWE-532', 'CWE-538'],
-  file:          ['CWE-22', 'CWE-23', 'CWE-36', 'CWE-73', 'CWE-434', 'CWE-829'],
+  file:          ['CWE-22', 'CWE-23', 'CWE-36', 'CWE-59', 'CWE-73', 'CWE-434', 'CWE-829'],
   dos:           ['CWE-400', 'CWE-770', 'CWE-834'],
 };
 

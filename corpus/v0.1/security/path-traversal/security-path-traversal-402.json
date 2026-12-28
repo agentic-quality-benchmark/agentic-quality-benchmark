@@ -21,7 +21,19 @@
           "line_end": 34
         },
         "description": "Vulnerability corrected upstream by https://github.com/gina-io/swig/commit/381bdc305e0b10e45368d56324328b9b4f7017fc",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "packages/swig-core/lib/loaders/filesystem.js",
+            "line_start": 52,
+            "line_end": 52
+          },
+          {
+            "file": "packages/swig-core/lib/loaders/filesystem.js",
+            "line_start": 55,
+            "line_end": 55
+          }
+        ]
       }
     ],
     "false_positives": []

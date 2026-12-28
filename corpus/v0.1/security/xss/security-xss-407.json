@@ -21,7 +21,14 @@
           "line_end": 169
         },
         "description": "Vulnerability corrected upstream by https://github.com/jenkinsci/jenkins/commit/578c028e2cdfdc9e124d0ca389a80bb2bd231ab2",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "core/src/main/java/hudson/slaves/OfflineCause.java",
+            "line_start": 153,
+            "line_end": 153
+          }
+        ]
       }
     ],
     "false_positives": []

@@ -86,6 +86,7 @@ export const GroundTruthIssueSchema = z.object({
   description: z.string().min(1, 'Issue description must not be empty'),
   fix_available: z.boolean(),
   fix_file: z.string().optional(),
+  also_at: z.array(LocationSchema).optional(),
 });
 
 export const FalsePositiveMarkerSchema = z.object({

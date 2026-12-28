@@ -247,9 +247,10 @@ describe('published security fixes in the committed corpus', () => {
     }
   });
 
-  it('marks the 47 samples whose labels a language model reviewed, under the ids they were reviewed with', () => {
+  it('marks all 53 samples as having labels a language model reviewed, under the ids they were reviewed with', () => {
     const reviewed = samples.filter((s) => s.metadata.verified_by.includes('review:language-model'));
-    expect(reviewed).toHaveLength(47);
+    expect(reviewed).toHaveLength(53);
+    expect(samples).toHaveLength(53);
     for (const s of samples) {
       const entry = overrides[ghsaOf(s)];
       expect(s.metadata.verified_by.length, s.id).toBe(entry ? 3 : 2);
@@ -258,9 +259,23 @@ describe('published security fixes in the committed corpus', () => {
     }
   });
 
+  it('accepts other places for the weakness in four samples, each inside the file shown', () => {
+    const withOthers = samples.filter((s) => s.ground_truth.issues.some((i) => i.also_at));
+    expect(withOthers.map((s) => s.id).sort()).toEqual([
+      'security-path-traversal-402', 'security-path-traversal-404', 'security-path-traversal-426', 'security-xss-407',
+    ]);
+    for (const s of withOthers) {
+      const lines = s.files[0].content.split('\n').length;
+      for (const place of s.ground_truth.issues.flatMap((i) => i.also_at ?? [])) {
+        expect(place.file, s.id).toBe(s.files[0].path);
+        expect(place.line_end, s.id).toBeLessThanOrEqual(lines);
+      }
+    }
+  });
+
   it('holds none of the 13 advisories the review left out, and gives their ids to no other sample', () => {
     const dropped = Object.entries(overrides).filter(([, e]) => e.drop);
-    expect(Object.keys(overrides)).toHaveLength(60);
+    expect(Object.keys(overrides)).toHaveLength(66);
     expect(dropped).toHaveLength(13);
     const ids = new Map(samples.map((s) => [s.id, ghsaOf(s)]));
     for (const [ghsa, entry] of dropped) {

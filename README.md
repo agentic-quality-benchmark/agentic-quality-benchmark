@@ -87,7 +87,7 @@ export default class MyToolAdapter implements AQBToolAdapter {
 
 | Metric | Meaning |
 |--------|---------|
-| Precision, recall, F1 | Against labelled issues, matched by file, line proximity and issue type. Partial matches count in proportion. |
+| Precision, recall, F1 | Against labelled issues, matched by file, line proximity and issue type. Partial matches count in proportion. An issue may list other accepted places (`also_at`); it is still credited once. |
 | Severity-weighted recall | Recall with critical issues weighted 3, high 2, medium 1, low 0.5 |
 | Fabrication rate | Clean samples that drew at least one finding, over clean samples evaluated |
 | Unsupported finding rate | Findings that match no ground truth, on any sample, over all findings |
@@ -224,9 +224,11 @@ licence, and how to rebuild the imported part.
 - **The labels of the published security fixes are where the fix was made.** The 53 samples take
   their weakness class from the advisory and their lines from the fix commit. A language model
   reviewed 60 such samples: it judged 33 labels good, 23 weak and 4 wrong. 13 samples were
-  dropped and 17 had labels removed or moved; the 47 kept carry `review:language-model`. Six
-  further samples have not been reviewed at all. A tool that reports the same weakness at
-  another place in the file is scored as wrong.
+  dropped and 17 had labels removed or moved. A second pass reviewed the 6 samples added
+  afterwards (2 good, 3 weak, 1 wrong) and corrected 3 of them, so all 53 now carry
+  `review:language-model`. No person has checked a label. A tool that reports the same weakness
+  at another place in the file is scored as wrong unless the issue lists that place (`also_at`);
+  four samples do.
 - **All of it is public.** A model may have seen the code and the fixes. Juliet and BugsInPy are
   old. Of the 309 Rust and TypeScript bugs, 64 were reported in 2025 or later and 6 in 2026. Each
   carries `metadata.source_date`, so a result can be split at a model's training cutoff.

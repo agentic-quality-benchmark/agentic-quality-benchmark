@@ -17,8 +17,8 @@
         "severity": "high",
         "location": {
           "file": "thumbor/loaders/file_loader.py",
-          "line_start": 19,
-          "line_end": 25
+          "line_start": 23,
+          "line_end": 23
         },
         "description": "Vulnerability corrected upstream by https://github.com/thumbor/thumbor/commit/3b986d13677b30fe6651c8c72ebb25957ac0a40d",
         "fix_available": true
@@ -44,7 +44,8 @@
     "verification_date": "2026-12-23",
     "verified_by": [
       "upstream:github-advisory-database",
-      "importer:advisories-v1"
+      "importer:advisories-v1",
+      "review:language-model"
     ],
     "license": "MIT",
     "source_url": "https://github.com/thumbor/thumbor/commit/3b986d13677b30fe6651c8c72ebb25957ac0a40d",
