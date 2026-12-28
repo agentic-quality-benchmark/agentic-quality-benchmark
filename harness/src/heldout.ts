@@ -144,19 +144,28 @@ export function overlapWithPublic(heldOut: CorpusSample[], publicSamples: Corpus
  * of sample (domain, origin, clean or flawed) it takes at most `share` times
  * as many as the public corpus holds, and none of a kind the public corpus
  * lacks. A set with another mix scores differently for that reason alone.
+ *
+ * With `kept`, the choice adds to a set that already exists: a candidate that
+ * overlaps a kept sample is dropped, and the kept samples count towards the
+ * share of their kind. Only the added samples are returned.
  */
 export function selectHeldOut(
   candidates: CorpusSample[], publicSamples: CorpusSample[], key: Buffer, limit?: number, share?: number,
+  kept: CorpusSample[] = [],
 ): CorpusSample[] {
   const kind = (s: CorpusSample) => `${s.domain}|${s.metadata.source.split(':')[0]}|${s.ground_truth.issues.length === 0 ? 'clean' : 'flawed'}`;
   const room = new Map<string, number>();
   if (share !== undefined) {
     for (const s of publicSamples) room.set(kind(s), (room.get(kind(s)) ?? 0) + share);
+    for (const s of kept) room.set(kind(s), (room.get(kind(s)) ?? 0) - 1);
   }
-  const overlapping = new Set(overlapWithPublic(candidates, publicSamples).map((line) => line.slice(0, line.indexOf(':'))));
+  const taken = new Set(kept.map((s) => s.id));
+  const overlapping = new Set(
+    overlapWithPublic(candidates, [...publicSamples, ...kept]).map((line) => line.slice(0, line.indexOf(':'))),
+  );
   const rank = (s: CorpusSample) => createHmac('sha256', key).update(`select:${s.metadata.source}:${s.id}`).digest('hex');
   const ordered = candidates
-    .filter((s) => !overlapping.has(s.id))
+    .filter((s) => !overlapping.has(s.id) && !taken.has(s.id))
     .map((s) => ({ s, r: rank(s) }))
     .sort((a, b) => (a.r < b.r ? -1 : a.r > b.r ? 1 : 0))
     .map(({ s }) => s)

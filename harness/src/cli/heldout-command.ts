@@ -83,9 +83,11 @@ function select(args: ParsedArgs): string {
   if (fs.existsSync(output) && fs.readdirSync(output).length > 0) throw new CliError(`Output directory is not empty: ${output}`, 2);
   const candidates = loadCorpusFromDirectory(need(args.source, '--source <candidate samples dir>'));
   const publicSamples = loadCorpusFromDirectory(need(args.corpus, '--corpus <public corpus dir>'));
-  const chosen = selectHeldOut(candidates, publicSamples, readKey(need(args.key, '--key <file>')), args.limit, args.share);
+  const kept = args.keep ? loadCorpusFromDirectory(args.keep) : [];
+  const chosen = selectHeldOut(candidates, publicSamples, readKey(need(args.key, '--key <file>')), args.limit, args.share, kept);
   writePlain(output, chosen);
-  return `Chose ${chosen.length} of ${candidates.length} candidates into ${output} (candidates already public were dropped).`;
+  const added = kept.length > 0 ? ` They add to the ${kept.length} samples in ${args.keep}.` : '';
+  return `Chose ${chosen.length} of ${candidates.length} candidates into ${output} (candidates already public were dropped).${added}`;
 }
 
 function seal(args: ParsedArgs): string {
