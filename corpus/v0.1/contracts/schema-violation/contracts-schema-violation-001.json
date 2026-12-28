@@ -25,7 +25,14 @@
           "line_end": 7
         },
         "description": "Event type 'order_created' uses underscore instead of dot notation. The schema enum requires 'order.created', so this event will fail schema validation.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "schemas/event_schema.json",
+            "line_start": 5,
+            "line_end": 5
+          }
+        ]
       },
       {
         "type": "schema-violation",
@@ -36,18 +43,47 @@
           "line_end": 8
         },
         "description": "Timestamp is published as a Unix epoch integer instead of an ISO 8601 date-time string as required by the schema's 'format: date-time' constraint.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "schemas/event_schema.json",
+            "line_start": 6,
+            "line_end": 6
+          }
+        ]
       },
       {
         "type": "schema-violation",
         "severity": "medium",
         "location": {
           "file": "publishers/order_publisher.py",
-          "line_start": 9,
-          "line_end": 12
+          "line_start": 11,
+          "line_end": 11
         },
         "description": "Payload is missing required field 'customer_id' and 'total' is serialized as a string instead of a number, violating the schema type constraint.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "publishers/order_publisher.py",
+            "line_start": 9,
+            "line_end": 9
+          },
+          {
+            "file": "schemas/event_schema.json",
+            "line_start": 9,
+            "line_end": 9
+          },
+          {
+            "file": "schemas/event_schema.json",
+            "line_start": 13,
+            "line_end": 13
+          },
+          {
+            "file": "publishers/order_publisher.py",
+            "line_start": 9,
+            "line_end": 12
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -57,6 +93,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-25",
-    "verified_by": ["aqb-team", "domain-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "domain-reviewer"
+    ]
   }
 }

@@ -29,7 +29,19 @@
           "line_end": 15
         },
         "description": "config.maxUploadBytes is filled from MAX_UPLOAD_MB without converting megabytes to bytes, unlike the two neighbouring settings, which are converted to the unit in their name. The value is therefore 25 where 26,214,400 is meant. Every consumer of the shared config reads it as bytes: the upload route compares it with Content-Length and answers 413 for any file larger than 25 bytes, and the limits route publishes the same number to the web client, which rejects files before upload. One wrong line in the shared config disables uploads in all dependents; the value needs * 1024 * 1024.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/routes/upload.ts",
+            "line_start": 15,
+            "line_end": 15
+          },
+          {
+            "file": "src/routes/limits.ts",
+            "line_start": 13,
+            "line_end": 13
+          }
+        ]
       }
     ],
     "false_positives": []

@@ -18,10 +18,27 @@
         "location": {
           "file": "src/pricing/price-sync.ts",
           "line_start": 36,
-          "line_end": 39
+          "line_end": 36
         },
         "description": "The reducer returns a new array built with a spread of the accumulated changes each time a row is added or changed, so every change copies all changes found so far. The cost is quadratic in the number of changes: a first import or a general price update of a supplier with 100,000 SKUs copies about 5 billion elements and allocates 100,000 arrays, which blocks the event loop for a long time, where pushing onto one array would be linear.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/pricing/price-sync.ts",
+            "line_start": 39,
+            "line_end": 39
+          },
+          {
+            "file": "src/pricing/price-sync.ts",
+            "line_start": 28,
+            "line_end": 28
+          },
+          {
+            "file": "src/pricing/price-sync.ts",
+            "line_start": 36,
+            "line_end": 39
+          }
+        ]
       }
     ],
     "false_positives": []

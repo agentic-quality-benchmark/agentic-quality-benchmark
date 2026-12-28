@@ -25,7 +25,14 @@
           "line_end": 31
         },
         "description": "The client sends the page size as the query parameter page_size, but the API defines the parameter as limit and has no page_size. The requested size never reaches the provider, so every call returns the default of 20 hits (or is rejected if the provider is strict about unknown parameters) regardless of the pageSize argument.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "openapi/catalog-search.yaml",
+            "line_start": 20,
+            "line_end": 20
+          }
+        ]
       },
       {
         "type": "api-incompatibility",
@@ -36,7 +43,19 @@
           "line_end": 9
         },
         "description": "The client's SearchPage type reads the hit count from a property named total, while the API's SearchPage schema names it totalCount and has no total. The cast hides the mismatch at compile time, so callers always see total as undefined at run time and cannot show or use the number of matches.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "openapi/catalog-search.yaml",
+            "line_start": 58,
+            "line_end": 58
+          },
+          {
+            "file": "src/clients/catalog-search-client.ts",
+            "line_start": 45,
+            "line_end": 45
+          }
+        ]
       }
     ],
     "false_positives": []

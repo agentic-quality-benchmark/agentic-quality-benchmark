@@ -25,7 +25,14 @@
           "line_end": 22
         },
         "description": "The schema defines quantity_delta as an integer from -100000 to 100000, and reasons such as shrinkage reduce stock, but the consumer declares the field as u32. serde_json fails on any negative number, so every event that lowers stock is rejected as malformed and stock levels only ever increase. The field must be a signed type such as i32.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "schemas/inventory-adjusted.schema.json",
+            "line_start": 12,
+            "line_end": 12
+          }
+        ]
       }
     ],
     "false_positives": []

@@ -17,11 +17,23 @@
         "severity": "high",
         "location": {
           "file": "src/services/user-service.ts",
-          "line_start": 23,
+          "line_start": 24,
           "line_end": 24
         },
         "description": "Accessing properties on user.rows[0] without checking if it is undefined. If the query returns no rows, 'result' is undefined and accessing result.name on line 24 causes a TypeError",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/services/user-service.ts",
+            "line_start": 23,
+            "line_end": 23
+          },
+          {
+            "file": "src/services/user-service.ts",
+            "line_start": 23,
+            "line_end": 24
+          }
+        ]
       },
       {
         "type": "null-deref",
@@ -42,6 +54,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-09",
-    "verified_by": ["aqb-team", "defects-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "defects-reviewer"
+    ]
   }
 }

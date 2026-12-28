@@ -28,11 +28,23 @@
         "severity": "high",
         "location": {
           "file": "src/shopping/cart-service.ts",
-          "line_start": 82,
+          "line_start": 86,
           "line_end": 86
         },
         "description": "cloneCartForGuestCheckout() uses spread operator for shallow copy but assigns original.items directly to the clone. Both the original cart and the cloned cart share the same items array reference. Adding or removing items from either cart mutates both, causing unexpected behavior during checkout",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/shopping/cart-service.ts",
+            "line_start": 84,
+            "line_end": 84
+          },
+          {
+            "file": "src/shopping/cart-service.ts",
+            "line_start": 82,
+            "line_end": 86
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -42,6 +54,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-09",
-    "verified_by": ["aqb-team", "defects-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "defects-reviewer"
+    ]
   }
 }

@@ -33,7 +33,24 @@
           "line_end": 21
         },
         "description": "zod is declared under devDependencies, but src/config.ts imports it at run time and src/server.ts calls loadConfig during start-up. The runtime image installs with `npm ci --omit=dev`, so zod is absent there and `node dist/server.js` stops with ERR_MODULE_NOT_FOUND / Cannot find module 'zod' before the server listens. Tests and the build stage pass because they install dev dependencies, so the fault only appears in the deployed container. zod belongs in dependencies.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "package.json",
+            "line_start": 14,
+            "line_end": 14
+          },
+          {
+            "file": "src/config.ts",
+            "line_start": 1,
+            "line_end": 1
+          },
+          {
+            "file": "Dockerfile",
+            "line_start": 13,
+            "line_end": 13
+          }
+        ]
       }
     ],
     "false_positives": []

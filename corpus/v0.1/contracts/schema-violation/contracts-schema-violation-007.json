@@ -22,10 +22,27 @@
         "location": {
           "file": "src/alert.rs",
           "line_start": 9,
-          "line_end": 12
+          "line_end": 9
         },
         "description": "Severity derives Serialize without a rename rule, so serde writes the variant names as \"Info\", \"Warning\" and \"Critical\". The schema enum for severity is lower-case [\"info\", \"warning\", \"critical\"], so every alert fails validation on this property. The enum needs #[serde(rename_all = \"lowercase\")] like the rule Origin already has.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/alert.rs",
+            "line_start": 26,
+            "line_end": 26
+          },
+          {
+            "file": "schemas/alert-raised.schema.json",
+            "line_start": 10,
+            "line_end": 10
+          },
+          {
+            "file": "src/alert.rs",
+            "line_start": 9,
+            "line_end": 12
+          }
+        ]
       },
       {
         "type": "schema-violation",
@@ -36,7 +53,14 @@
           "line_end": 30
         },
         "description": "acknowledged_by is an Option<String> with no skip_serializing_if, so an alert nobody has acknowledged is serialized with \"acknowledged_by\": null. The schema types the property as a non-empty string and does not allow null, so every unacknowledged alert, which is every newly raised one, violates the schema; the field has to be omitted when it is None. An empty Some(\"\") would break minLength as well.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "schemas/alert-raised.schema.json",
+            "line_start": 14,
+            "line_end": 14
+          }
+        ]
       }
     ],
     "false_positives": []

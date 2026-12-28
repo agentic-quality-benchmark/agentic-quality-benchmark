@@ -17,11 +17,28 @@
         "severity": "medium",
         "location": {
           "file": "src/reconcile.rs",
-          "line_start": 33,
-          "line_end": 38
+          "line_start": 35,
+          "line_end": 35
         },
         "description": "For every ledger entry the function scans open_lines from the start with position(), comparing reference strings, and then removes the match with Vec::remove, which shifts all later elements. Reconciling L ledger entries against B bank lines therefore costs O(L x B) string comparisons plus O(B) moves per match. For an account with tens of thousands of lines in a month this is hundreds of millions of comparisons where an index of the bank lines by (reference, amount), built once, would make the run linear.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/reconcile.rs",
+            "line_start": 33,
+            "line_end": 33
+          },
+          {
+            "file": "src/reconcile.rs",
+            "line_start": 38,
+            "line_end": 38
+          },
+          {
+            "file": "src/reconcile.rs",
+            "line_start": 33,
+            "line_end": 38
+          }
+        ]
       }
     ],
     "false_positives": []

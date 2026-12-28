@@ -17,44 +17,107 @@
         "severity": "high",
         "location": {
           "file": "src/storage/file_store.py",
-          "line_start": 38,
+          "line_start": 44,
           "line_end": 44
         },
         "description": "get() has no test for corrupted JSON file on disk — if the file contains invalid JSON, json.load() raises JSONDecodeError which propagates unhandled to the caller",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/storage/file_store.py",
+            "line_start": 38,
+            "line_end": 38
+          },
+          {
+            "file": "src/storage/file_store.py",
+            "line_start": 38,
+            "line_end": 44
+          }
+        ]
       },
       {
         "type": "error-path",
         "severity": "high",
         "location": {
           "file": "src/storage/file_store.py",
-          "line_start": 22,
-          "line_end": 35
+          "line_start": 28,
+          "line_end": 28
         },
         "description": "put() has no test for disk-full condition — mkstemp or fdopen may raise OSError, and the except block's unlink may also fail; this double-failure path is untested",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/storage/file_store.py",
+            "line_start": 30,
+            "line_end": 30
+          },
+          {
+            "file": "src/storage/file_store.py",
+            "line_start": 35,
+            "line_end": 35
+          },
+          {
+            "file": "src/storage/file_store.py",
+            "line_start": 22,
+            "line_end": 22
+          },
+          {
+            "file": "src/storage/file_store.py",
+            "line_start": 22,
+            "line_end": 35
+          }
+        ]
       },
       {
         "type": "error-path",
         "severity": "medium",
         "location": {
           "file": "src/storage/file_store.py",
-          "line_start": 54,
-          "line_end": 62
+          "line_start": 61,
+          "line_end": 61
         },
         "description": "list_keys() has no test for a .json file that exists but contains invalid JSON or is missing the 'key' field — raises unhandled JSONDecodeError or KeyError",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/storage/file_store.py",
+            "line_start": 62,
+            "line_end": 62
+          },
+          {
+            "file": "src/storage/file_store.py",
+            "line_start": 55,
+            "line_end": 55
+          },
+          {
+            "file": "src/storage/file_store.py",
+            "line_start": 54,
+            "line_end": 62
+          }
+        ]
       },
       {
         "type": "error-path",
         "severity": "medium",
         "location": {
           "file": "src/storage/file_store.py",
-          "line_start": 13,
-          "line_end": 14
+          "line_start": 15,
+          "line_end": 15
         },
         "description": "Constructor has no test for a base_dir path where the parent directory does not exist and cannot be created (e.g., permission denied) — mkdir raises PermissionError",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/storage/file_store.py",
+            "line_start": 13,
+            "line_end": 13
+          },
+          {
+            "file": "src/storage/file_store.py",
+            "line_start": 13,
+            "line_end": 14
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -64,6 +127,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-20",
-    "verified_by": ["aqb-team", "test-gen-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "test-gen-reviewer"
+    ]
   }
 }

@@ -25,7 +25,14 @@
           "line_end": 27
         },
         "description": "The JSON name of the appointment start changed from startTime (the record component name used by v1) to start_time through @JsonProperty, while every other field stays camelCase. Consumers reading startTime from the list and detail responses get no value, so appointments show without a time or fail deserialization in strict clients.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/main/java/com/clinic/api/v1/AppointmentController.java",
+            "line_start": 26,
+            "line_end": 26
+          }
+        ]
       },
       {
         "type": "breaking-change",
@@ -36,7 +43,14 @@
           "line_end": 52
         },
         "description": "The from query parameter was optional in v1 (required = false, defaulting to today) and is required in v2. A request that only passes practitionerId, which v1 answers with upcoming appointments, is rejected by Spring with 400 Bad Request for the missing parameter.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/main/java/com/clinic/api/v1/AppointmentController.java",
+            "line_start": 51,
+            "line_end": 51
+          }
+        ]
       }
     ],
     "false_positives": []

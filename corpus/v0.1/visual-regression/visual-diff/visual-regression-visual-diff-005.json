@@ -25,11 +25,18 @@
         "severity": "medium",
         "location": {
           "file": "src/styles/typography-v2.css",
-          "line_start": 21,
+          "line_start": 22,
           "line_end": 22
         },
         "description": "The `font` shorthand resets every font sub-property it does not mention, including line-height, to its initial value. In `.section-title` the shorthand carries no line-height and follows the `line-height: 1.25` declaration, so the computed line-height becomes `normal` instead of 1.25. Section titles that wrap get different line spacing and a different block height than in v1, which the changelog does not intend (only the size changes). `.page-title` is fine because its shorthand includes `/1.2`. Write `font: 600 1.75rem/1.25 var(--font-heading)`.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/styles/typography-v2.css",
+            "line_start": 21,
+            "line_end": 22
+          }
+        ]
       }
     ],
     "false_positives": []

@@ -18,10 +18,27 @@
         "location": {
           "file": "src/billing/PlanSelector.tsx",
           "line_start": 58,
-          "line_end": 60
+          "line_end": 58
         },
         "description": "Each plan option has role=\"radio\" but never sets aria-checked, which is a required state for that role. Which plan is chosen is expressed only through the plan-option-checked class name, so assistive technology cannot report the selected plan: a screen reader announces every option as an unchecked radio button (or with no state), before and after the user makes a choice. WCAG 4.1.2 requires the state of a custom control to be programmatically determinable; add aria-checked={index === checkedIndex}.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/billing/PlanSelector.tsx",
+            "line_start": 53,
+            "line_end": 53
+          },
+          {
+            "file": "src/billing/PlanSelector.tsx",
+            "line_start": 60,
+            "line_end": 60
+          },
+          {
+            "file": "src/billing/PlanSelector.tsx",
+            "line_start": 58,
+            "line_end": 60
+          }
+        ]
       }
     ],
     "false_positives": []

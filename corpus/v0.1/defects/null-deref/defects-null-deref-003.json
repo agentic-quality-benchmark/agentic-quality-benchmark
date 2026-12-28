@@ -18,21 +18,60 @@
         "location": {
           "file": "internal/cache/lru.go",
           "line_start": 45,
-          "line_end": 52
+          "line_end": 45
         },
         "description": "Race condition leading to nil pointer dereference in Get(). After releasing RLock on line 39, the code accesses elem.Value on line 45 without holding any lock. Between RUnlock and this access, another goroutine can evict the element via Set(), making elem a stale pointer. Additionally, after Remove() is called for TTL expiry on line 47, MoveToFront on line 52 operates on a removed element",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "internal/cache/lru.go",
+            "line_start": 52,
+            "line_end": 52
+          },
+          {
+            "file": "internal/cache/lru.go",
+            "line_start": 39,
+            "line_end": 39
+          },
+          {
+            "file": "internal/cache/lru.go",
+            "line_start": 45,
+            "line_end": 52
+          }
+        ]
       },
       {
         "type": "null-deref",
         "severity": "high",
         "location": {
           "file": "internal/cache/lru.go",
-          "line_start": 122,
+          "line_start": 124,
           "line_end": 124
         },
         "description": "evictOldest() does not check if c.order.Back() returns nil. When the list is empty (capacity is 0 or after concurrent purging), Back() returns nil which is passed to removeElement causing nil pointer dereference on elem.Value",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "internal/cache/lru.go",
+            "line_start": 123,
+            "line_end": 123
+          },
+          {
+            "file": "internal/cache/lru.go",
+            "line_start": 128,
+            "line_end": 128
+          },
+          {
+            "file": "internal/cache/lru.go",
+            "line_start": 86,
+            "line_end": 86
+          },
+          {
+            "file": "internal/cache/lru.go",
+            "line_start": 122,
+            "line_end": 124
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -42,6 +81,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-09",
-    "verified_by": ["aqb-team", "defects-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "defects-reviewer"
+    ]
   }
 }

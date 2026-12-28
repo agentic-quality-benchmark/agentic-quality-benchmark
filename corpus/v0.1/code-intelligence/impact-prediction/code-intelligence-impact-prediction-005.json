@@ -29,7 +29,24 @@
           "line_end": 8
         },
         "description": "StartOfDay is documented to return midnight in t's location, but time.Truncate rounds the absolute time since the zero time and ignores the location, so the result is always midnight UTC. Both dependents pass zoned times: billing.UnitsForDay calls DayRange(now.In(loc)) and reports.ShipmentsPerDay calls StartOfDay(ts.In(loc)). For any location that is not on UTC the billing day window is shifted by the zone offset, so usage is counted against the wrong day for caps and overage, and shipments are labelled with the previous or next date for part of each day. The helper is shared, so the error reaches every caller; it should build the date with time.Date(y, m, d, 0, 0, 0, 0, t.Location()).",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "internal/timeutil/day.go",
+            "line_start": 13,
+            "line_end": 13
+          },
+          {
+            "file": "internal/billing/usage.go",
+            "line_start": 19,
+            "line_end": 19
+          },
+          {
+            "file": "internal/reports/daily.go",
+            "line_start": 21,
+            "line_end": 21
+          }
+        ]
       }
     ],
     "false_positives": []

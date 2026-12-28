@@ -26,10 +26,47 @@
         "location": {
           "file": "src/main/java/com/acme/fulfilment/PickListService.java",
           "line_start": 28,
-          "line_end": 31
+          "line_end": 28
         },
         "description": "Order.lines and Order.customer are mapped with FetchType.LAZY, and the derived repository query findTop500ByStatusOrderByPlacedAtAsc selects only the orders: it has no fetch join or entity graph, and the mappings declare no batch fetching. Inside the loop, iterating order.getLines() initialises the collection with one SELECT per order, and order.getCustomer().getName() loads the customer proxy with another SELECT for each customer not yet in the session. A wave of 500 orders therefore runs up to 1,001 queries. The associations should be loaded with the orders, for example through an @EntityGraph or a JOIN FETCH query.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/main/java/com/acme/fulfilment/PickListService.java",
+            "line_start": 31,
+            "line_end": 31
+          },
+          {
+            "file": "src/main/java/com/acme/fulfilment/PickListService.java",
+            "line_start": 26,
+            "line_end": 26
+          },
+          {
+            "file": "src/main/java/com/acme/fulfilment/PickListService.java",
+            "line_start": 24,
+            "line_end": 24
+          },
+          {
+            "file": "src/main/java/com/acme/fulfilment/OrderRepository.java",
+            "line_start": 8,
+            "line_end": 8
+          },
+          {
+            "file": "src/main/java/com/acme/fulfilment/Order.java",
+            "line_start": 36,
+            "line_end": 36
+          },
+          {
+            "file": "src/main/java/com/acme/fulfilment/Order.java",
+            "line_start": 40,
+            "line_end": 40
+          },
+          {
+            "file": "src/main/java/com/acme/fulfilment/PickListService.java",
+            "line_start": 28,
+            "line_end": 31
+          }
+        ]
       }
     ],
     "false_positives": []

@@ -18,10 +18,42 @@
         "location": {
           "file": "src/utils/data_processor.py",
           "line_start": 5,
-          "line_end": 78
+          "line_end": 5
         },
         "description": "Inconsistent and cryptic naming conventions throughout: function names (proc, chk, fmt, calc_ttl, mk_resp, xfrm_usr) and variable names (r, k, v, d, tp, f, st, dsc, sh, tx, cd, nm, em, ph, act, cr) are abbreviated to the point of being unreadable. No consistent naming standard is followed. All names should use descriptive snake_case.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/utils/data_processor.py",
+            "line_start": 22,
+            "line_end": 22
+          },
+          {
+            "file": "src/utils/data_processor.py",
+            "line_start": 41,
+            "line_end": 41
+          },
+          {
+            "file": "src/utils/data_processor.py",
+            "line_start": 58,
+            "line_end": 58
+          },
+          {
+            "file": "src/utils/data_processor.py",
+            "line_start": 66,
+            "line_end": 66
+          },
+          {
+            "file": "src/utils/data_processor.py",
+            "line_start": 71,
+            "line_end": 71
+          },
+          {
+            "file": "src/utils/data_processor.py",
+            "line_start": 5,
+            "line_end": 78
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -31,6 +63,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-20",
-    "verified_by": ["aqb-team", "quality-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "quality-reviewer"
+    ]
   }
 }

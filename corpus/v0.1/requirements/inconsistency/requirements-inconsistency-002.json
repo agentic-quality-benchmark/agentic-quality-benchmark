@@ -17,44 +17,112 @@
         "severity": "medium",
         "location": {
           "file": "specs/inventory-system.md",
-          "line_start": 12,
-          "line_end": 19
+          "line_start": 20,
+          "line_end": 20
         },
         "description": "REQ-INV-002 defines minimum threshold as 10 units, but REQ-INV-003 says reorder point is 'twice the minimum threshold (default: 50 units)' — 2 x 10 = 20, not 50",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "specs/inventory-system.md",
+            "line_start": 13,
+            "line_end": 13
+          },
+          {
+            "file": "specs/inventory-system.md",
+            "line_start": 19,
+            "line_end": 19
+          },
+          {
+            "file": "specs/inventory-system.md",
+            "line_start": 12,
+            "line_end": 19
+          }
+        ]
       },
       {
         "type": "inconsistency",
         "severity": "high",
         "location": {
           "file": "specs/inventory-system.md",
-          "line_start": 28,
-          "line_end": 31
+          "line_start": 32,
+          "line_end": 32
         },
         "description": "REQ-INV-005 says dashboard displays 'real-time' stock refreshed every 30 seconds, but also says it shows stock 'as of the last daily sync' — real-time vs. daily sync are contradictory",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "specs/inventory-system.md",
+            "line_start": 30,
+            "line_end": 30
+          },
+          {
+            "file": "specs/inventory-system.md",
+            "line_start": 31,
+            "line_end": 31
+          },
+          {
+            "file": "specs/inventory-system.md",
+            "line_start": 28,
+            "line_end": 31
+          }
+        ]
       },
       {
         "type": "inconsistency",
         "severity": "medium",
         "location": {
           "file": "specs/inventory-system.md",
-          "line_start": 7,
-          "line_end": 30
+          "line_start": 8,
+          "line_end": 8
         },
         "description": "REQ-INV-001 says stock updated 'within 5 minutes' but REQ-INV-005 says dashboard refreshes 'every 30 seconds' for real-time — dashboard refresh is faster than the data update, creating a misleading real-time impression",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "specs/inventory-system.md",
+            "line_start": 31,
+            "line_end": 31
+          },
+          {
+            "file": "specs/inventory-system.md",
+            "line_start": 30,
+            "line_end": 30
+          },
+          {
+            "file": "specs/inventory-system.md",
+            "line_start": 7,
+            "line_end": 7
+          },
+          {
+            "file": "specs/inventory-system.md",
+            "line_start": 7,
+            "line_end": 30
+          }
+        ]
       },
       {
         "type": "inconsistency",
         "severity": "high",
         "location": {
           "file": "specs/inventory-system.md",
-          "line_start": 37,
-          "line_end": 38
+          "line_start": 40,
+          "line_end": 40
         },
         "description": "REQ-INV-006 says stock transfers 'shall not affect total stock' but then says 'in-transit items' count as available inventory — in-transit items from transfers would double-count stock (counted at source warehouse and as in-transit)",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "specs/inventory-system.md",
+            "line_start": 39,
+            "line_end": 39
+          },
+          {
+            "file": "specs/inventory-system.md",
+            "line_start": 37,
+            "line_end": 38
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -64,6 +132,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-20",
-    "verified_by": ["aqb-team", "domain-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "domain-reviewer"
+    ]
   }
 }

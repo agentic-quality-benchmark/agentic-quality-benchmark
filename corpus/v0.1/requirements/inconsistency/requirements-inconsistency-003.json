@@ -17,66 +17,143 @@
         "severity": "high",
         "location": {
           "file": "specs/api-gateway.md",
-          "line_start": 12,
+          "line_start": 14,
           "line_end": 14
         },
         "description": "REQ-GW-002 says 'unauthenticated requests shall be rejected immediately' but REQ-GW-001 exempts health check endpoints from auth — unauthenticated health checks would be rejected by the rate limiter",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "specs/api-gateway.md",
+            "line_start": 9,
+            "line_end": 9
+          },
+          {
+            "file": "specs/api-gateway.md",
+            "line_start": 12,
+            "line_end": 14
+          }
+        ]
       },
       {
         "type": "inconsistency",
         "severity": "medium",
         "location": {
           "file": "specs/api-gateway.md",
-          "line_start": 13,
-          "line_end": 14
+          "line_start": 15,
+          "line_end": 15
         },
         "description": "REQ-GW-002 says rate limits apply 'per API key, not per user' but the preceding line says 'authenticated users' are rate-limited — conflates user identity with API key identity",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "specs/api-gateway.md",
+            "line_start": 13,
+            "line_end": 13
+          },
+          {
+            "file": "specs/api-gateway.md",
+            "line_start": 13,
+            "line_end": 14
+          }
+        ]
       },
       {
         "type": "inconsistency",
         "severity": "high",
         "location": {
           "file": "specs/api-gateway.md",
-          "line_start": 20,
-          "line_end": 21
+          "line_start": 22,
+          "line_end": 22
         },
         "description": "REQ-GW-003 requires 'sticky sessions for stateful services' but also mandates 'round-robin algorithm exclusively' — sticky sessions and round-robin are mutually exclusive load balancing strategies",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "specs/api-gateway.md",
+            "line_start": 21,
+            "line_end": 21
+          },
+          {
+            "file": "specs/api-gateway.md",
+            "line_start": 20,
+            "line_end": 21
+          }
+        ]
       },
       {
         "type": "inconsistency",
         "severity": "high",
         "location": {
           "file": "specs/api-gateway.md",
-          "line_start": 25,
-          "line_end": 26
+          "line_start": 27,
+          "line_end": 27
         },
         "description": "REQ-GW-004 says cache GET responses for 5 minutes but also says 'always return fresh data to authenticated users' — since REQ-GW-001 requires all endpoints to be authenticated, caching is effectively disabled for all users",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "specs/api-gateway.md",
+            "line_start": 26,
+            "line_end": 26
+          },
+          {
+            "file": "specs/api-gateway.md",
+            "line_start": 25,
+            "line_end": 26
+          }
+        ]
       },
       {
         "type": "inconsistency",
         "severity": "critical",
         "location": {
           "file": "specs/api-gateway.md",
-          "line_start": 31,
-          "line_end": 33
+          "line_start": 34,
+          "line_end": 34
         },
         "description": "REQ-GW-005 says 'never expose internal service details' but also says debug mode includes 'full stack traces' available 'in all environments' — stack traces in production violate the no-internal-details rule",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "specs/api-gateway.md",
+            "line_start": 33,
+            "line_end": 33
+          },
+          {
+            "file": "specs/api-gateway.md",
+            "line_start": 35,
+            "line_end": 35
+          },
+          {
+            "file": "specs/api-gateway.md",
+            "line_start": 31,
+            "line_end": 33
+          }
+        ]
       },
       {
         "type": "inconsistency",
         "severity": "high",
         "location": {
           "file": "specs/api-gateway.md",
-          "line_start": 37,
+          "line_start": 39,
           "line_end": 39
         },
         "description": "REQ-GW-006 says 'log full headers and body' but also 'shall not log sensitive data such as tokens' — authorization headers contain tokens and would be logged under the first rule",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "specs/api-gateway.md",
+            "line_start": 40,
+            "line_end": 40
+          },
+          {
+            "file": "specs/api-gateway.md",
+            "line_start": 37,
+            "line_end": 39
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -86,6 +163,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-20",
-    "verified_by": ["aqb-team", "domain-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "domain-reviewer"
+    ]
   }
 }

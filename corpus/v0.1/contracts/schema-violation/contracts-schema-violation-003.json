@@ -25,7 +25,19 @@
           "line_end": 11
         },
         "description": "Temperature readings are published with \"unit\": \"celsius\", but the schema restricts unit to the enum [\"C\", \"%\", \"hPa\"]. Every batch that contains a temperature reading fails validation and is rejected by consumers that enforce the schema.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "telemetry/batch_publisher.py",
+            "line_start": 60,
+            "line_end": 60
+          },
+          {
+            "file": "schemas/sensor-batch.schema.json",
+            "line_start": 22,
+            "line_end": 22
+          }
+        ]
       },
       {
         "type": "schema-violation",
@@ -33,10 +45,37 @@
         "location": {
           "file": "telemetry/batch_publisher.py",
           "line_start": 47,
-          "line_end": 52
+          "line_end": 47
         },
         "description": "flush() publishes a message even when nothing has been recorded since the last flush, which happens on any quiet timer interval and right after record() flushed a full batch. The message then has \"readings\": [], violating minItems: 1 in the schema. flush() has to return without publishing when the buffer is empty.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "telemetry/batch_publisher.py",
+            "line_start": 45,
+            "line_end": 45
+          },
+          {
+            "file": "telemetry/batch_publisher.py",
+            "line_start": 50,
+            "line_end": 50
+          },
+          {
+            "file": "telemetry/batch_publisher.py",
+            "line_start": 52,
+            "line_end": 52
+          },
+          {
+            "file": "schemas/sensor-batch.schema.json",
+            "line_start": 13,
+            "line_end": 13
+          },
+          {
+            "file": "telemetry/batch_publisher.py",
+            "line_start": 47,
+            "line_end": 52
+          }
+        ]
       }
     ],
     "false_positives": []

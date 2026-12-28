@@ -21,11 +21,23 @@
         "severity": "medium",
         "location": {
           "file": "src/test/java/com/acme/support/TicketTest.java",
-          "line_start": 27,
+          "line_start": 32,
           "line_end": 32
         },
         "description": "The test uses the system clock and asserts that updatedAt is strictly after openedAt, although the two instants are read only a few instructions apart. When both reads fall within one tick of the clock (a millisecond on Java 8, and coarser timer resolution on some platforms and virtual machines) the instants are equal, isAfter is false and the test fails. The outcome depends on clock resolution and execution speed; a clock the test advances is needed.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/test/java/com/acme/support/TicketTest.java",
+            "line_start": 27,
+            "line_end": 27
+          },
+          {
+            "file": "src/test/java/com/acme/support/TicketTest.java",
+            "line_start": 27,
+            "line_end": 32
+          }
+        ]
       }
     ],
     "false_positives": []

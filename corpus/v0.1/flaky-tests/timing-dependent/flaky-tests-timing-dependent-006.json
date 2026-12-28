@@ -17,11 +17,23 @@
         "severity": "medium",
         "location": {
           "file": "src/indexer.rs",
-          "line_start": 83,
-          "line_end": 85
+          "line_start": 84,
+          "line_end": 84
         },
         "description": "The test gives the worker thread 2 ms to receive the job, index it and send the result back, and panics if recv_timeout expires. Waking a parked thread can take longer than that when the test binary runs its tests in parallel or the machine is busy, so the test fails although the worker is correct. A blocking recv(), or a timeout of seconds used only as a hang detector, would remove the dependence on scheduling.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/indexer.rs",
+            "line_start": 79,
+            "line_end": 79
+          },
+          {
+            "file": "src/indexer.rs",
+            "line_start": 83,
+            "line_end": 85
+          }
+        ]
       }
     ],
     "false_positives": []

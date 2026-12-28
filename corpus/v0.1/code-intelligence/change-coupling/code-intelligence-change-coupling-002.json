@@ -29,7 +29,24 @@
           "line_end": 3
         },
         "description": "The checkout keeps its own copy of the free-shipping threshold and does not import FREE_SHIPPING_THRESHOLD_CENTS from shipping/policy.ts, although it imports the other rates from that module. The two values have to change together and already differ: the policy and the cart banner use 7500, the quote uses 5000. A cart of $60 is told to add $15 more for free shipping while checkout already ships it free, and every order between $50 and $75 is not charged the flat rate the policy requires. The quote should use the constant from the policy module.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/checkout/shipping-quote.ts",
+            "line_start": 16,
+            "line_end": 16
+          },
+          {
+            "file": "src/checkout/shipping-quote.ts",
+            "line_start": 1,
+            "line_end": 1
+          },
+          {
+            "file": "src/shipping/policy.ts",
+            "line_start": 2,
+            "line_end": 2
+          }
+        ]
       }
     ],
     "false_positives": []

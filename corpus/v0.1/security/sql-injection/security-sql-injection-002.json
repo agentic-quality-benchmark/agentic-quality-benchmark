@@ -32,7 +32,14 @@
           "line_end": 27
         },
         "description": "Filter value 'date_from' concatenated directly into SQL query string, bypassing the parameterized base query pattern",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "app/repositories/order_repository.py",
+            "line_start": 32,
+            "line_end": 32
+          }
+        ]
       },
       {
         "type": "CWE-89",
@@ -43,7 +50,14 @@
           "line_end": 30
         },
         "description": "Filter value 'date_to' concatenated directly into SQL query string, bypassing the parameterized base query pattern",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "app/repositories/order_repository.py",
+            "line_start": 32,
+            "line_end": 32
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -53,6 +67,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-09",
-    "verified_by": ["aqb-team", "security-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "security-reviewer"
+    ]
   }
 }

@@ -18,10 +18,17 @@
         "location": {
           "file": "public/usage-report.html",
           "line_start": 30,
-          "line_end": 46
+          "line_end": 30
         },
         "description": "The monthly consumption bar chart is an inline SVG with no text alternative: no role=\"img\" with an accessible name, no <title> or <desc>, and no table or text on the page that gives the monthly figures. The amount used each month is encoded only in the bar heights, so a screen reader user hears at most the six month labels and cannot get the data the chart exists to convey. WCAG 1.1.1 requires a text alternative for non-text content that presents information.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "public/usage-report.html",
+            "line_start": 30,
+            "line_end": 46
+          }
+        ]
       }
     ],
     "false_positives": []

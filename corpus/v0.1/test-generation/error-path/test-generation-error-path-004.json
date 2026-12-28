@@ -22,10 +22,27 @@
         "location": {
           "file": "pkg/stockimport/importer.go",
           "line_start": 80,
-          "line_end": 81
+          "line_end": 80
         },
         "description": "No test makes the store fail. The only Store in the tests is memoryStore, whose Upsert always returns nil, so the path that wraps a storage error in a RowError, reports the line, and returns the count of rows already stored is never run. A test with a store that fails on the n-th call is needed to check the wrapped error (errors.Is), the line number and the partial count.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "pkg/stockimport/importer_test.go",
+            "line_start": 19,
+            "line_end": 19
+          },
+          {
+            "file": "pkg/stockimport/importer_test.go",
+            "line_start": 83,
+            "line_end": 83
+          },
+          {
+            "file": "pkg/stockimport/importer.go",
+            "line_start": 80,
+            "line_end": 81
+          }
+        ]
       },
       {
         "type": "error-path",
@@ -36,7 +53,19 @@
           "line_end": 65
         },
         "description": "No test feeds a data row that the CSV reader itself rejects, such as a row with three fields or an unterminated quote after valid rows. The header variant of this failure is tested, but the 'read row' error path, including the count of rows stored before it, is not.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "pkg/stockimport/importer.go",
+            "line_start": 60,
+            "line_end": 60
+          },
+          {
+            "file": "pkg/stockimport/importer_test.go",
+            "line_start": 73,
+            "line_end": 73
+          }
+        ]
       }
     ],
     "false_positives": []

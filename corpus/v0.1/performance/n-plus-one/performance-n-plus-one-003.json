@@ -17,11 +17,23 @@
         "severity": "high",
         "location": {
           "file": "src/billing/invoice-repository.ts",
-          "line_start": 49,
-          "line_end": 56
+          "line_start": 51,
+          "line_end": 51
         },
         "description": "After one query for the invoices, the code runs a separate invoice_lines query for each invoice inside the map callback. An account with 200 open invoices causes 201 queries for one call. Promise.all only starts them at the same time: they still queue on the connection pool, occupy every pooled connection and delay other requests. The lines of all invoices can be loaded with one query using invoice_id = ANY($1) and grouped in memory.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/billing/invoice-repository.ts",
+            "line_start": 49,
+            "line_end": 49
+          },
+          {
+            "file": "src/billing/invoice-repository.ts",
+            "line_start": 49,
+            "line_end": 56
+          }
+        ]
       }
     ],
     "false_positives": []

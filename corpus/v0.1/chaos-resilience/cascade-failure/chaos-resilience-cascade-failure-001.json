@@ -18,10 +18,27 @@
         "location": {
           "file": "src/services/order-orchestrator.ts",
           "line_start": 4,
-          "line_end": 33
+          "line_end": 4
         },
         "description": "Synchronous chain of service calls with no error handling, timeouts, or compensation logic. If shipping-service fails after payment has been charged (step 3 fails after step 2 succeeds), the customer is charged but no shipment is created and no rollback occurs. Each service failure cascades upward as an unhandled exception, leaving the system in an inconsistent state with no saga pattern or compensation transactions.",
-        "fix_available": false
+        "fix_available": false,
+        "also_at": [
+          {
+            "file": "src/services/order-orchestrator.ts",
+            "line_start": 11,
+            "line_end": 11
+          },
+          {
+            "file": "src/services/order-orchestrator.ts",
+            "line_start": 17,
+            "line_end": 17
+          },
+          {
+            "file": "src/services/order-orchestrator.ts",
+            "line_start": 4,
+            "line_end": 33
+          }
+        ]
       },
       {
         "type": "cascade-failure",
@@ -29,10 +46,37 @@
         "location": {
           "file": "src/services/order-orchestrator.ts",
           "line_start": 6,
-          "line_end": 27
+          "line_end": 6
         },
         "description": "No timeout configuration on any HTTP call. If any downstream service hangs (e.g., inventory-service under load), the entire order request blocks indefinitely, consuming a thread/connection and eventually exhausting the orchestrator's connection pool, cascading the hang to all callers.",
-        "fix_available": false
+        "fix_available": false,
+        "also_at": [
+          {
+            "file": "src/services/order-orchestrator.ts",
+            "line_start": 11,
+            "line_end": 11
+          },
+          {
+            "file": "src/services/order-orchestrator.ts",
+            "line_start": 17,
+            "line_end": 17
+          },
+          {
+            "file": "src/services/order-orchestrator.ts",
+            "line_start": 24,
+            "line_end": 24
+          },
+          {
+            "file": "src/services/order-orchestrator.ts",
+            "line_start": 4,
+            "line_end": 4
+          },
+          {
+            "file": "src/services/order-orchestrator.ts",
+            "line_start": 6,
+            "line_end": 27
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -42,6 +86,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-25",
-    "verified_by": ["aqb-team", "domain-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "domain-reviewer"
+    ]
   }
 }

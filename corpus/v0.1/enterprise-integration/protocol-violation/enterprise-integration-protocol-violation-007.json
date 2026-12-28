@@ -21,7 +21,14 @@
           "line_end": 60
         },
         "description": "The carrier signs `<t>.<request body>` as transmitted, but the handler computes the HMAC over JSON.stringify(req.body), a re-serialisation of the body that express.json() has already parsed. Whitespace, key order, number formatting and escaped characters are not preserved by parse and stringify, so the digest differs for any delivery that is not byte-identical to Node's compact output. Genuine events are refused with 401 and the carrier retries and eventually gives up. The signature has to be checked against the raw request bytes.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/webhooks/carrier-webhook.ts",
+            "line_start": 48,
+            "line_end": 48
+          }
+        ]
       }
     ],
     "false_positives": []

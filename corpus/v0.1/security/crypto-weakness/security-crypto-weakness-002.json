@@ -18,10 +18,22 @@
         "location": {
           "file": "src/main/java/com/acme/crypto/TokenEncryptor.java",
           "line_start": 18,
-          "line_end": 21
+          "line_end": 18
         },
         "description": "Static IV (initialization vector) reused for every AES-GCM encryption. GCM mode requires a unique nonce for each encryption with the same key; nonce reuse enables full plaintext recovery and authentication key extraction. This is a subtle but catastrophic cryptographic failure",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/main/java/com/acme/crypto/TokenEncryptor.java",
+            "line_start": 31,
+            "line_end": 31
+          },
+          {
+            "file": "src/main/java/com/acme/crypto/TokenEncryptor.java",
+            "line_start": 18,
+            "line_end": 21
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -31,6 +43,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-09",
-    "verified_by": ["aqb-team", "security-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "security-reviewer"
+    ]
   }
 }

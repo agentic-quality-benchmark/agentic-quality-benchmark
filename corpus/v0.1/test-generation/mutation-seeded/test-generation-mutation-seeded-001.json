@@ -17,44 +17,77 @@
         "severity": "high",
         "location": {
           "file": "src/pricing/discount.py",
-          "line_start": 43,
-          "line_end": 47
+          "line_start": 44,
+          "line_end": 44
         },
         "description": "Mutating '>=' to '>' in 'quantity >= tier.min_quantity' (line 43) would survive — no test exercises the exact boundary where quantity equals min_quantity (e.g., quantity=10 for the 5% tier)",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/pricing/discount.py",
+            "line_start": 43,
+            "line_end": 47
+          }
+        ]
       },
       {
         "type": "mutation-seeded",
         "severity": "high",
         "location": {
           "file": "src/pricing/discount.py",
-          "line_start": 43,
-          "line_end": 47
+          "line_start": 45,
+          "line_end": 45
         },
         "description": "Mutating '<=' to '<' in 'quantity <= tier.max_quantity' (line 44) would survive — no test exercises the exact upper boundary (e.g., quantity=49 for the 5% tier)",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/pricing/discount.py",
+            "line_start": 43,
+            "line_end": 47
+          }
+        ]
       },
       {
         "type": "mutation-seeded",
         "severity": "medium",
         "location": {
           "file": "src/pricing/discount.py",
-          "line_start": 38,
+          "line_start": 39,
           "line_end": 39
         },
         "description": "Mutating '<= 0' to '< 0' in the early return guard (line 38) would survive — no test confirms that quantity=0 returns Decimal('0')",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/pricing/discount.py",
+            "line_start": 38,
+            "line_end": 39
+          }
+        ]
       },
       {
         "type": "mutation-seeded",
         "severity": "medium",
         "location": {
           "file": "src/pricing/discount.py",
-          "line_start": 55,
-          "line_end": 55
+          "line_start": 59,
+          "line_end": 59
         },
         "description": "Mutating '>=' to '>' in is_eligible_for_free_shipping() would survive — no test for total exactly equal to threshold",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/pricing/discount.py",
+            "line_start": 57,
+            "line_end": 57
+          },
+          {
+            "file": "src/pricing/discount.py",
+            "line_start": 55,
+            "line_end": 55
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -64,6 +97,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-20",
-    "verified_by": ["aqb-team", "test-gen-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "test-gen-reviewer"
+    ]
   }
 }

@@ -22,10 +22,27 @@
         "location": {
           "file": "src/sliding_window.rs",
           "line_start": 35,
-          "line_end": 36
+          "line_end": 35
         },
         "description": "No test makes a call exactly window_ms after an earlier one. The documented rule is that a call stops counting once it is window_ms old, but in the tests the oldest counted call is at most 900 ms or at least 1_200 ms old when the next one arrives, never exactly 1_000 ms or 999 ms. Replacing `>=` with `>` would keep a caller locked out one millisecond too long and all tests would still pass.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "tests/sliding_window_test.rs",
+            "line_start": 50,
+            "line_end": 50
+          },
+          {
+            "file": "tests/sliding_window_test.rs",
+            "line_start": 44,
+            "line_end": 44
+          },
+          {
+            "file": "src/sliding_window.rs",
+            "line_start": 35,
+            "line_end": 36
+          }
+        ]
       }
     ],
     "false_positives": []

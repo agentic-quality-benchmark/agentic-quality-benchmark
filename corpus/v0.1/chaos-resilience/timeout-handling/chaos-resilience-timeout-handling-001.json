@@ -17,11 +17,18 @@
         "severity": "high",
         "location": {
           "file": "internal/gateway/api_gateway.go",
-          "line_start": 14,
-          "line_end": 16
+          "line_start": 15,
+          "line_end": 15
         },
         "description": "HTTP client is created with zero timeout (http.Client{}). The default Go HTTP client has no timeout, meaning requests can block indefinitely if a downstream service hangs, eventually exhausting goroutines and file descriptors.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "internal/gateway/api_gateway.go",
+            "line_start": 14,
+            "line_end": 16
+          }
+        ]
       },
       {
         "type": "timeout-handling",
@@ -29,10 +36,27 @@
         "location": {
           "file": "internal/gateway/api_gateway.go",
           "line_start": 19,
-          "line_end": 46
+          "line_end": 19
         },
         "description": "The FetchUserProfile function does not accept or use a context.Context parameter. Without context propagation, there is no way for callers to enforce request-scoped deadlines or cancel in-flight requests when the parent context is done.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "internal/gateway/api_gateway.go",
+            "line_start": 20,
+            "line_end": 20
+          },
+          {
+            "file": "internal/gateway/api_gateway.go",
+            "line_start": 35,
+            "line_end": 35
+          },
+          {
+            "file": "internal/gateway/api_gateway.go",
+            "line_start": 19,
+            "line_end": 46
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -42,6 +66,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-25",
-    "verified_by": ["aqb-team", "domain-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "domain-reviewer"
+    ]
   }
 }

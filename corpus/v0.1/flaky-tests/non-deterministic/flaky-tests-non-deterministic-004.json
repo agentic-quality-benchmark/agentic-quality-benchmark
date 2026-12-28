@@ -21,11 +21,23 @@
         "severity": "high",
         "location": {
           "file": "tests/tickets/test_tagging.py",
-          "line_start": 17,
+          "line_start": 18,
           "line_end": 18
         },
         "description": "distinct_tags builds its result with list() over a set of strings and documents that the order is unspecified, yet the test compares it with a list in one fixed order. String hashes are randomised per interpreter process (PYTHONHASHSEED), so the iteration order of the set changes between runs and the test passes only when the three tags happen to come out in that order. The assertion should compare sorted lists or sets.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "app/tickets/tagging.py",
+            "line_start": 20,
+            "line_end": 20
+          },
+          {
+            "file": "tests/tickets/test_tagging.py",
+            "line_start": 17,
+            "line_end": 18
+          }
+        ]
       }
     ],
     "false_positives": []

@@ -17,22 +17,71 @@
         "severity": "critical",
         "location": {
           "file": "src/grid/ColumnPanel.tsx",
-          "line_start": 33,
-          "line_end": 45
+          "line_start": 34,
+          "line_end": 34
         },
         "description": "The panel moves focus into itself on mount and its keydown handler wraps Tab from the last control to the first and Shift+Tab from the first to the last, so focus cannot leave the panel. Nothing lets a keyboard user end that state: the handler ignores Escape, there is no close button among the controls, and onClose is called only from the document mousedown listener. Once the panel opens, a keyboard user cycles through the checkboxes and the Show all button and can never return to the grid behind it. WCAG 2.1.2 requires a keyboard way out of any component that takes focus.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/grid/ColumnPanel.tsx",
+            "line_start": 26,
+            "line_end": 26
+          },
+          {
+            "file": "src/grid/ColumnPanel.tsx",
+            "line_start": 29,
+            "line_end": 29
+          },
+          {
+            "file": "src/grid/ColumnPanel.tsx",
+            "line_start": 50,
+            "line_end": 50
+          },
+          {
+            "file": "src/grid/ColumnPanel.tsx",
+            "line_start": 33,
+            "line_end": 45
+          },
+          {
+            "file": "src/grid/ColumnPanel.tsx",
+            "line_start": 40,
+            "line_end": 40
+          },
+          {
+            "file": "src/grid/ColumnPanel.tsx",
+            "line_start": 43,
+            "line_end": 43
+          }
+        ]
       },
       {
         "type": "WCAG-2.1.1",
         "severity": "high",
         "location": {
           "file": "src/grid/ColumnPanel.tsx",
-          "line_start": 24,
-          "line_end": 29
+          "line_start": 26,
+          "line_end": 26
         },
         "description": "Closing the panel is available only through a pointer: onClose is invoked solely by the document mousedown listener when the user clicks outside the panel. There is no keyboard equivalent (no Escape handling and no close button), so the dismiss function cannot be operated from the keyboard, which WCAG 2.1.1 requires for all functionality.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/grid/ColumnPanel.tsx",
+            "line_start": 29,
+            "line_end": 29
+          },
+          {
+            "file": "src/grid/ColumnPanel.tsx",
+            "line_start": 24,
+            "line_end": 29
+          },
+          {
+            "file": "src/grid/ColumnPanel.tsx",
+            "line_start": 34,
+            "line_end": 34
+          }
+        ]
       }
     ],
     "false_positives": []

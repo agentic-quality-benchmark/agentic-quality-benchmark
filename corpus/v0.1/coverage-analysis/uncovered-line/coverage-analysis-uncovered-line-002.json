@@ -22,10 +22,17 @@
         "location": {
           "file": "src/main/java/com/app/CsvParser.java",
           "line_start": 30,
-          "line_end": 32
+          "line_end": 30
         },
         "description": "Escaped quote handling in parseLine() never exercised — no test provides CSV input with escaped double-quotes",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/main/java/com/app/CsvParser.java",
+            "line_start": 30,
+            "line_end": 32
+          }
+        ]
       },
       {
         "type": "uncovered-line",
@@ -33,10 +40,17 @@
         "location": {
           "file": "src/main/java/com/app/CsvParser.java",
           "line_start": 47,
-          "line_end": 59
+          "line_end": 47
         },
         "description": "Method toCsv() is never called in tests — the entire CSV serialization path is untested",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/main/java/com/app/CsvParser.java",
+            "line_start": 47,
+            "line_end": 59
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -46,6 +60,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-20",
-    "verified_by": ["aqb-team", "domain-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "domain-reviewer"
+    ]
   }
 }

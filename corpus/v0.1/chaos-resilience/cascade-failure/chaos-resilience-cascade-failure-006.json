@@ -22,10 +22,32 @@
         "location": {
           "file": "src/geocoding/geocode-service.ts",
           "line_start": 41,
-          "line_end": 53
+          "line_end": 41
         },
         "description": "resolve() retries lookup() up to four times, and lookup() calls fetchJsonWithRetry, which already makes four attempts for the same network errors and 429/502/503/504 answers. The two layers multiply: one address lookup sends up to 16 requests to the geocoding provider while it is failing or rate limiting, instead of the four the HTTP helper was configured for, which prolongs the overload and the time a caller waits. Retrying belongs in one layer only; the outer loop should be removed or the helper called with attempts: 1.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/geocoding/geocode-service.ts",
+            "line_start": 44,
+            "line_end": 44
+          },
+          {
+            "file": "src/geocoding/geocode-service.ts",
+            "line_start": 65,
+            "line_end": 65
+          },
+          {
+            "file": "src/geocoding/geocode-service.ts",
+            "line_start": 17,
+            "line_end": 17
+          },
+          {
+            "file": "src/geocoding/geocode-service.ts",
+            "line_start": 41,
+            "line_end": 53
+          }
+        ]
       }
     ],
     "false_positives": []

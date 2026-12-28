@@ -17,44 +17,72 @@
         "severity": "high",
         "location": {
           "file": "src/scheduling/rate_limiter.py",
-          "line_start": 51,
-          "line_end": 51
+          "line_start": 54,
+          "line_end": 54
         },
         "description": "Mutating '>=' to '>' in 'self._tokens >= tokens' would reject requests when tokens exactly equals available — no test for consuming exactly all remaining tokens",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/scheduling/rate_limiter.py",
+            "line_start": 51,
+            "line_end": 51
+          }
+        ]
       },
       {
         "type": "mutation-seeded",
         "severity": "high",
         "location": {
           "file": "src/scheduling/rate_limiter.py",
-          "line_start": 36,
-          "line_end": 36
+          "line_start": 37,
+          "line_end": 37
         },
         "description": "Mutating 'min(self._capacity, ...)' to just 'self._tokens + new_tokens' in _refill() would remove the capacity cap — no test verifies that tokens never exceed capacity after a long idle period",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/scheduling/rate_limiter.py",
+            "line_start": 36,
+            "line_end": 36
+          }
+        ]
       },
       {
         "type": "mutation-seeded",
         "severity": "medium",
         "location": {
           "file": "src/scheduling/rate_limiter.py",
-          "line_start": 67,
-          "line_end": 67
+          "line_start": 69,
+          "line_end": 69
         },
         "description": "Mutating '>' to '>=' in 'tokens > self._capacity' guard of wait_and_consume() would reject requests for exactly capacity tokens — no test for consuming tokens equal to full capacity",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/scheduling/rate_limiter.py",
+            "line_start": 67,
+            "line_end": 67
+          }
+        ]
       },
       {
         "type": "mutation-seeded",
         "severity": "medium",
         "location": {
           "file": "src/scheduling/rate_limiter.py",
-          "line_start": 52,
-          "line_end": 52
+          "line_start": 56,
+          "line_end": 56
         },
         "description": "Negating the return value 'return True' to 'return False' in the success branch of consume() would survive if tests only check boolean truthiness rather than exact return values",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/scheduling/rate_limiter.py",
+            "line_start": 52,
+            "line_end": 52
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -64,6 +92,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-20",
-    "verified_by": ["aqb-team", "test-gen-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "test-gen-reviewer"
+    ]
   }
 }

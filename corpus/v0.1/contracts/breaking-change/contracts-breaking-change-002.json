@@ -25,7 +25,19 @@
           "line_end": 11
         },
         "description": "Field 'price' (float64) was replaced with 'price_cents' (int). This changes both the field name and the semantic meaning (dollars to cents). Consumers parsing the JSON 'price' field will get no data and those not handling the new 'price_cents' field will use a zero value.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "api/v2/handler.go",
+            "line_start": 20,
+            "line_end": 20
+          },
+          {
+            "file": "api/v1/handler.go",
+            "line_start": 11,
+            "line_end": 11
+          }
+        ]
       },
       {
         "type": "breaking-change",
@@ -36,7 +48,19 @@
           "line_end": 13
         },
         "description": "Boolean field 'in_stock' was removed and replaced with integer 'inventory'. Consumers relying on the boolean in_stock field for display logic or conditional rendering will break.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "api/v2/handler.go",
+            "line_start": 22,
+            "line_end": 22
+          },
+          {
+            "file": "api/v1/handler.go",
+            "line_start": 13,
+            "line_end": 13
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -46,6 +70,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-25",
-    "verified_by": ["aqb-team", "domain-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "domain-reviewer"
+    ]
   }
 }

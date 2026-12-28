@@ -21,11 +21,23 @@
         "severity": "high",
         "location": {
           "file": "src/main/java/com/acme/fx/ExchangeRateCache.java",
-          "line_start": 30,
+          "line_start": 37,
           "line_end": 37
         },
         "description": "rate() is synchronized on the cache instance and calls provider.fetch(pair) while it holds that monitor. The provider makes an HTTP request with a 3 second timeout, so whenever any currency pair is missing or expired, every other thread calling rate() is blocked until the request finishes, including threads that only need a fresh entry for a different pair. Threads waiting for the same expired pair then fetch it again one after another when the upstream call fails. Under load a slow rates API turns every checkout thread into a queue behind one remote call. The remote call should run outside the shared lock, for example with a ConcurrentHashMap and a per-key load.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/main/java/com/acme/fx/ExchangeRateCache.java",
+            "line_start": 30,
+            "line_end": 30
+          },
+          {
+            "file": "src/main/java/com/acme/fx/ExchangeRateCache.java",
+            "line_start": 30,
+            "line_end": 37
+          }
+        ]
       }
     ],
     "false_positives": []

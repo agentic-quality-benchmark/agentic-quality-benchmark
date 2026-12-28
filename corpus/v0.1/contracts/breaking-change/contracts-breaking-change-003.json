@@ -25,7 +25,19 @@
           "line_end": 51
         },
         "description": "The list endpoint's response body changed shape: v1 returns a bare JSON array of shipments, v2 returns an object { data, nextCursor } that wraps the array. A v1 consumer that iterates or indexes the response as an array gets an object instead, so its loops yield nothing or throw. The other v2 changes (optional limit and cursor parameters, optional estimatedDelivery field) are additive.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/routes/v2/shipments.ts",
+            "line_start": 38,
+            "line_end": 38
+          },
+          {
+            "file": "src/routes/v1/shipments.ts",
+            "line_start": 38,
+            "line_end": 38
+          }
+        ]
       }
     ],
     "false_positives": []

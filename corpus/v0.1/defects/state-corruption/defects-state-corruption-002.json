@@ -21,18 +21,42 @@
           "line_end": 20
         },
         "description": "Mutable default shared across all sessions. The DEFAULT_PERMISSIONS list on line 10 is used as the factory value for the permissions field. Because the lambda 'lambda: DEFAULT_PERMISSIONS' returns the same list object each time (not a copy), all sessions that do not override permissions share the same list. Calling grant_permission() on one session mutates the permissions of every other session that used the default, including future sessions. This is a subtle Python mutable default argument trap at the dataclass level",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "services/session_manager.py",
+            "line_start": 10,
+            "line_end": 10
+          },
+          {
+            "file": "services/session_manager.py",
+            "line_start": 72,
+            "line_end": 72
+          }
+        ]
       },
       {
         "type": "state-corruption",
         "severity": "medium",
         "location": {
           "file": "services/session_manager.py",
-          "line_start": 105,
-          "line_end": 115
+          "line_start": 113,
+          "line_end": 113
         },
         "description": "cleanup_expired() removes sessions from self._sessions on line 113 but does not remove the corresponding session IDs from self._user_sessions. Over time, _user_sessions accumulates stale session IDs that point to deleted sessions. This causes get_user_sessions() to iterate over an ever-growing list of dead references, degrading performance and causing incorrect count reporting",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "services/session_manager.py",
+            "line_start": 105,
+            "line_end": 105
+          },
+          {
+            "file": "services/session_manager.py",
+            "line_start": 105,
+            "line_end": 115
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -42,6 +66,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-09",
-    "verified_by": ["aqb-team", "defects-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "defects-reviewer"
+    ]
   }
 }

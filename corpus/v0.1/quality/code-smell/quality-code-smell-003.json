@@ -18,32 +18,68 @@
         "location": {
           "file": "src/main/java/com/example/analytics/MetricsCollector.java",
           "line_start": 18,
-          "line_end": 26
+          "line_end": 18
         },
         "description": "Long parameter list: recordLatency takes 8 parameters including 6 string dimensions that always travel together. These should be encapsulated in a MetricDimensions value object.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/main/java/com/example/analytics/MetricsCollector.java",
+            "line_start": 28,
+            "line_end": 28
+          },
+          {
+            "file": "src/main/java/com/example/analytics/MetricsCollector.java",
+            "line_start": 18,
+            "line_end": 26
+          }
+        ]
       },
       {
         "type": "code-smell",
         "severity": "low",
         "location": {
           "file": "src/main/java/com/example/analytics/MetricsCollector.java",
-          "line_start": 38,
-          "line_end": 46
+          "line_start": 37,
+          "line_end": 37
         },
         "description": "Data clump: same 6 string parameters (service, endpoint, method, region, version, environment) repeated in recordThroughput, identical to recordLatency.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/main/java/com/example/analytics/MetricsCollector.java",
+            "line_start": 47,
+            "line_end": 47
+          },
+          {
+            "file": "src/main/java/com/example/analytics/MetricsCollector.java",
+            "line_start": 38,
+            "line_end": 46
+          }
+        ]
       },
       {
         "type": "code-smell",
         "severity": "low",
         "location": {
           "file": "src/main/java/com/example/analytics/MetricsCollector.java",
-          "line_start": 53,
-          "line_end": 60
+          "line_start": 52,
+          "line_end": 52
         },
         "description": "Data clump: same 6 string parameters repeated a third time in getReport. The repeated key construction pattern across all methods confirms the need for a MetricDimensions class.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/main/java/com/example/analytics/MetricsCollector.java",
+            "line_start": 60,
+            "line_end": 60
+          },
+          {
+            "file": "src/main/java/com/example/analytics/MetricsCollector.java",
+            "line_start": 53,
+            "line_end": 60
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -53,6 +89,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-20",
-    "verified_by": ["aqb-team", "quality-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "quality-reviewer"
+    ]
   }
 }

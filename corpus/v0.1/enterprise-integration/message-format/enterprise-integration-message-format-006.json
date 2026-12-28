@@ -18,10 +18,17 @@
         "location": {
           "file": "src/edi/purchase_order.rs",
           "line_start": 79,
-          "line_end": 80
+          "line_end": 79
         },
         "description": "SE01 must hold the number of segments in the transaction set including the ST and SE segments themselves. The encoder writes only the count of segments between them (BEG, N1, the PO1 lines and CTT), so the value is two too low. The trading partner's translator finds that the segment count does not match and rejects the transaction set in its functional acknowledgement.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/edi/purchase_order.rs",
+            "line_start": 79,
+            "line_end": 80
+          }
+        ]
       }
     ],
     "false_positives": []

@@ -17,11 +17,23 @@
         "severity": "high",
         "location": {
           "file": "src/handlers/teams.rs",
-          "line_start": 27,
-          "line_end": 33
+          "line_start": 28,
+          "line_end": 28
         },
         "description": "For every team returned by the first query the loop awaits two more queries, one counting team_members and one counting open tickets. An organisation with N teams costs 1 + 2N sequential round trips to the database for one page load, so the response time grows linearly with the number of teams. Both counts can be computed for all teams at once, with GROUP BY team_id queries filtered by the organisation or with joins in the first query.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/handlers/teams.rs",
+            "line_start": 33,
+            "line_end": 33
+          },
+          {
+            "file": "src/handlers/teams.rs",
+            "line_start": 27,
+            "line_end": 33
+          }
+        ]
       }
     ],
     "false_positives": []

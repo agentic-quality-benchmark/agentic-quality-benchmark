@@ -17,11 +17,18 @@
         "severity": "high",
         "location": {
           "file": "internal/http/client.go",
-          "line_start": 44,
-          "line_end": 46
+          "line_start": 45,
+          "line_end": 45
         },
         "description": "Response body is not closed when the status code is not 200. The error return on line 46 exits without calling resp.Body.Close(), leaking the HTTP connection. In Go, the response body must always be closed when the response is non-nil, regardless of status code, to allow connection reuse",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "internal/http/client.go",
+            "line_start": 44,
+            "line_end": 46
+          }
+        ]
       },
       {
         "type": "resource-leak",
@@ -42,6 +49,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-09",
-    "verified_by": ["aqb-team", "defects-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "defects-reviewer"
+    ]
   }
 }

@@ -29,7 +29,19 @@
           "line_end": 24
         },
         "description": "The drawer slides in with a 250ms transform transition, and its `visibility` switches to visible at the start of that transition, so `toBeVisible()` passes while the panel is still off to the right. The test then takes one raw `page.screenshot()` and compares it with `toMatchSnapshot`. Unlike `toHaveScreenshot`, that path neither disables CSS transitions nor waits for two consecutive stable frames, so the image captures the drawer at an arbitrary point of its slide and differs from the baseline from run to run. Use `await expect(page).toHaveScreenshot('catalog-filters-open.png')` as the closed-state test does, or pass `animations: 'disabled'` to the screenshot.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "tests/visual/catalog-filters.spec.ts",
+            "line_start": 22,
+            "line_end": 22
+          },
+          {
+            "file": "src/components/filter-drawer.css",
+            "line_start": 14,
+            "line_end": 14
+          }
+        ]
       }
     ],
     "false_positives": []

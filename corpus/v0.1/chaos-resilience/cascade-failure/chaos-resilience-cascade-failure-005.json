@@ -17,11 +17,28 @@
         "severity": "high",
         "location": {
           "file": "internal/health/handler.go",
-          "line_start": 45,
-          "line_end": 48
+          "line_start": 46,
+          "line_end": 46
         },
         "description": "The liveness probe pings the database and the ledger service and answers 503 when either fails. A failing liveness probe makes the kubelet restart the container, so an outage or slowdown of a shared dependency restarts every replica at once, repeatedly, although restarting cannot repair the dependency. In-flight requests are killed, the pods end in crash-loop backoff and the service stays down after the dependency has recovered. Liveness should only report on the process itself; dependency checks belong to the readiness probe.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "internal/health/handler.go",
+            "line_start": 48,
+            "line_end": 48
+          },
+          {
+            "file": "internal/health/handler.go",
+            "line_start": 35,
+            "line_end": 35
+          },
+          {
+            "file": "internal/health/handler.go",
+            "line_start": 45,
+            "line_end": 48
+          }
+        ]
       }
     ],
     "false_positives": []

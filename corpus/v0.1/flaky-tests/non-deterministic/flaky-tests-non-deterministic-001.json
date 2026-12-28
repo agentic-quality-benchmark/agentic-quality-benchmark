@@ -17,22 +17,61 @@
         "severity": "high",
         "location": {
           "file": "tests/test_user_service.py",
-          "line_start": 30,
+          "line_start": 38,
           "line_end": 38
         },
         "description": "test_random_sample_selection seeds the random number generator with time.time_ns() making results non-deterministic, then asserts specific items (User0, User99) exist in a random 10% sample. This test will fail ~81% of the time for each assertion since the probability of a specific user being selected is only 10%.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "tests/test_user_service.py",
+            "line_start": 32,
+            "line_end": 32
+          },
+          {
+            "file": "tests/test_user_service.py",
+            "line_start": 35,
+            "line_end": 35
+          },
+          {
+            "file": "tests/test_user_service.py",
+            "line_start": 30,
+            "line_end": 30
+          },
+          {
+            "file": "tests/test_user_service.py",
+            "line_start": 30,
+            "line_end": 38
+          }
+        ]
       },
       {
         "type": "non-deterministic",
         "severity": "medium",
         "location": {
           "file": "tests/test_user_service.py",
-          "line_start": 40,
+          "line_start": 46,
           "line_end": 46
         },
         "description": "test_timestamp_format calls datetime.now() independently from the service's get_current_timestamp(). If the test runs near midnight or on a second boundary, the service's timestamp and the test's expected_date may differ, causing the assertion to fail intermittently.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "tests/test_user_service.py",
+            "line_start": 44,
+            "line_end": 44
+          },
+          {
+            "file": "tests/test_user_service.py",
+            "line_start": 41,
+            "line_end": 41
+          },
+          {
+            "file": "tests/test_user_service.py",
+            "line_start": 40,
+            "line_end": 46
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -42,6 +81,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-25",
-    "verified_by": ["aqb-team", "domain-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "domain-reviewer"
+    ]
   }
 }

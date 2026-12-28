@@ -17,11 +17,38 @@
         "severity": "medium",
         "location": {
           "file": "src/metrics.rs",
-          "line_start": 48,
+          "line_start": 54,
           "line_end": 54
         },
         "description": "All tests share the process-wide COUNTERS static, and the test harness runs them on parallel threads in one process. snapshot_lists_counters_by_name expects the snapshot to hold only the two counters it incremented, but increment_returns_the_running_total and counters_are_tracked_separately add \"http.requests\" and \"db.timeouts\" to the same map. The assertion holds only if this test finishes before the others start, or is run alone.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/metrics.rs",
+            "line_start": 48,
+            "line_end": 48
+          },
+          {
+            "file": "src/metrics.rs",
+            "line_start": 4,
+            "line_end": 4
+          },
+          {
+            "file": "src/metrics.rs",
+            "line_start": 37,
+            "line_end": 37
+          },
+          {
+            "file": "src/metrics.rs",
+            "line_start": 59,
+            "line_end": 59
+          },
+          {
+            "file": "src/metrics.rs",
+            "line_start": 48,
+            "line_end": 54
+          }
+        ]
       }
     ],
     "false_positives": []

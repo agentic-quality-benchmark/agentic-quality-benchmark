@@ -21,22 +21,28 @@
         "severity": "high",
         "location": {
           "file": "tests/visual/overview.spec.ts",
-          "line_start": 26,
+          "line_start": 28,
           "line_end": 28
         },
         "description": "The test stubs only `/api/metrics/summary`. Overview also fetches `/api/activity/recent?limit=8`, which is not routed, so the Recent activity list is filled with whatever the backend behind baseURL returns at the time of the run. The full-page screenshot includes that list and does not mask it, so the comparison with the approved image fails whenever the activity feed has changed (different text and a different number of rows), without any change to the UI. Fulfil the activity request with fixed data as well, or mask the list.",
-        "fix_available": true
-      },
-      {
-        "type": "screenshot-mismatch",
-        "severity": "high",
-        "location": {
-          "file": "tests/visual/overview.spec.ts",
-          "line_start": 11,
-          "line_end": 11
-        },
-        "description": "The other end of the same defect as the unmasked full-page screenshot: beforeEach routes only `/api/metrics/summary`. Overview also requests `/api/activity/recent?limit=8`, and with no route for it that request goes to the backend behind baseURL, so the Recent activity list captured by the screenshot test holds whatever the feed returns at the time of the run. The image then differs from the approved one whenever the feed has changed, with no UI change. A second `page.route` that fulfils the activity request with fixed data belongs here.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "tests/visual/overview.spec.ts",
+            "line_start": 11,
+            "line_end": 11
+          },
+          {
+            "file": "src/pages/Overview.tsx",
+            "line_start": 36,
+            "line_end": 36
+          },
+          {
+            "file": "tests/visual/overview.spec.ts",
+            "line_start": 26,
+            "line_end": 28
+          }
+        ]
       }
     ],
     "false_positives": []

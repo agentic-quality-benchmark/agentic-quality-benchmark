@@ -22,21 +22,32 @@
         "location": {
           "file": "web/css/orders.css",
           "line_start": 46,
-          "line_end": 48
+          "line_end": 46
         },
         "description": "The highlighted (is-current) row gets a #1e3a8a background and white text, but the order link inside it keeps the colour set by '.orders a' (#1d4ed8), because a colour set on the row does not override a rule that targets the link itself. The link text PO-20419 is therefore #1d4ed8 on #1e3a8a, a contrast ratio of 1.55:1 against the 4.5:1 WCAG 1.4.3 requires for normal-size text (1rem, weight 600). The order number in the highlighted row is close to invisible; that row needs its own link colour.",
-        "fix_available": true
-      },
-      {
-        "type": "WCAG-1.4.3",
-        "severity": "high",
-        "location": {
-          "file": "web/css/orders.css",
-          "line_start": 37,
-          "line_end": 37
-        },
-        "description": "The other end of the same defect as the .is-current row rule: '.orders a' sets the link colour to #1d4ed8 for every row, and nothing overrides it for a link inside the highlighted row, since the white text colour set on the row does not reach an element that has its own colour rule. The order link PO-20419 is therefore #1d4ed8 on the row's #1e3a8a background, 1.55:1 against the 4.5:1 WCAG 1.4.3 requires for normal-size text. A '.orders tbody tr.is-current a' rule with a light colour is needed.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "web/css/orders.css",
+            "line_start": 48,
+            "line_end": 48
+          },
+          {
+            "file": "web/orders.html",
+            "line_start": 30,
+            "line_end": 30
+          },
+          {
+            "file": "web/css/orders.css",
+            "line_start": 46,
+            "line_end": 48
+          },
+          {
+            "file": "web/css/orders.css",
+            "line_start": 37,
+            "line_end": 37
+          }
+        ]
       }
     ],
     "false_positives": []

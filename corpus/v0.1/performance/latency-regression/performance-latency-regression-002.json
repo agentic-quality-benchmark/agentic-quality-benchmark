@@ -17,11 +17,18 @@
         "severity": "medium",
         "location": {
           "file": "src/shipping/quote-service.ts",
-          "line_start": 46,
-          "line_end": 48
+          "line_start": 47,
+          "line_end": 47
         },
         "description": "The carriers are queried one after another: each iteration awaits quotesFrom() before the next carrier is asked, although the requests are independent of each other. The response time of cheapestQuotes is therefore the sum of all carrier response times, and each slow or unreachable carrier adds up to the 2.5 s timeout, so the latency grows with every carrier that is configured. Starting all requests together (Promise.all over quotesFrom, which already converts failures to an empty list) bounds the wait by the slowest carrier.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/shipping/quote-service.ts",
+            "line_start": 46,
+            "line_end": 48
+          }
+        ]
       }
     ],
     "false_positives": []

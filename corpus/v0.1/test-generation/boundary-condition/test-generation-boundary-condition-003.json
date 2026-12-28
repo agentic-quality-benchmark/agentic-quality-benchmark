@@ -18,43 +18,101 @@
         "location": {
           "file": "src/memory/ring-buffer.ts",
           "line_start": 19,
-          "line_end": 29
+          "line_end": 19
         },
         "description": "write() lacks test for buffer with capacity=1 — write/read/overwrite cycle on a single-element buffer exercises all pointer wraparound paths simultaneously",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/memory/ring-buffer.ts",
+            "line_start": 21,
+            "line_end": 21
+          },
+          {
+            "file": "src/memory/ring-buffer.ts",
+            "line_start": 25,
+            "line_end": 25
+          },
+          {
+            "file": "src/memory/ring-buffer.ts",
+            "line_start": 19,
+            "line_end": 29
+          }
+        ]
       },
       {
         "type": "boundary-condition",
         "severity": "high",
         "location": {
           "file": "src/memory/ring-buffer.ts",
-          "line_start": 19,
-          "line_end": 29
+          "line_start": 23,
+          "line_end": 23
         },
         "description": "write() lacks test for writing exactly capacity elements then writing one more — needs to verify the overwrite correctly advances tail and that read() returns the second element (not the first, which was overwritten)",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/memory/ring-buffer.ts",
+            "line_start": 25,
+            "line_end": 25
+          },
+          {
+            "file": "src/memory/ring-buffer.ts",
+            "line_start": 19,
+            "line_end": 19
+          },
+          {
+            "file": "src/memory/ring-buffer.ts",
+            "line_start": 19,
+            "line_end": 29
+          }
+        ]
       },
       {
         "type": "boundary-condition",
         "severity": "high",
         "location": {
           "file": "src/memory/ring-buffer.ts",
-          "line_start": 51,
-          "line_end": 56
+          "line_start": 52,
+          "line_end": 52
         },
         "description": "drain() lacks test for draining a full buffer after wraparound — when head has wrapped past tail, the iteration order must still be oldest-to-newest",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/memory/ring-buffer.ts",
+            "line_start": 55,
+            "line_end": 55
+          },
+          {
+            "file": "src/memory/ring-buffer.ts",
+            "line_start": 51,
+            "line_end": 56
+          }
+        ]
       },
       {
         "type": "boundary-condition",
         "severity": "medium",
         "location": {
           "file": "src/memory/ring-buffer.ts",
-          "line_start": 31,
-          "line_end": 40
+          "line_start": 32,
+          "line_end": 32
         },
         "description": "read() lacks test for alternating write/read at capacity boundary — writing capacity items, reading one, writing one more, then reading all should preserve FIFO order",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/memory/ring-buffer.ts",
+            "line_start": 38,
+            "line_end": 38
+          },
+          {
+            "file": "src/memory/ring-buffer.ts",
+            "line_start": 31,
+            "line_end": 40
+          }
+        ]
       },
       {
         "type": "boundary-condition",
@@ -62,10 +120,22 @@
         "location": {
           "file": "src/memory/ring-buffer.ts",
           "line_start": 11,
-          "line_end": 15
+          "line_end": 11
         },
         "description": "Constructor lacks test for capacity values at the integer boundary: Number.MAX_SAFE_INTEGER (may cause memory allocation failure) and non-integer positive values like 3.5 (should be rejected)",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/memory/ring-buffer.ts",
+            "line_start": 12,
+            "line_end": 12
+          },
+          {
+            "file": "src/memory/ring-buffer.ts",
+            "line_start": 11,
+            "line_end": 15
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -75,6 +145,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-20",
-    "verified_by": ["aqb-team", "test-gen-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "test-gen-reviewer"
+    ]
   }
 }

@@ -21,7 +21,24 @@
           "line_end": 36
         },
         "description": "REQ-SUB-003 suspends a subscription only when the third retry fails, which REQ-SUB-002 schedules 7 days after the failed charge, and forbids any earlier suspension. REQ-SUB-004 tells the customer the suspension date is 5 days after the failed charge. The banner therefore announces a date two days before the suspension can happen, and on that date a retry is still outstanding.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "specs/subscription-billing.md",
+            "line_start": 25,
+            "line_end": 25
+          },
+          {
+            "file": "specs/subscription-billing.md",
+            "line_start": 30,
+            "line_end": 30
+          },
+          {
+            "file": "specs/subscription-billing.md",
+            "line_start": 31,
+            "line_end": 31
+          }
+        ]
       },
       {
         "type": "inconsistency",
@@ -32,7 +49,19 @@
           "line_end": 53
         },
         "description": "REQ-SUB-006 pays refunds of up to EUR 500.00 without approval, but REQ-SUB-007 requires the record of every refund above EUR 200.00 to name the finance officer who approved it. For a refund between EUR 200.01 and EUR 500.00 no approval exists, so the two requirements cannot both be met: the approval threshold is EUR 500.00 in one and EUR 200.00 in the other.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "specs/subscription-billing.md",
+            "line_start": 47,
+            "line_end": 47
+          },
+          {
+            "file": "specs/subscription-billing.md",
+            "line_start": 48,
+            "line_end": 48
+          }
+        ]
       }
     ],
     "false_positives": []

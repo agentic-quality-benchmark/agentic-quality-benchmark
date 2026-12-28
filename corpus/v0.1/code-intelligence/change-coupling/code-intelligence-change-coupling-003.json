@@ -29,7 +29,19 @@
           "line_end": 29
         },
         "description": "The loader discards the header line and unpacks each row by position, so it carries its own copy of the column order that snapshot_writer.COLUMNS defines; the two must be edited together and nothing connects them. They have already diverged: the writer emits ... on_hand, reserved, reorder_point ... and the loader reads the fourth column as reorder_point and the fifth as reserved. Both are integers, so nothing fails; every StockRecord has the two values swapped, and the planner computes available stock and the reorder trigger from the wrong numbers and proposes wrong purchase quantities. The loader should read by column name (csv.DictReader) or import COLUMNS.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "inventory/export/snapshot_writer.py",
+            "line_start": 6,
+            "line_end": 6
+          },
+          {
+            "file": "inventory/ingest/snapshot_loader.py",
+            "line_start": 25,
+            "line_end": 25
+          }
+        ]
       }
     ],
     "false_positives": []

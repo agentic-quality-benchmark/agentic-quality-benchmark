@@ -17,11 +17,28 @@
         "severity": "high",
         "location": {
           "file": "internal/weighbridge/client.go",
-          "line_start": 43,
+          "line_start": 47,
           "line_end": 47
         },
         "description": "Only the dial is bounded: dialTimeout and ctx apply to DialContext, and no deadline is set on the connection afterwards. conn.Write and the ReadString on the connection block without limit, and cancelling ctx does not interrupt them. If the indicator accepts the connection but never sends its reply line (or stops reading), ReadWeight never returns and the gate controller hangs with a truck on the platform. conn.SetDeadline has to be set from a read/write timeout and the deadline of ctx before the exchange.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "internal/weighbridge/client.go",
+            "line_start": 43,
+            "line_end": 43
+          },
+          {
+            "file": "internal/weighbridge/client.go",
+            "line_start": 37,
+            "line_end": 37
+          },
+          {
+            "file": "internal/weighbridge/client.go",
+            "line_start": 43,
+            "line_end": 47
+          }
+        ]
       }
     ],
     "false_positives": []

@@ -17,11 +17,28 @@
         "severity": "medium",
         "location": {
           "file": "src/alerts/evaluator.rs",
-          "line_start": 65,
-          "line_end": 98
+          "line_start": 63,
+          "line_end": 63
         },
         "description": "Evaluator::evaluate nests eight levels of control flow in one loop body: the metric filter, the mute filter, the breach test, the sustain test, the optional escalation, its duration test and an if/else chain on the severity. Rule matching, breach bookkeeping, escalation and alert construction are all interleaved in the innermost blocks, so no path can be read or unit-tested on its own and every new rule option adds another level. Guard clauses with `continue` and helpers such as `Comparison::is_breached` and `Severity::escalated` would flatten it to two levels.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/alerts/evaluator.rs",
+            "line_start": 65,
+            "line_end": 65
+          },
+          {
+            "file": "src/alerts/evaluator.rs",
+            "line_start": 83,
+            "line_end": 83
+          },
+          {
+            "file": "src/alerts/evaluator.rs",
+            "line_start": 65,
+            "line_end": 98
+          }
+        ]
       }
     ],
     "false_positives": []

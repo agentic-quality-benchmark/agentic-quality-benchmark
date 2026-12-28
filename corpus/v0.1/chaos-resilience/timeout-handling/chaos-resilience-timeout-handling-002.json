@@ -17,11 +17,28 @@
         "severity": "medium",
         "location": {
           "file": "src/statements/statement-renderer.ts",
-          "line_start": 39,
+          "line_start": 44,
           "line_end": 44
         },
         "description": "The timeout is a timer raced against the request: when it fires, renderPdf rejects, but the fetch in requestPdf has no AbortSignal and keeps running. The connection stays open, the rendering service keeps working on a document nobody waits for, and the PDF is still downloaded and buffered when it arrives. If the renderer hangs the request never ends, so sockets and memory accumulate with each timed-out statement, and callers that retry add load to a renderer that is already slow. The deadline should abort the request (AbortSignal.timeout or an AbortController).",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/statements/statement-renderer.ts",
+            "line_start": 40,
+            "line_end": 40
+          },
+          {
+            "file": "src/statements/statement-renderer.ts",
+            "line_start": 51,
+            "line_end": 51
+          },
+          {
+            "file": "src/statements/statement-renderer.ts",
+            "line_start": 39,
+            "line_end": 44
+          }
+        ]
       }
     ],
     "false_positives": []

@@ -21,11 +21,23 @@
         "severity": "high",
         "location": {
           "file": "src/search/search-client.ts",
-          "line_start": 52,
+          "line_start": 53,
           "line_end": 53
         },
         "description": "suggest() calls the search backend directly through getJson and never goes through this.breaker, unlike search(). It is the highest-volume call (one request per keystroke) to the same backend, so when the backend is failing the breaker opens for search() while suggest() keeps sending every request and holding each for up to one second. The failing backend still receives most of the traffic and its failures are not counted by the breaker either. suggest() should run inside the breaker and return an empty list while the circuit is open.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/search/search-client.ts",
+            "line_start": 51,
+            "line_end": 51
+          },
+          {
+            "file": "src/search/search-client.ts",
+            "line_start": 52,
+            "line_end": 53
+          }
+        ]
       }
     ],
     "false_positives": []

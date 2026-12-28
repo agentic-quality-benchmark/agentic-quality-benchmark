@@ -25,22 +25,28 @@
         "severity": "high",
         "location": {
           "file": "cypress/e2e/order-confirmation.cy.ts",
-          "line_start": 20,
+          "line_start": 22,
           "line_end": 22
         },
         "description": "The order comes from a fixture with a fixed `placedAt`, but the summary renders it with `formatDistanceToNow`, which measures the distance to the real current time. The spec never freezes the clock (no `cy.clock()` before `cy.visit`), so the text inside the snapshotted element reads \"3 months ago\", then \"4 months ago\", \"about 1 year ago\" and so on as the calendar moves, and the snapshot stops matching the approved image without any UI change. Call `cy.clock(Date.UTC(2026, 2, 2, 10, 20), ['Date'])` before visiting, or exclude the meta line from the snapshot.",
-        "fix_available": true
-      },
-      {
-        "type": "screenshot-mismatch",
-        "severity": "high",
-        "location": {
-          "file": "src/pages/OrderConfirmation.tsx",
-          "line_start": 62,
-          "line_end": 62
-        },
-        "description": "The other end of the same defect as the screenshot test that does not freeze the clock: the meta line inside the snapshotted order-summary section renders `placedAt` with formatDistanceToNow, which measures against the real current time. With the fixed fixture date the text reads \"3 months ago\", later \"4 months ago\", \"about 1 year ago\" and so on, so the summary snapshot stops matching the approved image as the calendar moves, with no UI change. Either the spec has to fix the clock before visiting, or this line must be kept out of the snapshot.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "cypress/e2e/order-confirmation.cy.ts",
+            "line_start": 5,
+            "line_end": 5
+          },
+          {
+            "file": "src/pages/OrderConfirmation.tsx",
+            "line_start": 62,
+            "line_end": 62
+          },
+          {
+            "file": "cypress/e2e/order-confirmation.cy.ts",
+            "line_start": 20,
+            "line_end": 22
+          }
+        ]
       }
     ],
     "false_positives": []

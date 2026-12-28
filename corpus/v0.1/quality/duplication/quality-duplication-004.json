@@ -18,10 +18,22 @@
         "location": {
           "file": "src/scheduling/availability.ts",
           "line_start": 18,
-          "line_end": 56
+          "line_end": 18
         },
         "description": "freeIntervalsForRoom and freeIntervalsForStaff are the same function copied and renamed: both filter the bookings, clip them to the working day, sort them by start and sweep a cursor from DAY_START to DAY_END collecting the gaps. They differ only in the field compared in the filter (roomId or staffId) and in the names of the local variables. Any change to the sweep, for example a buffer between bookings, has to be made twice and the copies can drift apart. One function that takes the bookings to treat as busy, or a predicate, would serve both.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/scheduling/availability.ts",
+            "line_start": 39,
+            "line_end": 39
+          },
+          {
+            "file": "src/scheduling/availability.ts",
+            "line_start": 18,
+            "line_end": 56
+          }
+        ]
       }
     ],
     "false_positives": []

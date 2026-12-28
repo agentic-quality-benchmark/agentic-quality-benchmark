@@ -25,7 +25,14 @@
           "line_end": 65
         },
         "description": "The Avro schema declares dispatched_at as a long with logicalType timestamp-millis, but the record carries an ISO 8601 string. A string is not a valid value for a long field, so the Avro serializer raises for every shipment and no ShipmentDispatched event is published. The field needs epoch milliseconds (or the datetime itself), in the way estimated_delivery is converted to days since the epoch.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "schemas/shipment_dispatched.avsc",
+            "line_start": 14,
+            "line_end": 14
+          }
+        ]
       }
     ],
     "false_positives": []

@@ -25,7 +25,14 @@
           "line_end": 28
         },
         "description": "For a SKU that has never been counted the handler emits \"lastCountedAt\": null. The StockLevel schema declares lastCountedAt as type string (format date-time) without nullable: true, so null is not a permitted value in OpenAPI 3.0; the property is optional and has to be omitted instead. Responses for such SKUs fail response validation and break generated clients that expect a string or an absent field.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "openapi/inventory.yaml",
+            "line_start": 50,
+            "line_end": 50
+          }
+        ]
       },
       {
         "type": "schema-violation",
@@ -36,7 +43,14 @@
           "line_end": 31
         },
         "description": "Each entry of locations carries an aisle property, but LocationStock sets additionalProperties: false and only defines warehouse and quantity. Every response with at least one location therefore violates the documented schema and is rejected by validating consumers and contract tests.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "openapi/inventory.yaml",
+            "line_start": 59,
+            "line_end": 59
+          }
+        ]
       }
     ],
     "false_positives": []

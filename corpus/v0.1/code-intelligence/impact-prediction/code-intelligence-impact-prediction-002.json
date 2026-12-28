@@ -26,10 +26,42 @@
         "location": {
           "file": "app/models/base.py",
           "line_start": 4,
-          "line_end": 27
+          "line_end": 4
         },
         "description": "BaseModel is the root of the entire model hierarchy. Changing its constructor signature (line 7), to_dict format (line 12-16), or validate contract (line 18-20) will cascade to every entity in the system. This class is a high-impact change point due to deep inheritance coupling.",
-        "fix_available": false
+        "fix_available": false,
+        "also_at": [
+          {
+            "file": "app/models/base.py",
+            "line_start": 7,
+            "line_end": 7
+          },
+          {
+            "file": "app/models/base.py",
+            "line_start": 12,
+            "line_end": 12
+          },
+          {
+            "file": "app/models/base.py",
+            "line_start": 18,
+            "line_end": 18
+          },
+          {
+            "file": "app/models/order.py",
+            "line_start": 3,
+            "line_end": 3
+          },
+          {
+            "file": "app/models/invoice.py",
+            "line_start": 3,
+            "line_end": 3
+          },
+          {
+            "file": "app/models/base.py",
+            "line_start": 4,
+            "line_end": 27
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -39,6 +71,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-25",
-    "verified_by": ["aqb-team", "domain-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "domain-reviewer"
+    ]
   }
 }

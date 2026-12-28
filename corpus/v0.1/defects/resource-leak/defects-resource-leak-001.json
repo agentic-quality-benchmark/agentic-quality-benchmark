@@ -18,10 +18,27 @@
         "location": {
           "file": "src/main/java/com/acme/io/ReportGenerator.java",
           "line_start": 12,
-          "line_end": 30
+          "line_end": 12
         },
         "description": "BufferedWriter is not closed if an exception is thrown during writing (e.g., the IllegalArgumentException on line 21 or an IOException during write). The writer.close() on line 30 is only reached on the success path. Should use try-with-resources to guarantee cleanup",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/main/java/com/acme/io/ReportGenerator.java",
+            "line_start": 30,
+            "line_end": 30
+          },
+          {
+            "file": "src/main/java/com/acme/io/ReportGenerator.java",
+            "line_start": 21,
+            "line_end": 21
+          },
+          {
+            "file": "src/main/java/com/acme/io/ReportGenerator.java",
+            "line_start": 12,
+            "line_end": 30
+          }
+        ]
       },
       {
         "type": "resource-leak",
@@ -29,10 +46,27 @@
         "location": {
           "file": "src/main/java/com/acme/io/ReportGenerator.java",
           "line_start": 35,
-          "line_end": 46
+          "line_end": 35
         },
         "description": "FileInputStream and BufferedReader are not closed if an exception occurs during readLine(). The reader.close() on line 46 is only reached on success. Additionally, if the BufferedReader constructor throws, the FileInputStream on line 35 is leaked. Should use try-with-resources",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/main/java/com/acme/io/ReportGenerator.java",
+            "line_start": 46,
+            "line_end": 46
+          },
+          {
+            "file": "src/main/java/com/acme/io/ReportGenerator.java",
+            "line_start": 42,
+            "line_end": 42
+          },
+          {
+            "file": "src/main/java/com/acme/io/ReportGenerator.java",
+            "line_start": 35,
+            "line_end": 46
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -42,6 +76,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-09",
-    "verified_by": ["aqb-team", "defects-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "defects-reviewer"
+    ]
   }
 }

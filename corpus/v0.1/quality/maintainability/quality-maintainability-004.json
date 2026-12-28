@@ -26,32 +26,78 @@
         "location": {
           "file": "src/main/java/com/example/services/NotificationService.java",
           "line_start": 11,
-          "line_end": 75
+          "line_end": 11
         },
         "description": "Tightly coupled class: NotificationService directly instantiates javax.mail.Session in its constructor and makes raw HttpURLConnection calls for SMS and push. There is no interface or abstraction, making it impossible to substitute implementations or test without real SMTP/HTTP endpoints.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/main/java/com/example/services/NotificationService.java",
+            "line_start": 24,
+            "line_end": 24
+          },
+          {
+            "file": "src/main/java/com/example/services/NotificationService.java",
+            "line_start": 44,
+            "line_end": 44
+          },
+          {
+            "file": "src/main/java/com/example/services/NotificationService.java",
+            "line_start": 61,
+            "line_end": 61
+          },
+          {
+            "file": "src/main/java/com/example/services/NotificationService.java",
+            "line_start": 11,
+            "line_end": 75
+          }
+        ]
       },
       {
         "type": "maintainability",
         "severity": "high",
         "location": {
           "file": "src/main/java/com/example/services/OrderProcessor.java",
-          "line_start": 10,
-          "line_end": 17
+          "line_start": 11,
+          "line_end": 11
         },
         "description": "Tight coupling: OrderProcessor constructor directly instantiates NotificationService and opens a JDBC connection rather than accepting them as injected dependencies. This makes the class untestable without a real database and SMTP server.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/main/java/com/example/services/OrderProcessor.java",
+            "line_start": 13,
+            "line_end": 13
+          },
+          {
+            "file": "src/main/java/com/example/services/OrderProcessor.java",
+            "line_start": 10,
+            "line_end": 17
+          }
+        ]
       },
       {
         "type": "maintainability",
         "severity": "high",
         "location": {
           "file": "src/main/java/com/example/services/ReportScheduler.java",
-          "line_start": 10,
-          "line_end": 17
+          "line_start": 11,
+          "line_end": 11
         },
         "description": "Tight coupling: ReportScheduler duplicates the same anti-pattern as OrderProcessor -- directly instantiating NotificationService and a JDBC connection. Both classes should depend on interfaces injected via constructor.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/main/java/com/example/services/ReportScheduler.java",
+            "line_start": 13,
+            "line_end": 13
+          },
+          {
+            "file": "src/main/java/com/example/services/ReportScheduler.java",
+            "line_start": 10,
+            "line_end": 17
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -61,6 +107,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-20",
-    "verified_by": ["aqb-team", "quality-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "quality-reviewer"
+    ]
   }
 }

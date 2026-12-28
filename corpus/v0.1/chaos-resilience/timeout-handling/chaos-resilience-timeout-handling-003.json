@@ -17,11 +17,28 @@
         "severity": "high",
         "location": {
           "file": "src/alerts/webhook-dispatcher.ts",
-          "line_start": 46,
+          "line_start": 50,
           "line_end": 50
         },
         "description": "The timeout option of https.request only makes the request emit a 'timeout' event when the socket has been idle for that long; Node does not abort the request. No 'timeout' listener is registered, so when a customer endpoint accepts the connection and never answers, nothing happens: the socket stays open and the returned promise is never settled. Dispatches to such endpoints hang forever and pile up. A request.on('timeout') handler has to destroy the request with an error so that the promise rejects.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/alerts/webhook-dispatcher.ts",
+            "line_start": 46,
+            "line_end": 46
+          },
+          {
+            "file": "src/alerts/webhook-dispatcher.ts",
+            "line_start": 71,
+            "line_end": 71
+          },
+          {
+            "file": "src/alerts/webhook-dispatcher.ts",
+            "line_start": 46,
+            "line_end": 50
+          }
+        ]
       }
     ],
     "false_positives": []

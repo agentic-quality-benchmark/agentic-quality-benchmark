@@ -25,7 +25,19 @@
           "line_end": 23
         },
         "description": "balance_after_minor is a required property in the schema, but the struct tag carries omitempty, so encoding/json drops the field whenever the value is 0. An entry that brings an account to a zero balance (a legitimate value, the schema allows any integer) is published without the field and fails validation; consumers that default a missing balance also lose the information that the account was emptied.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "schemas/entry-posted.schema.json",
+            "line_start": 12,
+            "line_end": 12
+          },
+          {
+            "file": "schemas/entry-posted.schema.json",
+            "line_start": 21,
+            "line_end": 21
+          }
+        ]
       }
     ],
     "false_positives": []

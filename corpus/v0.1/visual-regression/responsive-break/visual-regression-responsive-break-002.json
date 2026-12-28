@@ -21,11 +21,33 @@
         "severity": "high",
         "location": {
           "file": "src/layout/app-shell.css",
-          "line_start": 97,
-          "line_end": 99
+          "line_start": 98,
+          "line_end": 98
         },
         "description": "The menu button is hidden from 768px, but the sidebar only becomes permanently visible from 1024px. Between 768px and 1023px (portrait tablets, small laptop windows) the sidebar is still `display: none` and the only control that opens it is gone, so the section navigation cannot be reached at all. The button has to stay visible until the 1024px breakpoint, or the sidebar has to be shown from 768px.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/layout/app-shell.css",
+            "line_start": 107,
+            "line_end": 107
+          },
+          {
+            "file": "src/layout/app-shell.css",
+            "line_start": 117,
+            "line_end": 117
+          },
+          {
+            "file": "src/layout/app-shell.css",
+            "line_start": 60,
+            "line_end": 60
+          },
+          {
+            "file": "src/layout/app-shell.css",
+            "line_start": 97,
+            "line_end": 99
+          }
+        ]
       }
     ],
     "false_positives": []

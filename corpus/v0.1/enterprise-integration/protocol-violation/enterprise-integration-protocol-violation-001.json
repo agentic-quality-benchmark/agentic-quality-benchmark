@@ -17,33 +17,59 @@
         "severity": "critical",
         "location": {
           "file": "integrations/soap_client.py",
-          "line_start": 12,
-          "line_end": 19
+          "line_start": 13,
+          "line_end": 13
         },
         "description": "SOAP envelope in get_customer is missing required namespace declarations. The element names 'Envelope' and 'Body' must use the SOAP namespace 'http://schemas.xmlsoap.org/soap/envelope/'. Without it, the SOAP server will reject the message as malformed. The operation element also lacks the target namespace from the WSDL.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "integrations/soap_client.py",
+            "line_start": 15,
+            "line_end": 15
+          },
+          {
+            "file": "integrations/soap_client.py",
+            "line_start": 12,
+            "line_end": 19
+          }
+        ]
       },
       {
         "type": "protocol-violation",
         "severity": "high",
         "location": {
           "file": "integrations/soap_client.py",
-          "line_start": 46,
-          "line_end": 46
+          "line_start": 47,
+          "line_end": 47
         },
         "description": "The Content-Type header for the update_customer SOAP call is set to 'application/json' instead of 'text/xml' or 'application/soap+xml'. SOAP 1.1 requires 'text/xml' content type. The SOAP server will reject the request due to content type mismatch.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "integrations/soap_client.py",
+            "line_start": 46,
+            "line_end": 46
+          }
+        ]
       },
       {
         "type": "protocol-violation",
         "severity": "medium",
         "location": {
           "file": "integrations/soap_client.py",
-          "line_start": 47,
-          "line_end": 47
+          "line_start": 48,
+          "line_end": 48
         },
         "description": "The SOAPAction header is empty. SOAP 1.1 requires the SOAPAction header to contain the operation URI as defined in the WSDL binding. An empty SOAPAction may cause the server to be unable to route the request to the correct operation handler.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "integrations/soap_client.py",
+            "line_start": 47,
+            "line_end": 47
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -53,6 +79,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-25",
-    "verified_by": ["aqb-team", "domain-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "domain-reviewer"
+    ]
   }
 }

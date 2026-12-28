@@ -21,22 +21,56 @@
         "severity": "critical",
         "location": {
           "file": "src/main/java/com/api/v2/AuthController.java",
-          "line_start": 14,
-          "line_end": 14
+          "line_start": 15,
+          "line_end": 15
         },
         "description": "Login response field 'token' was renamed to 'access_token' and 'expires_in' (integer seconds) was changed to 'expires_at' (ISO timestamp). Clients parsing the old field names will get null values and fail authentication flows.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/main/java/com/api/v1/AuthController.java",
+            "line_start": 15,
+            "line_end": 15
+          },
+          {
+            "file": "src/main/java/com/api/v2/AuthController.java",
+            "line_start": 14,
+            "line_end": 14
+          }
+        ]
       },
       {
         "type": "api-incompatibility",
         "severity": "high",
         "location": {
           "file": "src/main/java/com/api/v2/AuthController.java",
-          "line_start": 18,
-          "line_end": 18
+          "line_start": 19,
+          "line_end": 19
         },
         "description": "Refresh endpoint path changed from '/auth/refresh' to '/auth/token/refresh'. Existing clients will receive 404 errors. Additionally, the refresh mechanism changed from an Authorization header to a request body with a refresh_token field.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/main/java/com/api/v2/AuthController.java",
+            "line_start": 22,
+            "line_end": 22
+          },
+          {
+            "file": "src/main/java/com/api/v1/AuthController.java",
+            "line_start": 19,
+            "line_end": 19
+          },
+          {
+            "file": "src/main/java/com/api/v1/AuthController.java",
+            "line_start": 22,
+            "line_end": 22
+          },
+          {
+            "file": "src/main/java/com/api/v2/AuthController.java",
+            "line_start": 18,
+            "line_end": 18
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -46,6 +80,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-25",
-    "verified_by": ["aqb-team", "domain-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "domain-reviewer"
+    ]
   }
 }

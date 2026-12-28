@@ -18,10 +18,27 @@
         "location": {
           "file": "src/api/user-controller.ts",
           "line_start": 6,
-          "line_end": 63
+          "line_end": 6
         },
         "description": "Copy-pasted code blocks: getUser, getOrder, and getProduct are structurally identical -- each follows the same pattern of ID extraction, validation, database query, not-found check, success response, and error handling. Only the entity name and table differ. Should be extracted into a generic getById handler.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/api/user-controller.ts",
+            "line_start": 26,
+            "line_end": 26
+          },
+          {
+            "file": "src/api/user-controller.ts",
+            "line_start": 46,
+            "line_end": 46
+          },
+          {
+            "file": "src/api/user-controller.ts",
+            "line_start": 6,
+            "line_end": 63
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -31,6 +48,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-20",
-    "verified_by": ["aqb-team", "quality-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "quality-reviewer"
+    ]
   }
 }

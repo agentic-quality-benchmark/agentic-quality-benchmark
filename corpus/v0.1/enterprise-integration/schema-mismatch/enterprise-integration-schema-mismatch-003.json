@@ -25,18 +25,14 @@
           "line_end": 18
         },
         "description": "The receiver requires customer.vat_number to be present (a string or null), but the sender sets it to invoice.customer.vatNumber, which is undefined for customers without a VAT number, and JSON.stringify drops undefined properties. For those customers the key is absent from the payload, zod reports customer.vat_number as required and parseInvoiceFinalized rejects the whole invoice. The schema needs .nullish()/.optional(), or the sender must emit null.",
-        "fix_available": true
-      },
-      {
-        "type": "schema-mismatch",
-        "severity": "high",
-        "location": {
-          "file": "src/billing/invoice-webhook-sender.ts",
-          "line_start": 30,
-          "line_end": 30
-        },
-        "description": "The other end of the same defect as the receiver's `vat_number: z.string().nullable()`: the sender passes the optional invoice.customer.vatNumber straight through. For a customer without a VAT number the value is undefined, JSON.stringify drops the property, and the payload reaches the receiver without customer.vat_number, which its schema requires to be present (string or null). parseInvoiceFinalized then rejects the whole invoice. The sender should emit `invoice.customer.vatNumber ?? null`, or the schema must accept a missing key.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/billing/invoice-webhook-sender.ts",
+            "line_start": 30,
+            "line_end": 30
+          }
+        ]
       }
     ],
     "false_positives": []

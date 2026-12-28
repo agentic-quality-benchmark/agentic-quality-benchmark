@@ -18,10 +18,22 @@
         "location": {
           "file": "specs/delivery-slot-booking.md",
           "line_start": 31,
-          "line_end": 32
+          "line_end": 31
         },
         "description": "REQ-DSB-003 joins three conditions with 'and ... or' and no grouping. Read as (Plus member and slot before 10:00) or Tuesday slot, every customer gets free delivery on Tuesdays; read as Plus member and (slot before 10:00 or Tuesday slot), only Plus members ever get the waiver. The two readings charge different customers, so developers and testers can each implement a different rule.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "specs/delivery-slot-booking.md",
+            "line_start": 32,
+            "line_end": 32
+          },
+          {
+            "file": "specs/delivery-slot-booking.md",
+            "line_start": 31,
+            "line_end": 32
+          }
+        ]
       },
       {
         "type": "ambiguity",

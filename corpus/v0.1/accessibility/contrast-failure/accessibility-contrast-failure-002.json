@@ -25,7 +25,24 @@
           "line_end": 56
         },
         "description": "The plan note text is #9aa3ad on the white (#ffffff) .plan-card background, a contrast ratio of 2.56:1. At 0.8125rem (13px, regular weight) it is normal-size text, which needs at least 4.5:1 under WCAG 1.4.3. The note carries the billing terms (annual billing, VAT, refund window, per-employee charge), so users with low vision are likely to miss conditions that affect what they pay.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "public/css/pricing.css",
+            "line_start": 54,
+            "line_end": 54
+          },
+          {
+            "file": "public/pricing.html",
+            "line_start": 23,
+            "line_end": 23
+          },
+          {
+            "file": "public/pricing.html",
+            "line_start": 35,
+            "line_end": 35
+          }
+        ]
       }
     ],
     "false_positives": []

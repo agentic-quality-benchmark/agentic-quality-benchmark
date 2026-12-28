@@ -25,7 +25,24 @@
           "line_end": 23
         },
         "description": "The unit of initiated_at and settled_at changed from epoch seconds (v1) to epoch milliseconds (v2) while the field names and the JSON type (integer) stayed the same. Nothing fails to parse, so a merchant integration written against v1 silently reads the values as seconds and computes dates tens of thousands of years in the future, which breaks reconciliation and settlement reporting.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "webhooks/v2/payout_event.py",
+            "line_start": 33,
+            "line_end": 33
+          },
+          {
+            "file": "webhooks/v2/payout_event.py",
+            "line_start": 34,
+            "line_end": 34
+          },
+          {
+            "file": "webhooks/v1/payout_event.py",
+            "line_start": 21,
+            "line_end": 21
+          }
+        ]
       }
     ],
     "false_positives": []

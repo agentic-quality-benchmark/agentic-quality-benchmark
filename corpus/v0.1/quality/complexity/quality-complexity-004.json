@@ -17,11 +17,43 @@
         "severity": "medium",
         "location": {
           "file": "internal/parser/command_parser.go",
-          "line_start": 23,
-          "line_end": 119
+          "line_start": 24,
+          "line_end": 24
         },
         "description": "Overly complex switch/case with fallthrough: ParseCommand uses 20 case labels across 6 logical groups with extensive fallthrough. The duplicated option-parsing logic within each case and the monolithic switch should be replaced with a command registry map and a shared option parser.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "internal/parser/command_parser.go",
+            "line_start": 16,
+            "line_end": 16
+          },
+          {
+            "file": "internal/parser/command_parser.go",
+            "line_start": 37,
+            "line_end": 37
+          },
+          {
+            "file": "internal/parser/command_parser.go",
+            "line_start": 62,
+            "line_end": 62
+          },
+          {
+            "file": "internal/parser/command_parser.go",
+            "line_start": 90,
+            "line_end": 90
+          },
+          {
+            "file": "internal/parser/command_parser.go",
+            "line_start": 111,
+            "line_end": 111
+          },
+          {
+            "file": "internal/parser/command_parser.go",
+            "line_start": 23,
+            "line_end": 119
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -31,6 +63,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-20",
-    "verified_by": ["aqb-team", "quality-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "quality-reviewer"
+    ]
   }
 }

@@ -17,11 +17,23 @@
         "severity": "high",
         "location": {
           "file": "src/tracking/shipment-watcher.ts",
-          "line_start": 42,
+          "line_start": 43,
           "line_end": 43
         },
         "description": "unwatch() removes the entry from the map but does not call clearInterval on its timer. The interval keeps firing for the life of the process; each tick calls poll(), which finds no entry and returns, so nothing shows the timer is still alive. Every shipment that is unwatched, including each one that reaches a final status (poll calls unwatch itself), leaves behind a live timer and its closure, and close() cannot clear them because they are no longer in the map. Timers accumulate with every shipment ever watched, costing memory and a wake-up per interval each, and they keep the process from exiting.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/tracking/shipment-watcher.ts",
+            "line_start": 36,
+            "line_end": 36
+          },
+          {
+            "file": "src/tracking/shipment-watcher.ts",
+            "line_start": 42,
+            "line_end": 43
+          }
+        ]
       }
     ],
     "false_positives": []

@@ -17,11 +17,18 @@
         "severity": "medium",
         "location": {
           "file": "src/pricing/price-calculator.ts",
-          "line_start": 30,
-          "line_end": 114
+          "line_start": 29,
+          "line_end": 29
         },
         "description": "High cyclomatic complexity: calculateFinalPrice has a cyclomatic complexity of approximately 38 due to numerous branching conditions for categories, tiers, coupons, shipping regions, and weight thresholds. Should be decomposed into separate pricing strategy functions.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/pricing/price-calculator.ts",
+            "line_start": 30,
+            "line_end": 114
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -31,6 +38,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-20",
-    "verified_by": ["aqb-team", "quality-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "quality-reviewer"
+    ]
   }
 }

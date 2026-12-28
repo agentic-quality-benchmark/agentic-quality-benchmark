@@ -18,10 +18,22 @@
         "location": {
           "file": "services/order_service.py",
           "line_start": 46,
-          "line_end": 47
+          "line_end": 46
         },
         "description": "Accessing 'customer.shipping_address.city' and '.state' without null check. The 'shipping_address' field is Optional[Address] and defaults to None, but the code only checks if customer itself is None, not the shipping_address. This causes AttributeError when a customer has no shipping address on file",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "services/order_service.py",
+            "line_start": 47,
+            "line_end": 47
+          },
+          {
+            "file": "services/order_service.py",
+            "line_start": 46,
+            "line_end": 47
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -31,6 +43,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-09",
-    "verified_by": ["aqb-team", "defects-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "defects-reviewer"
+    ]
   }
 }

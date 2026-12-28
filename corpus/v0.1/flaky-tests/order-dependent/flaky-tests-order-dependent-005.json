@@ -25,7 +25,19 @@
           "line_end": 42
         },
         "description": "TestIssueSetsExpiryFromTTL replaces the package-level now function with a clock fixed at 1 June 2024 and does not restore it (no t.Cleanup, unlike TestTokenExpiresExactlyAtItsExpiryTime). Every test that runs afterwards sees the frozen clock: TestTokenPastItsExpiryIsExpired builds its token from the real time.Now, which is later than the frozen clock, so Expired() returns false and it fails. The suite passes only in source order; go test -shuffle=on or -count=2 breaks it.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "internal/session/token_test.go",
+            "line_start": 10,
+            "line_end": 10
+          },
+          {
+            "file": "internal/session/token_test.go",
+            "line_start": 40,
+            "line_end": 40
+          }
+        ]
       }
     ],
     "false_positives": []

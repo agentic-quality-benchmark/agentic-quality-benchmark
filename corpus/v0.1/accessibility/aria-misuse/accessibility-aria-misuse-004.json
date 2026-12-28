@@ -18,10 +18,17 @@
         "location": {
           "file": "src/developer/ApiKeyTable.tsx",
           "line_start": 69,
-          "line_end": 70
+          "line_end": 69
         },
         "description": "The revoke button contains only the TrashIcon SVG, which is marked aria-hidden, and has no aria-label, aria-labelledby, title or text content, so its accessible name is empty. A screen reader announces just \"button\" for a destructive action, in every row, with nothing to say what it does or which key it affects; the copy button beside it shows the intended pattern. WCAG 4.1.2 requires every user interface component to have a programmatically determinable name.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/developer/ApiKeyTable.tsx",
+            "line_start": 69,
+            "line_end": 70
+          }
+        ]
       }
     ],
     "false_positives": []

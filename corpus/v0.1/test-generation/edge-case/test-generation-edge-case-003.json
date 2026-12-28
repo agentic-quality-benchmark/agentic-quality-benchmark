@@ -22,10 +22,27 @@
         "location": {
           "file": "src/main/java/com/shop/cart/ShoppingCart.java",
           "line_start": 14,
-          "line_end": 22
+          "line_end": 14
         },
         "description": "addItem() has no test for zero or negative quantity — allows adding items with quantity 0 or -1, corrupting the cart total",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/main/java/com/shop/cart/ShoppingCart.java",
+            "line_start": 21,
+            "line_end": 21
+          },
+          {
+            "file": "src/main/java/com/shop/cart/ShoppingCart.java",
+            "line_start": 17,
+            "line_end": 17
+          },
+          {
+            "file": "src/main/java/com/shop/cart/ShoppingCart.java",
+            "line_start": 14,
+            "line_end": 22
+          }
+        ]
       },
       {
         "type": "edge-case",
@@ -33,32 +50,68 @@
         "location": {
           "file": "src/main/java/com/shop/cart/ShoppingCart.java",
           "line_start": 34,
-          "line_end": 39
+          "line_end": 34
         },
         "description": "applyDiscount() has no test for discount percentage greater than 100 or negative — produces negative or inflated totals",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/main/java/com/shop/cart/ShoppingCart.java",
+            "line_start": 36,
+            "line_end": 36
+          },
+          {
+            "file": "src/main/java/com/shop/cart/ShoppingCart.java",
+            "line_start": 34,
+            "line_end": 39
+          }
+        ]
       },
       {
         "type": "edge-case",
         "severity": "medium",
         "location": {
           "file": "src/main/java/com/shop/cart/ShoppingCart.java",
-          "line_start": 41,
-          "line_end": 43
+          "line_start": 42,
+          "line_end": 42
         },
         "description": "applyCoupon() has no test for null code parameter — throws NullPointerException on code.toUpperCase()",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/main/java/com/shop/cart/ShoppingCart.java",
+            "line_start": 41,
+            "line_end": 43
+          }
+        ]
       },
       {
         "type": "edge-case",
         "severity": "low",
         "location": {
           "file": "src/main/java/com/shop/cart/ShoppingCart.java",
-          "line_start": 14,
-          "line_end": 22
+          "line_start": 17,
+          "line_end": 17
         },
         "description": "addItem() has no test for adding the same product twice — needs verification that quantities accumulate correctly rather than creating duplicate entries",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/main/java/com/shop/cart/ShoppingCart.java",
+            "line_start": 16,
+            "line_end": 16
+          },
+          {
+            "file": "src/main/java/com/shop/cart/ShoppingCart.java",
+            "line_start": 14,
+            "line_end": 14
+          },
+          {
+            "file": "src/main/java/com/shop/cart/ShoppingCart.java",
+            "line_start": 14,
+            "line_end": 22
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -68,6 +121,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-20",
-    "verified_by": ["aqb-team", "test-gen-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "test-gen-reviewer"
+    ]
   }
 }

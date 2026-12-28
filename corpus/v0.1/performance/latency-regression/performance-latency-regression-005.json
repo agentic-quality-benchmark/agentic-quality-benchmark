@@ -18,10 +18,22 @@
         "location": {
           "file": "internal/geocode/client.go",
           "line_start": 46,
-          "line_end": 51
+          "line_end": 46
         },
         "description": "Lookup builds a new http.Transport and http.Client on every call. Connection reuse lives in the Transport, so no lookup can reuse a connection made by an earlier one: every call pays a fresh TCP and TLS handshake to the provider before the request is sent, which adds a round trip of several tens of milliseconds or more to each lookup. Each discarded transport also keeps its idle connection open until the 90 second idle timeout, so under load sockets pile up. The transport and client should be created once in NewClient and shared.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "internal/geocode/client.go",
+            "line_start": 51,
+            "line_end": 51
+          },
+          {
+            "file": "internal/geocode/client.go",
+            "line_start": 46,
+            "line_end": 51
+          }
+        ]
       }
     ],
     "false_positives": []

@@ -21,11 +21,38 @@
         "severity": "medium",
         "location": {
           "file": "src/test/java/com/acme/logistics/CarrierRegistryTest.java",
-          "line_start": 29,
+          "line_start": 32,
           "line_end": 32
         },
         "description": "CarrierRegistry.getInstance() returns one process-wide instance, so the carriers registered by the other tests (UPS, FDX) stay in it; the per-test field only holds a reference to that shared object. listsCodesAlphabetically expects codes() to contain just DHL and GLS, which is true only if it runs before every test that registers a carrier. JUnit 5 does not promise a method order, so the test fails whenever one of those tests runs first.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/test/java/com/acme/logistics/CarrierRegistryTest.java",
+            "line_start": 29,
+            "line_end": 29
+          },
+          {
+            "file": "src/test/java/com/acme/logistics/CarrierRegistryTest.java",
+            "line_start": 13,
+            "line_end": 13
+          },
+          {
+            "file": "src/test/java/com/acme/logistics/CarrierRegistryTest.java",
+            "line_start": 17,
+            "line_end": 17
+          },
+          {
+            "file": "src/test/java/com/acme/logistics/CarrierRegistryTest.java",
+            "line_start": 37,
+            "line_end": 37
+          },
+          {
+            "file": "src/test/java/com/acme/logistics/CarrierRegistryTest.java",
+            "line_start": 29,
+            "line_end": 32
+          }
+        ]
       }
     ],
     "false_positives": []

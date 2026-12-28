@@ -21,11 +21,18 @@
         "severity": "high",
         "location": {
           "file": "app/services/shipment_summary.py",
-          "line_start": 32,
+          "line_start": 33,
           "line_end": 33
         },
         "description": "The summary calls CarrierClient.get_carrier once per shipment, and each call is a separate HTTP request to the carrier directory. A day with N shipments makes N sequential requests, almost all for carriers that were already fetched, since shipments share a small number of carriers. The run time of the summary grows linearly with the day's volume and the directory service receives thousands of duplicate calls. The client already offers get_carriers, which resolves a set of ids in batches of 100; collecting the distinct carrier ids first needs one request on a typical day.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "app/services/shipment_summary.py",
+            "line_start": 32,
+            "line_end": 33
+          }
+        ]
       }
     ],
     "false_positives": []

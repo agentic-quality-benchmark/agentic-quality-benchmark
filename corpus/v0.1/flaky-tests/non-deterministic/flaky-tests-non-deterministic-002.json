@@ -17,22 +17,66 @@
         "severity": "high",
         "location": {
           "file": "pkg/worker/pool_test.go",
-          "line_start": 8,
-          "line_end": 31
+          "line_start": 28,
+          "line_end": 28
         },
         "description": "TestWorkerPool asserts that results are in sequential order (0, 2, 4, ..., 18), but the worker pool executes tasks concurrently across 4 goroutines. The order of append operations depends on goroutine scheduling, which is non-deterministic. The test should sort results before comparison or use an order-independent assertion.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "pkg/worker/pool_test.go",
+            "line_start": 26,
+            "line_end": 26
+          },
+          {
+            "file": "pkg/worker/pool_test.go",
+            "line_start": 17,
+            "line_end": 17
+          },
+          {
+            "file": "pkg/worker/pool_test.go",
+            "line_start": 8,
+            "line_end": 8
+          },
+          {
+            "file": "pkg/worker/pool_test.go",
+            "line_start": 8,
+            "line_end": 31
+          }
+        ]
       },
       {
         "type": "non-deterministic",
         "severity": "critical",
         "location": {
           "file": "pkg/worker/pool_test.go",
-          "line_start": 33,
-          "line_end": 48
+          "line_start": 41,
+          "line_end": 41
         },
         "description": "TestWorkerPoolSize has a data race: 'counter' is incremented from multiple goroutines without synchronization (no mutex, no atomic). The final counter value will be non-deterministic and often less than 100. This would also be caught by Go's race detector (-race flag).",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "pkg/worker/pool_test.go",
+            "line_start": 36,
+            "line_end": 36
+          },
+          {
+            "file": "pkg/worker/pool_test.go",
+            "line_start": 47,
+            "line_end": 47
+          },
+          {
+            "file": "pkg/worker/pool_test.go",
+            "line_start": 34,
+            "line_end": 34
+          },
+          {
+            "file": "pkg/worker/pool_test.go",
+            "line_start": 33,
+            "line_end": 48
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -42,6 +86,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-25",
-    "verified_by": ["aqb-team", "domain-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "domain-reviewer"
+    ]
   }
 }

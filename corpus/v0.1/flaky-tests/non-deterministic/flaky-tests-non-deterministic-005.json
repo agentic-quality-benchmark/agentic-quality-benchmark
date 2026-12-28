@@ -22,10 +22,22 @@
         "location": {
           "file": "src/test/java/com/acme/billing/BillingScheduleTest.java",
           "line_start": 15,
-          "line_end": 20
+          "line_end": 15
         },
         "description": "The test takes its start date from LocalDate.now() and asserts that the renewal has the same day of month. renewalDate uses plusMonths, which moves to the last day of the target month when that month is shorter, as the class documents and another test checks. The result therefore depends on the day the suite runs: on the 31st of a month followed by a 30-day month, and on 29 to 31 January, the days differ and the test fails. It needs a fixed start date.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/test/java/com/acme/billing/BillingScheduleTest.java",
+            "line_start": 20,
+            "line_end": 20
+          },
+          {
+            "file": "src/test/java/com/acme/billing/BillingScheduleTest.java",
+            "line_start": 15,
+            "line_end": 20
+          }
+        ]
       }
     ],
     "false_positives": []

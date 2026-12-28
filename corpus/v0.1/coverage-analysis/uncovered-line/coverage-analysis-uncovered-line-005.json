@@ -30,10 +30,27 @@
         "location": {
           "file": "src/main/java/com/clinic/scheduling/LeadTimeReminderPolicy.java",
           "line_start": 13,
-          "line_end": 17
+          "line_end": 13
         },
         "description": "The constructor of LeadTimeReminderPolicy is never executed by the tests. AppointmentBookTest builds the book with a lambda in place of the policy, so the rejection of zero or negative lead times and the ordering of the lead times never run, although this is the policy production code gets from withStandardReminders().",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/main/java/com/clinic/scheduling/LeadTimeReminderPolicy.java",
+            "line_start": 10,
+            "line_end": 10
+          },
+          {
+            "file": "src/test/java/com/clinic/scheduling/AppointmentBookTest.java",
+            "line_start": 45,
+            "line_end": 45
+          },
+          {
+            "file": "src/main/java/com/clinic/scheduling/LeadTimeReminderPolicy.java",
+            "line_start": 13,
+            "line_end": 17
+          }
+        ]
       },
       {
         "type": "uncovered-line",
@@ -41,10 +58,27 @@
         "location": {
           "file": "src/main/java/com/clinic/scheduling/LeadTimeReminderPolicy.java",
           "line_start": 21,
-          "line_end": 29
+          "line_end": 21
         },
         "description": "remindersFor() of LeadTimeReminderPolicy is never executed by the tests, because AppointmentBookTest replaces the policy with a lambda. The loop that computes each reminder time and drops reminders already in the past is the logic production appointments depend on, and none of its lines run.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/main/java/com/clinic/scheduling/LeadTimeReminderPolicy.java",
+            "line_start": 10,
+            "line_end": 10
+          },
+          {
+            "file": "src/test/java/com/clinic/scheduling/AppointmentBookTest.java",
+            "line_start": 45,
+            "line_end": 45
+          },
+          {
+            "file": "src/main/java/com/clinic/scheduling/LeadTimeReminderPolicy.java",
+            "line_start": 21,
+            "line_end": 29
+          }
+        ]
       },
       {
         "type": "uncovered-line",
@@ -52,10 +86,17 @@
         "location": {
           "file": "src/main/java/com/clinic/scheduling/AppointmentBook.java",
           "line_start": 30,
-          "line_end": 32
+          "line_end": 30
         },
         "description": "The factory withStandardReminders() is never called by the tests, which always use the two-argument constructor, so its lines never run and the standard one-day and two-hour lead times are unverified.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/main/java/com/clinic/scheduling/AppointmentBook.java",
+            "line_start": 30,
+            "line_end": 32
+          }
+        ]
       }
     ],
     "false_positives": []

@@ -29,18 +29,14 @@
           "line_end": 4
         },
         "description": "The model module imports from the service layer at module level, while app.services.pricing imports Tariff from this module at module level. The two modules form an import cycle that cannot be resolved: whichever is imported first, the second one runs `from ... import name` against a partially initialised module and Python raises ImportError (cannot import name ... from partially initialized module). app.services.quotes imports both, so no entry point can load the package. The model depends on a higher layer for a rounding helper; round_rate should live with the model or in a module that neither side imports back from.",
-        "fix_available": true
-      },
-      {
-        "type": "dependency-risk",
-        "severity": "high",
-        "location": {
-          "file": "app/services/pricing.py",
-          "line_start": 3,
-          "line_end": 3
-        },
-        "description": "This is the other end of the import cycle between app.services.pricing and app.models.tariff: pricing imports Tariff at module level while tariff imports round_rate from pricing at module level. Whichever module is imported first, the second runs its `from ... import name` against a partially initialised module and Python raises ImportError, so app.services.quotes, which imports both, cannot be loaded. The direction service -> model is the proper one; the cycle is broken by moving round_rate out of the service module so the model no longer imports back.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "app/services/pricing.py",
+            "line_start": 3,
+            "line_end": 3
+          }
+        ]
       }
     ],
     "false_positives": []

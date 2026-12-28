@@ -22,10 +22,22 @@
         "location": {
           "file": "dashboard/export_client.py",
           "line_start": 25,
-          "line_end": 26
+          "line_end": 25
         },
         "description": "The provider answers a successful POST /exports with 202 Accepted (the job is queued, not created synchronously), but the client treats anything other than 201 as a rejection. Every successful export request therefore raises ExportError, while the job it reports as rejected is in fact queued and runs on the provider.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "export_service/handlers.py",
+            "line_start": 37,
+            "line_end": 37
+          },
+          {
+            "file": "dashboard/export_client.py",
+            "line_start": 25,
+            "line_end": 26
+          }
+        ]
       },
       {
         "type": "api-incompatibility",
@@ -36,7 +48,19 @@
           "line_end": 37
         },
         "description": "The client waits for the state \"completed\", but the provider's job states are queued, running, done and failed; a finished export is reported as \"done\" and that is the only state in which download_url is present. The comparison never matches, so wait_for_export keeps polling a finished job until it raises TimeoutError and never returns the download URL.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "export_service/handlers.py",
+            "line_start": 7,
+            "line_end": 7
+          },
+          {
+            "file": "export_service/handlers.py",
+            "line_start": 46,
+            "line_end": 46
+          }
+        ]
       }
     ],
     "false_positives": []

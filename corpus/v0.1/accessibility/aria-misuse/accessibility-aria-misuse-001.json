@@ -29,10 +29,22 @@
         "location": {
           "file": "src/components/CustomDropdown.tsx",
           "line_start": 16,
-          "line_end": 31
+          "line_end": 16
         },
         "description": "The listbox role container and its option children lack keyboard navigation. Users cannot press arrow keys to navigate options or Escape to close the dropdown. The options have no tabIndex for focus management.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/components/CustomDropdown.tsx",
+            "line_start": 20,
+            "line_end": 20
+          },
+          {
+            "file": "src/components/CustomDropdown.tsx",
+            "line_start": 16,
+            "line_end": 31
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -42,6 +54,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-25",
-    "verified_by": ["aqb-team", "domain-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "domain-reviewer"
+    ]
   }
 }

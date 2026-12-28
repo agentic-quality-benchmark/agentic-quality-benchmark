@@ -21,33 +21,64 @@
         "severity": "medium",
         "location": {
           "file": "src/auth.ts",
-          "line_start": 23,
-          "line_end": 26
+          "line_start": 24,
+          "line_end": 24
         },
         "description": "Locked account branch never exercised — the condition where user.lockedUntil is set and in the future is not tested",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/auth.ts",
+            "line_start": 26,
+            "line_end": 26
+          },
+          {
+            "file": "src/auth.ts",
+            "line_start": 23,
+            "line_end": 26
+          }
+        ]
       },
       {
         "type": "uncovered-branch",
         "severity": "medium",
         "location": {
           "file": "src/auth.ts",
-          "line_start": 28,
-          "line_end": 30
+          "line_start": 29,
+          "line_end": 29
         },
         "description": "MFA branch never exercised — the condition where user.requiresMfa is true is not tested",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/auth.ts",
+            "line_start": 28,
+            "line_end": 30
+          }
+        ]
       },
       {
         "type": "uncovered-branch",
         "severity": "low",
         "location": {
           "file": "src/auth.ts",
-          "line_start": 18,
-          "line_end": 21
+          "line_start": 19,
+          "line_end": 19
         },
         "description": "Invalid password branch never exercised — the bcrypt compare returning false is not tested",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/auth.ts",
+            "line_start": 21,
+            "line_end": 21
+          },
+          {
+            "file": "src/auth.ts",
+            "line_start": 18,
+            "line_end": 21
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -57,6 +88,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-20",
-    "verified_by": ["aqb-team", "domain-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "domain-reviewer"
+    ]
   }
 }

@@ -18,54 +18,139 @@
         "location": {
           "file": "src/scheduling/cron-parser.ts",
           "line_start": 22,
-          "line_end": 48
+          "line_end": 22
         },
         "description": "parseField() has no test for NaN values — parseInt returns NaN for non-numeric strings like 'abc', which propagates silently into the schedule arrays",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/scheduling/cron-parser.ts",
+            "line_start": 45,
+            "line_end": 45
+          },
+          {
+            "file": "src/scheduling/cron-parser.ts",
+            "line_start": 32,
+            "line_end": 32
+          },
+          {
+            "file": "src/scheduling/cron-parser.ts",
+            "line_start": 39,
+            "line_end": 39
+          },
+          {
+            "file": "src/scheduling/cron-parser.ts",
+            "line_start": 22,
+            "line_end": 48
+          }
+        ]
       },
       {
         "type": "edge-case",
         "severity": "high",
         "location": {
           "file": "src/scheduling/cron-parser.ts",
-          "line_start": 30,
-          "line_end": 35
+          "line_start": 34,
+          "line_end": 34
         },
         "description": "parseField() step notation has no test for step value of 0 — causes an infinite loop when '*/0' is used",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/scheduling/cron-parser.ts",
+            "line_start": 32,
+            "line_end": 32
+          },
+          {
+            "file": "src/scheduling/cron-parser.ts",
+            "line_start": 30,
+            "line_end": 30
+          },
+          {
+            "file": "src/scheduling/cron-parser.ts",
+            "line_start": 30,
+            "line_end": 35
+          }
+        ]
       },
       {
         "type": "edge-case",
         "severity": "medium",
         "location": {
           "file": "src/scheduling/cron-parser.ts",
-          "line_start": 36,
-          "line_end": 42
+          "line_start": 41,
+          "line_end": 41
         },
         "description": "parseField() range notation has no test for reversed range (e.g., '5-2') — produces an empty array silently instead of wrapping around or throwing an error",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/scheduling/cron-parser.ts",
+            "line_start": 37,
+            "line_end": 37
+          },
+          {
+            "file": "src/scheduling/cron-parser.ts",
+            "line_start": 39,
+            "line_end": 39
+          },
+          {
+            "file": "src/scheduling/cron-parser.ts",
+            "line_start": 36,
+            "line_end": 42
+          }
+        ]
       },
       {
         "type": "edge-case",
         "severity": "high",
         "location": {
           "file": "src/scheduling/cron-parser.ts",
-          "line_start": 63,
-          "line_end": 80
+          "line_start": 73,
+          "line_end": 73
         },
         "description": "getNextRun() has no test for February 30 or 31 in the schedule — daysOfMonth can include 30/31 which never matches February, causing the loop to skip those dates but potentially returning wrong results for month boundaries",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/scheduling/cron-parser.ts",
+            "line_start": 65,
+            "line_end": 65
+          },
+          {
+            "file": "src/scheduling/cron-parser.ts",
+            "line_start": 70,
+            "line_end": 70
+          },
+          {
+            "file": "src/scheduling/cron-parser.ts",
+            "line_start": 63,
+            "line_end": 80
+          }
+        ]
       },
       {
         "type": "edge-case",
         "severity": "medium",
         "location": {
           "file": "src/scheduling/cron-parser.ts",
-          "line_start": 50,
-          "line_end": 61
+          "line_start": 53,
+          "line_end": 53
         },
         "description": "parseCron() has no test for extra whitespace between fields or leading/trailing whitespace beyond simple trim — the regex split handles it but behavior should be verified",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/scheduling/cron-parser.ts",
+            "line_start": 52,
+            "line_end": 52
+          },
+          {
+            "file": "src/scheduling/cron-parser.ts",
+            "line_start": 50,
+            "line_end": 61
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -75,6 +160,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-20",
-    "verified_by": ["aqb-team", "test-gen-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "test-gen-reviewer"
+    ]
   }
 }

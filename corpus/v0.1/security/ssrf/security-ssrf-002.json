@@ -17,11 +17,23 @@
         "severity": "high",
         "location": {
           "file": "internal/services/proxy.go",
-          "line_start": 45,
-          "line_end": 51
+          "line_start": 48,
+          "line_end": 48
         },
         "description": "SSRF protection via URL prefix blocklist is incomplete and bypassable. Missing: IPv6 addresses (::1, [::ffff:127.0.0.1]), decimal IP notation (http://2130706433), octal notation (http://0177.0.0.1), https:// variants of blocked prefixes, and 0.0.0.0",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "internal/services/proxy.go",
+            "line_start": 13,
+            "line_end": 13
+          },
+          {
+            "file": "internal/services/proxy.go",
+            "line_start": 45,
+            "line_end": 51
+          }
+        ]
       },
       {
         "type": "CWE-918",
@@ -32,7 +44,14 @@
           "line_end": 57
         },
         "description": "DNS rebinding vulnerability. The URL prefix check happens before the HTTP request, but DNS resolution during the request can return a different (internal) IP. The IsInternalIP helper exists but is never called before fetching",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "internal/services/proxy.go",
+            "line_start": 66,
+            "line_end": 66
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -42,6 +61,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-09",
-    "verified_by": ["aqb-team", "security-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "security-reviewer"
+    ]
   }
 }

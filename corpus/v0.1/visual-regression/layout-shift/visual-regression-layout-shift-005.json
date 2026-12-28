@@ -21,11 +21,28 @@
         "severity": "medium",
         "location": {
           "file": "src/styles/article.css",
-          "line_start": 35,
+          "line_start": 36,
           "line_end": 36
         },
         "description": "The stylesheet reserves 250px for the inline article slot at every width, but slots.js maps that slot to a 336x280 creative from 768px upwards (300x250 only below that). On tablets and desktops the container starts at 250px and grows to 280px when the ad renders, moving the article text below it by 30px mid-read. The top and footer slots get their larger reservation in the min-width media queries; the inline slot is missing from them and needs `min-height: 280px` from 768px.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/styles/article.css",
+            "line_start": 44,
+            "line_end": 44
+          },
+          {
+            "file": "src/ads/slots.js",
+            "line_start": 11,
+            "line_end": 11
+          },
+          {
+            "file": "src/styles/article.css",
+            "line_start": 35,
+            "line_end": 36
+          }
+        ]
       }
     ],
     "false_positives": []

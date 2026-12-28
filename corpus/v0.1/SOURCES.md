@@ -439,6 +439,47 @@ The Go and Java samples were not compiled, because the machine had neither toolc
 was run only as a Python transliteration. The author model re-read all 8 looking for a real
 defect; no second model pass and no person has reviewed them.
 
+## Labels of the samples written for AQB, reviewed on 2026-12-28
+
+The 270 flawed samples written for AQB (240 in the twelve thin domains, 14 in defects, 16 in
+security) had 505 issues. Only 193 of them pointed at one line; 57 pointed at two lines and 255
+at three or more. The matcher gives a one-line finding half credit against a two-line label and
+none against a longer one, so a tool that named the exact line at fault was often scored as
+wrong. Many labels also sat one to five lines above the text they describe.
+
+A language model read every one of the 270 samples and decided, for each issue: the one line a
+careful reviewer would point at, the other places where reporting the same issue is honest
+(`also_at`: the other end of a mismatch, the call that uses an unchecked value, the declaration
+and the use), and whether two listed issues were one defect seen from two places. The decisions
+were applied by a script that checks every line number against the text of the file.
+
+- 251 samples changed. All 488 remaining issues point at one line; 425 of them list other places.
+- 17 issues were merged into the issue they repeated. One proposed merge was not made because
+  the two issues have different types.
+- The range an issue had before is always kept as one of its other places, so no finding that
+  matched before stops matching. A tool that reported both halves of a merged pair now gets one
+  match and one unmatched finding.
+- Types, severities, descriptions and file contents were not changed.
+- A second model audited 42 of the 251, chosen at random: no wrong line and no place too loose
+  in 83 issues, no wrong merge in 5; one sample lacked three places, which were added. By that
+  sample, a handful of the 251 may still lack a place where a correct report would be fair.
+- The blind control's recall on the whole corpus moved from 24.4% to 24.9%.
+
+**Content problems noted and not repaired.** The same reading turned up 61 problems in the
+content of 47 samples, beyond 28 notes on shifted labels, which are fixed (a few descriptions
+still cite the old line numbers in their text). They are not repaired here,
+because repairing them changes files or answers and needs its own review:
+
+| Kind | Notes |
+|---|---|
+| A real problem in the files that the answer does not list | 24 |
+| A listed issue that is doubtful as described (for example an equivalent mutant) | 12 |
+| A comment or string that gives the answer away | 11 |
+| Other (wrong line cited in a description, two defects in one issue) | 14 |
+
+The list, by sample, is in the description of the pull request that made this change. Until
+they are repaired, a correct finding on an unlisted problem counts against the tool.
+
 ## No verdict words
 
 A sample written for AQB must not say whether it is clean. `aqb validate-corpus` warns when a

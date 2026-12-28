@@ -30,10 +30,32 @@
         "location": {
           "file": "internal/config/config.go",
           "line_start": 3,
-          "line_end": 14
+          "line_end": 3
         },
         "description": "The monolithic AppConfig struct is imported by db, cache, and api packages. Adding, removing, or renaming any field forces changes in all dependent packages. This god-config exhibits high change coupling across the entire application, violating the Interface Segregation Principle.",
-        "fix_available": false
+        "fix_available": false,
+        "also_at": [
+          {
+            "file": "internal/db/connection.go",
+            "line_start": 5,
+            "line_end": 5
+          },
+          {
+            "file": "internal/cache/redis.go",
+            "line_start": 5,
+            "line_end": 5
+          },
+          {
+            "file": "internal/api/server.go",
+            "line_start": 5,
+            "line_end": 5
+          },
+          {
+            "file": "internal/config/config.go",
+            "line_start": 3,
+            "line_end": 14
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -43,6 +65,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-25",
-    "verified_by": ["aqb-team", "domain-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "domain-reviewer"
+    ]
   }
 }

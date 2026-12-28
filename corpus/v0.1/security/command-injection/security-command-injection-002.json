@@ -21,7 +21,19 @@
           "line_end": 20
         },
         "description": "User-controlled repoUrl interpolated directly into shell command. An attacker can inject commands via a crafted URL like 'https://evil.com/repo.git; malicious-command'",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/services/git-service.ts",
+            "line_start": 29,
+            "line_end": 29
+          },
+          {
+            "file": "src/services/git-service.ts",
+            "line_start": 23,
+            "line_end": 23
+          }
+        ]
       },
       {
         "type": "CWE-78",
@@ -32,7 +44,14 @@
           "line_end": 35
         },
         "description": "User-controlled 'author' parameter embedded in shell command string within double quotes. Attacker can break out with '$(command)' or backtick injection",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/services/git-service.ts",
+            "line_start": 37,
+            "line_end": 37
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -42,6 +61,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-09",
-    "verified_by": ["aqb-team", "security-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "security-reviewer"
+    ]
   }
 }

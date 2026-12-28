@@ -21,7 +21,14 @@
           "line_end": 13
         },
         "description": "The 'delayed' tone renders #d97706 text on a #fef3c7 background, a contrast ratio of 2.86:1. The badge text is 12px at weight 600, which is normal-size text and needs at least 4.5:1 under WCAG 1.4.3. The other four tones are between 6.7:1 and 9.4:1. The Delayed label is the status a user most needs to notice, and users with low vision will struggle to read it.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/components/StatusBadge.tsx",
+            "line_start": 41,
+            "line_end": 41
+          }
+        ]
       }
     ],
     "false_positives": []

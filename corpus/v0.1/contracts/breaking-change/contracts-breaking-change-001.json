@@ -22,10 +22,42 @@
         "location": {
           "file": "api/v2/user-api.ts",
           "line_start": 1,
-          "line_end": 9
+          "line_end": 1
         },
         "description": "Multiple breaking field renames in UserResponse: 'id' renamed to 'userId', 'name' renamed to 'fullName', 'email' renamed to 'emailAddress'. The 'role' string field was changed to 'roles' array (type change). The 'createdAt' string was restructured into a nested 'timestamps' object. All existing v1 consumers will break.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "api/v2/user-api.ts",
+            "line_start": 3,
+            "line_end": 3
+          },
+          {
+            "file": "api/v2/user-api.ts",
+            "line_start": 4,
+            "line_end": 4
+          },
+          {
+            "file": "api/v2/user-api.ts",
+            "line_start": 5,
+            "line_end": 5
+          },
+          {
+            "file": "api/v2/user-api.ts",
+            "line_start": 6,
+            "line_end": 6
+          },
+          {
+            "file": "api/v1/user-api.ts",
+            "line_start": 1,
+            "line_end": 1
+          },
+          {
+            "file": "api/v2/user-api.ts",
+            "line_start": 1,
+            "line_end": 9
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -35,6 +67,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-25",
-    "verified_by": ["aqb-team", "domain-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "domain-reviewer"
+    ]
   }
 }

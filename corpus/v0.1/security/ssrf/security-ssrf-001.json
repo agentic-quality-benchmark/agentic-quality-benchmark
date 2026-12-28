@@ -18,10 +18,17 @@
         "location": {
           "file": "src/services/webhook-service.ts",
           "line_start": 15,
-          "line_end": 24
+          "line_end": 15
         },
         "description": "User-supplied URL passed directly to axios.post without validation. An attacker can specify internal network URLs (e.g., http://169.254.169.254/latest/meta-data/) to access cloud metadata services or internal APIs",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/services/webhook-service.ts",
+            "line_start": 15,
+            "line_end": 24
+          }
+        ]
       },
       {
         "type": "CWE-918",
@@ -42,6 +49,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-09",
-    "verified_by": ["aqb-team", "security-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "security-reviewer"
+    ]
   }
 }

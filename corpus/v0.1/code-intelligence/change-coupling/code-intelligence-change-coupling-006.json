@@ -29,7 +29,19 @@
           "line_end": 29
         },
         "description": "ProfileAdmin builds the cache key for a profile on its own, without sharing the format with ProfileService, which writes and reads the entry. The key format is a contract between the two files and they disagree: the service uses profile:<tenantId>:<userId>, the admin deletes profile:<userId>. The delete never matches an entry, so after setRoles or setSuspended the service keeps returning the cached profile for up to 24 hours (PROFILE_TTL_SECONDS): a suspended user stays active and removed roles keep working in role checks. The key should come from one exported function used by both classes.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/profile/profile-service.ts",
+            "line_start": 26,
+            "line_end": 26
+          },
+          {
+            "file": "src/profile/profile-service.ts",
+            "line_start": 45,
+            "line_end": 45
+          }
+        ]
       }
     ],
     "false_positives": []

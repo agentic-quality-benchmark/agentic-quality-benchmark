@@ -153,6 +153,14 @@ under the same rules and have not had this review. So in those domains a held-ou
 that reason alone, a little higher than a public one, which hides a gap and does not create one.
 Tightening the public labels the same way would remove the difference.
 
+**Later the same day: v0.3 and the public labels.** The public labels were tightened the same
+way (see `corpus/v0.1/SOURCES.md`), which removes the difference described above. A third model
+re-read the 18 held-out samples changed last: 15 sound, 3 fixed (a contradiction in a clean
+requirements sample, an untested error path in a clean test-generation sample, a label one line
+high), and four labels gained a place. `v0.3.sealed` replaces `v0.2.sealed`: the same 570
+samples, 8 of them changed. Blind control on v0.3: defects p = 0.10, security p = 0.10, all
+domains together 26.3% public against 24.8% held-out, p = 0.52.
+
 **Blind control on v0.2.** No domain shows a gap that chance does not explain.
 
 | Blind control, recall | Public | Held-out | p |

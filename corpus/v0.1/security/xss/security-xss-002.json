@@ -21,18 +21,19 @@
           "line_end": 24
         },
         "description": "Result snippet marked as |safe in Jinja2 template, bypassing auto-escaping. Since snippets originate from user-generated database content, this enables stored XSS",
-        "fix_available": true
-      },
-      {
-        "type": "CWE-79",
-        "severity": "medium",
-        "location": {
-          "file": "app/views/search.py",
-          "line_start": 34,
-          "line_end": 39
-        },
-        "description": "Using render_template_string with dynamically constructed template string. While Jinja2 auto-escaping protects most variables, the |safe filter on line 24 and the string concatenation pattern create injection risk",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "app/views/search.py",
+            "line_start": 34,
+            "line_end": 34
+          },
+          {
+            "file": "app/views/search.py",
+            "line_start": 34,
+            "line_end": 39
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -42,6 +43,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-09",
-    "verified_by": ["aqb-team", "security-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "security-reviewer"
+    ]
   }
 }

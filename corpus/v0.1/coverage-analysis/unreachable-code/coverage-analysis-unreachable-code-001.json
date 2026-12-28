@@ -17,22 +17,41 @@
         "severity": "medium",
         "location": {
           "file": "src/rate-limiter.ts",
-          "line_start": 25,
-          "line_end": 28
+          "line_start": 26,
+          "line_end": 26
         },
         "description": "Burst limit branch in check() is unreachable when burstLimit <= maxRequests — if maxRequests check fails, burstLimit check will also fail since burstLimit is typically <= maxRequests in valid configs",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/rate-limiter.ts",
+            "line_start": 25,
+            "line_end": 28
+          }
+        ]
       },
       {
         "type": "unreachable-code",
         "severity": "high",
         "location": {
           "file": "src/rate-limiter.ts",
-          "line_start": 55,
-          "line_end": 57
+          "line_start": 56,
+          "line_end": 56
         },
         "description": "The 'over-burst' status branch in getStatus() is unreachable — the preceding condition (count >= burstLimit) at line 50 will always match first since count > burstLimit implies count >= burstLimit",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/rate-limiter.ts",
+            "line_start": 50,
+            "line_end": 50
+          },
+          {
+            "file": "src/rate-limiter.ts",
+            "line_start": 55,
+            "line_end": 57
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -42,6 +61,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-20",
-    "verified_by": ["aqb-team", "domain-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "domain-reviewer"
+    ]
   }
 }

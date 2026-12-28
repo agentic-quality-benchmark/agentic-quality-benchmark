@@ -17,44 +17,102 @@
         "severity": "high",
         "location": {
           "file": "src/utils/string-utils.ts",
-          "line_start": 12,
-          "line_end": 17
+          "line_start": 11,
+          "line_end": 11
         },
         "description": "truncate() has no test for empty string input — when input is '' and maxLength is 0, the slice produces unexpected results",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/utils/string-utils.ts",
+            "line_start": 12,
+            "line_end": 12
+          },
+          {
+            "file": "src/utils/string-utils.ts",
+            "line_start": 12,
+            "line_end": 17
+          }
+        ]
       },
       {
         "type": "edge-case",
         "severity": "high",
         "location": {
           "file": "src/utils/string-utils.ts",
-          "line_start": 12,
-          "line_end": 17
+          "line_start": 15,
+          "line_end": 15
         },
         "description": "truncate() has no test for maxLength smaller than 3 — the slice uses a negative index, producing garbled output",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/utils/string-utils.ts",
+            "line_start": 11,
+            "line_end": 11
+          },
+          {
+            "file": "src/utils/string-utils.ts",
+            "line_start": 12,
+            "line_end": 17
+          }
+        ]
       },
       {
         "type": "edge-case",
         "severity": "medium",
         "location": {
           "file": "src/utils/string-utils.ts",
-          "line_start": 25,
-          "line_end": 42
+          "line_start": 30,
+          "line_end": 30
         },
         "description": "parseCSVLine() has no test for escaped quotes within quoted fields (e.g., '\"she said \"\"hello\"\"\"') — the parser does not handle doubled-quote escaping",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/utils/string-utils.ts",
+            "line_start": 31,
+            "line_end": 31
+          },
+          {
+            "file": "src/utils/string-utils.ts",
+            "line_start": 23,
+            "line_end": 23
+          },
+          {
+            "file": "src/utils/string-utils.ts",
+            "line_start": 25,
+            "line_end": 42
+          }
+        ]
       },
       {
         "type": "edge-case",
         "severity": "medium",
         "location": {
           "file": "src/utils/string-utils.ts",
-          "line_start": 49,
-          "line_end": 54
+          "line_start": 51,
+          "line_end": 51
         },
         "description": "toTitleCase() has no test for strings with multiple consecutive spaces — produces empty-string words with charAt(0) returning ''",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/utils/string-utils.ts",
+            "line_start": 50,
+            "line_end": 50
+          },
+          {
+            "file": "src/utils/string-utils.ts",
+            "line_start": 48,
+            "line_end": 48
+          },
+          {
+            "file": "src/utils/string-utils.ts",
+            "line_start": 49,
+            "line_end": 54
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -64,6 +122,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-20",
-    "verified_by": ["aqb-team", "test-gen-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "test-gen-reviewer"
+    ]
   }
 }

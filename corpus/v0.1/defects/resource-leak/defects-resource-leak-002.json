@@ -21,7 +21,14 @@
           "line_end": 21
         },
         "description": "csv_file opened with open() is never closed. The finally block on line 45 closes the database connection, but the CSV file handle opened on line 21 is not closed in any path. If an exception occurs during reading or even on success, the file handle leaks",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "services/data_pipeline.py",
+            "line_start": 47,
+            "line_end": 47
+          }
+        ]
       },
       {
         "type": "resource-leak",
@@ -29,10 +36,32 @@
         "location": {
           "file": "services/data_pipeline.py",
           "line_start": 53,
-          "line_end": 74
+          "line_end": 53
         },
         "description": "In export_to_csv(), if cursor.execute() or fetchall() throws, the database connection opened on line 53 is not closed (early return on line 61 does close it, but exceptions do not). Also, if an exception occurs while writing rows on line 70, the output_file opened on line 64 is leaked since there is no try/finally or with statement",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "services/data_pipeline.py",
+            "line_start": 65,
+            "line_end": 65
+          },
+          {
+            "file": "services/data_pipeline.py",
+            "line_start": 57,
+            "line_end": 57
+          },
+          {
+            "file": "services/data_pipeline.py",
+            "line_start": 74,
+            "line_end": 74
+          },
+          {
+            "file": "services/data_pipeline.py",
+            "line_start": 53,
+            "line_end": 74
+          }
+        ]
       },
       {
         "type": "resource-leak",
@@ -43,7 +72,19 @@
           "line_end": 88
         },
         "description": "In transform_and_load(), the NamedTemporaryFile is created with delete=False on line 88 but os.unlink() on line 107 is only reached on the success path. If transform_fn raises an exception or import_csv fails, the temp file is orphaned on disk and never cleaned up",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "services/data_pipeline.py",
+            "line_start": 107,
+            "line_end": 107
+          },
+          {
+            "file": "services/data_pipeline.py",
+            "line_start": 93,
+            "line_end": 93
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -53,6 +94,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-09",
-    "verified_by": ["aqb-team", "defects-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "defects-reviewer"
+    ]
   }
 }

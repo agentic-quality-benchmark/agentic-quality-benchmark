@@ -21,33 +21,69 @@
         "severity": "medium",
         "location": {
           "file": "pkg/cache/cache.go",
-          "line_start": 43,
-          "line_end": 45
+          "line_start": 44,
+          "line_end": 44
         },
         "description": "TTL expiration branch in Get() never exercised — no test inserts a key with a short TTL and reads it after expiry",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "pkg/cache/cache.go",
+            "line_start": 43,
+            "line_end": 45
+          }
+        ]
       },
       {
         "type": "uncovered-branch",
         "severity": "high",
         "location": {
           "file": "pkg/cache/cache.go",
-          "line_start": 54,
-          "line_end": 58
+          "line_start": 56,
+          "line_end": 56
         },
         "description": "Eviction-with-callback branch in Set() never exercised — no test fills cache to capacity with an onEvict callback",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "pkg/cache/cache.go",
+            "line_start": 58,
+            "line_end": 58
+          },
+          {
+            "file": "pkg/cache/cache.go",
+            "line_start": 74,
+            "line_end": 74
+          },
+          {
+            "file": "pkg/cache/cache.go",
+            "line_start": 54,
+            "line_end": 58
+          }
+        ]
       },
       {
         "type": "uncovered-branch",
         "severity": "medium",
         "location": {
           "file": "pkg/cache/cache.go",
-          "line_start": 59,
-          "line_end": 60
+          "line_start": 61,
+          "line_end": 61
         },
         "description": "Capacity error branch in Set() never exercised — no test fills cache to capacity without onEvict callback",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "pkg/cache/cache.go",
+            "line_start": 55,
+            "line_end": 55
+          },
+          {
+            "file": "pkg/cache/cache.go",
+            "line_start": 59,
+            "line_end": 60
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -57,6 +93,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-20",
-    "verified_by": ["aqb-team", "domain-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "domain-reviewer"
+    ]
   }
 }

@@ -22,10 +22,17 @@
         "location": {
           "file": "pkg/shipping/rates.go",
           "line_start": 63,
-          "line_end": 67
+          "line_end": 63
         },
         "description": "billableGrams() is unexported and nothing in the package calls it: QuoteParcel() passes p.Grams straight to bandFor(). The function is dead code, and no test of the package's public API can ever execute it.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "pkg/shipping/rates.go",
+            "line_start": 63,
+            "line_end": 67
+          }
+        ]
       },
       {
         "type": "dead-code",
@@ -33,10 +40,17 @@
         "location": {
           "file": "pkg/shipping/rates.go",
           "line_start": 58,
-          "line_end": 59
+          "line_end": 58
         },
         "description": "volumetricGrams() is unexported and its only caller is billableGrams(), which itself is never called, so it is dead code as well. Parcel carries no dimensions, so nothing on the quoting path can reach it.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "pkg/shipping/rates.go",
+            "line_start": 58,
+            "line_end": 59
+          }
+        ]
       }
     ],
     "false_positives": []

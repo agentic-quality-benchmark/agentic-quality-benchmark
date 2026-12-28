@@ -169,21 +169,21 @@ corpus of 24 December 2026 and are not comparable with a run on today's corpus.
 
 A tool can be tuned to a public corpus, on purpose or through its training data. The held-out set
 is built by the same importers from material the public corpus does not use, and kept as one
-encrypted file with a public record of what it holds (`v0.2.sealed.commitment.json`).
+encrypted file with a public record of what it holds (`v0.3.sealed.commitment.json`).
 
 ```bash
 # Maintainer, with the key: run a tool on the held-out set and compare with its public run
 npm run aqb -- run --adapter <tool> --corpus ../corpus/v0.1 --domain defects --format json --output public.json
-npm run aqb -- held-out-run --input ../corpus/held-out/v0.2.sealed --key <key file> \
+npm run aqb -- held-out-run --input ../corpus/held-out/v0.3.sealed --key <key file> \
   --adapter <tool> --domain defects --against public.json
 ```
 
 `held-out-run` prints totals only: no sample, finding or sample id leaves it. With `--against` it
 reports recall and fabrication rate on both sets and whether the public score is better than
 chance explains. Read that beside the same comparison for the `blind` adapter: the two sets do
-not have exactly the same mix, and `blind` shows how much of a gap that alone makes (on v0.2:
-recall 49% public against 43% held-out on defects, p = 0.10; 5.6% against 1.8% on security,
-p = 0.11).
+not have exactly the same mix, and `blind` shows how much of a gap that alone makes (on v0.3:
+recall 49% public against 43% held-out on defects, p = 0.10; 5.7% against 1.8% on security,
+p = 0.10).
 
 Every run shows the held-out files to the tool under test, and a tool backed by a hosted model
 sends them to its provider. The set loses some of its secrecy each time it is used.
@@ -219,7 +219,10 @@ licence, and how to rebuild the imported part.
 - **213 samples were written by a language model.** They are the samples added to the twelve
   thin domains, 14 clean security samples and 9 fabrication stress samples, marked
   `verified_by: ["author:language-model", "unreviewed"]`. A second model pass reviewed them and
-  its findings were repaired. No person has read any of them, and a model may find code written
+  its findings were repaired. On 2026-12-28 the labels of all 270 flawed samples written for
+  AQB were reviewed again by a model: every issue now points at one line and lists the other
+  places where reporting it is accepted, and 17 issues that repeated another were merged. That
+  review also noted 61 content problems it did not repair (see `corpus/v0.1/SOURCES.md`). No person has read any of them, and a model may find code written
   by a model easier or harder than code written by people. Of the Java ones, 30 compile with the
   JDK alone and 30 need libraries that were not at hand; none of the Go ones was compiled.
 - **The labels of the published security fixes are where the fix was made.** The 53 samples take
@@ -246,12 +249,11 @@ licence, and how to rebuild the imported part.
 - **No sample has been reviewed by a person.** All 1,206 are marked `human_verified: false`. On the
   167 samples written for AQB before December 2026, `verified_by` and `verification_date` hold placeholder role names
   and dates, not a record of a review. Their labels are the author's and have not been checked.
-- **The held-out set is small outside two domains.** `corpus/held-out/v0.2.sealed` holds 570
+- **The held-out set is small outside two domains.** `corpus/held-out/v0.3.sealed` holds 570
   samples (312 defects, 127 security, 131 in the other thirteen domains; 130 clean) that are not
   in the public corpus, encrypted; the key is with the maintainer. The other thirteen domains
   have 10 or 11 samples each, written by a language model and reviewed by a second one, so a
-  single domain's gap cannot be read; only all thirteen together. Their labels are tighter than
-  the public ones (see ADR-025), which by itself raises a held-out score a little. The real-code
+  single domain's gap cannot be read; only all thirteen together. The real-code
   part is drawn from the same public datasets as the corpus, so it tests whether a tool learned
   the public samples, not whether it has seen the underlying projects. There is no official
   leaderboard. See [Held-out set](#held-out-set).

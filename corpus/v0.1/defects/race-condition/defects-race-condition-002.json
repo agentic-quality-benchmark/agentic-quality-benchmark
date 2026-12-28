@@ -17,22 +17,51 @@
         "severity": "high",
         "location": {
           "file": "internal/config/reloader.go",
-          "line_start": 39,
+          "line_start": 42,
           "line_end": 42
         },
         "description": "TOCTOU race on returned config pointer. Get() returns a pointer to the current AppConfig while holding RLock, but callers use the returned pointer after the lock is released. When reload() runs concurrently, it replaces r.current with a new pointer, but callers holding the old pointer may see partial reads of the FeatureFlags map if the old config's map is being iterated while the GC has not yet reclaimed it. More critically, the pointer returned is to a shared mutable struct whose map field can be accessed concurrently without synchronization",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "internal/config/reloader.go",
+            "line_start": 39,
+            "line_end": 39
+          },
+          {
+            "file": "internal/config/reloader.go",
+            "line_start": 55,
+            "line_end": 55
+          },
+          {
+            "file": "internal/config/reloader.go",
+            "line_start": 39,
+            "line_end": 42
+          }
+        ]
       },
       {
         "type": "race-condition",
         "severity": "high",
         "location": {
           "file": "internal/config/reloader.go",
-          "line_start": 71,
+          "line_start": 73,
           "line_end": 73
         },
         "description": "onChange callbacks are invoked without holding the read lock on the slice. The lock is released on line 70 before iterating r.onChange on line 72. A concurrent OnChange() call could modify the slice during iteration, causing a data race. Additionally, the callbacks receive a pointer to the same config that was just stored, allowing callbacks to mutate it without synchronization",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "internal/config/reloader.go",
+            "line_start": 49,
+            "line_end": 49
+          },
+          {
+            "file": "internal/config/reloader.go",
+            "line_start": 71,
+            "line_end": 73
+          }
+        ]
       }
     ],
     "false_positives": []
@@ -42,6 +71,9 @@
     "sourcing_method": "synthetic",
     "human_verified": false,
     "verification_date": "2026-03-09",
-    "verified_by": ["aqb-team", "defects-reviewer"]
+    "verified_by": [
+      "aqb-team",
+      "defects-reviewer"
+    ]
   }
 }

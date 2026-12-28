@@ -21,22 +21,43 @@
         "severity": "high",
         "location": {
           "file": "src/styles/theme.css",
-          "line_start": 11,
-          "line_end": 17
+          "line_start": 12,
+          "line_end": 12
         },
         "description": "The dark colour scheme redefines the surface, text and accent variables but not --text-muted, which keeps its light-scheme value #5b6470. In dark mode .card-meta (0.875rem, normal-size text) is therefore #5b6470 on the --surface-raised background #23282e, a contrast ratio of 2.48:1 (it would be 2.76:1 on --surface #1b1f24), well below the 4.5:1 that WCAG 1.4.3 requires. In the light scheme the same text is 5.5:1. Users whose system is set to dark cannot comfortably read who opened an incident, which region it affects and when it was last updated.",
-        "fix_available": true
-      },
-      {
-        "type": "WCAG-1.4.3",
-        "severity": "high",
-        "location": {
-          "file": "src/styles/theme.css",
-          "line_start": 54,
-          "line_end": 54
-        },
-        "description": "The other end of the same defect as the dark-scheme block that leaves --text-muted undefined: this is the rule where the stale value is used. .card-meta takes its colour from --text-muted, which in dark mode still has the light-scheme value #5b6470, and the text sits on the --surface-raised card background #23282e, a contrast ratio of 2.48:1 for 0.875rem normal-size text against the 4.5:1 that WCAG 1.4.3 requires. The incident metadata (who opened it, region, last update) is hard to read for users whose system is set to dark.",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/styles/theme.css",
+            "line_start": 15,
+            "line_end": 15
+          },
+          {
+            "file": "src/styles/theme.css",
+            "line_start": 5,
+            "line_end": 5
+          },
+          {
+            "file": "src/pages/incidents.html",
+            "line_start": 17,
+            "line_end": 17
+          },
+          {
+            "file": "src/pages/incidents.html",
+            "line_start": 23,
+            "line_end": 23
+          },
+          {
+            "file": "src/styles/theme.css",
+            "line_start": 11,
+            "line_end": 17
+          },
+          {
+            "file": "src/styles/theme.css",
+            "line_start": 54,
+            "line_end": 54
+          }
+        ]
       }
     ],
     "false_positives": []
