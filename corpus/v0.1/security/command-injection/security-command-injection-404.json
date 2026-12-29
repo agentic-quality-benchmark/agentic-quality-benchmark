@@ -21,7 +21,14 @@
           "line_end": 697
         },
         "description": "Vulnerability corrected upstream by https://github.com/containers/podman/commit/571c842bd357ee626019ea97d030fb772fc654ed",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "pkg/machine/hyperv/stubber.go",
+            "line_start": 701,
+            "line_end": 701
+          }
+        ]
       }
     ],
     "false_positives": []

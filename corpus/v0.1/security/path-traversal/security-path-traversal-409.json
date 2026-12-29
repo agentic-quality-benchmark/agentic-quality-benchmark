@@ -21,7 +21,19 @@
           "line_end": 71
         },
         "description": "Vulnerability corrected upstream by https://github.com/traefik/traefik/commit/3f10dd442479530560f010167cac2947676d9b29",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "pkg/middlewares/replacepathregex/replace_path_regex.go",
+            "line_start": 58,
+            "line_end": 58
+          },
+          {
+            "file": "pkg/middlewares/replacepathregex/replace_path_regex.go",
+            "line_start": 64,
+            "line_end": 64
+          }
+        ]
       }
     ],
     "false_positives": []

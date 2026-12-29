@@ -25,6 +25,11 @@
         "also_at": [
           {
             "file": "packages/send/src/sendFile.ts",
+            "line_start": 74,
+            "line_end": 74
+          },
+          {
+            "file": "packages/send/src/sendFile.ts",
             "line_start": 76,
             "line_end": 76
           },

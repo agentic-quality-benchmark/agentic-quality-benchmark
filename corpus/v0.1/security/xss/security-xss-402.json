@@ -21,7 +21,19 @@
           "line_end": 169
         },
         "description": "Vulnerability corrected upstream by https://github.com/honojs/hono/commit/15bbd96ad1b62a0b189db4fd8dc7bf8ef280c513",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/helper/css/common.ts",
+            "line_start": 171,
+            "line_end": 171
+          },
+          {
+            "file": "src/helper/css/common.ts",
+            "line_start": 202,
+            "line_end": 202
+          }
+        ]
       }
     ],
     "false_positives": []

@@ -259,11 +259,10 @@ describe('published security fixes in the committed corpus', () => {
     }
   });
 
-  it('accepts other places for the weakness in four samples, each inside the file shown', () => {
+  it('accepts other places for the weakness in 41 samples, each inside the file shown', () => {
     const withOthers = samples.filter((s) => s.ground_truth.issues.some((i) => i.also_at));
-    expect(withOthers.map((s) => s.id).sort()).toEqual([
-      'security-path-traversal-402', 'security-path-traversal-404', 'security-path-traversal-426', 'security-xss-407',
-    ]);
+    expect(withOthers).toHaveLength(41);
+    expect(withOthers.flatMap((s) => s.ground_truth.issues.flatMap((i) => i.also_at ?? []))).toHaveLength(70);
     for (const s of withOthers) {
       const lines = s.files[0].content.split('\n').length;
       for (const place of s.ground_truth.issues.flatMap((i) => i.also_at ?? [])) {

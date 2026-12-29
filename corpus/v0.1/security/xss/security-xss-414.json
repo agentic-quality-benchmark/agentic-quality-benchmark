@@ -21,7 +21,14 @@
           "line_end": 33
         },
         "description": "Vulnerability corrected upstream by https://github.com/nuxt-content/mdc/commit/61d636c2983f021288e4fc5c4006733b38cf0d53",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/runtime/parser/utils/props.ts",
+            "line_start": 12,
+            "line_end": 12
+          }
+        ]
       },
       {
         "type": "CWE-79",

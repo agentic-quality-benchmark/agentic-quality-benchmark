@@ -21,7 +21,14 @@
           "line_end": 562
         },
         "description": "Vulnerability corrected upstream by https://github.com/vitali87/code-graph-rag/commit/6541e920a27961fa8f3ff49ef38c0e0bd09cd626",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "codebase_rag/mcp/tools.py",
+            "line_start": 565,
+            "line_end": 565
+          }
+        ]
       }
     ],
     "false_positives": []

@@ -21,7 +21,19 @@
           "line_end": 176
         },
         "description": "Vulnerability corrected upstream by https://github.com/oras-project/oras-go/commit/adab2f25ea95ef4e6e41f50db9266a6701399422",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "content/file/utils.go",
+            "line_start": 172,
+            "line_end": 172
+          },
+          {
+            "file": "content/file/utils.go",
+            "line_start": 254,
+            "line_end": 254
+          }
+        ]
       },
       {
         "type": "CWE-22",
@@ -32,7 +44,14 @@
           "line_end": 284
         },
         "description": "Vulnerability corrected upstream by https://github.com/oras-project/oras-go/commit/adab2f25ea95ef4e6e41f50db9266a6701399422",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "content/file/utils.go",
+            "line_start": 181,
+            "line_end": 181
+          }
+        ]
       }
     ],
     "false_positives": []

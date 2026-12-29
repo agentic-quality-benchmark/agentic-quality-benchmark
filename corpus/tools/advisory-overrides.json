@@ -5,14 +5,36 @@
   "reviewed": "language-model, 2026-12-26"
  },
  "GHSA-2cv4-cqwr-gwf7": {
+  "also_at": [
+   {
+    "at": [
+     [
+      35,
+      35
+     ],
+     [
+      41,
+      41
+     ]
+    ],
+    "issue": [
+     45,
+     45
+    ]
+   }
+  ],
   "id": "security-path-traversal-401",
-  "reason": "Confirmed. The rebuilt path is returned without a second test for a prefix.",
+  "reason": "Confirmed. The rebuilt path is returned without a second test for a prefix. Other accepted places added after a second review on 2026-12-29.",
   "reviewed": "language-model, 2026-12-26"
  },
  "GHSA-2mf3-mr2r-r4vf": {
   "also_at": [
    {
     "at": [
+     [
+      49,
+      49
+     ],
      [
       52,
       52
@@ -35,15 +57,43 @@
    ]
   ],
   "id": "security-path-traversal-402",
-  "reason": "Line 15 is the function signature, changed to add an option; the unchecked resolve is line 34. The reads on lines 52 and 55 are where it takes effect.",
+  "reason": "Line 15 is the function signature, changed to add an option; the unchecked resolve is line 34. The reads on lines 52 and 55 are where it takes effect. Other accepted places added after a second review on 2026-12-29.",
   "reviewed": "language-model, 2026-12-26 and 2026-12-28"
  },
  "GHSA-2v95-h47v-g4x9": {
+  "also_at": [
+   {
+    "at": [
+     [
+      56,
+      56
+     ]
+    ],
+    "issue": [
+     24,
+     24
+    ]
+   }
+  ],
   "id": "security-ssrf-401",
-  "reason": "Confirmed. A backslash is not refused before the URL is split.",
+  "reason": "Confirmed. A backslash is not refused before the URL is split. Other accepted places added after a second review on 2026-12-29.",
   "reviewed": "language-model, 2026-12-26"
  },
  "GHSA-379c-qx7v-6h59": {
+  "also_at": [
+   {
+    "at": [
+     [
+      399,
+      400
+     ]
+    ],
+    "issue": [
+     405,
+     405
+    ]
+   }
+  ],
   "drop_issues": [
    [
     404,
@@ -51,10 +101,28 @@
    ]
   ],
   "id": "security-path-traversal-421",
-  "reason": "Lines 404 and 405 are one weakness: the metadata file name is normalised, then joined to the directory with no containment test. One label, on the join.",
+  "reason": "Lines 404 and 405 are one weakness: the metadata file name is normalised, then joined to the directory with no containment test. One label, on the join. Other accepted places added after a second review on 2026-12-29.",
   "reviewed": "language-model, 2026-12-28"
  },
  "GHSA-3gg2-335m-rxc6": {
+  "also_at": [
+   {
+    "at": [
+     [
+      171,
+      171
+     ],
+     [
+      202,
+      202
+     ]
+    ],
+    "issue": [
+     169,
+     169
+    ]
+   }
+  ],
   "drop_issues": [
    [
     202,
@@ -74,10 +142,28 @@
     ]
    }
   ],
-  "reason": "One weakness labelled twice. The escape that looks only inside one value is line 169; line 202 is where the fix made up for it.",
+  "reason": "One weakness labelled twice. The escape that looks only inside one value is line 169; line 202 is where the fix made up for it. Other accepted places added after a second review on 2026-12-29.",
   "reviewed": "language-model, 2026-12-26"
  },
  "GHSA-3hhw-38pf-pxj6": {
+  "also_at": [
+   {
+    "at": [
+     [
+      164,
+      164
+     ],
+     [
+      180,
+      180
+     ]
+    ],
+    "issue": [
+     191,
+     191
+    ]
+   }
+  ],
   "id": "security-path-traversal-403",
   "move": [
    {
@@ -91,10 +177,24 @@
     ]
    }
   ],
-  "reason": "The check was added at the top of the function; the unchecked open() is one line further down.",
+  "reason": "The check was added at the top of the function; the unchecked open() is one line further down. Other accepted places added after a second review on 2026-12-29.",
   "reviewed": "language-model, 2026-12-26"
  },
  "GHSA-3x93-p86w-5jvh": {
+  "also_at": [
+   {
+    "at": [
+     [
+      8,
+      8
+     ]
+    ],
+    "issue": [
+     11,
+     11
+    ]
+   }
+  ],
   "drop_issues": [
    [
     8,
@@ -102,20 +202,74 @@
    ]
   ],
   "id": "security-command-injection-401",
-  "reason": "One weakness: the command string built at 8-9 is run at 11. One label, at the exec call.",
+  "reason": "One weakness: the command string built at 8-9 is run at 11. One label, at the exec call. Other accepted places added after a second review on 2026-12-29.",
   "reviewed": "language-model, 2026-12-26"
  },
  "GHSA-45pq-889g-fcgh": {
+  "also_at": [
+   {
+    "at": [
+     [
+      262,
+      262
+     ],
+     [
+      383,
+      383
+     ],
+     [
+      429,
+      429
+     ]
+    ],
+    "issue": [
+     248,
+     248
+    ]
+   }
+  ],
   "id": "security-path-traversal-422",
-  "reason": "Confirmed. Comparing the path with its cleaned form does not refuse a leading '..'.",
+  "reason": "Confirmed. Comparing the path with its cleaned form does not refuse a leading '..'. Other accepted places added after a second review on 2026-12-29.",
   "reviewed": "language-model, 2026-12-28"
  },
  "GHSA-4whp-jx7j-xvrm": {
+  "also_at": [
+   {
+    "at": [
+     [
+      206,
+      206
+     ]
+    ],
+    "issue": [
+     315,
+     315
+    ]
+   }
+  ],
   "id": "security-xss-403",
-  "reason": "Confirmed. The class name is written unescaped.",
+  "reason": "Confirmed. The class name is written unescaped. Other accepted places added after a second review on 2026-12-29.",
   "reviewed": "language-model, 2026-12-26"
  },
  "GHSA-56qh-7rgp-wfgr": {
+  "also_at": [
+   {
+    "at": [
+     [
+      117,
+      117
+     ],
+     [
+      166,
+      166
+     ]
+    ],
+    "issue": [
+     161,
+     161
+    ]
+   }
+  ],
   "drop_issues": [
    [
     164,
@@ -123,13 +277,17 @@
    ]
   ],
   "id": "security-command-injection-402",
-  "reason": "One weakness, an incomplete list of refused git options. One label, at the list; the clone branch at 164-166 is part of the same check.",
+  "reason": "One weakness, an incomplete list of refused git options. One label, at the list; the clone branch at 164-166 is part of the same check. Other accepted places added after a second review on 2026-12-29.",
   "reviewed": "language-model, 2026-12-26"
  },
  "GHSA-6j45-w2wp-gg6g": {
   "also_at": [
    {
     "at": [
+     [
+      74,
+      74
+     ],
      [
       76,
       76
@@ -158,12 +316,30 @@
     ]
    }
   ],
-  "reason": "The check was added after the existing, incomplete guard at line 62; the label goes on that guard. Lines 76 and 116 are the file system calls that use the unchecked path.",
+  "reason": "The check was added after the existing, incomplete guard at line 62; the label goes on that guard. Lines 76 and 116 are the file system calls that use the unchecked path. Other accepted places added after a second review on 2026-12-29.",
   "reviewed": "language-model, 2026-12-26 and 2026-12-28"
  },
  "GHSA-72p2-79fg-pvph": {
+  "also_at": [
+   {
+    "at": [
+     [
+      595,
+      595
+     ],
+     [
+      651,
+      651
+     ]
+    ],
+    "issue": [
+     445,
+     445
+    ]
+   }
+  ],
   "id": "security-ssrf-402",
-  "reason": "Confirmed. The test does not cover unspecified addresses.",
+  "reason": "Confirmed. The test does not cover unspecified addresses. Other accepted places added after a second review on 2026-12-29.",
   "reviewed": "language-model, 2026-12-26"
  },
  "GHSA-72qq-p3r5-f7wq": {
@@ -178,6 +354,24 @@
   "reviewed": "language-model, 2026-12-26"
  },
  "GHSA-75qf-886x-5xf2": {
+  "also_at": [
+   {
+    "at": [
+     [
+      149,
+      149
+     ],
+     [
+      164,
+      165
+     ]
+    ],
+    "issue": [
+     163,
+     163
+    ]
+   }
+  ],
   "drop_issues": [
    [
     172,
@@ -197,7 +391,7 @@
     ]
    }
   ],
-  "reason": "Line 172 only returns the path. The four replaced lines are one write; the label goes on its first line.",
+  "reason": "Line 172 only returns the path. The four replaced lines are one write; the label goes on its first line. Other accepted places added after a second review on 2026-12-29.",
   "reviewed": "language-model, 2026-12-26"
  },
  "GHSA-7cj7-rcw6-p68v": {
@@ -206,6 +400,24 @@
   "reviewed": "language-model, 2026-12-26"
  },
  "GHSA-7mfx-xg57-53c9": {
+  "also_at": [
+   {
+    "at": [
+     [
+      302,
+      302
+     ],
+     [
+      332,
+      332
+     ]
+    ],
+    "issue": [
+     47,
+     52
+    ]
+   }
+  ],
   "drop_issues": [
    [
     302,
@@ -213,7 +425,7 @@
    ]
   ],
   "id": "security-path-traversal-406",
-  "reason": "One weakness labelled twice: the weak check (47-52) and its call (302-304). The check is kept.",
+  "reason": "One weakness labelled twice: the weak check (47-52) and its call (302-304). The check is kept. Other accepted places added after a second review on 2026-12-29.",
   "reviewed": "language-model, 2026-12-26"
  },
  "GHSA-7ph3-grqh-pv9v": {
@@ -223,13 +435,41 @@
   "reviewed": "language-model, 2026-12-26"
  },
  "GHSA-83rm-6c8r-g728": {
+  "also_at": [
+   {
+    "at": [
+     [
+      143,
+      143
+     ]
+    ],
+    "issue": [
+     155,
+     155
+    ]
+   }
+  ],
   "id": "security-xss-406",
-  "reason": "Confirmed. Kept where the fix was made: the place a missing srcdoc test belongs. The file has no single line that is wrong.",
+  "reason": "Confirmed. Kept where the fix was made: the place a missing srcdoc test belongs. The file has no single line that is wrong. Other accepted places added after a second review on 2026-12-29.",
   "reviewed": "language-model, 2026-12-26"
  },
  "GHSA-83xp-526h-j3ww": {
+  "also_at": [
+   {
+    "at": [
+     [
+      137,
+      137
+     ]
+    ],
+    "issue": [
+     133,
+     133
+    ]
+   }
+  ],
   "id": "security-path-traversal-423",
-  "reason": "Confirmed. Replacing backslashes turns a file named '..\\\\..\\\\x' into an entry that leaves the archive root.",
+  "reason": "Confirmed. Replacing backslashes turns a file named '..\\\\..\\\\x' into an entry that leaves the archive root. Other accepted places added after a second review on 2026-12-29.",
   "reviewed": "language-model, 2026-12-28"
  },
  "GHSA-85gg-2gfq-q95m": {
@@ -257,8 +497,22 @@
   "reviewed": "language-model, 2026-12-26 and 2026-12-28"
  },
  "GHSA-8q4p-mhxr-fq83": {
+  "also_at": [
+   {
+    "at": [
+     [
+      41,
+      41
+     ]
+    ],
+    "issue": [
+     38,
+     38
+    ]
+   }
+  ],
   "id": "security-open-redirect-401",
-  "reason": "Confirmed. The offset leaves a backslash after the host unencoded.",
+  "reason": "Confirmed. The offset leaves a backslash after the host unencoded. Other accepted places added after a second review on 2026-12-29.",
   "reviewed": "language-model, 2026-12-26"
  },
  "GHSA-8r7q-r9mx-35rh": {
@@ -290,6 +544,20 @@
   "reviewed": "language-model, 2026-12-26"
  },
  "GHSA-cj54-hpcc-gj6h": {
+  "also_at": [
+   {
+    "at": [
+     [
+      40,
+      40
+     ]
+    ],
+    "issue": [
+     37,
+     37
+    ]
+   }
+  ],
   "id": "security-path-traversal-424",
   "move": [
    {
@@ -303,12 +571,26 @@
     ]
    }
   ],
-  "reason": "Two weaknesses. The first is the prefix test on line 23, which accepts a sibling directory; the lines above it are sound. The second, on line 37, is the unquote after the test.",
+  "reason": "Two weaknesses. The first is the prefix test on line 23, which accepts a sibling directory; the lines above it are sound. The second, on line 37, is the unquote after the test. Other accepted places added after a second review on 2026-12-29.",
   "reviewed": "language-model, 2026-12-28"
  },
  "GHSA-cjm2-j6cm-6p6m": {
+  "also_at": [
+   {
+    "at": [
+     [
+      157,
+      157
+     ]
+    ],
+    "issue": [
+     152,
+     152
+    ]
+   }
+  ],
   "id": "security-open-redirect-402",
-  "reason": "Confirmed. The pattern does not cover a semicolon after the two dots.",
+  "reason": "Confirmed. The pattern does not cover a semicolon after the two dots. Other accepted places added after a second review on 2026-12-29.",
   "reviewed": "language-model, 2026-12-26"
  },
  "GHSA-cm77-ch27-6w6v": {
@@ -317,6 +599,24 @@
   "reviewed": "language-model, 2026-12-28"
  },
  "GHSA-cxjq-mrr5-89rv": {
+  "also_at": [
+   {
+    "at": [
+     [
+      58,
+      58
+     ],
+     [
+      64,
+      64
+     ]
+    ],
+    "issue": [
+     71,
+     71
+    ]
+   }
+  ],
   "drop_issues": [
    [
     51,
@@ -324,7 +624,7 @@
    ]
   ],
   "id": "security-path-traversal-409",
-  "reason": "Line 51 is where a logger variable was added. The other label is the right place.",
+  "reason": "Line 51 is where a logger variable was added. The other label is the right place. Other accepted places added after a second review on 2026-12-29.",
   "reviewed": "language-model, 2026-12-26"
  },
  "GHSA-f4vv-55c2-5789": {
@@ -334,13 +634,53 @@
   "reviewed": "language-model, 2026-12-26"
  },
  "GHSA-fjwv-jf2v-j499": {
+  "also_at": [
+   {
+    "at": [
+     [
+      124,
+      124
+     ]
+    ],
+    "issue": [
+     128,
+     128
+    ]
+   },
+   {
+    "at": [
+     [
+      55,
+      55
+     ]
+    ],
+    "issue": [
+     150,
+     150
+    ]
+   }
+  ],
   "id": "security-ssrf-404",
-  "reason": "Confirmed. Both URLs from the payload are fetched unchecked.",
+  "reason": "Confirmed. Both URLs from the payload are fetched unchecked. Other accepted places added after a second review on 2026-12-29.",
   "reviewed": "language-model, 2026-12-26"
  },
  "GHSA-fw8g-cg8f-9j28": {
+  "also_at": [
+   {
+    "at": [
+     [
+      159,
+      159
+     ]
+    ],
+    "issue": [
+     154,
+     154
+    ]
+   }
+  ],
   "id": "security-xss-409",
-  "reason": "Confirmed. The label value is put into tick HTML unescaped.",
+  "reason": "Confirmed. The label value is put into tick HTML unescaped. Other accepted places added after a second review on 2026-12-29.",
   "reviewed": "language-model, 2026-12-26"
  },
  "GHSA-fxqj-rqcc-2cmp": {
@@ -348,8 +688,16 @@
    {
     "at": [
      [
+      104,
+      104
+     ],
+     [
       106,
       106
+     ],
+     [
+      143,
+      143
      ]
     ],
     "issue": [
@@ -377,12 +725,26 @@
     ]
    }
   ],
-  "reason": "Line 89 was only reflowed by the fix. The weakness is the guard on line 92, which skips the containment test when no source file is set; the read on line 106 is where it takes effect.",
+  "reason": "Line 89 was only reflowed by the fix. The weakness is the guard on line 92, which skips the containment test when no source file is set; the read on line 106 is where it takes effect. Other accepted places added after a second review on 2026-12-29.",
   "reviewed": "language-model, 2026-12-28"
  },
  "GHSA-g2v6-rqmx-r4w6": {
+  "also_at": [
+   {
+    "at": [
+     [
+      43,
+      43
+     ]
+    ],
+    "issue": [
+     36,
+     36
+    ]
+   }
+  ],
   "id": "security-xss-410",
-  "reason": "Confirmed. The pattern does not cover a carriage return.",
+  "reason": "Confirmed. The pattern does not cover a carriage return. Other accepted places added after a second review on 2026-12-29.",
   "reviewed": "language-model, 2026-12-26"
  },
  "GHSA-g366-23fw-ggp6": {
@@ -391,6 +753,24 @@
   "reviewed": "language-model, 2026-12-26"
  },
  "GHSA-h5g6-xmh4-hc37": {
+  "also_at": [
+   {
+    "at": [
+     [
+      109,
+      109
+     ],
+     [
+      410,
+      410
+     ]
+    ],
+    "issue": [
+     113,
+     113
+    ]
+   }
+  ],
   "id": "security-open-redirect-403",
   "move": [
    {
@@ -404,15 +784,43 @@
     ]
    }
   ],
-  "reason": "The check was added after the target is built; the label goes on the line that takes the path as the redirect target.",
+  "reason": "The check was added after the target is built; the label goes on the line that takes the path as the redirect target. Other accepted places added after a second review on 2026-12-29.",
   "reviewed": "language-model, 2026-12-26"
  },
  "GHSA-hc8w-h2mf-hp59": {
+  "also_at": [
+   {
+    "at": [
+     [
+      701,
+      701
+     ]
+    ],
+    "issue": [
+     697,
+     697
+    ]
+   }
+  ],
   "id": "security-command-injection-404",
-  "reason": "Confirmed. PowerShell command built with the image path.",
+  "reason": "Confirmed. PowerShell command built with the image path. Other accepted places added after a second review on 2026-12-29.",
   "reviewed": "language-model, 2026-12-26"
  },
  "GHSA-j839-gqq4-gf9j": {
+  "also_at": [
+   {
+    "at": [
+     [
+      211,
+      211
+     ]
+    ],
+    "issue": [
+     213,
+     213
+    ]
+   }
+  ],
   "drop_issues": [
    [
     226,
@@ -420,7 +828,7 @@
    ]
   ],
   "id": "security-xss-411",
-  "reason": "Line 226 is a declaration the fix moved up; the weak scheme test is line 213.",
+  "reason": "Line 226 is a declaration the fix moved up; the weak scheme test is line 213. Other accepted places added after a second review on 2026-12-29.",
   "reviewed": "language-model, 2026-12-26"
  },
  "GHSA-j9v4-rhgr-4m5f": {
@@ -435,6 +843,36 @@
   "reviewed": "language-model, 2026-12-26"
  },
  "GHSA-m37j-52j7-pjw7": {
+  "also_at": [
+   {
+    "at": [
+     [
+      172,
+      172
+     ],
+     [
+      254,
+      254
+     ]
+    ],
+    "issue": [
+     176,
+     176
+    ]
+   },
+   {
+    "at": [
+     [
+      181,
+      181
+     ]
+    ],
+    "issue": [
+     284,
+     284
+    ]
+   }
+  ],
   "id": "security-path-traversal-410",
   "move": [
    {
@@ -448,10 +886,24 @@
     ]
    }
   ],
-  "reason": "The first check was added after the path is joined at line 176; the label goes on the join. Line 284 is right.",
+  "reason": "The first check was added after the path is joined at line 176; the label goes on the join. Line 284 is right. Other accepted places added after a second review on 2026-12-29.",
   "reviewed": "language-model, 2026-12-26"
  },
  "GHSA-mcv8-8m8x-48pg": {
+  "also_at": [
+   {
+    "at": [
+     [
+      448,
+      448
+     ]
+    ],
+    "issue": [
+     453,
+     453
+    ]
+   }
+  ],
   "drop_issues": [
    [
     448,
@@ -459,20 +911,74 @@
    ]
   ],
   "id": "security-xss-412",
-  "reason": "Line 448 is where the URL is read; the unchecked write is line 453. The other two labels are right.",
+  "reason": "Line 448 is where the URL is read; the unchecked write is line 453. The other two labels are right. Other accepted places added after a second review on 2026-12-29.",
   "reviewed": "language-model, 2026-12-26"
  },
  "GHSA-mmpx-jh39-wrv6": {
+  "also_at": [
+   {
+    "at": [
+     [
+      110,
+      110
+     ],
+     [
+      278,
+      278
+     ],
+     [
+      293,
+      293
+     ]
+    ],
+    "issue": [
+     101,
+     101
+    ]
+   }
+  ],
   "id": "security-xss-413",
-  "reason": "Confirmed. Inline content is served without a script policy.",
+  "reason": "Confirmed. Inline content is served without a script policy. Other accepted places added after a second review on 2026-12-29.",
   "reviewed": "language-model, 2026-12-26"
  },
  "GHSA-mxm6-v9r6-r94c": {
+  "also_at": [
+   {
+    "at": [
+     [
+      12,
+      12
+     ]
+    ],
+    "issue": [
+     33,
+     33
+    ]
+   }
+  ],
   "id": "security-xss-414",
-  "reason": "Confirmed. Only the protocol is tested, and one attribute is not tested at all.",
+  "reason": "Confirmed. Only the protocol is tested, and one attribute is not tested at all. Other accepted places added after a second review on 2026-12-29.",
   "reviewed": "language-model, 2026-12-26"
  },
  "GHSA-p74g-f95m-7fx7": {
+  "also_at": [
+   {
+    "at": [
+     [
+      131,
+      131
+     ],
+     [
+      143,
+      143
+     ]
+    ],
+    "issue": [
+     134,
+     134
+    ]
+   }
+  ],
   "id": "security-xss-415",
   "move": [
    {
@@ -486,7 +992,7 @@
     ]
    }
   ],
-  "reason": "Confirmed. The file is served inline unless asked otherwise; the label is the line that sets the header conditionally. ServeUserIcon was checked and is not the same weakness: icons are limited to three image types upstream.",
+  "reason": "Confirmed. The file is served inline unless asked otherwise; the label is the line that sets the header conditionally. ServeUserIcon was checked and is not the same weakness: icons are limited to three image types upstream. Other accepted places added after a second review on 2026-12-29.",
   "reviewed": "language-model, 2026-12-26 and 2026-12-28"
  },
  "GHSA-p8rw-8qj3-hf33": {
@@ -496,8 +1002,22 @@
   "reviewed": "language-model, 2026-12-26"
  },
  "GHSA-pc63-qcmh-9cmg": {
+  "also_at": [
+   {
+    "at": [
+     [
+      458,
+      458
+     ]
+    ],
+    "issue": [
+     465,
+     465
+    ]
+   }
+  ],
   "id": "security-path-traversal-412",
-  "reason": "Confirmed. The stylesheet location is used as given.",
+  "reason": "Confirmed. The stylesheet location is used as given. Other accepted places added after a second review on 2026-12-29.",
   "reviewed": "language-model, 2026-12-26"
  },
  "GHSA-phv8-wgjp-g4p9": {
@@ -507,6 +1027,20 @@
   "reviewed": "language-model, 2026-12-26"
  },
  "GHSA-pj28-6c95-2682": {
+  "also_at": [
+   {
+    "at": [
+     [
+      102,
+      102
+     ]
+    ],
+    "issue": [
+     82,
+     82
+    ]
+   }
+  ],
   "id": "security-xss-416",
   "move": [
    {
@@ -520,12 +1054,30 @@
     ]
    }
   ],
-  "reason": "Line 83 is the return of the incomplete test at line 82.",
+  "reason": "Line 83 is the return of the incomplete test at line 82. Other accepted places added after a second review on 2026-12-29.",
   "reviewed": "language-model, 2026-12-26"
  },
  "GHSA-pjvx-prjx-h659": {
+  "also_at": [
+   {
+    "at": [
+     [
+      130,
+      130
+     ],
+     [
+      148,
+      148
+     ]
+    ],
+    "issue": [
+     117,
+     117
+    ]
+   }
+  ],
   "id": "security-path-traversal-414",
-  "reason": "Confirmed. The file name from cell metadata is used as given.",
+  "reason": "Confirmed. The file name from cell metadata is used as given. Other accepted places added after a second review on 2026-12-29.",
   "reviewed": "language-model, 2026-12-26"
  },
  "GHSA-q7m3-rhxg-7vxr": {
@@ -535,6 +1087,24 @@
   "reviewed": "language-model, 2026-12-26"
  },
  "GHSA-qqmf-gpg7-g8gw": {
+  "also_at": [
+   {
+    "at": [
+     [
+      157,
+      157
+     ],
+     [
+      167,
+      167
+     ]
+    ],
+    "issue": [
+     161,
+     161
+    ]
+   }
+  ],
   "id": "security-unsafe-reflection-401",
   "move": [
    {
@@ -548,7 +1118,7 @@
     ]
    }
   ],
-  "reason": "The check was added in front of two lines; the import by name is the second.",
+  "reason": "The check was added in front of two lines; the import by name is the second. Other accepted places added after a second review on 2026-12-29.",
   "reviewed": "language-model, 2026-12-26"
  },
  "GHSA-rp95-xpg9-c2cq": {
@@ -563,8 +1133,26 @@
   "reviewed": "language-model, 2026-12-26"
  },
  "GHSA-vgf9-9mxx-hq54": {
+  "also_at": [
+   {
+    "at": [
+     [
+      114,
+      114
+     ],
+     [
+      116,
+      116
+     ]
+    ],
+    "issue": [
+     112,
+     112
+    ]
+   }
+  ],
   "id": "security-path-traversal-417",
-  "reason": "Confirmed. The name cleaning leaves path characters in.",
+  "reason": "Confirmed. The name cleaning leaves path characters in. Other accepted places added after a second review on 2026-12-29.",
   "reviewed": "language-model, 2026-12-26"
  },
  "GHSA-vr5f-w35q-98jp": {
@@ -574,8 +1162,22 @@
   "reviewed": "language-model, 2026-12-26"
  },
  "GHSA-vvr2-h2jp-838m": {
+  "also_at": [
+   {
+    "at": [
+     [
+      565,
+      565
+     ]
+    ],
+    "issue": [
+     562,
+     562
+    ]
+   }
+  ],
   "id": "security-path-traversal-419",
-  "reason": "Confirmed. The path is joined to the root without a containment test.",
+  "reason": "Confirmed. The path is joined to the root without a containment test. Other accepted places added after a second review on 2026-12-29.",
   "reviewed": "language-model, 2026-12-26"
  },
  "GHSA-vxgm-5rmg-5w8g": {
@@ -602,13 +1204,53 @@
   "reviewed": "language-model, 2026-12-26"
  },
  "GHSA-wvp2-4qqp-4h3r": {
+  "also_at": [
+   {
+    "at": [
+     [
+      103,
+      103
+     ],
+     [
+      113,
+      113
+     ],
+     [
+      128,
+      128
+     ]
+    ],
+    "issue": [
+     142,
+     142
+    ]
+   }
+  ],
   "id": "security-ssrf-407",
-  "reason": "Confirmed. Kept where the fix was made: the address falls through to 'not private' here. The mapped-address tests at 102-119, which run before normalisation, are an equally fair place to point.",
+  "reason": "Confirmed. Kept where the fix was made: the address falls through to 'not private' here. The mapped-address tests at 102-119, which run before normalisation, are an equally fair place to point. Other accepted places added after a second review on 2026-12-29.",
   "reviewed": "language-model, 2026-12-26"
  },
  "GHSA-x8wg-4xgc-vr54": {
+  "also_at": [
+   {
+    "at": [
+     [
+      124,
+      124
+     ],
+     [
+      131,
+      131
+     ]
+    ],
+    "issue": [
+     44,
+     44
+    ]
+   }
+  ],
   "id": "security-path-traversal-420",
-  "reason": "Confirmed. Both paths are built from a name and version taken as given.",
+  "reason": "Confirmed. Both paths are built from a name and version taken as given. Other accepted places added after a second review on 2026-12-29.",
   "reviewed": "language-model, 2026-12-26"
  },
  "GHSA-xxhq-69mf-w8cr": {

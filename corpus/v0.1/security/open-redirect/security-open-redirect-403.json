@@ -21,7 +21,19 @@
           "line_end": 113
         },
         "description": "Vulnerability corrected upstream by https://github.com/openrundev/openrun/commit/709da784fcf1311c85f30f3542cfa3601a78bbf0",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "internal/app/handler.go",
+            "line_start": 109,
+            "line_end": 109
+          },
+          {
+            "file": "internal/app/handler.go",
+            "line_start": 410,
+            "line_end": 410
+          }
+        ]
       }
     ],
     "false_positives": []

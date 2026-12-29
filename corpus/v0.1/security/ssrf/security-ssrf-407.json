@@ -21,7 +21,24 @@
           "line_end": 142
         },
         "description": "Vulnerability corrected upstream by https://github.com/TryGhost/Ghost/commit/9b7f2212970fade08ecbec543b405190471e38d4",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "ghost/core/core/server/lib/request-external.js",
+            "line_start": 103,
+            "line_end": 103
+          },
+          {
+            "file": "ghost/core/core/server/lib/request-external.js",
+            "line_start": 113,
+            "line_end": 113
+          },
+          {
+            "file": "ghost/core/core/server/lib/request-external.js",
+            "line_start": 128,
+            "line_end": 128
+          }
+        ]
       }
     ],
     "false_positives": []

@@ -21,7 +21,19 @@
           "line_end": 163
         },
         "description": "Vulnerability corrected upstream by https://github.com/backstage/backstage/commit/506c2c11bce3ed9d1f8f50de5d6474b16e43a65e",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "plugins/scaffolder-backend-module-confluence-to-markdown/src/actions/confluence/helpers.ts",
+            "line_start": 149,
+            "line_end": 149
+          },
+          {
+            "file": "plugins/scaffolder-backend-module-confluence-to-markdown/src/actions/confluence/helpers.ts",
+            "line_start": 164,
+            "line_end": 165
+          }
+        ]
       }
     ],
     "false_positives": []

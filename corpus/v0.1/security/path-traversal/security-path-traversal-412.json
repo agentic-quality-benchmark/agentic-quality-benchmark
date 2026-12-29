@@ -21,7 +21,14 @@
           "line_end": 465
         },
         "description": "Vulnerability corrected upstream by https://github.com/spring-projects/spring-framework/commit/692dbc9160de3b5de50ccedeee014716d0cedb7b",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "spring-webmvc/src/main/java/org/springframework/web/servlet/view/xslt/XsltView.java",
+            "line_start": 458,
+            "line_end": 458
+          }
+        ]
       }
     ],
     "false_positives": []

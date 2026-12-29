@@ -21,7 +21,14 @@
           "line_end": 155
         },
         "description": "Vulnerability corrected upstream by https://github.com/intlify/vue-i18n/commit/43391d20e7c85403cb59bdb21b5d542819f54042",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "packages/shared/src/sanitize.ts",
+            "line_start": 143,
+            "line_end": 143
+          }
+        ]
       }
     ],
     "false_positives": []

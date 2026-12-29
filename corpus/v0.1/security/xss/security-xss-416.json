@@ -21,7 +21,14 @@
           "line_end": 82
         },
         "description": "Vulnerability corrected upstream by https://github.com/twbs/bootstrap/commit/9598cdc049926a161de7401d4ac05e091e6ed80d",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "js/src/toggler.ts",
+            "line_start": 102,
+            "line_end": 102
+          }
+        ]
       }
     ],
     "false_positives": []

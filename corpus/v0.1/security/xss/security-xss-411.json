@@ -21,7 +21,14 @@
           "line_end": 213
         },
         "description": "Vulnerability corrected upstream by https://github.com/xdan/jodit/commit/5fba6ef2381d151d7cb8e3c5ad0b9996af0f97b0",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/core/helpers/html/safe-html.ts",
+            "line_start": 211,
+            "line_end": 211
+          }
+        ]
       }
     ],
     "false_positives": []

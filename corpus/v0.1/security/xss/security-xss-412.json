@@ -43,7 +43,14 @@
           "line_end": 453
         },
         "description": "Vulnerability corrected upstream by https://github.com/gohugoio/hugo/commit/479fe6c654937a850b65e74551dc4e857d52898f",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "markup/goldmark/render_hooks.go",
+            "line_start": 448,
+            "line_end": 448
+          }
+        ]
       }
     ],
     "false_positives": []

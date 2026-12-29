@@ -21,7 +21,19 @@
           "line_end": 117
         },
         "description": "Vulnerability corrected upstream by https://github.com/jupyter/nbconvert/commit/ce4bd99aec31d81d759fa8eeb8643179392ec66f",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "nbconvert/preprocessors/extractoutput.py",
+            "line_start": 130,
+            "line_end": 130
+          },
+          {
+            "file": "nbconvert/preprocessors/extractoutput.py",
+            "line_start": 148,
+            "line_end": 148
+          }
+        ]
       }
     ],
     "false_positives": []

@@ -21,7 +21,14 @@
           "line_end": 315
         },
         "description": "Vulnerability corrected upstream by https://github.com/gohugoio/hugo/commit/bdde5aa5155c6c349a743e71dc846bef754b6773",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "markup/highlight/highlight.go",
+            "line_start": 206,
+            "line_end": 206
+          }
+        ]
       }
     ],
     "false_positives": []

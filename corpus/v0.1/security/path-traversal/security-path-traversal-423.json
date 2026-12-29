@@ -21,7 +21,14 @@
           "line_end": 133
         },
         "description": "Vulnerability corrected upstream by https://github.com/filebrowser/filebrowser/commit/8503ba61ff51d48a7313896483d130eb6a5abfe0",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "http/raw.go",
+            "line_start": 137,
+            "line_end": 137
+          }
+        ]
       }
     ],
     "false_positives": []

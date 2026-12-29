@@ -21,7 +21,14 @@
           "line_end": 154
         },
         "description": "Vulnerability corrected upstream by https://github.com/prometheus/prometheus/commit/38f23b9075ced1de2b82d2dad8b2bebb1ecd5b7d",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "web/ui/react-app/src/pages/graph/Graph.tsx",
+            "line_start": 159,
+            "line_end": 159
+          }
+        ]
       }
     ],
     "false_positives": []

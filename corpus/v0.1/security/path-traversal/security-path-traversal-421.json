@@ -21,7 +21,14 @@
           "line_end": 405
         },
         "description": "Vulnerability corrected upstream by https://github.com/huggingface/datasets/commit/f989ef9b4cc6c0039a7a82458eebca49e2b58b4b",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/datasets/packaged_modules/folder_based_builder/folder_based_builder.py",
+            "line_start": 399,
+            "line_end": 400
+          }
+        ]
       }
     ],
     "false_positives": []

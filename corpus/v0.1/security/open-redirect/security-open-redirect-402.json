@@ -21,7 +21,14 @@
           "line_end": 152
         },
         "description": "Vulnerability corrected upstream by https://github.com/keycloak/keycloak/commit/35a71b00bc856ac402711130f60190d3a24795e7",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "services/src/main/java/org/keycloak/protocol/oidc/utils/RedirectUtils.java",
+            "line_start": 157,
+            "line_end": 157
+          }
+        ]
       }
     ],
     "false_positives": []
