@@ -21,7 +21,24 @@
           "line_end": 248
         },
         "description": "Vulnerability corrected upstream by https://github.com/rclone/rclone/commit/cc5a189f00efe68ed0ddb32d3237b42549a9f264",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "cmd/serve/restic/restic.go",
+            "line_start": 262,
+            "line_end": 262
+          },
+          {
+            "file": "cmd/serve/restic/restic.go",
+            "line_start": 383,
+            "line_end": 383
+          },
+          {
+            "file": "cmd/serve/restic/restic.go",
+            "line_start": 429,
+            "line_end": 429
+          }
+        ]
       }
     ],
     "false_positives": []

@@ -24,7 +24,7 @@
           "line_start": 41,
           "line_end": 41
         },
-        "description": "Method findByIdLegacy() is deprecated and has no callers — it also contains a SQL injection vulnerability via string concatenation",
+        "description": "Method findByIdLegacy() has no callers anywhere in the project — it also contains a SQL injection vulnerability via string concatenation",
         "fix_available": true,
         "also_at": [
           {
@@ -47,7 +47,7 @@
           "line_start": 52,
           "line_end": 52
         },
-        "description": "Method findAllPaginated() is deprecated (pagination moved to service layer) and has no callers in the codebase",
+        "description": "Method findAllPaginated() is public but has no callers anywhere in the project",
         "fix_available": true,
         "also_at": [
           {

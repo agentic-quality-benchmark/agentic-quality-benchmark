@@ -107,6 +107,52 @@
             "line_end": 48
           }
         ]
+      },
+      {
+        "type": "uncovered-branch",
+        "severity": "high",
+        "location": {
+          "file": "src/payment_processor.py",
+          "line_start": 41,
+          "line_end": 41
+        },
+        "description": "Gateway declined branch never exercised — the only gateway stub returns success=True, so the path where the charge result is not successful is untested",
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/payment_processor.py",
+            "line_start": 43,
+            "line_end": 43
+          },
+          {
+            "file": "src/payment_processor.py",
+            "line_start": 41,
+            "line_end": 43
+          }
+        ]
+      },
+      {
+        "type": "uncovered-branch",
+        "severity": "medium",
+        "location": {
+          "file": "src/payment_processor.py",
+          "line_start": 25,
+          "line_end": 25
+        },
+        "description": "Unsupported currency branch never exercised — every test passes USD, so the rejection of a currency outside USD/EUR/GBP is untested",
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/payment_processor.py",
+            "line_start": 26,
+            "line_end": 26
+          },
+          {
+            "file": "src/payment_processor.py",
+            "line_start": 25,
+            "line_end": 26
+          }
+        ]
       }
     ],
     "false_positives": []

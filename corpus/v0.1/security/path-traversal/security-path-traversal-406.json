@@ -21,7 +21,19 @@
           "line_end": 52
         },
         "description": "Vulnerability corrected upstream by https://github.com/backstage/backstage/commit/40ecc4c2e88b0218125b0a3405d1f6315b321974",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "plugins/techdocs-backend/src/service/router.ts",
+            "line_start": 302,
+            "line_end": 302
+          },
+          {
+            "file": "plugins/techdocs-backend/src/service/router.ts",
+            "line_start": 332,
+            "line_end": 332
+          }
+        ]
       }
     ],
     "false_positives": []

@@ -7,15 +7,15 @@
   "files": [
     {
       "path": "internal/config/config.go",
-      "content": "package config\n\ntype AppConfig struct {\n\tDBHost     string\n\tDBPort     int\n\tDBName     string\n\tDBUser     string\n\tDBPassword string\n\tRedisHost  string\n\tRedisPort  int\n\tAPIPort    int\n\tLogLevel   string\n\tJWTSecret  string\n}\n\nfunc LoadConfig() *AppConfig {\n\treturn &AppConfig{\n\t\tDBHost:     \"localhost\",\n\t\tDBPort:     5432,\n\t\tDBName:     \"myapp\",\n\t\tDBUser:     \"admin\",\n\t\tDBPassword: \"secret\",\n\t\tRedisHost:  \"localhost\",\n\t\tRedisPort:  6379,\n\t\tAPIPort:    8080,\n\t\tLogLevel:   \"info\",\n\t\tJWTSecret:  \"my-secret\",\n\t}\n}\n"
+      "content": "package config\n\nimport \"os\"\n\ntype AppConfig struct {\n\tDBHost     string\n\tDBPort     int\n\tDBName     string\n\tDBUser     string\n\tDBPassword string\n\tRedisHost  string\n\tRedisPort  int\n\tAPIPort    int\n\tLogLevel   string\n\tJWTSecret  string\n}\n\nfunc LoadConfig() *AppConfig {\n\treturn &AppConfig{\n\t\tDBHost:     \"localhost\",\n\t\tDBPort:     5432,\n\t\tDBName:     \"myapp\",\n\t\tDBUser:     \"admin\",\n\t\tDBPassword: os.Getenv(\"DB_PASSWORD\"),\n\t\tRedisHost:  \"localhost\",\n\t\tRedisPort:  6379,\n\t\tAPIPort:    8080,\n\t\tLogLevel:   \"info\",\n\t\tJWTSecret:  os.Getenv(\"JWT_SECRET\"),\n\t}\n}\n"
     },
     {
       "path": "internal/db/connection.go",
-      "content": "package db\n\nimport \"github.com/example/internal/config\"\n\nfunc Connect(cfg *config.AppConfig) error {\n\tdsn := cfg.DBHost + \":\" + string(rune(cfg.DBPort)) + \"/\" + cfg.DBName\n\t_ = dsn\n\t// connect logic\n\treturn nil\n}\n"
+      "content": "package db\n\nimport (\n\t\"strconv\"\n\n\t\"github.com/example/internal/config\"\n)\n\nfunc Connect(cfg *config.AppConfig) error {\n\tdsn := cfg.DBHost + \":\" + strconv.Itoa(cfg.DBPort) + \"/\" + cfg.DBName\n\t_ = dsn\n\t// connect logic\n\treturn nil\n}\n"
     },
     {
       "path": "internal/cache/redis.go",
-      "content": "package cache\n\nimport \"github.com/example/internal/config\"\n\nfunc InitRedis(cfg *config.AppConfig) error {\n\taddr := cfg.RedisHost + \":\" + string(rune(cfg.RedisPort))\n\t_ = addr\n\t// redis init logic\n\treturn nil\n}\n"
+      "content": "package cache\n\nimport (\n\t\"strconv\"\n\n\t\"github.com/example/internal/config\"\n)\n\nfunc InitRedis(cfg *config.AppConfig) error {\n\taddr := cfg.RedisHost + \":\" + strconv.Itoa(cfg.RedisPort)\n\t_ = addr\n\t// redis init logic\n\treturn nil\n}\n"
     },
     {
       "path": "internal/api/server.go",
@@ -29,21 +29,21 @@
         "severity": "medium",
         "location": {
           "file": "internal/config/config.go",
-          "line_start": 3,
-          "line_end": 3
+          "line_start": 5,
+          "line_end": 5
         },
         "description": "The monolithic AppConfig struct is imported by db, cache, and api packages. Adding, removing, or renaming any field forces changes in all dependent packages. This god-config exhibits high change coupling across the entire application, violating the Interface Segregation Principle.",
         "fix_available": false,
         "also_at": [
           {
             "file": "internal/db/connection.go",
-            "line_start": 5,
-            "line_end": 5
+            "line_start": 9,
+            "line_end": 9
           },
           {
             "file": "internal/cache/redis.go",
-            "line_start": 5,
-            "line_end": 5
+            "line_start": 9,
+            "line_end": 9
           },
           {
             "file": "internal/api/server.go",
@@ -52,8 +52,8 @@
           },
           {
             "file": "internal/config/config.go",
-            "line_start": 3,
-            "line_end": 14
+            "line_start": 5,
+            "line_end": 16
           }
         ]
       }

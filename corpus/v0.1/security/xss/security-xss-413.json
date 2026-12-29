@@ -21,7 +21,24 @@
           "line_end": 101
         },
         "description": "Vulnerability corrected upstream by https://github.com/gtsteffaniak/filebrowser/commit/6bfc3974192e954f71cc5d1cd04baaaec3b76383",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "backend/http/download.go",
+            "line_start": 110,
+            "line_end": 110
+          },
+          {
+            "file": "backend/http/download.go",
+            "line_start": 278,
+            "line_end": 278
+          },
+          {
+            "file": "backend/http/download.go",
+            "line_start": 293,
+            "line_end": 293
+          }
+        ]
       }
     ],
     "false_positives": []

@@ -124,6 +124,17 @@
             "line_end": 33
           }
         ]
+      },
+      {
+        "type": "ambiguity",
+        "severity": "medium",
+        "location": {
+          "file": "specs/search-feature.md",
+          "line_start": 11,
+          "line_end": 11
+        },
+        "description": "REQ-SRCH-001 says the search bar shall be 'prominently displayed and easily accessible' — no placement, size or interaction criteria defined for either term",
+        "fix_available": true
       }
     ],
     "false_positives": []

@@ -21,7 +21,14 @@
           "line_end": 24
         },
         "description": "Vulnerability corrected upstream by https://github.com/indico/indico/commit/44540e70ab4e20a12f14ddba5218a33749a86736",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "indico/util/network.py",
+            "line_start": 56,
+            "line_end": 56
+          }
+        ]
       }
     ],
     "false_positives": []

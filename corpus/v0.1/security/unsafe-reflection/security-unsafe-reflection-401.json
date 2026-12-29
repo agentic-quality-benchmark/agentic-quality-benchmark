@@ -21,7 +21,19 @@
           "line_end": 161
         },
         "description": "Vulnerability corrected upstream by https://github.com/Lightning-AI/pytorch-lightning/commit/d710d689510d50e800f53b3cd773cbca20b1f86f",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/lightning/pytorch/core/saving.py",
+            "line_start": 157,
+            "line_end": 157
+          },
+          {
+            "file": "src/lightning/pytorch/core/saving.py",
+            "line_start": 167,
+            "line_end": 167
+          }
+        ]
       }
     ],
     "false_positives": []

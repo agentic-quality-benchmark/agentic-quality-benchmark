@@ -21,7 +21,19 @@
           "line_end": 45
         },
         "description": "Vulnerability corrected upstream by https://github.com/astral-sh/uv/commit/67169645278ce082638d619beefa6d062540843b",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "crates/uv-extract/src/archive_path.rs",
+            "line_start": 35,
+            "line_end": 35
+          },
+          {
+            "file": "crates/uv-extract/src/archive_path.rs",
+            "line_start": 41,
+            "line_end": 41
+          }
+        ]
       }
     ],
     "false_positives": []

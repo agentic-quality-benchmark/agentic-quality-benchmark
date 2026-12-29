@@ -21,7 +21,14 @@
           "line_end": 38
         },
         "description": "Vulnerability corrected upstream by https://github.com/tinyhttp/tinyhttp/commit/4869a413e4c0b3adb9ff5cb68dedeb45f282cd1a",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "packages/res/src/headers.ts",
+            "line_start": 41,
+            "line_end": 41
+          }
+        ]
       }
     ],
     "false_positives": []

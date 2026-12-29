@@ -29,6 +29,17 @@
             "line_end": 15
           }
         ]
+      },
+      {
+        "type": "CWE-79",
+        "severity": "medium",
+        "location": {
+          "file": "src/components/UserProfile.tsx",
+          "line_start": 19,
+          "line_end": 19
+        },
+        "description": "User-supplied 'website' field used as the link href without validating the URL scheme, enabling stored XSS through a 'javascript:' URL that runs when the link is clicked",
+        "fix_available": true
       }
     ],
     "false_positives": []

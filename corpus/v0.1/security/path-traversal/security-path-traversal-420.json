@@ -21,7 +21,19 @@
           "line_end": 44
         },
         "description": "Vulnerability corrected upstream by https://github.com/masci/banks/commit/a215f6d779966945c56e0af5abed1ae5916fd9d3",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/banks/registries/directory.py",
+            "line_start": 124,
+            "line_end": 124
+          },
+          {
+            "file": "src/banks/registries/directory.py",
+            "line_start": 131,
+            "line_end": 131
+          }
+        ]
       },
       {
         "type": "CWE-22",

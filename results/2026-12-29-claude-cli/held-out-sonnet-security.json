@@ -1,0 +1,43 @@
+{
+  "tool": "claude-cli-sonnet",
+  "version": "1.0.0",
+  "held_out": {
+    "samples_scored": 127,
+    "samples_failed": 0,
+    "commitment": "4678c7ecb42d226005e0c447631d2e45760364a34d77d891442e14ce448558b8",
+    "precision": 0.6762043795620437,
+    "recall": 0.8271428571428571,
+    "f1": 0.7440963855421686,
+    "fabrication_rate": 0.15,
+    "found": 100,
+    "missed": 12,
+    "clean": 20,
+    "clean_flagged": 3
+  },
+  "public": {
+    "tool": "claude-cli-sonnet",
+    "version": "1.0.0",
+    "found": 193,
+    "missed": 38,
+    "clean": 58,
+    "clean_flagged": 9
+  },
+  "gap": [
+    {
+      "measure": "recall",
+      "public": 0.8354978354978355,
+      "held_out": 0.8928571428571429,
+      "difference": -0.05735930735930739,
+      "p_value": 0.15803388092656667,
+      "public_better_beyond_chance": false
+    },
+    {
+      "measure": "fabrication rate",
+      "public": 0.15517241379310345,
+      "held_out": 0.15,
+      "difference": 0.005172413793103459,
+      "p_value": 0.955911307716184,
+      "public_better_beyond_chance": false
+    }
+  ]
+}

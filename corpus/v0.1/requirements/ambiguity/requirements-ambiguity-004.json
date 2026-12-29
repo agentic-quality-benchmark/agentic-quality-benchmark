@@ -78,6 +78,28 @@
             "line_end": 32
           }
         ]
+      },
+      {
+        "type": "ambiguity",
+        "severity": "high",
+        "location": {
+          "file": "specs/data-export.md",
+          "line_start": 37,
+          "line_end": 37
+        },
+        "description": "REQ-EXP-005 says exported data shall be 'protected' during transit and at rest — no protection mechanism or standard defined (TLS version, encryption algorithm, key management?)",
+        "fix_available": true
+      },
+      {
+        "type": "ambiguity",
+        "severity": "medium",
+        "location": {
+          "file": "specs/data-export.md",
+          "line_start": 38,
+          "line_end": 38
+        },
+        "description": "REQ-EXP-005 says access shall be 'properly authenticated' — no authentication method or authorization rule defined (session, signed URL, re-authentication?)",
+        "fix_available": true
       }
     ],
     "false_positives": []

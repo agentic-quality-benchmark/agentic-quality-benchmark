@@ -21,7 +21,19 @@
           "line_end": 191
         },
         "description": "Vulnerability corrected upstream by https://github.com/nltk/nltk/commit/ee1a42e51982c4dce6ad3ee77ff1ac43894288ab",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "nltk/corpus/reader/ipipan.py",
+            "line_start": 164,
+            "line_end": 164
+          },
+          {
+            "file": "nltk/corpus/reader/ipipan.py",
+            "line_start": 180,
+            "line_end": 180
+          }
+        ]
       }
     ],
     "false_positives": []

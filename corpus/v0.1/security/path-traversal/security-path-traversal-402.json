@@ -25,6 +25,11 @@
         "also_at": [
           {
             "file": "packages/swig-core/lib/loaders/filesystem.js",
+            "line_start": 49,
+            "line_end": 49
+          },
+          {
+            "file": "packages/swig-core/lib/loaders/filesystem.js",
             "line_start": 52,
             "line_end": 52
           },

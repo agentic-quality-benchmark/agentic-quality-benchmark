@@ -21,7 +21,19 @@
           "line_end": 112
         },
         "description": "Vulnerability corrected upstream by https://github.com/QueueForge/ClickMigrate/commit/6b1f2c0202630a82252b3331aa57e64327e112b6",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/clickmigrate/manager.py",
+            "line_start": 114,
+            "line_end": 114
+          },
+          {
+            "file": "src/clickmigrate/manager.py",
+            "line_start": 116,
+            "line_end": 116
+          }
+        ]
       }
     ],
     "false_positives": []

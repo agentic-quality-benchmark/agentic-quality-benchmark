@@ -31,7 +31,7 @@
           "line_start": 48,
           "line_end": 48
         },
-        "description": "Window size adjustment produces windowSize+1 pages when start is 1. The condition 'end - start < windowSize' adjusts end to 'start + windowSize', but since the loop is inclusive (i <= end), this generates windowSize+1 entries instead of windowSize. Should use 'start + windowSize - 1'",
+        "description": "Window size adjustment produces windowSize+1 pages. The window start..end is inclusive, so it holds end - start + 1 pages, but the adjustment compares 'end - start < windowSize' and then sets end to 'start + windowSize' (when start is 1) or start to 'end - windowSize' (otherwise). Both branches yield windowSize+1 entries, and the condition is also true for an already full window. For example getPageNumbers(1, 20) and getPageNumbers(10, 20) each return 6 pages instead of 5. Should compare against and use 'windowSize - 1'",
         "fix_available": true,
         "also_at": [
           {

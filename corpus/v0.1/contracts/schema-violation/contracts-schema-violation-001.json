@@ -84,6 +84,29 @@
             "line_end": 12
           }
         ]
+      },
+      {
+        "type": "schema-violation",
+        "severity": "medium",
+        "location": {
+          "file": "publishers/order_publisher.py",
+          "line_start": 20,
+          "line_end": 20
+        },
+        "description": "The order.cancelled payload contains only 'order_id' and 'reason'. The schema requires 'customer_id' and 'total' in every payload, so this event will fail schema validation.",
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "schemas/event_schema.json",
+            "line_start": 9,
+            "line_end": 9
+          },
+          {
+            "file": "publishers/order_publisher.py",
+            "line_start": 20,
+            "line_end": 23
+          }
+        ]
       }
     ],
     "false_positives": []

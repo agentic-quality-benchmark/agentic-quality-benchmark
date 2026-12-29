@@ -161,6 +161,15 @@ high), and four labels gained a place. `v0.3.sealed` replaces `v0.2.sealed`: the
 samples, 8 of them changed. Blind control on v0.3: defects p = 0.10, security p = 0.10, all
 domains together 26.3% public against 24.8% held-out, p = 0.52.
 
+**2026-12-29: v0.4.** All 53 public security-fix samples were read for other places where the
+same weakness would rightly be reported, and 64 were added. To keep the two sets alike, the 29
+held-out security-fix samples had the same reading: 28 places proposed, 27 kept by a second
+model, in 16 samples. `v0.4.sealed` replaces `v0.3.sealed`: the same 570 samples, 16 of them
+changed, only in `also_at`. The content problems noted in 47 public samples were repaired the
+same day; the held-out samples had their own content review before v0.2 and v0.3. Blind control
+on v0.4: defects 48.9% public against 43.0% held-out, p = 0.13; security 6.1% against 1.8%,
+p = 0.08; all domains 25.9% against 24.8%, p = 0.65.
+
 **Blind control on v0.2.** No domain shows a gap that chance does not explain.
 
 | Blind control, recall | Public | Held-out | p |

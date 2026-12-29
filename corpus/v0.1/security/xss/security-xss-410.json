@@ -21,7 +21,14 @@
           "line_end": 36
         },
         "description": "Vulnerability corrected upstream by https://github.com/vuejs/core/commit/a2b40db9a83b36ed9da3a16403cf8f040262d73f",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "packages/shared/src/domAttrConfig.ts",
+            "line_start": 43,
+            "line_end": 43
+          }
+        ]
       }
     ],
     "false_positives": []

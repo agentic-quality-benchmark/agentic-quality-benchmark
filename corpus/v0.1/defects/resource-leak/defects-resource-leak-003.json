@@ -20,7 +20,7 @@
           "line_start": 45,
           "line_end": 45
         },
-        "description": "Response body is not closed when the status code is not 200. The error return on line 46 exits without calling resp.Body.Close(), leaking the HTTP connection. In Go, the response body must always be closed when the response is non-nil, regardless of status code, to allow connection reuse",
+        "description": "Response body is not closed when the status code is not 200. The error return inside that check exits without calling resp.Body.Close(), leaking the HTTP connection. In Go, the response body must always be closed when the response is non-nil, regardless of status code, to allow connection reuse",
         "fix_available": true,
         "also_at": [
           {
@@ -38,7 +38,7 @@
           "line_start": 82,
           "line_end": 82
         },
-        "description": "In FetchAllUsers(), when json.Decode fails on line 82, the function returns an error without closing resp.Body. The Body.Close() calls on lines 88 and 91 are only reached on the success path. Each leaked body holds an open TCP connection to the server, which accumulates over paginated requests",
+        "description": "In FetchAllUsers(), when decoding the page fails, the function returns an error without closing resp.Body. The resp.Body.Close() calls later in the loop are only reached on the success path. Each leaked body holds an open TCP connection to the server, which accumulates over paginated requests",
         "fix_available": true
       }
     ],

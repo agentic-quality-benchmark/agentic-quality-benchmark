@@ -21,7 +21,14 @@
           "line_end": 11
         },
         "description": "Vulnerability corrected upstream by https://github.com/danger/danger-js/commit/087a7290264cc6fb7154ea8c2552a7b2cb8b33a3",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "source/platforms/git/localGetFileAtSHA.ts",
+            "line_start": 8,
+            "line_end": 8
+          }
+        ]
       }
     ],
     "false_positives": []

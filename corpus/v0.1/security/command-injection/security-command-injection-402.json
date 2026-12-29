@@ -21,7 +21,19 @@
           "line_end": 161
         },
         "description": "Vulnerability corrected upstream by https://github.com/tumf/mcp-shell-server/commit/6ea2a686fb46700b2e8ecd0553f85bd69572a1e2",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/mcp_shell_server/command_validator.py",
+            "line_start": 117,
+            "line_end": 117
+          },
+          {
+            "file": "src/mcp_shell_server/command_validator.py",
+            "line_start": 166,
+            "line_end": 166
+          }
+        ]
       }
     ],
     "false_positives": []

@@ -20,7 +20,7 @@
           "line_start": 21,
           "line_end": 21
         },
-        "description": "csv_file opened with open() is never closed. The finally block on line 45 closes the database connection, but the CSV file handle opened on line 21 is not closed in any path. If an exception occurs during reading or even on success, the file handle leaks",
+        "description": "csv_file opened with open() in import_csv() is never closed. The finally block closes the database connection, but the CSV file handle is not closed on any path, so it leaks on success as well as when an exception occurs",
         "fix_available": true,
         "also_at": [
           {
@@ -38,14 +38,9 @@
           "line_start": 53,
           "line_end": 53
         },
-        "description": "In export_to_csv(), if cursor.execute() or fetchall() throws, the database connection opened on line 53 is not closed (early return on line 61 does close it, but exceptions do not). Also, if an exception occurs while writing rows on line 70, the output_file opened on line 64 is leaked since there is no try/finally or with statement",
+        "description": "In export_to_csv(), the database connection is closed only on the empty-result return and at the end of the success path. If cursor.execute(), fetchall(), opening the output file or writing a row raises, the connection is never closed since there is no try/finally or with statement",
         "fix_available": true,
         "also_at": [
-          {
-            "file": "services/data_pipeline.py",
-            "line_start": 65,
-            "line_end": 65
-          },
           {
             "file": "services/data_pipeline.py",
             "line_start": 57,
@@ -53,13 +48,31 @@
           },
           {
             "file": "services/data_pipeline.py",
+            "line_start": 75,
+            "line_end": 75
+          }
+        ]
+      },
+      {
+        "type": "resource-leak",
+        "severity": "medium",
+        "location": {
+          "file": "services/data_pipeline.py",
+          "line_start": 65,
+          "line_end": 65
+        },
+        "description": "In export_to_csv(), output_file is opened with open() and closed only at the end of the success path. If writing the header or a row raises, the file handle is leaked since there is no try/finally or with statement",
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "services/data_pipeline.py",
             "line_start": 74,
             "line_end": 74
           },
           {
             "file": "services/data_pipeline.py",
-            "line_start": 53,
-            "line_end": 74
+            "line_start": 71,
+            "line_end": 71
           }
         ]
       },
@@ -71,7 +84,7 @@
           "line_start": 88,
           "line_end": 88
         },
-        "description": "In transform_and_load(), the NamedTemporaryFile is created with delete=False on line 88 but os.unlink() on line 107 is only reached on the success path. If transform_fn raises an exception or import_csv fails, the temp file is orphaned on disk and never cleaned up",
+        "description": "In transform_and_load(), the NamedTemporaryFile is created with delete=False and is closed and removed with os.unlink() only on the success path. The early return for an empty source table leaves the temp file open and on disk, and if transform_fn raises or import_csv fails the temp file is orphaned and never cleaned up",
         "fix_available": true,
         "also_at": [
           {
@@ -83,6 +96,47 @@
             "file": "services/data_pipeline.py",
             "line_start": 93,
             "line_end": 93
+          }
+        ]
+      },
+      {
+        "type": "resource-leak",
+        "severity": "high",
+        "location": {
+          "file": "services/data_pipeline.py",
+          "line_start": 82,
+          "line_end": 82
+        },
+        "description": "In transform_and_load(), the database connection is closed only on the empty-result return and at the end of the success path. If the SELECT, transform_fn, writing a row or import_csv raises, the connection is never closed since there is no try/finally or with statement",
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "services/data_pipeline.py",
+            "line_start": 86,
+            "line_end": 86
+          },
+          {
+            "file": "services/data_pipeline.py",
+            "line_start": 108,
+            "line_end": 108
+          }
+        ]
+      },
+      {
+        "type": "resource-leak",
+        "severity": "medium",
+        "location": {
+          "file": "services/data_pipeline.py",
+          "line_start": 18,
+          "line_end": 18
+        },
+        "description": "In import_csv(), the database connection is opened before the try block. If opening the CSV file raises (for example the path does not exist), the finally block is never entered and the connection is never closed",
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "services/data_pipeline.py",
+            "line_start": 25,
+            "line_end": 25
           }
         ]
       }

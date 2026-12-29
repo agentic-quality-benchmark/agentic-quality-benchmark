@@ -289,8 +289,9 @@ What to keep in mind:
   the matcher treats as related to path traversal, not the same.
 - **A label is where the fix was made.** A report at another place of the same flow, such as the
   call that finally opens the file, counts against the tool unless the issue lists that place in
-  `also_at`. Four samples do. The reviews looked for such places in the samples they flagged, not
-  in all 53, so others may exist. One issue is still credited once: a tool that reports both the
+  `also_at`. 41 samples do. On 2026-12-29 a model read all 53 for such places and proposed 81; a
+  second model kept 67 and 64 were added (three more were cut to treat like cases alike). Places
+  in another file of the project are not shown in the sample and cannot be listed. One issue is still credited once: a tool that reports both the
   check and the call gets one match and one false positive.
 - **One upstream comment points near a label.** In path traversal 423 the project's own comment
   above the labelled line names the attack. It is part of the real file and was kept.
@@ -465,9 +466,9 @@ were applied by a script that checks every line number against the text of the f
   sample, a handful of the 251 may still lack a place where a correct report would be fair.
 - The blind control's recall on the whole corpus moved from 24.4% to 24.9%.
 
-**Content problems noted and not repaired.** The same reading turned up 61 problems in the
+**Content problems noted, and repaired on 2026-12-29.** The same reading turned up 61 problems in the
 content of 47 samples, beyond 28 notes on shifted labels, which are fixed (a few descriptions
-still cite the old line numbers in their text). They are not repaired here,
+still cite the old line numbers in their text). They were left for a change of their own,
 because repairing them changes files or answers and needs its own review:
 
 | Kind | Notes |
@@ -477,8 +478,30 @@ because repairing them changes files or answers and needs its own review:
 | A comment or string that gives the answer away | 11 |
 | Other (wrong line cited in a description, two defects in one issue) | 14 |
 
-The list, by sample, is in the description of the pull request that made this change. Until
-they are repaired, a correct finding on an unlisted problem counts against the tool.
+The list, by sample, is in the description of the pull request that made the label change.
+
+The repair, on 2026-12-29: five models each took a share of the 47 samples, checked every note
+against the stored files (running the Python and TypeScript ones) and repaired it by fixed rules.
+Three other models then reviewed every repair against the original.
+
+- 46 samples changed. One note no longer applied: the issue it questioned had already been merged.
+- A real problem of the kind the sample tests is now listed as an issue. A problem of another
+  kind (a hard-coded password in a change-coupling sample, a rounding error in a dependency
+  sample) was fixed in the code, so it is no longer there to be reported.
+- Give-away comments and strings were removed or reworded, and the labels below them re-numbered.
+- An issue that was not true as described was made true by a small change to the code or test,
+  reworded to what the files show, or replaced. Six seeded mutants were equivalent to the
+  original (no input could tell them apart); each is replaced by a mutant on the same or the
+  next line that a stated input does tell apart.
+- The 46 samples have 33 more issues than before (1,191 in the corpus, from 1,158), and 23 of
+  them have changed file content.
+- The reviewers passed 43 repairs as written and corrected 3: one repair had split a single
+  shell-injection defect into an issue per parameter, one description gave a wrong total, and
+  one more leak of the listed kind was found and added.
+- Not checked by a compiler: the edits to Go and Java samples (no toolchain was at hand). The
+  two rewritten timing tests were run against a stand-in for the cache they test, which is not
+  part of the sample. Three mutation samples ship no tests, so "survives" is true of them
+  trivially. A person has read none of this.
 
 ## No verdict words
 

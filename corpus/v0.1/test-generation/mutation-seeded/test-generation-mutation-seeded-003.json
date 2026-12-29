@@ -74,7 +74,7 @@
           "line_start": 57,
           "line_end": 57
         },
-        "description": "Mutating '>' to '>=' in 'end > p.Items' guard of PageRange() would produce an off-by-one on the last page — no test for a last page that is exactly full",
+        "description": "Mutating '>' to '<' in 'end > p.Items' guard of PageRange() would survive — no test checks the end index of a partial last page (e.g., 45 items with page size 20: page 3 must end at 45) or of a full earlier page",
         "fix_available": true,
         "also_at": [
           {

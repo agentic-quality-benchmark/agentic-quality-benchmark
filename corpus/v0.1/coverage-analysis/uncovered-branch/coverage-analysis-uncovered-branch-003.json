@@ -107,6 +107,29 @@
             "line_end": 50
           }
         ]
+      },
+      {
+        "type": "uncovered-branch",
+        "severity": "medium",
+        "location": {
+          "file": "src/main/java/com/app/OrderService.java",
+          "line_start": 25,
+          "line_end": 25
+        },
+        "description": "Item not available branch never exercised — the only availability stub returns true, so the rejection of an order with an unavailable item is untested",
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/main/java/com/app/OrderService.java",
+            "line_start": 26,
+            "line_end": 26
+          },
+          {
+            "file": "src/main/java/com/app/OrderService.java",
+            "line_start": 25,
+            "line_end": 27
+          }
+        ]
       }
     ],
     "false_positives": []

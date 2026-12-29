@@ -17,10 +17,10 @@
         "severity": "high",
         "location": {
           "file": "src/collections/sorted-set.ts",
-          "line_start": 23,
-          "line_end": 23
+          "line_start": 22,
+          "line_end": 22
         },
-        "description": "Mutating 'Math.floor' to 'Math.ceil' in binary search midpoint calculation would survive — no test with an even-length set that distinguishes floor vs ceil rounding",
+        "description": "Mutating 'low <= high' to 'low < high' in the binary search loop would survive — no test checks has() or a duplicate add() on a single-element set, where the last remaining candidate is never compared",
         "fix_available": true
       },
       {
@@ -31,7 +31,7 @@
           "line_start": 28,
           "line_end": 28
         },
-        "description": "Mutating 'cmp < 0' to 'cmp <= 0' in binary search would change behavior for equal elements — no test verifies that add() correctly rejects an exact duplicate after multiple insertions",
+        "description": "Mutating 'cmp < 0' to 'cmp > 0' in binary search would send the search into the wrong half — no test adds values in ascending order and then verifies toArray() order or has()",
         "fix_available": true
       },
       {
@@ -65,7 +65,7 @@
           "line_start": 61,
           "line_end": 61
         },
-        "description": "Mutating 'rank >= this.items.length' to 'rank > this.items.length' in at() would allow reading one past the end — no test for at(size) returning undefined",
+        "description": "Mutating 'rank < 0' to 'rank <= 0' in at() would survive — no test verifies that at(0) returns the smallest element",
         "fix_available": true,
         "also_at": [
           {

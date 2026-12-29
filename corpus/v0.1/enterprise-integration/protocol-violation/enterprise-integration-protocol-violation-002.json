@@ -7,7 +7,7 @@
   "files": [
     {
       "path": "internal/webhook/handler.go",
-      "content": "package webhook\n\nimport (\n\t\"encoding/json\"\n\t\"fmt\"\n\t\"net/http\"\n)\n\ntype WebhookHandler struct {\n\tprocessor EventProcessor\n}\n\nfunc (h *WebhookHandler) HandleWebhook(w http.ResponseWriter, r *http.Request) {\n\t// Accept any HTTP method\n\tvar payload map[string]interface{}\n\tif err := json.NewDecoder(r.Body).Decode(&payload); err != nil {\n\t\t// Return 200 even on parse error\n\t\tw.WriteHeader(http.StatusOK)\n\t\tfmt.Fprint(w, \"ok\")\n\t\treturn\n\t}\n\n\t// Decode the event\n\t// then dispatch it\n\t// by its type\n\n\tgo func() {\n\t\th.processor.Process(payload)\n\t}()\n\n\t// Acknowledge receipt\n\tw.WriteHeader(http.StatusOK)\n\tw.Header().Set(\"Content-Type\", \"text/plain\")\n\tfmt.Fprint(w, \"received\")\n}\n"
+      "content": "package webhook\n\nimport (\n\t\"encoding/json\"\n\t\"fmt\"\n\t\"net/http\"\n)\n\ntype WebhookHandler struct {\n\tprocessor EventProcessor\n}\n\nfunc (h *WebhookHandler) HandleWebhook(w http.ResponseWriter, r *http.Request) {\n\tvar payload map[string]interface{}\n\tif err := json.NewDecoder(r.Body).Decode(&payload); err != nil {\n\t\tw.WriteHeader(http.StatusOK)\n\t\tfmt.Fprint(w, \"ok\")\n\t\treturn\n\t}\n\n\t// Decode the event\n\t// then dispatch it\n\t// by its type\n\n\tgo func() {\n\t\th.processor.Process(payload)\n\t}()\n\n\t// Acknowledge receipt\n\tw.WriteHeader(http.StatusOK)\n\tw.Header().Set(\"Content-Type\", \"text/plain\")\n\tfmt.Fprint(w, \"received\")\n}\n"
     }
   ],
   "ground_truth": {
@@ -25,13 +25,13 @@
         "also_at": [
           {
             "file": "internal/webhook/handler.go",
-            "line_start": 16,
-            "line_end": 16
+            "line_start": 15,
+            "line_end": 15
           },
           {
             "file": "internal/webhook/handler.go",
             "line_start": 13,
-            "line_end": 35
+            "line_end": 33
           }
         ]
       },
@@ -40,16 +40,16 @@
         "severity": "high",
         "location": {
           "file": "internal/webhook/handler.go",
-          "line_start": 18,
-          "line_end": 18
+          "line_start": 16,
+          "line_end": 16
         },
         "description": "Handler returns HTTP 200 OK for malformed payloads that fail JSON parsing. The webhook provider will consider the delivery successful and not retry, causing silent data loss. The webhook protocol requires returning 4xx for client-side errors so the provider knows to retry.",
         "fix_available": true,
         "also_at": [
           {
             "file": "internal/webhook/handler.go",
-            "line_start": 17,
-            "line_end": 20
+            "line_start": 16,
+            "line_end": 18
           }
         ]
       },
@@ -58,21 +58,62 @@
         "severity": "medium",
         "location": {
           "file": "internal/webhook/handler.go",
-          "line_start": 33,
-          "line_end": 33
+          "line_start": 31,
+          "line_end": 31
         },
-        "description": "The Content-Type header is set after WriteHeader. In Go's net/http, headers must be set before calling WriteHeader; otherwise they are silently ignored. Additionally, processing is offloaded to a goroutine with no error tracking, so processing failures are invisible.",
+        "description": "The Content-Type header is set after WriteHeader. In Go's net/http, headers must be set before calling WriteHeader; otherwise they are silently ignored, so the response goes out without the intended Content-Type.",
         "fix_available": true,
         "also_at": [
           {
             "file": "internal/webhook/handler.go",
-            "line_start": 27,
-            "line_end": 27
+            "line_start": 30,
+            "line_end": 30
           },
           {
             "file": "internal/webhook/handler.go",
-            "line_start": 32,
-            "line_end": 33
+            "line_start": 30,
+            "line_end": 31
+          }
+        ]
+      },
+      {
+        "type": "protocol-violation",
+        "severity": "medium",
+        "location": {
+          "file": "internal/webhook/handler.go",
+          "line_start": 25,
+          "line_end": 25
+        },
+        "description": "Event processing is handed to a goroutine whose result is never checked, and the handler acknowledges the delivery with 200 regardless. If processing fails, the provider has already been told the delivery succeeded and will not retry, so the event is lost without any error being recorded.",
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "internal/webhook/handler.go",
+            "line_start": 26,
+            "line_end": 26
+          },
+          {
+            "file": "internal/webhook/handler.go",
+            "line_start": 25,
+            "line_end": 27
+          }
+        ]
+      },
+      {
+        "type": "protocol-violation",
+        "severity": "medium",
+        "location": {
+          "file": "internal/webhook/handler.go",
+          "line_start": 15,
+          "line_end": 15
+        },
+        "description": "The handler never checks the HTTP method. Webhook deliveries are POST requests, but GET, PUT, DELETE and any other method are read and processed the same way instead of being rejected with 405 Method Not Allowed.",
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "internal/webhook/handler.go",
+            "line_start": 13,
+            "line_end": 13
           }
         ]
       }

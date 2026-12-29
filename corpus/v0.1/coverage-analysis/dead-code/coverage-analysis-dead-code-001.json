@@ -24,7 +24,7 @@
           "line_start": 14,
           "line_end": 14
         },
-        "description": "Function formatMoney() is marked deprecated and has no callers anywhere in the codebase — dead code that should be removed",
+        "description": "Function formatMoney() is exported but has no callers anywhere in the codebase — dead code that should be removed",
         "fix_available": true,
         "also_at": [
           {
@@ -42,7 +42,7 @@
           "line_start": 20,
           "line_end": 20
         },
-        "description": "Function formatTimestamp() is marked deprecated and has no callers anywhere in the codebase — dead code that should be removed",
+        "description": "Function formatTimestamp() is exported but has no callers anywhere in the codebase — dead code that should be removed",
         "fix_available": true,
         "also_at": [
           {

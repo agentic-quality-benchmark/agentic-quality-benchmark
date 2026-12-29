@@ -21,7 +21,14 @@
           "line_end": 128
         },
         "description": "Vulnerability corrected upstream by https://github.com/hatchet-dev/hatchet/commit/2d211bce16e5022afaf95780de82dc30e0bcba98",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "internal/integrations/ingestors/sns/sns.go",
+            "line_start": 124,
+            "line_end": 124
+          }
+        ]
       },
       {
         "type": "CWE-918",
@@ -32,7 +39,14 @@
           "line_end": 150
         },
         "description": "Vulnerability corrected upstream by https://github.com/hatchet-dev/hatchet/commit/2d211bce16e5022afaf95780de82dc30e0bcba98",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "internal/integrations/ingestors/sns/sns.go",
+            "line_start": 55,
+            "line_end": 55
+          }
+        ]
       }
     ],
     "false_positives": []

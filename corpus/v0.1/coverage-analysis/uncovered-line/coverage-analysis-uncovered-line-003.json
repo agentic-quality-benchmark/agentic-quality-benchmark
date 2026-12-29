@@ -51,6 +51,34 @@
             "line_end": 58
           }
         ]
+      },
+      {
+        "type": "uncovered-line",
+        "severity": "medium",
+        "location": {
+          "file": "pkg/validator/validator.go",
+          "line_start": 29,
+          "line_end": 29
+        },
+        "description": "The MX lookup part of ValidateEmail() is never executed — both tests return earlier (empty input, invalid format), so the domain lookup, its error return and the success return are untested",
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "pkg/validator/validator.go",
+            "line_start": 31,
+            "line_end": 31
+          },
+          {
+            "file": "pkg/validator/validator.go",
+            "line_start": 33,
+            "line_end": 33
+          },
+          {
+            "file": "pkg/validator/validator.go",
+            "line_start": 28,
+            "line_end": 33
+          }
+        ]
       }
     ],
     "false_positives": []

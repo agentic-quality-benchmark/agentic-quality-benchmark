@@ -20,7 +20,7 @@
           "line_start": 20,
           "line_end": 20
         },
-        "description": "User-controlled repoUrl interpolated directly into shell command. An attacker can inject commands via a crafted URL like 'https://evil.com/repo.git; malicious-command'",
+        "description": "User-controlled clone options are interpolated directly into a shell command string run with exec: repoUrl (and the target directory derived from it), and the branch and depth options appended to the same string unquoted. An attacker can inject commands via a crafted URL like 'https://evil.com/repo.git; malicious-command' or a branch value like 'main; malicious-command'",
         "fix_available": true,
         "also_at": [
           {
@@ -32,6 +32,11 @@
             "file": "src/services/git-service.ts",
             "line_start": 23,
             "line_end": 23
+          },
+          {
+            "file": "src/services/git-service.ts",
+            "line_start": 26,
+            "line_end": 26
           }
         ]
       },
@@ -43,13 +48,18 @@
           "line_start": 35,
           "line_end": 35
         },
-        "description": "User-controlled 'author' parameter embedded in shell command string within double quotes. Attacker can break out with '$(command)' or backtick injection",
+        "description": "User-controlled 'author' parameter embedded in shell command string within double quotes; an attacker can break out with '$(command)' or backtick injection. 'repoPath' is interpolated unquoted into the same command, so a path like '/tmp/x; malicious-command' is executed as well",
         "fix_available": true,
         "also_at": [
           {
             "file": "src/services/git-service.ts",
             "line_start": 37,
             "line_end": 37
+          },
+          {
+            "file": "src/services/git-service.ts",
+            "line_start": 34,
+            "line_end": 34
           }
         ]
       }

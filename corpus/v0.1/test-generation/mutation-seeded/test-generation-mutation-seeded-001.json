@@ -20,7 +20,7 @@
           "line_start": 44,
           "line_end": 44
         },
-        "description": "Mutating '>=' to '>' in 'quantity >= tier.min_quantity' (line 43) would survive — no test exercises the exact boundary where quantity equals min_quantity (e.g., quantity=10 for the 5% tier)",
+        "description": "Mutating '>=' to '>' in 'quantity >= tier.min_quantity' would survive — no test exercises the exact boundary where quantity equals min_quantity (e.g., quantity=10 for the 5% tier)",
         "fix_available": true,
         "also_at": [
           {
@@ -38,7 +38,7 @@
           "line_start": 45,
           "line_end": 45
         },
-        "description": "Mutating '<=' to '<' in 'quantity <= tier.max_quantity' (line 44) would survive — no test exercises the exact upper boundary (e.g., quantity=49 for the 5% tier)",
+        "description": "Mutating '<=' to '<' in 'quantity <= tier.max_quantity' would survive — no test exercises the exact upper boundary (e.g., quantity=49 for the 5% tier)",
         "fix_available": true,
         "also_at": [
           {
@@ -56,7 +56,7 @@
           "line_start": 39,
           "line_end": 39
         },
-        "description": "Mutating '<= 0' to '< 0' in the early return guard (line 38) would survive — no test confirms that quantity=0 returns Decimal('0')",
+        "description": "Mutating '<= 0' to '<= 1' in the early return guard would survive — no test confirms that quantity=1 is charged the unit price instead of returning Decimal('0')",
         "fix_available": true,
         "also_at": [
           {

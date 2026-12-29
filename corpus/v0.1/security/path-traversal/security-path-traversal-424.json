@@ -32,7 +32,14 @@
           "line_end": 37
         },
         "description": "Vulnerability corrected upstream by https://github.com/thumbor/thumbor/commit/3b986d13677b30fe6651c8c72ebb25957ac0a40d",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "thumbor/loaders/file_loader.py",
+            "line_start": 40,
+            "line_end": 40
+          }
+        ]
       }
     ],
     "false_positives": []

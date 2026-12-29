@@ -21,7 +21,19 @@
           "line_end": 445
         },
         "description": "Vulnerability corrected upstream by https://github.com/openclaw/openclaw/commit/c70f3d0dae52545e056eaa198bd4675b45f7f772",
-        "fix_available": true
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/infra/net/ssrf.ts",
+            "line_start": 595,
+            "line_end": 595
+          },
+          {
+            "file": "src/infra/net/ssrf.ts",
+            "line_start": 651,
+            "line_end": 651
+          }
+        ]
       }
     ],
     "false_positives": []
