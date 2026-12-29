@@ -1,0 +1,43 @@
+{
+  "tool": "claude-cli-haiku",
+  "version": "1.0.0",
+  "held_out": {
+    "samples_scored": 307,
+    "samples_failed": 5,
+    "commitment": "4678c7ecb42d226005e0c447631d2e45760364a34d77d891442e14ce448558b8",
+    "precision": 0.14659584673551151,
+    "recall": 0.3136333454062537,
+    "f1": 0.19980195354560834,
+    "fabrication_rate": 0.5866666666666667,
+    "found": 86,
+    "missed": 165,
+    "clean": 75,
+    "clean_flagged": 44
+  },
+  "public": {
+    "tool": "claude-cli-haiku",
+    "version": "1.0.0",
+    "found": 165,
+    "missed": 334,
+    "clean": 147,
+    "clean_flagged": 91
+  },
+  "gap": [
+    {
+      "measure": "recall",
+      "public": 0.3306613226452906,
+      "held_out": 0.3426294820717131,
+      "difference": -0.011968159426422542,
+      "p_value": 0.7430920937518355,
+      "public_better_beyond_chance": false
+    },
+    {
+      "measure": "fabrication rate",
+      "public": 0.6190476190476191,
+      "held_out": 0.5866666666666667,
+      "difference": 0.0323809523809524,
+      "p_value": 0.6401828068982343,
+      "public_better_beyond_chance": false
+    }
+  ]
+}
