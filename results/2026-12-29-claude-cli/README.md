@@ -44,6 +44,10 @@ npm run aqb -- stability --adapter claude-cli --corpus ../corpus/v0.1 --domain d
 npm run aqb -- residual  --adapter claude-cli,claude-cli:sonnet --corpus ../corpus/v0.1 --domain defects --sample 130
 ```
 
+The residual file was made before commit `8843231`, when `--sample 130` drew 130 samples and
+scored the 100 of them that have issues. From that commit on `--sample N` scores N samples with
+issues, so the command above now selects a different set.
+
 ## Public against held-out
 
 The gap test compares issues found out of issues present, and clean files flagged out of clean
@@ -57,8 +61,9 @@ files. A public score that came from having seen the samples would show as a hig
 | Sonnet, security | 83.5% | 89.3% | 0.16 | 15.5% | 15.0% | 0.96 |
 | Sonnet, defects | 51.1% | 53.8% | 0.49 | 49.0% | 52.0% | 0.67 |
 
-No run does better on the public set than on the held-out one. Where there is a difference it
-goes the other way, and none is beyond chance. The blind control on the same two sets (a tool
+No run has higher recall on the public set than on the held-out one. Clean files flagged
+differs in both directions (Sonnet on defects flags 3 points fewer of the public clean files).
+No difference is beyond chance. The blind control on the same two sets (a tool
 that never reads the file) gives 25.9% public and 24.8% held-out, p = 0.65, so the sets are of
 similar difficulty for a guesser too.
 
@@ -139,7 +144,7 @@ defects remaining where 44 remain.
 - **Defects stay hard for both models.** Sonnet finds half the defects where Haiku finds a third,
   and still flags half of the clean files. Its precision (0.159) is barely above Haiku's (0.144).
 - **Failed samples.** A sample the tool gave no answer for counts as missed issues, in public
-  and held-out runs alike. Six held-out samples failed in the per-domain Haiku runs and none in
+  and held-out runs alike; a failed clean sample drops out of the clean-file count. Six held-out samples failed in the per-domain Haiku runs and none in
   the all-domains run; a different few public samples failed in each run, so the cause is
   transient. These runs did not record why. The two Sonnet defects runs had no failures.
 - **Cost is the CLI's list-price figure**, which includes prompt caching between calls.

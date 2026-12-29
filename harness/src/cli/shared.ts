@@ -48,7 +48,9 @@ export class CliError extends Error {
  */
 export function failureKind(message: string): 'timeout' | 'unreadable reply' | 'tool error' {
   if (/timed out|timeout|ETIMEDOUT|SIGTERM/i.test(message)) return 'timeout';
-  if (/did not return JSON|not valid JSON|parse|malformed|unexpected token/i.test(message)) return 'unreadable reply';
+  if (/did not return JSON|not valid JSON|not the JSON|no "findings"|held no "findings"|parse|malformed|unexpected token/i.test(message)) {
+    return 'unreadable reply';
+  }
   return 'tool error';
 }
 

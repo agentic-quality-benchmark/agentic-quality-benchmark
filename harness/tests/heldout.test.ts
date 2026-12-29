@@ -212,6 +212,13 @@ describe('why samples failed', () => {
     expect(failureKind('Timed out after 240000ms')).toBe('timeout');
     expect(failureKind('claude did not return JSON')).toBe('unreadable reply');
     expect(failureKind('claude failed: Command failed: claude -p secret-sample-text')).toBe('tool error');
+    // the messages the adapters really throw
+    expect(failureKind('claude timed out after 180000ms')).toBe('timeout');
+    expect(failureKind('Timed out after 240000ms (adapter process killed)')).toBe('timeout');
+    expect(failureKind('model answer was not the JSON asked for')).toBe('unreadable reply');
+    expect(failureKind('model answer has no "findings" array')).toBe('unreadable reply');
+    expect(failureKind('LLM answer held no "findings" JSON')).toBe('unreadable reply');
+    expect(failureKind('adapter process ended (signal SIGKILL)')).toBe('tool error');
     expect(failuresByKind([{ error: 'Timed out' }, { error: 'timeout' }, { error: 'boom' }])).toEqual({ timeout: 2, 'tool error': 1 });
   });
 });
@@ -266,6 +273,35 @@ describe('aqb held-out commands', () => {
     expect(out).not.toContain('held-out variant');
     // the opened copy the run used is gone
     expect(fs.readdirSync(os.tmpdir()).filter((n) => n.startsWith('aqb-held-out-') && !before.has(n))).toEqual([]);
+  });
+
+  it('a run where every sample fails still prints no id, content or error message', async () => {
+    const work = tmp();
+    const key = path.join(work, 'held-out.key');
+    const sealed = path.join(work, 'set.sealed');
+    const samples = fresh(6);
+    await run(['held-out-keygen', '--key', key]);
+    await run(['held-out-seal', '--source', plainDir(samples), '--corpus', CORPUS, '--key', key, '--output', sealed]);
+    let n = 0;
+    registry.register({
+      name: 'leaky', version: '1',
+      analyze: async (sample) => {
+        const reason = ['Timed out', 'could not parse', 'boom'][n++ % 3];
+        throw new Error(`${reason} LEAKMARK ${sample.id} ${sample.files[0].content.slice(0, 80)}`);
+      },
+    });
+    for (const format of ['json', 'table']) {
+      n = 0;
+      const out = await run(['held-out-run', '--input', sealed, '--key', key, '--adapter', 'leaky', '--format', format, '--in-process', '--retries', '0']);
+      expect(out).not.toContain('LEAKMARK');
+      expect(out).not.toContain('held-out variant');
+      for (const sample of samples) expect(out).not.toContain(sample.id);
+      if (format === 'json') {
+        expect(JSON.parse(out).held_out.failures).toEqual({ timeout: 2, 'unreadable reply': 2, 'tool error': 2 });
+      } else {
+        expect(out).toContain('0 scored, 6 failed');
+      }
+    }
   });
 
   it('refuses to seal samples that are already public', async () => {

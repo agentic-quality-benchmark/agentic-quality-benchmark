@@ -163,6 +163,13 @@ describe('claudeCliCall', () => {
     const crashed = fakeCli(`process.exit(3);`);
     await expect(claudeCliCall('haiku', crashed, 20_000, tmp)('s', 'p')).rejects.toThrow(/failed/);
   });
+
+  it('says so when the CLI is killed at its time limit, and does not quote the command', async () => {
+    const slow = fakeCli(`setTimeout(() => {}, 30000);`);
+    const failure = await claudeCliCall('haiku', slow, 400, tmp)('SYSTEM-PROMPT-TEXT', 'p').catch((e: Error) => e.message);
+    expect(failure).toMatch(/timed out after 400ms/);
+    expect(failure).not.toContain('SYSTEM-PROMPT-TEXT');
+  });
 });
 
 describe('resolving the adapter by name', () => {

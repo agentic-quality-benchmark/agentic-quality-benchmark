@@ -57,7 +57,7 @@ export async function evalCommand(args: ParsedArgs): Promise<string> {
   }
   if (args.domain) samples = samples.filter((s) => s.domain === args.domain);
   if (args.command === 'paired' || args.command === 'receipt') samples = samples.filter((s) => s.fix);
-  // The residual estimate scores only samples with issues, so --sample N means N of those
+  // The residual estimate scores only samples with issues, so --sample N and --limit N mean N of those
   if (args.command === 'residual') samples = samples.filter((s) => s.ground_truth.issues.length > 0);
   // --sample draws a fixed pseudo-random subset; --limit takes the first N in corpus order
   if (args.sample) samples = shuffled(samples, 1).slice(0, args.sample);
