@@ -179,6 +179,7 @@ async function run(args: ParsedArgs): Promise<string> {
         failures: failuresByKind(result.errors),
       },
       usage: result.usage,
+      budget: { timeout_ms: timeout, concurrency: args.concurrency ?? 4 },
     };
     if (args.against) {
       const publicResult = JSON.parse(fs.readFileSync(args.against, 'utf-8')) as AQBResult;

@@ -47,8 +47,8 @@ export class CliError extends Error {
  * quote a tool's output, so a held-out run reports only the kind.
  */
 export function failureKind(message: string): 'timeout' | 'unreadable reply' | 'tool error' {
-  if (/timed out|timeout|ETIMEDOUT|SIGTERM/i.test(message)) return 'timeout';
-  if (/did not return JSON|not valid JSON|not the JSON|no "findings"|held no "findings"|parse|malformed|unexpected token/i.test(message)) {
+  if (/timed out|timeout|ETIMEDOUT/i.test(message)) return 'timeout';
+  if (/did not return JSON|not valid JSON|not the JSON|no "findings"|no valid "verdict"|no "vulnerabilities"|parse|malformed|unexpected token/i.test(message)) {
     return 'unreadable reply';
   }
   return 'tool error';

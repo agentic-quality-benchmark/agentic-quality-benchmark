@@ -170,6 +170,13 @@ describe('claudeCliCall', () => {
     expect(failure).toMatch(/timed out after 400ms/);
     expect(failure).not.toContain('SYSTEM-PROMPT-TEXT');
   });
+
+  it('does not call a crash a timeout', async () => {
+    const crashed = fakeCli(`process.kill(process.pid, 'SIGKILL');`);
+    const failure = await claudeCliCall('haiku', crashed, 20_000, tmp)('s', 'p').catch((e: Error) => e.message);
+    expect(failure).toMatch(/was killed by SIGKILL/);
+    expect(failure).not.toMatch(/timed out/);
+  });
 });
 
 describe('resolving the adapter by name', () => {

@@ -31,7 +31,9 @@ runs, which were made later the same day at commit `8843231`; at the public per-
 four earlier held-out runs come to about $3, so roughly $41 in all. Served models were
 `claude-haiku-5-5` and `claude-sonnet-5-6`.
 
-Commands, from `harness/` (all with `--concurrency 8 --timeout 240000 --format json`):
+Commands, from `harness/`, all with `--format json`. Every run used `--concurrency 8 --timeout 240000`
+except the first four in the table (Haiku on defects and on security, public and held-out), which
+were started without those flags and so ran at the defaults: 4 at a time, 30 seconds a sample.
 
 ```bash
 npm run aqb -- run --adapter claude-cli --corpus ../corpus/v0.1 [--domain defects|security]
@@ -144,8 +146,12 @@ defects remaining where 44 remain.
 - **Defects stay hard for both models.** Sonnet finds half the defects where Haiku finds a third,
   and still flags half of the clean files. Its precision (0.159) is barely above Haiku's (0.144).
 - **Failed samples.** A sample the tool gave no answer for counts as missed issues, in public
-  and held-out runs alike; a failed clean sample drops out of the clean-file count. Six held-out samples failed in the per-domain Haiku runs and none in
-  the all-domains run; a different few public samples failed in each run, so the cause is
-  transient. These runs did not record why. The two Sonnet defects runs had no failures.
+  and held-out runs alike; a failed clean sample drops out of the clean-file count.
+  The four samples that failed in the public Haiku defects run are among the largest files
+  (32 to 50 KB) and were all scored in the all-domains run, so the 30-second default is the likely
+  cause there, and for the six held-out samples that failed in the per-domain Haiku runs (none
+  failed in the all-domains run). Three other public samples failed in the all-domains run at
+  240 seconds. None of these runs recorded why. For Haiku on defects and security, prefer the
+  all-domains rows. The two Sonnet defects runs had no failures.
 - **Cost is the CLI's list-price figure**, which includes prompt caching between calls.
 - **Samples are not human-reviewed.** A "missed" issue may be a label the model was right to ignore.

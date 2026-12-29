@@ -108,8 +108,13 @@ export function claudeCliCall(model: string, command: string, timeoutMs: number,
       const child = execFile(command, args, { cwd, timeout: timeoutMs, maxBuffer: 32 * 1024 * 1024 }, (error, stdout) => {
         if (error) {
           // execFile kills the child at its time limit; the message then names only the command
-          if (error.killed || error.signal) {
+          // `killed` is set only when this process stopped the child, which it does only at the limit
+          if (error.killed) {
             reject(new Error(`${command} timed out after ${timeoutMs}ms`));
+            return;
+          }
+          if (error.signal) {
+            reject(new Error(`${command} was killed by ${error.signal}`));
             return;
           }
           reject(new Error(`${command} failed: ${error.message.split('\n')[0]}`));
