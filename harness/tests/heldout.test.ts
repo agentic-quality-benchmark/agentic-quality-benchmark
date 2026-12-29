@@ -222,6 +222,7 @@ describe('why samples failed', () => {
     expect(failureKind('adapter process ended (signal SIGTERM)')).toBe('tool error');
     expect(failureKind('claude was killed by SIGSEGV')).toBe('tool error');
     expect(failureKind('model answer has no valid "verdict"')).toBe('unreadable reply');
+    expect(failureKind('aqe returned no "vulnerabilities" list')).toBe('unreadable reply');
     expect(failuresByKind([{ error: 'Timed out' }, { error: 'timeout' }, { error: 'boom' }])).toEqual({ timeout: 2, 'tool error': 1 });
   });
 });
@@ -272,7 +273,7 @@ describe('aqb held-out commands', () => {
     expect(summary.usage).toEqual({ reported: false, total_tokens: null, cost_usd: null });
     expect(summary.held_out.failures).toEqual({});
     // the limits the run used are on the record, so two runs can be compared
-    expect(summary.budget).toEqual({ timeout_ms: 30000, concurrency: 4 });
+    expect(summary.budget).toEqual({ timeout_ms: 30000, concurrency: 4, retries: 2 });
     expect(summary.gap.map((l: { measure: string }) => l.measure)).toEqual(['recall', 'fabrication rate']);
     for (const sample of samples) expect(out).not.toContain(sample.id);
     expect(out).not.toContain('held-out variant');

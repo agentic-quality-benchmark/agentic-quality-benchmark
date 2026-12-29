@@ -147,11 +147,11 @@ defects remaining where 44 remain.
   and still flags half of the clean files. Its precision (0.159) is barely above Haiku's (0.144).
 - **Failed samples.** A sample the tool gave no answer for counts as missed issues, in public
   and held-out runs alike; a failed clean sample drops out of the clean-file count.
-  The four samples that failed in the public Haiku defects run are among the largest files
-  (32 to 50 KB) and were all scored in the all-domains run, so the 30-second default is the likely
+  The four samples that failed in the public Haiku defects run are among the largest sample
+  files (32 to 50 KB) and were all scored in the all-domains run, so the 30-second default is the likely
   cause there, and for the six held-out samples that failed in the per-domain Haiku runs (none
-  failed in the all-domains run). Three other public samples failed in the all-domains run at
-  240 seconds. None of these runs recorded why. For Haiku on defects and security, prefer the
+  failed in the all-domains run). Three other public samples failed in the all-domains run under
+  the 240-second limit. None of these runs recorded why. For Haiku on defects and security, prefer the
   all-domains rows. The two Sonnet defects runs had no failures.
 - **Cost is the CLI's list-price figure**, which includes prompt caching between calls.
 - **Samples are not human-reviewed.** A "missed" issue may be a label the model was right to ignore.

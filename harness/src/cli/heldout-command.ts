@@ -26,6 +26,7 @@ import {
 } from '../heldout.js';
 import type { HeldOutCommitment, RunCounts } from '../heldout.js';
 import { samplePath, serialiseSample } from '../importers/common.js';
+import { DEFAULT_RETRIES } from '../retry.js';
 import { runEvaluation } from '../runner.js';
 import type { AQBResult, CorpusSample } from '../types.js';
 import { CliError, failuresByKind } from './shared.js';
@@ -179,7 +180,7 @@ async function run(args: ParsedArgs): Promise<string> {
         failures: failuresByKind(result.errors),
       },
       usage: result.usage,
-      budget: { timeout_ms: timeout, concurrency: args.concurrency ?? 4 },
+      budget: { timeout_ms: timeout, concurrency: args.concurrency ?? 4, retries: args.retries ?? DEFAULT_RETRIES },
     };
     if (args.against) {
       const publicResult = JSON.parse(fs.readFileSync(args.against, 'utf-8')) as AQBResult;
