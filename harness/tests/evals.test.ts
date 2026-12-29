@@ -497,6 +497,15 @@ describe('eval commands', () => {
     expect(json.estimate.estimated_total).toBeNull();
   });
 
+  it('residual: --sample N scores N samples with issues, not N minus the clean ones drawn', async () => {
+    registry.register(oracle);
+    const json = JSON.parse(await evalCommand(args('residual', {
+      adapter: `oracle,${noise}`, format: 'json', domain: 'defects', limit: undefined, sample: 40,
+    })));
+    expect(json.samples).toBe(40);
+    expect(json.selected_ids).toHaveLength(40);
+  });
+
   it('receipt: says so when the tool cannot verify claims', async () => {
     await expect(evalCommand(args('receipt'))).rejects.toThrow(/receipt failed: .*does not implement verifyClaim/);
   });

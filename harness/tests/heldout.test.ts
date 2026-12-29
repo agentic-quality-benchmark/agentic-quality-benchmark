@@ -12,6 +12,7 @@ import {
   parseKey, sealHeldOut, selectHeldOut,
 } from '../src/heldout.js';
 import { countsOf, heldOutCommand } from '../src/cli/heldout-command.js';
+import { failureKind, failuresByKind } from '../src/cli/shared.js';
 import { parseCliArgs } from '../src/cli.js';
 import { registry } from '../src/adapters/registry.js';
 import { loadCorpusFromDirectory } from '../src/corpus/loader.js';
@@ -206,6 +207,26 @@ describe('public against held-out', () => {
   });
 });
 
+describe('why samples failed', () => {
+  it('is reported as a kind and a count, never as the message', () => {
+    expect(failureKind('Timed out after 240000ms')).toBe('timeout');
+    expect(failureKind('claude did not return JSON')).toBe('unreadable reply');
+    expect(failureKind('claude failed: Command failed: claude -p secret-sample-text')).toBe('tool error');
+    // the messages the adapters really throw
+    expect(failureKind('claude timed out after 180000ms')).toBe('timeout');
+    expect(failureKind('Timed out after 240000ms (adapter process killed)')).toBe('timeout');
+    expect(failureKind('model answer was not the JSON asked for')).toBe('unreadable reply');
+    expect(failureKind('model answer has no "findings" array')).toBe('unreadable reply');
+    expect(failureKind('LLM answer held no "findings" JSON')).toBe('unreadable reply');
+    expect(failureKind('adapter process ended (signal SIGKILL)')).toBe('tool error');
+    expect(failureKind('adapter process ended (signal SIGTERM)')).toBe('tool error');
+    expect(failureKind('claude was killed by SIGSEGV')).toBe('tool error');
+    expect(failureKind('model answer has no valid "verdict"')).toBe('unreadable reply');
+    expect(failureKind('aqe returned no "vulnerabilities" list')).toBe('unreadable reply');
+    expect(failuresByKind([{ error: 'Timed out' }, { error: 'timeout' }, { error: 'boom' }])).toEqual({ timeout: 2, 'tool error': 1 });
+  });
+});
+
 describe('aqb held-out commands', () => {
   const run = (argv: string[]) => heldOutCommand(parseCliArgs(argv));
   const plainDir = (samples: CorpusSample[]) => {
@@ -248,11 +269,45 @@ describe('aqb held-out commands', () => {
     const out = await run(['held-out-run', '--input', sealed, '--key', key, '--adapter', 'blind', '--against', publicResults, '--format', 'json', '--in-process']);
     const summary = JSON.parse(out);
     expect(summary.held_out.samples_scored).toBe(6);
+    // cost is carried through; the blind tool reports none, which is "unknown", not zero
+    expect(summary.usage).toEqual({ reported: false, total_tokens: null, cost_usd: null });
+    expect(summary.held_out.failures).toEqual({});
+    // the limits the run used are on the record, so two runs can be compared
+    expect(summary.budget).toEqual({ timeout_ms: 30000, concurrency: 4, retries: 2 });
     expect(summary.gap.map((l: { measure: string }) => l.measure)).toEqual(['recall', 'fabrication rate']);
     for (const sample of samples) expect(out).not.toContain(sample.id);
     expect(out).not.toContain('held-out variant');
     // the opened copy the run used is gone
     expect(fs.readdirSync(os.tmpdir()).filter((n) => n.startsWith('aqb-held-out-') && !before.has(n))).toEqual([]);
+  });
+
+  it('a run where every sample fails still prints no id, content or error message', async () => {
+    const work = tmp();
+    const key = path.join(work, 'held-out.key');
+    const sealed = path.join(work, 'set.sealed');
+    const samples = fresh(6);
+    await run(['held-out-keygen', '--key', key]);
+    await run(['held-out-seal', '--source', plainDir(samples), '--corpus', CORPUS, '--key', key, '--output', sealed]);
+    let n = 0;
+    registry.register({
+      name: 'leaky', version: '1',
+      analyze: async (sample) => {
+        const reason = ['Timed out', 'could not parse', 'boom'][n++ % 3];
+        throw new Error(`${reason} LEAKMARK ${sample.id} ${sample.files[0].content.slice(0, 80)}`);
+      },
+    });
+    for (const format of ['json', 'table']) {
+      n = 0;
+      const out = await run(['held-out-run', '--input', sealed, '--key', key, '--adapter', 'leaky', '--format', format, '--in-process', '--retries', '0']);
+      expect(out).not.toContain('LEAKMARK');
+      expect(out).not.toContain('held-out variant');
+      for (const sample of samples) expect(out).not.toContain(sample.id);
+      if (format === 'json') {
+        expect(JSON.parse(out).held_out.failures).toEqual({ timeout: 2, 'unreadable reply': 2, 'tool error': 2 });
+      } else {
+        expect(out).toContain('0 scored, 6 failed');
+      }
+    }
   });
 
   it('refuses to seal samples that are already public', async () => {

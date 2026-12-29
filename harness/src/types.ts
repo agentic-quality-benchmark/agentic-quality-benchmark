@@ -311,6 +311,8 @@ export interface AQBResult {
   language_metrics: Record<Language, { precision: number; recall: number }>;
   /** What the tool was given; required to compare two runs */
   conditions?: import('./conditions.js').RunConditions;
+  /** Samples the tool gave no answer for, and why. Their issues are counted as missed. */
+  errors?: Array<{ sample_id: string; error: string }>;
 }
 
 export interface AQBMetrics {
