@@ -41,3 +41,20 @@ export class CliError extends Error {
     this.name = 'CliError';
   }
 }
+
+/**
+ * Why a sample failed, as one of a few fixed words. The message itself can
+ * quote a tool's output, so a held-out run reports only the kind.
+ */
+export function failureKind(message: string): 'timeout' | 'unreadable reply' | 'tool error' {
+  if (/timed out|timeout|ETIMEDOUT|SIGTERM/i.test(message)) return 'timeout';
+  if (/did not return JSON|not valid JSON|parse|malformed|unexpected token/i.test(message)) return 'unreadable reply';
+  return 'tool error';
+}
+
+/** How many samples failed for each kind of reason. */
+export function failuresByKind(errors: ReadonlyArray<{ error: string }>): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const e of errors) out[failureKind(e.error)] = (out[failureKind(e.error)] ?? 0) + 1;
+  return out;
+}

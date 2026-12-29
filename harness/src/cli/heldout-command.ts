@@ -8,6 +8,8 @@
  *   held-out-run    --input <sealed file> --key <file> --adapter <name> [--against <public results.json>]
  *
  * `held-out-run` prints totals only: no sample, finding or sample id leaves it.
+ * Failed samples count as missed issues, as in `aqb run`; why they failed is
+ * reported by kind, never by message.
  */
 
 import fs from 'node:fs';
@@ -26,7 +28,7 @@ import type { HeldOutCommitment, RunCounts } from '../heldout.js';
 import { samplePath, serialiseSample } from '../importers/common.js';
 import { runEvaluation } from '../runner.js';
 import type { AQBResult, CorpusSample } from '../types.js';
-import { CliError } from './shared.js';
+import { CliError, failuresByKind } from './shared.js';
 import type { ParsedArgs } from './shared.js';
 
 function need(value: string | undefined, flag: string): string {
@@ -174,7 +176,9 @@ async function run(args: ParsedArgs): Promise<string> {
         commitment: commitment?.content_sha256 ?? null,
         precision: m.precision, recall: m.recall, f1: m.f1, fabrication_rate: m.fabrication_rate,
         ...heldOut,
+        failures: failuresByKind(result.errors),
       },
+      usage: result.usage,
     };
     if (args.against) {
       const publicResult = JSON.parse(fs.readFileSync(args.against, 'utf-8')) as AQBResult;
@@ -187,7 +191,13 @@ async function run(args: ParsedArgs): Promise<string> {
     const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
     const lines = [
       `Held-out run: ${name}`,
-      `Samples: ${result.samples_processed} scored, ${result.samples_failed} failed`,
+      `Samples: ${result.samples_processed} scored, ${result.samples_failed} failed` +
+        (result.samples_failed > 0
+          ? ` (${Object.entries(failuresByKind(result.errors)).map(([k, v]) => `${k} ${v}`).join(', ')}; their issues count as missed)`
+          : ''),
+      result.usage.reported
+        ? `Cost: ${result.usage.cost_usd === null ? 'no price configured' : `$${result.usage.cost_usd.toFixed(4)}`} (${result.usage.total_tokens} tokens)`
+        : 'Cost: not reported by the adapter (unknown, not zero)',
       `Precision ${pct(m.precision)}   Recall ${pct(m.recall)}   F1 ${pct(m.f1)}   Fabrication rate ${pct(m.fabrication_rate)}`,
     ];
     for (const line of (summary.gap as ReturnType<typeof heldOutGap> | undefined) ?? []) {

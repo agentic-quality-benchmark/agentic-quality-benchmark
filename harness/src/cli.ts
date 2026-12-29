@@ -182,6 +182,9 @@ export async function runCommand(args: ParsedArgs): Promise<string> {
     difficulty_metrics: runResult.scorecard.by_difficulty,
     language_metrics: runResult.scorecard.by_language,
     conditions: runResult.scorecard.conditions,
+    ...(runResult.errors.length > 0
+      ? { errors: runResult.errors.map((e) => ({ sample_id: e.sample_id, error: e.error.slice(0, 300) })) }
+      : {}),
   };
 
   // Format output

@@ -12,6 +12,7 @@ import {
   parseKey, sealHeldOut, selectHeldOut,
 } from '../src/heldout.js';
 import { countsOf, heldOutCommand } from '../src/cli/heldout-command.js';
+import { failureKind, failuresByKind } from '../src/cli/shared.js';
 import { parseCliArgs } from '../src/cli.js';
 import { registry } from '../src/adapters/registry.js';
 import { loadCorpusFromDirectory } from '../src/corpus/loader.js';
@@ -206,6 +207,15 @@ describe('public against held-out', () => {
   });
 });
 
+describe('why samples failed', () => {
+  it('is reported as a kind and a count, never as the message', () => {
+    expect(failureKind('Timed out after 240000ms')).toBe('timeout');
+    expect(failureKind('claude did not return JSON')).toBe('unreadable reply');
+    expect(failureKind('claude failed: Command failed: claude -p secret-sample-text')).toBe('tool error');
+    expect(failuresByKind([{ error: 'Timed out' }, { error: 'timeout' }, { error: 'boom' }])).toEqual({ timeout: 2, 'tool error': 1 });
+  });
+});
+
 describe('aqb held-out commands', () => {
   const run = (argv: string[]) => heldOutCommand(parseCliArgs(argv));
   const plainDir = (samples: CorpusSample[]) => {
@@ -248,6 +258,9 @@ describe('aqb held-out commands', () => {
     const out = await run(['held-out-run', '--input', sealed, '--key', key, '--adapter', 'blind', '--against', publicResults, '--format', 'json', '--in-process']);
     const summary = JSON.parse(out);
     expect(summary.held_out.samples_scored).toBe(6);
+    // cost is carried through; the blind tool reports none, which is "unknown", not zero
+    expect(summary.usage).toEqual({ reported: false, total_tokens: null, cost_usd: null });
+    expect(summary.held_out.failures).toEqual({});
     expect(summary.gap.map((l: { measure: string }) => l.measure)).toEqual(['recall', 'fabrication rate']);
     for (const sample of samples) expect(out).not.toContain(sample.id);
     expect(out).not.toContain('held-out variant');

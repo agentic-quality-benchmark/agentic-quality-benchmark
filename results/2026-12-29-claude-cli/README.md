@@ -132,7 +132,9 @@ defects remaining where 44 remain.
   sources as the public ones; they are held out of this repository, not of the internet. Each
   held-out run also shows the files to the model provider.
 - **Sonnet was not run on defects** (about $40 for both sets at the per-sample cost seen here).
-- **Failed samples.** Public failures count as missed issues; held-out failures are left out.
-  Six held-out samples failed in the per-domain Haiku runs and none in the all-domains run.
+- **Failed samples.** A sample the tool gave no answer for counts as missed issues, in public
+  and held-out runs alike. Six held-out samples failed in the per-domain Haiku runs and none in
+  the all-domains run; a different few public samples failed in each run, so the cause is
+  transient. These runs did not record why.
 - **Cost is the CLI's list-price figure**, which includes prompt caching between calls.
 - **Samples are not human-reviewed.** A "missed" issue may be a label the model was right to ignore.
