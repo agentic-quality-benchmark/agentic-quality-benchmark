@@ -7,7 +7,7 @@
   "files": [
     {
       "path": "src/main/java/com/app/client/ExternalApiClient.java",
-      "content": "package com.app.client;\n\nimport java.net.HttpURLConnection;\nimport java.net.URL;\nimport java.io.BufferedReader;\nimport java.io.InputStreamReader;\n\npublic class ExternalApiClient {\n\n    private static final String BASE_URL = \"http://third-party-api.example.com\";\n\n    public String fetchData(String endpoint) throws Exception {\n        URL url = new URL(BASE_URL + endpoint);\n        HttpURLConnection conn = (HttpURLConnection) url.openConnection();\n        // Connection settings\n        // Response settings\n        conn.setRequestMethod(\"GET\");\n\n        int responseCode = conn.getResponseCode();\n        if (responseCode >= 500) {\n            // Just retry immediately on server error\n            return fetchData(endpoint);\n        }\n\n        BufferedReader in = new BufferedReader(new InputStreamReader(conn.getInputStream()));\n        StringBuilder response = new StringBuilder();\n        String line;\n        while ((line = in.readLine()) != null) {\n            response.append(line);\n        }\n        in.close();\n        return response.toString();\n    }\n}\n"
+      "content": "package com.app.client;\n\nimport java.net.HttpURLConnection;\nimport java.net.URL;\nimport java.io.BufferedReader;\nimport java.io.InputStreamReader;\n\npublic class ExternalApiClient {\n\n    private static final String BASE_URL = \"http://third-party-api.example.com\";\n\n    public String fetchData(String endpoint) throws Exception {\n        URL url = new URL(BASE_URL + endpoint);\n        HttpURLConnection conn = (HttpURLConnection) url.openConnection();\n        conn.setRequestMethod(\"GET\");\n\n        int responseCode = conn.getResponseCode();\n        if (responseCode >= 500) {\n            return fetchData(endpoint);\n        }\n\n        BufferedReader in = new BufferedReader(new InputStreamReader(conn.getInputStream()));\n        StringBuilder response = new StringBuilder();\n        String line;\n        while ((line = in.readLine()) != null) {\n            response.append(line);\n        }\n        in.close();\n        return response.toString();\n    }\n}\n"
     }
   ],
   "ground_truth": {
@@ -20,14 +20,9 @@
           "line_start": 12,
           "line_end": 12
         },
-        "description": "No circuit breaker, no retry limit, and no timeouts. The fetchData method uses unbounded recursion for retries on 5xx responses (line 22), which will cause StackOverflowError if the third-party API returns persistent 500s. Without connect/read timeouts, each call can also block indefinitely.",
+        "description": "No circuit breaker protects calls to the third-party API. Every call to fetchData goes out to the remote host even when it has been failing continuously, so an outage of the third party keeps consuming caller threads instead of failing fast.",
         "fix_available": false,
         "also_at": [
-          {
-            "file": "src/main/java/com/app/client/ExternalApiClient.java",
-            "line_start": 14,
-            "line_end": 14
-          },
           {
             "file": "src/main/java/com/app/client/ExternalApiClient.java",
             "line_start": 8,
@@ -35,13 +30,26 @@
           },
           {
             "file": "src/main/java/com/app/client/ExternalApiClient.java",
-            "line_start": 22,
-            "line_end": 22
-          },
+            "line_start": 12,
+            "line_end": 30
+          }
+        ]
+      },
+      {
+        "type": "timeout-handling",
+        "severity": "high",
+        "location": {
+          "file": "src/main/java/com/app/client/ExternalApiClient.java",
+          "line_start": 14,
+          "line_end": 14
+        },
+        "description": "The HttpURLConnection is used without a connect timeout or a read timeout (setConnectTimeout / setReadTimeout are never called). The defaults are infinite, so a third-party host that accepts the connection but does not answer blocks the calling thread indefinitely.",
+        "fix_available": true,
+        "also_at": [
           {
             "file": "src/main/java/com/app/client/ExternalApiClient.java",
-            "line_start": 12,
-            "line_end": 33
+            "line_start": 17,
+            "line_end": 17
           }
         ]
       },
@@ -50,21 +58,21 @@
         "severity": "high",
         "location": {
           "file": "src/main/java/com/app/client/ExternalApiClient.java",
-          "line_start": 22,
-          "line_end": 22
+          "line_start": 19,
+          "line_end": 19
         },
         "description": "Recursive retry on 5xx with no backoff, no limit, and no jitter. A sustained 500 response creates infinite recursion consuming the thread stack, while the connection to the failing service is never released, exhausting the client's connection pool and cascading failures to the calling service.",
         "fix_available": false,
         "also_at": [
           {
             "file": "src/main/java/com/app/client/ExternalApiClient.java",
-            "line_start": 20,
-            "line_end": 20
+            "line_start": 18,
+            "line_end": 18
           },
           {
             "file": "src/main/java/com/app/client/ExternalApiClient.java",
-            "line_start": 20,
-            "line_end": 23
+            "line_start": 18,
+            "line_end": 20
           }
         ]
       }

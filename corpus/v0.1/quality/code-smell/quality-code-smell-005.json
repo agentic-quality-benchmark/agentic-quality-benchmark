@@ -28,18 +28,13 @@
           "line_start": 3,
           "line_end": 3
         },
-        "description": "Refused bequest: LineSegment extends BaseShape but cannot meaningfully implement area() (returns 0), perimeter() (returns length instead), rotate() (throws), or scale() (throws). The class inherits an interface contract it cannot honor, violating the Liskov Substitution Principle.",
+        "description": "Refused bequest: LineSegment extends BaseShape but cannot meaningfully implement area() (always returns 0), rotate() (throws), or scale() (throws). The class inherits an interface contract it cannot honor, violating the Liskov Substitution Principle.",
         "fix_available": true,
         "also_at": [
           {
             "file": "src/shapes/line-segment.ts",
             "line_start": 13,
             "line_end": 13
-          },
-          {
-            "file": "src/shapes/line-segment.ts",
-            "line_start": 18,
-            "line_end": 18
           },
           {
             "file": "src/shapes/line-segment.ts",

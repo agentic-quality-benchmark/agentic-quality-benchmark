@@ -111,6 +111,39 @@
             "line_end": 35
           }
         ]
+      },
+      {
+        "type": "ambiguity",
+        "severity": "high",
+        "location": {
+          "file": "specs/notification-system.md",
+          "line_start": 19,
+          "line_end": 19
+        },
+        "description": "REQ-NOTIF-002 says notifications shall be 'delivered reliably' — no delivery guarantee defined (at-least-once, delivery success rate, time bound?)",
+        "fix_available": true
+      },
+      {
+        "type": "ambiguity",
+        "severity": "medium",
+        "location": {
+          "file": "specs/notification-system.md",
+          "line_start": 32,
+          "line_end": 32
+        },
+        "description": "REQ-NOTIF-004 says batch similar notifications 'when appropriate' — no rule for when batching applies or what makes notifications 'similar'",
+        "fix_available": true
+      },
+      {
+        "type": "ambiguity",
+        "severity": "low",
+        "location": {
+          "file": "specs/notification-system.md",
+          "line_start": 36,
+          "line_end": 36
+        },
+        "description": "REQ-NOTIF-005 says users can view their 'recent' notification history — no time window or item count defined for 'recent'",
+        "fix_available": true
       }
     ],
     "false_positives": []

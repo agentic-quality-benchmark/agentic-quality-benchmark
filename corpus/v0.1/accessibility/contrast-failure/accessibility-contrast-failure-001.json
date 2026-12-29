@@ -20,7 +20,7 @@
           "line_start": 5,
           "line_end": 5
         },
-        "description": "Page header has medium-blue text (#6b93d4) on a blue background (#2563eb). The contrast ratio is approximately 2.1:1, failing WCAG 1.4.3 minimum of 4.5:1 for normal text and 3:1 for large text.",
+        "description": "Page header has medium-blue text (#6b93d4) on a blue background (#2563eb). The contrast ratio is approximately 1.7:1, failing WCAG 1.4.3 minimum of 4.5:1 for normal text and 3:1 for large text.",
         "fix_available": true,
         "also_at": [
           {
@@ -63,10 +63,33 @@
         "severity": "medium",
         "location": {
           "file": "src/styles/theme.css",
+          "line_start": 23,
+          "line_end": 23
+        },
+        "description": "Footer text is light gray (#d1d5db) on a near-white background (#f9fafb) at 12px. The contrast ratio is approximately 1.4:1, far below the WCAG 1.4.3 minimum of 4.5:1 for normal text.",
+        "fix_available": true,
+        "also_at": [
+          {
+            "file": "src/styles/theme.css",
+            "line_start": 22,
+            "line_end": 22
+          },
+          {
+            "file": "src/styles/theme.css",
+            "line_start": 22,
+            "line_end": 27
+          }
+        ]
+      },
+      {
+        "type": "WCAG-1.4.3",
+        "severity": "medium",
+        "location": {
+          "file": "src/styles/theme.css",
           "line_start": 30,
           "line_end": 30
         },
-        "description": "Warning badge has yellow text (#fbbf24) on a very light yellow background (#fef3c7). The contrast ratio is approximately 1.7:1, making the badge text virtually unreadable for users with low vision.",
+        "description": "Warning badge has yellow text (#fbbf24) on a very light yellow background (#fef3c7). The contrast ratio is approximately 1.5:1, making the badge text virtually unreadable for users with low vision.",
         "fix_available": true,
         "also_at": [
           {

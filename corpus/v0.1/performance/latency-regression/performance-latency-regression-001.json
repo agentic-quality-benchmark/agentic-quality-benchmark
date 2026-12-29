@@ -7,7 +7,7 @@
   "files": [
     {
       "path": "app/services/product_service.py",
-      "content": "import json\nimport re\nfrom typing import List, Dict, Any\n\ndef search_products(products: List[Dict[str, Any]], query: str) -> List[Dict[str, Any]]:\n    \"\"\"Search products by name, description, and tags.\"\"\"\n    results = []\n    for product in products:\n        # Re-compile regex pattern on every iteration\n        pattern = re.compile(query, re.IGNORECASE)\n        searchable = json.dumps(product)\n        if pattern.search(searchable):\n            # Copy each match\n            results.append(json.loads(json.dumps(product)))\n    # Sort results by relevance using repeated string operations\n    results.sort(key=lambda p: (\n        query.lower() not in p.get('name', '').lower(),\n        query.lower() not in p.get('description', '').lower(),\n        -len(json.dumps(p))\n    ))\n    return results\n\ndef get_product_stats(products: List[Dict[str, Any]]) -> Dict[str, Any]:\n    \"\"\"Calculate aggregate stats - recomputes everything each call.\"\"\"\n    total = sum(p['price'] for p in products)\n    avg = total / len(products) if products else 0\n    categories = {}\n    for p in products:\n        cat = p.get('category', 'unknown')\n        if cat not in categories:\n            categories[cat] = []\n        categories[cat].append(p)\n    # Re-sort entire list for each stat\n    by_price = sorted(products, key=lambda x: x['price'])\n    by_name = sorted(products, key=lambda x: x.get('name', ''))\n    by_date = sorted(products, key=lambda x: x.get('created_at', ''))\n    return {\n        'total_value': total,\n        'average_price': avg,\n        'category_counts': {k: len(v) for k, v in categories.items()},\n        'cheapest': by_price[0] if by_price else None,\n        'most_expensive': by_price[-1] if by_price else None\n    }\n"
+      "content": "import json\nimport re\nfrom typing import List, Dict, Any\n\ndef search_products(products: List[Dict[str, Any]], query: str) -> List[Dict[str, Any]]:\n    \"\"\"Search products by name, description, and tags.\"\"\"\n    results = []\n    for product in products:\n        pattern = re.compile(query, re.IGNORECASE)\n        searchable = json.dumps(product)\n        if pattern.search(searchable):\n            # Copy each match\n            results.append(json.loads(json.dumps(product)))\n    results.sort(key=lambda p: (\n        query.lower() not in p.get('name', '').lower(),\n        query.lower() not in p.get('description', '').lower(),\n        -len(json.dumps(p))\n    ))\n    return results\n\ndef get_product_stats(products: List[Dict[str, Any]]) -> Dict[str, Any]:\n    \"\"\"Calculate aggregate stats.\"\"\"\n    total = sum(p['price'] for p in products)\n    avg = total / len(products) if products else 0\n    categories = {}\n    for p in products:\n        cat = p.get('category', 'unknown')\n        if cat not in categories:\n            categories[cat] = []\n        categories[cat].append(p)\n    by_price = sorted(products, key=lambda x: x['price'])\n    by_name = sorted(products, key=lambda x: x.get('name', ''))\n    by_date = sorted(products, key=lambda x: x.get('created_at', ''))\n    return {\n        'total_value': total,\n        'average_price': avg,\n        'category_counts': {k: len(v) for k, v in categories.items()},\n        'cheapest': by_price[0] if by_price else None,\n        'most_expensive': by_price[-1] if by_price else None\n    }\n"
     }
   ],
   "ground_truth": {
@@ -17,16 +17,16 @@
         "severity": "high",
         "location": {
           "file": "app/services/product_service.py",
-          "line_start": 10,
-          "line_end": 10
+          "line_start": 9,
+          "line_end": 9
         },
-        "description": "Regex pattern is recompiled on every loop iteration (line 10), and each product is serialized to JSON for searching (line 11) and then deep-copied via JSON round-trip for matches (line 14). For N products, this performs N regex compilations and N JSON serializations, causing O(N) latency regression as the product catalog grows.",
+        "description": "Regex pattern is recompiled on every loop iteration, and each product is serialized to JSON for searching and then deep-copied via a JSON round-trip for matches. For N products, this performs N regex compilations and N JSON serializations, causing O(N) latency regression as the product catalog grows.",
         "fix_available": true,
         "also_at": [
           {
             "file": "app/services/product_service.py",
-            "line_start": 14,
-            "line_end": 14
+            "line_start": 13,
+            "line_end": 13
           },
           {
             "file": "app/services/product_service.py",
@@ -36,7 +36,7 @@
           {
             "file": "app/services/product_service.py",
             "line_start": 8,
-            "line_end": 14
+            "line_end": 13
           }
         ]
       },
@@ -45,16 +45,16 @@
         "severity": "medium",
         "location": {
           "file": "app/services/product_service.py",
-          "line_start": 35,
-          "line_end": 35
+          "line_start": 32,
+          "line_end": 32
         },
         "description": "Three full sorts of the entire products list are performed (by_price, by_name, by_date) but only by_price is actually used in the return value. The by_name and by_date sorts are wasted computation, adding O(N log N) overhead for unused results.",
         "fix_available": true,
         "also_at": [
           {
             "file": "app/services/product_service.py",
-            "line_start": 34,
-            "line_end": 36
+            "line_start": 31,
+            "line_end": 33
           }
         ]
       }

@@ -7,7 +7,7 @@
   "files": [
     {
       "path": "tests/cache.test.ts",
-      "content": "import { describe, it, expect } from 'vitest';\nimport { TimedCache } from '../src/cache';\n\ndescribe('TimedCache', () => {\n  it('should expire entries after TTL', async () => {\n    const cache = new TimedCache(100); // 100ms TTL\n    cache.set('key1', 'value1');\n\n    expect(cache.get('key1')).toBe('value1');\n\n    // Wait for expiry\n    await new Promise(resolve => setTimeout(resolve, 110));\n\n    expect(cache.get('key1')).toBeUndefined();\n  });\n\n  it('should handle concurrent writes', async () => {\n    const cache = new TimedCache(5000);\n    const results: string[] = [];\n\n    // Concurrent async operations\n    const p1 = (async () => {\n      cache.set('shared', 'writer1');\n      await new Promise(r => setTimeout(r, 10));\n      results.push(cache.get('shared')!);\n    })();\n\n    const p2 = (async () => {\n      await new Promise(r => setTimeout(r, 5));\n      cache.set('shared', 'writer2');\n      results.push(cache.get('shared')!);\n    })();\n\n    await Promise.all([p1, p2]);\n\n    // Check the write order\n    expect(results[0]).toBe('writer2');\n    expect(results[1]).toBe('writer2');\n  });\n\n  it('should measure performance within bounds', async () => {\n    const cache = new TimedCache(5000);\n    const start = Date.now();\n\n    for (let i = 0; i < 10000; i++) {\n      cache.set(`key${i}`, `value${i}`);\n    }\n\n    const elapsed = Date.now() - start;\n    // Check the elapsed time\n    expect(elapsed).toBeLessThan(50);\n  });\n});\n"
+      "content": "import { describe, it, expect } from 'vitest';\nimport { TimedCache } from '../src/cache';\n\ndescribe('TimedCache', () => {\n  it('should expire entries after TTL', async () => {\n    const cache = new TimedCache(100); // 100ms TTL\n    cache.set('key1', 'value1');\n\n    await new Promise(resolve => setTimeout(resolve, 90));\n    expect(cache.get('key1')).toBe('value1');\n    // Wait for expiry\n    await new Promise(resolve => setTimeout(resolve, 20));\n\n    expect(cache.get('key1')).toBeUndefined();\n  });\n\n  it('should handle concurrent writes', async () => {\n    const cache = new TimedCache(5000);\n    const results: string[] = [];\n\n    // Concurrent async operations\n    const p1 = (async () => {\n      cache.set('shared', 'writer1');\n      await new Promise(r => setTimeout(r, 10));\n      results.push(cache.get('shared')!);\n    })();\n\n    const p2 = (async () => {\n      await new Promise(r => setTimeout(r, 4));\n      cache.set('other', 'writer2');\n      await new Promise(r => setTimeout(r, 4));\n      cache.set('shared', 'writer2');\n      results.push(cache.get('shared')!);\n    })();\n\n    await Promise.all([p1, p2]);\n\n    // Check the write order\n    expect(results[0]).toBe('writer2');\n    expect(results[1]).toBe('writer2');\n  });\n\n  it('should measure performance within bounds', async () => {\n    const cache = new TimedCache(5000);\n    const start = Date.now();\n\n    for (let i = 0; i < 10000; i++) {\n      cache.set(`key${i}`, `value${i}`);\n    }\n\n    const elapsed = Date.now() - start;\n    // Check the elapsed time\n    expect(elapsed).toBeLessThan(50);\n  });\n});\n"
     }
   ],
   "ground_truth": {
@@ -17,21 +17,21 @@
         "severity": "high",
         "location": {
           "file": "tests/cache.test.ts",
-          "line_start": 12,
-          "line_end": 12
+          "line_start": 9,
+          "line_end": 9
         },
-        "description": "TTL expiry test uses a 100ms TTL and waits 110ms, giving only a 10ms margin. On slow CI machines, GC pauses, or under CPU contention, setTimeout can be delayed well beyond 110ms causing the entry to already expire too early, or the 10ms margin may not be enough for the timer to fire, making the test flaky in both directions.",
+        "description": "TTL expiry test uses a 100ms TTL, waits 90ms and then asserts the entry is still present, leaving only a 10ms margin. On a slow CI machine, a GC pause or CPU contention can delay the setTimeout callback past 100ms, so the entry has already expired when the assertion runs and the test fails intermittently.",
         "fix_available": true,
         "also_at": [
           {
             "file": "tests/cache.test.ts",
-            "line_start": 6,
-            "line_end": 6
+            "line_start": 10,
+            "line_end": 10
           },
           {
             "file": "tests/cache.test.ts",
-            "line_start": 14,
-            "line_end": 14
+            "line_start": 6,
+            "line_end": 6
           },
           {
             "file": "tests/cache.test.ts",
@@ -50,10 +50,10 @@
         "severity": "high",
         "location": {
           "file": "tests/cache.test.ts",
-          "line_start": 37,
-          "line_end": 37
+          "line_start": 39,
+          "line_end": 39
         },
-        "description": "Concurrent write test relies on exact setTimeout ordering (5ms vs 10ms delays) to determine which write happens last. The assertion assumes a specific interleaving (writer2 wins) but JavaScript timer resolution and event loop scheduling make this order non-deterministic, especially under load.",
+        "description": "Concurrent write test relies on timer timing to decide which operation happens first. Writer 2 sets 'shared' after two chained 4ms timers (nominally 8ms) and writer 1 reads it after a single 10ms timer, so the assertions only hold if the chained timers finish within a 2ms margin. The second timer starts when the first one actually fires, so any event-loop delay pushes the write past writer 1's read, which then returns 'writer1' and the test fails intermittently.",
         "fix_available": true,
         "also_at": [
           {
@@ -68,13 +68,18 @@
           },
           {
             "file": "tests/cache.test.ts",
+            "line_start": 31,
+            "line_end": 31
+          },
+          {
+            "file": "tests/cache.test.ts",
             "line_start": 17,
             "line_end": 17
           },
           {
             "file": "tests/cache.test.ts",
             "line_start": 17,
-            "line_end": 39
+            "line_end": 41
           }
         ]
       },
@@ -83,16 +88,21 @@
         "severity": "medium",
         "location": {
           "file": "tests/cache.test.ts",
-          "line_start": 51,
-          "line_end": 51
+          "line_start": 53,
+          "line_end": 53
         },
         "description": "Performance assertion expects 10,000 operations to complete in under 50ms. This is highly environment-dependent and will fail on slower CI runners, VMs, or when the machine is under load. Performance tests should not use hard timing thresholds.",
         "fix_available": true,
         "also_at": [
           {
             "file": "tests/cache.test.ts",
-            "line_start": 49,
-            "line_end": 49
+            "line_start": 51,
+            "line_end": 51
+          },
+          {
+            "file": "tests/cache.test.ts",
+            "line_start": 45,
+            "line_end": 45
           },
           {
             "file": "tests/cache.test.ts",
@@ -101,13 +111,8 @@
           },
           {
             "file": "tests/cache.test.ts",
-            "line_start": 41,
-            "line_end": 41
-          },
-          {
-            "file": "tests/cache.test.ts",
-            "line_start": 41,
-            "line_end": 52
+            "line_start": 43,
+            "line_end": 54
           }
         ]
       }

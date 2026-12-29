@@ -76,14 +76,7 @@
           "line_end": 26
         },
         "description": "REQ-NFR-004 says new developers shall understand the system 'easily' — developer comprehension is subjective and depends on experience level; should define onboarding time targets",
-        "fix_available": true,
-        "also_at": [
-          {
-            "file": "specs/platform-quality.md",
-            "line_start": 25,
-            "line_end": 25
-          }
-        ]
+        "fix_available": true
       },
       {
         "type": "untestable",
@@ -120,6 +113,83 @@
             "line_end": 30
           }
         ]
+      },
+      {
+        "type": "untestable",
+        "severity": "high",
+        "location": {
+          "file": "specs/platform-quality.md",
+          "line_start": 8,
+          "line_end": 8
+        },
+        "description": "REQ-NFR-001 says downtime shall be 'minimized to the greatest extent possible' — no downtime budget is given, so no measurement can show the requirement is met or missed",
+        "fix_available": true
+      },
+      {
+        "type": "untestable",
+        "severity": "high",
+        "location": {
+          "file": "specs/platform-quality.md",
+          "line_start": 14,
+          "line_end": 14
+        },
+        "description": "REQ-NFR-002 says performance 'shall not degrade as the system grows' — no metric, baseline or growth bound is given, so zero degradation at unbounded scale cannot be tested",
+        "fix_available": true
+      },
+      {
+        "type": "untestable",
+        "severity": "high",
+        "location": {
+          "file": "specs/platform-quality.md",
+          "line_start": 20,
+          "line_end": 20
+        },
+        "description": "REQ-NFR-003 says user data shall be 'maximally protected at all times' — 'maximally' has no measurable level and 'at all times' is unbounded; should name concrete controls",
+        "fix_available": true
+      },
+      {
+        "type": "untestable",
+        "severity": "medium",
+        "location": {
+          "file": "specs/platform-quality.md",
+          "line_start": 21,
+          "line_end": 21
+        },
+        "description": "REQ-NFR-003 says implement 'industry best practices for security' — no standard or control list is named, so compliance cannot be checked",
+        "fix_available": true
+      },
+      {
+        "type": "untestable",
+        "severity": "medium",
+        "location": {
+          "file": "specs/platform-quality.md",
+          "line_start": 25,
+          "line_end": 25
+        },
+        "description": "REQ-NFR-004 says the codebase shall be 'clean and well-organized' — subjective qualities with no measurable criteria (e.g., lint rules, complexity limits)",
+        "fix_available": true
+      },
+      {
+        "type": "untestable",
+        "severity": "medium",
+        "location": {
+          "file": "specs/platform-quality.md",
+          "line_start": 27,
+          "line_end": 27
+        },
+        "description": "REQ-NFR-004 says technical debt shall be 'kept to a minimum' — no measure of technical debt or threshold is defined",
+        "fix_available": true
+      },
+      {
+        "type": "untestable",
+        "severity": "medium",
+        "location": {
+          "file": "specs/platform-quality.md",
+          "line_start": 33,
+          "line_end": 33
+        },
+        "description": "REQ-NFR-005 says resource usage shall be 'optimized for cost efficiency' — no cost or utilization target is defined, so 'optimized' cannot be verified",
+        "fix_available": true
       }
     ],
     "false_positives": []

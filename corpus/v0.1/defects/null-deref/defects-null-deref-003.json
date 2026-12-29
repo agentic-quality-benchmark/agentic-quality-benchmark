@@ -13,14 +13,14 @@
   "ground_truth": {
     "issues": [
       {
-        "type": "null-deref",
+        "type": "race-condition",
         "severity": "critical",
         "location": {
           "file": "internal/cache/lru.go",
           "line_start": 45,
           "line_end": 45
         },
-        "description": "Race condition leading to nil pointer dereference in Get(). After releasing RLock on line 39, the code accesses elem.Value on line 45 without holding any lock. Between RUnlock and this access, another goroutine can evict the element via Set(), making elem a stale pointer. Additionally, after Remove() is called for TTL expiry on line 47, MoveToFront on line 52 operates on a removed element",
+        "description": "Data race in Get(). The read lock is released right after the map lookup, and the entry is then read (elem.Value, e.expiresAt, e.value) without holding any lock, while Set() writes the same entry's value and expiresAt under the write lock. Between RUnlock and the later Lock another goroutine can also evict or remove the element, so Get() can return the value of an entry that is no longer in the cache",
         "fix_available": true,
         "also_at": [
           {
@@ -32,6 +32,11 @@
             "file": "internal/cache/lru.go",
             "line_start": 39,
             "line_end": 39
+          },
+          {
+            "file": "internal/cache/lru.go",
+            "line_start": 55,
+            "line_end": 55
           },
           {
             "file": "internal/cache/lru.go",
