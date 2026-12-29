@@ -19,13 +19,16 @@ These are one run each of a plain prompt with no tools. They are not a ranking o
 | `held-out-haiku-all.json` | Haiku | all 570 held-out | not recorded |
 | `public-sonnet-security.json` | Sonnet | 270 public security | $4.39 |
 | `held-out-sonnet-security.json` | Sonnet | 127 held-out security | not recorded |
+| `public-sonnet-defects.json` | Sonnet | 608 public defects | $16.86 |
+| `held-out-sonnet-defects.json` | Sonnet | 312 held-out defects | $8.27 |
 | `paired-haiku.json` | Haiku | 436 real-fix pairs (1 errored) | $1.39 |
 | `receipt-haiku.json` | Haiku | the same 436, as 872 receipts (9 errored) | $1.27 |
 | `stability-haiku.json` | Haiku | 100 defects samples, 3 runs | $0.30 |
 | `residual-haiku-sonnet.json` | Haiku and Sonnet | 100 defects samples, 109 issues | $0.10 and $3.29 |
 
-Recorded cost is $13.02. The held-out command does not record cost; at the public per-sample
-rates those four runs come to about $3, so roughly $16 in all. Served models were
+Recorded cost is $38.14. The held-out command did not record cost until the two Sonnet defects
+runs, which were made later the same day at commit `8843231`; at the public per-sample rates the
+four earlier held-out runs come to about $3, so roughly $41 in all. Served models were
 `claude-haiku-5-5` and `claude-sonnet-5-6`.
 
 Commands, from `harness/` (all with `--concurrency 8 --timeout 240000 --format json`):
@@ -52,6 +55,7 @@ files. A public score that came from having seen the samples would show as a hig
 | Haiku, security | 73.2% | 82.1% | 0.07 | 25.9% | 25.0% | 0.94 |
 | Haiku, all domains | 54.7% | 57.7% | 0.26 | 50.7% | 50.8% | 0.99 |
 | Sonnet, security | 83.5% | 89.3% | 0.16 | 15.5% | 15.0% | 0.96 |
+| Sonnet, defects | 51.1% | 53.8% | 0.49 | 49.0% | 52.0% | 0.67 |
 
 No run does better on the public set than on the held-out one. Where there is a difference it
 goes the other way, and none is beyond chance. The blind control on the same two sets (a tool
@@ -69,6 +73,7 @@ the found-or-not counts in the table above.
 | Haiku, defects only | 0.144 | 0.291 | 61.9% of 147 |
 | Haiku, security only | 0.543 | 0.677 | 25.9% of 58 |
 | Sonnet, security only | 0.652 | 0.782 | 15.5% of 58 |
+| Sonnet, defects only | 0.159 | 0.441 | 49.0% of 147 |
 
 Haiku by domain, from the all-domains run:
 
@@ -131,10 +136,11 @@ defects remaining where 44 remain.
 - **Held-out is not unseen-by-everyone.** The held-out samples come from the same public
   sources as the public ones; they are held out of this repository, not of the internet. Each
   held-out run also shows the files to the model provider.
-- **Sonnet was not run on defects** (about $40 for both sets at the per-sample cost seen here).
+- **Defects stay hard for both models.** Sonnet finds half the defects where Haiku finds a third,
+  and still flags half of the clean files. Its precision (0.159) is barely above Haiku's (0.144).
 - **Failed samples.** A sample the tool gave no answer for counts as missed issues, in public
   and held-out runs alike. Six held-out samples failed in the per-domain Haiku runs and none in
   the all-domains run; a different few public samples failed in each run, so the cause is
-  transient. These runs did not record why.
+  transient. These runs did not record why. The two Sonnet defects runs had no failures.
 - **Cost is the CLI's list-price figure**, which includes prompt caching between calls.
 - **Samples are not human-reviewed.** A "missed" issue may be a label the model was right to ignore.
