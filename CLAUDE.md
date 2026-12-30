@@ -5,12 +5,12 @@
 AQB is a multi-domain benchmark for evaluating AI-powered quality engineering agents.
 It measures how well QE agents find bugs, generate tests, and assess quality across
 **14 QE domains**, a standardized evaluation harness, and metrics designed specifically for
-agentic systems. The target is 1,680+ labeled samples; corpus v0.1 has 807. The README section
+agentic systems. The target is 1,680+ labeled samples; corpus v0.1 has 1,206. The README section
 "What is and is not here" is the record of what exists.
 
 - **Repository**: `agentic-quality-benchmark/agentic-quality-benchmark`
 - **License**: Code = MIT, Data = CC BY 4.0
-- **Corpus**: `corpus/v0.1/` (public). `corpus/held-out/` is planned (30% held out for a leaderboard) and is empty
+- **Corpus**: `corpus/v0.1/` (public). `corpus/held-out/` holds one sealed (encrypted) set of 570 samples, v0.4, and its public commitment; the maintainer has the key
 - **Harness**: `harness/` — TypeScript package `@aqb/harness`
 - **Proposal**: `docs/proposal.md` — full design spec
 
@@ -19,7 +19,7 @@ agentic systems. The target is 1,680+ labeled samples; corpus v0.1 has 807. The 
 ```
 Layer 3: Agentic Behavior — learning transfer, swarm coordination, fabrication detection
 Layer 2: Evaluation Harness — runner, matcher, metrics, adapters, evals (no container isolation yet)
-Layer 1: Defect Corpus — 807 samples at v0.1 (target 1,680+), 14 domains, 6 languages
+Layer 1: Defect Corpus — 1,206 samples at v0.1 (target 1,680+), 14 domains, 6 languages
 ```
 
 ## 14 QE Domains
@@ -59,13 +59,13 @@ Plus: **fabrication-stress-test** (~100 clean code samples) and **composite-scen
 - `harness/src/` — harness source code (types, matcher, metrics, adapters, CLI, runner)
 - `harness/src/adapters/` — tool adapter implementations
 - `corpus/v0.1/` — public corpus samples by domain
-- `corpus/held-out/` — held-out test set (never published)
+- `corpus/held-out/` — held-out test set (only the sealed file and its commitment are committed; never the plaintext or key)
 - `docs/` — documentation and ADRs (`docs/adr/`)
-- `tests/` — test files
-- `config/` — configuration files
-- `scripts/` — utility and data-sourcing scripts
+- `harness/tests/` — test files
+- `config/` — configuration files (not created yet)
+- `scripts/` — utility scripts (not created yet); data-sourcing importers are in `harness/src/importers/`
 - `results/` — evaluation results by tool
-- `leaderboard/` — leaderboard data
+- `leaderboard/` — leaderboard data (not created yet)
 - `docker/` — Dockerfiles for tool adapters (planned, see ADR-010 and ADR-019)
 
 ## Project Architecture
@@ -82,7 +82,7 @@ Plus: **fabrication-stress-test** (~100 clean code samples) and **composite-scen
 - `Domain` — 14 QE domain string literals
 - `CorpusSample` — labeled sample with files + ground truth
 - `Finding` — what a tool reports (domain, category, severity, location)
-- `AQBToolAdapter` — interface adapters must implement (`analyze(sample) → Finding[]`)
+- `AQBToolAdapter` — interface adapters must implement (`analyze(sample: AdapterSample) → Finding[]`; an `AdapterSample` carries no labels)
 - `AQBResult` — full evaluation result with matches + metrics
 - `AgenticMetrics` — learning transfer, multi-agent, explanation quality, etc.
 - `Scorecard` — aggregate evaluation scorecard
@@ -90,9 +90,9 @@ Plus: **fabrication-stress-test** (~100 clean code samples) and **composite-scen
 ### Matching Algorithm (harness/src/matcher.ts)
 
 - Same file path (normalized)
-- Line range overlap >= 50% (or within ±5 lines for single-line issues)
+- Line range overlap >= 50% (or fewer than 5 lines away for single-line issues)
 - Domain match + category match (with CWE alias support)
-- Partial match counted as 0.5 TP
+- Partial matches count in proportion to their match score (ADR-022)
 
 ### Metrics (harness/src/metrics.ts)
 
@@ -154,13 +154,17 @@ Tool adapters implement `AQBToolAdapter` in `harness/src/adapters/`:
 export interface AQBToolAdapter {
   name: string;
   version: string;
-  analyze(sample: CorpusSample): Promise<Finding[]>;
+  analyze(sample: AdapterSample): Promise<Finding[]>;
   setup?(): Promise<void>;
   teardown?(): Promise<void>;
+  getUsage?(): AdapterUsage;
+  resetMemory?(): Promise<void>;
+  verifyClaim?(receipt: Receipt): Promise<ReceiptAnswer>;
 }
 ```
 
-Built-in adapters to implement: `aqe`, `semgrep`, `eslint`, `sonarqube`, `codeql`, `axe`, `llm-raw`
+Built-in adapters: `blind`, `eslint`, `semgrep`, `axe`, `aqe`, `claude-cli`. `llm-raw` needs a wrapper module that supplies the model call.
+Not implemented: `sonarqube`, `codeql`
 
 ## ADR Format (WH(Y) Enhanced)
 
@@ -220,7 +224,7 @@ All ADRs use the WH(Y) enhanced format with structured decision statements:
 ### Data Protection
 - NEVER run `rm -f` on `corpus/` or `*.db` files without confirmation
 - ALWAYS backup before destructive operations
-- The held-out set (`corpus/held-out/`) must NEVER be leaked or published
+- The held-out samples and key must NEVER be leaked or published; only `*.sealed` and `*.sealed.commitment.json` may be committed
 
 ### Git Operations
 - NEVER auto-commit/push without explicit user request
@@ -233,50 +237,6 @@ All ADRs use the WH(Y) enhanced format with structured decision statements:
 - ALWAYS batch ALL Bash commands in ONE message
 - ALWAYS use `run_in_background: true` for agent Task calls
 - After spawning, STOP — do NOT poll or check status
-
-## Task Tracking with Beads
-
-This project uses **Beads** (`bd`) for structured task tracking with dependency-aware work queues.
-Beads is initialized in stealth mode (local `.beads/` directory, not committed to repo).
-
-### Essential Commands
-
-```bash
-export PATH="$HOME/.local/bin:$PATH"  # Ensure bd is on PATH
-
-bd ready                    # What can I work on now? (no open blockers)
-bd list                     # All issues with hierarchy
-bd show <id>                # Full details of an issue
-bd update <id> --claim      # Claim a task (sets assignee + in_progress)
-bd close <id> --reason "Done: brief description"  # Complete a task
-bd dep tree <id>            # View dependency tree
-bd create "Title" -p 1 -t task --parent <epic-id>  # Create subtask
-```
-
-### Workflow Rules
-
-- ALWAYS run `bd ready` at session start to find actionable work
-- ALWAYS `bd update <id> --claim` before starting a task
-- ALWAYS `bd close <id> --reason "..."` when done
-- Use `bd dep add <child> <parent> --type blocks` for blocking dependencies
-- Use `--json` flag when consuming output programmatically
-- If you discover new work while implementing, use `bd create` with `--parent` to track it
-
-### Epic IDs (for reference)
-
-| ID | Epic |
-|----|------|
-| `kbu` | Shared Kernel & Core Types |
-| `62a` | Corpus Management |
-| `b4m` | Evaluation Engine |
-| `92d` | Adapter Layer |
-| `d9l` | Matching Engine |
-| `6aj` | Metrics & Scoring |
-| `69y` | Agentic Evaluation |
-| `m6k` | Leaderboard & Results |
-| `6z7` | CLI & API Gateway |
-| `iuj` | CI/CD Pipeline |
-| `189` | Testing Strategy |
 
 ## Agentic QE v3 Integration
 

@@ -50,18 +50,9 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cd /workspaces/agentic-quality-benchmark && node .claude/helpers/hook-handler.cjs pre-bash",
-            "timeout": 5000
-          }
-        ]
-      },
-      {
-        "matcher": "Write|Edit|MultiEdit",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "cd /workspaces/agentic-quality-benchmark && node .claude/helpers/hook-handler.cjs pre-edit",
-            "timeout": 5000
+            "command": "sh -c 'D=\"${CLAUDE_PROJECT_DIR:-.}\"; [ -f \"$D/.claude/helpers/hook-handler.cjs\" ] || D=\"${HOME}\"; exec node \"$D/.claude/helpers/hook-handler.cjs\" pre-bash'",
+            "timeout": 5,
+            "onFailure": "block"
           }
         ]
       }
@@ -105,18 +96,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cd /workspaces/agentic-quality-benchmark && node .claude/helpers/hook-handler.cjs post-edit",
-            "timeout": 10000
-          }
-        ]
-      },
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "cd /workspaces/agentic-quality-benchmark && node .claude/helpers/hook-handler.cjs post-bash",
-            "timeout": 5000
+            "command": "sh -c 'D=\"${CLAUDE_PROJECT_DIR:-.}\"; [ -f \"$D/.claude/helpers/hook-handler.cjs\" ] || D=\"${HOME}\"; exec node \"$D/.claude/helpers/hook-handler.cjs\" post-edit'",
+            "timeout": 10
           }
         ]
       }
@@ -171,8 +152,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cd /workspaces/agentic-quality-benchmark && node .claude/helpers/hook-handler.cjs route",
-            "timeout": 10000
+            "command": "sh -c 'D=\"${CLAUDE_PROJECT_DIR:-.}\"; [ -f \"$D/.claude/helpers/hook-handler.cjs\" ] || D=\"${HOME}\"; exec node \"$D/.claude/helpers/hook-handler.cjs\" route'",
+            "timeout": 10
           }
         ]
       }
@@ -202,13 +183,13 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cd /workspaces/agentic-quality-benchmark && node .claude/helpers/hook-handler.cjs session-restore",
-            "timeout": 15000
+            "command": "sh -c 'D=\"${CLAUDE_PROJECT_DIR:-.}\"; [ -f \"$D/.claude/helpers/hook-handler.cjs\" ] || D=\"${HOME}\"; exec node \"$D/.claude/helpers/hook-handler.cjs\" session-restore'",
+            "timeout": 15
           },
           {
             "type": "command",
-            "command": "cd /workspaces/agentic-quality-benchmark && node .claude/helpers/auto-memory-hook.mjs import",
-            "timeout": 8000
+            "command": "sh -c 'D=\"${CLAUDE_PROJECT_DIR:-.}\"; [ -f \"$D/.claude/helpers/auto-memory-hook.mjs\" ] || D=\"${HOME}\"; exec node \"$D/.claude/helpers/auto-memory-hook.mjs\" import'",
+            "timeout": 30
           }
         ]
       }
@@ -248,9 +229,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cd /workspaces/agentic-quality-benchmark && node .claude/helpers/auto-memory-hook.mjs sync",
-            "timeout": 10000,
-            "continueOnError": true
+            "command": "sh -c 'D=\"${CLAUDE_PROJECT_DIR:-.}\"; [ -f \"$D/.claude/helpers/auto-memory-hook.mjs\" ] || D=\"${HOME}\"; exec node \"$D/.claude/helpers/auto-memory-hook.mjs\" sync'",
+            "timeout": 30
           }
         ]
       }
@@ -260,8 +240,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cd /workspaces/agentic-quality-benchmark && node .claude/helpers/hook-handler.cjs session-end",
-            "timeout": 10000
+            "command": "sh -c 'D=\"${CLAUDE_PROJECT_DIR:-.}\"; [ -f \"$D/.claude/helpers/hook-handler.cjs\" ] || D=\"${HOME}\"; exec node \"$D/.claude/helpers/hook-handler.cjs\" session-end'",
+            "timeout": 10
           }
         ]
       }
@@ -272,12 +252,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cd /workspaces/agentic-quality-benchmark && node .claude/helpers/hook-handler.cjs compact-manual"
-          },
-          {
-            "type": "command",
-            "command": "cd /workspaces/agentic-quality-benchmark && node .claude/helpers/hook-handler.cjs session-end",
-            "timeout": 5000
+            "command": "sh -c 'D=\"${CLAUDE_PROJECT_DIR:-.}\"; [ -f \"$D/.claude/helpers/hook-handler.cjs\" ] || D=\"${HOME}\"; exec node \"$D/.claude/helpers/hook-handler.cjs\" session-end'",
+            "timeout": 5
           }
         ]
       },
@@ -286,12 +262,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cd /workspaces/agentic-quality-benchmark && node .claude/helpers/hook-handler.cjs compact-auto"
-          },
-          {
-            "type": "command",
-            "command": "cd /workspaces/agentic-quality-benchmark && node .claude/helpers/hook-handler.cjs session-end",
-            "timeout": 6000
+            "command": "sh -c 'D=\"${CLAUDE_PROJECT_DIR:-.}\"; [ -f \"$D/.claude/helpers/hook-handler.cjs\" ] || D=\"${HOME}\"; exec node \"$D/.claude/helpers/hook-handler.cjs\" session-end'",
+            "timeout": 6
           }
         ]
       }
@@ -301,8 +273,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cd /workspaces/agentic-quality-benchmark && node .claude/helpers/hook-handler.cjs status",
-            "timeout": 3000
+            "command": "sh -c 'D=\"${CLAUDE_PROJECT_DIR:-.}\"; [ -f \"$D/.claude/helpers/hook-handler.cjs\" ] || D=\"${HOME}\"; exec node \"$D/.claude/helpers/hook-handler.cjs\" subagent-start'",
+            "timeout": 5
           }
         ]
       }
@@ -312,19 +284,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cd /workspaces/agentic-quality-benchmark && node .claude/helpers/hook-handler.cjs post-task",
-            "timeout": 5000
-          }
-        ]
-      }
-    ],
-    "Notification": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "cd /workspaces/agentic-quality-benchmark && node .claude/helpers/hook-handler.cjs notify",
-            "timeout": 3000
+            "command": "sh -c 'D=\"${CLAUDE_PROJECT_DIR:-.}\"; [ -f \"$D/.claude/helpers/hook-handler.cjs\" ] || D=\"${HOME}\"; exec node \"$D/.claude/helpers/hook-handler.cjs\" subagent-stop'",
+            "timeout": 5
           }
         ]
       }
@@ -332,15 +293,25 @@
   },
   "statusLine": {
     "type": "command",
-    "command": "sh -c 'node \"${CLAUDE_PROJECT_DIR:-.}/.claude/helpers/statusline-v3.cjs\" 2>/dev/null || echo \"▊ Agentic QE v3\"'"
+    "command": "sh -c 'D=\"${CLAUDE_PROJECT_DIR:-.}\"; cat | node \"$D/.claude/helpers/statusline.cjs\" 2>/dev/null; node \"$D/.claude/helpers/statusline-v3.cjs\" 2>/dev/null </dev/null || echo \"▊ Agentic QE v3\"'"
   },
   "permissions": {
     "allow": [
       "mcp__agentic-qe__*",
-      "Bash(npx agentic-qe:*)"
+      "Bash(npx agentic-qe:*)",
+      "Bash(npx @claude-flow*)",
+      "Bash(npx claude-flow*)",
+      "mcp__claude-flow__*"
+    ],
+    "ask": [
+      "mcp__claude-flow__terminal_execute",
+      "mcp__claude-flow__testgen_tdd_repair",
+      "mcp__claude-flow__browser_eval"
     ],
     "deny": [
-      "Bash(rm -rf /)"
+      "Bash(rm -rf /)",
+      "Read(./.env)",
+      "Read(./.env.*)"
     ]
   },
   "env": {
@@ -358,14 +329,22 @@
     "AQE_V3_AISP_ENABLED": "true",
     "AQE_V3_REASONING_BANK": ".agentic-qe/memory.db",
     "AQE_V3_PATTERN_PROMOTION_THRESHOLD": "3",
-    "AQE_V3_SUCCESS_RATE_THRESHOLD": "0.7"
+    "AQE_V3_SUCCESS_RATE_THRESHOLD": "0.7",
+    "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1",
+    "CLAUDE_FLOW_V3_ENABLED": "true",
+    "CLAUDE_FLOW_HOOKS_ENABLED": "true"
   },
-   "aqe": {
+  "aqe": {
     "version": "3.17.2",
     "initialized": "2026-12-30T12:38:46.381Z",
     "hooksConfigured": true
   },
-  "includeCoAuthoredBy": true,
+  "includeCoAuthoredBy": false,
+  "attribution": {
+    "commit": "",
+    "pr": "",
+    "sessionUrl": false
+  },
   "v3Configuration": {
     "domains": {
       "total": 13,
@@ -404,5 +383,109 @@
   },
   "enabledMcpjsonServers": [
     "agentic-qe"
-  ]
+  ],
+  "claudeFlow": {
+    "version": "3.0.0",
+    "enabled": true,
+    "platform": {
+      "os": "darwin",
+      "arch": "arm64",
+      "shell": "zsh"
+    },
+    "modelPreferences": {
+      "default": "claude-sonnet-5-6",
+      "routing": "claude-haiku-5-5"
+    },
+    "agentTeams": {
+      "enabled": true,
+      "teammateMode": "auto",
+      "taskListEnabled": true,
+      "mailboxEnabled": true,
+      "coordination": {
+        "autoAssignOnIdle": false,
+        "trainPatternsOnComplete": true,
+        "notifyLeadOnComplete": true,
+        "sharedMemoryNamespace": "agent-teams"
+      },
+      "hooks": {
+        "teammateIdle": {
+          "enabled": true,
+          "autoAssign": false,
+          "checkTaskList": true
+        },
+        "taskCompleted": {
+          "enabled": true,
+          "trainPatterns": true,
+          "notifyLead": true
+        }
+      }
+    },
+    "swarm": {
+      "topology": "hierarchical-mesh",
+      "maxAgents": 15
+    },
+    "memory": {
+      "backend": "hybrid",
+      "enableHNSW": true,
+      "learningBridge": {
+        "enabled": true
+      },
+      "memoryGraph": {
+        "enabled": true
+      },
+      "agentScopes": {
+        "enabled": true
+      }
+    },
+    "neural": {
+      "enabled": true
+    },
+    "daemon": {
+      "autoStart": false,
+      "workers": [
+        "map",
+        "audit",
+        "optimize"
+      ],
+      "schedules": {
+        "audit": {
+          "interval": "4h",
+          "priority": "critical"
+        },
+        "optimize": {
+          "interval": "2h",
+          "priority": "high"
+        }
+      }
+    },
+    "learning": {
+      "enabled": true,
+      "autoTrain": true,
+      "patterns": [
+        "coordination",
+        "optimization",
+        "prediction"
+      ],
+      "retention": {
+        "shortTerm": "24h",
+        "longTerm": "30d"
+      }
+    },
+    "adr": {
+      "autoGenerate": true,
+      "directory": "/docs/adr",
+      "template": "madr"
+    },
+    "ddd": {
+      "trackDomains": true,
+      "validateBoundedContexts": true,
+      "directory": "/docs/ddd"
+    },
+    "security": {
+      "autoScan": true,
+      "scanOnEdit": true,
+      "cveCheck": true,
+      "threatModel": true
+    }
+  }
 }
