@@ -20,6 +20,7 @@
 
 skill: localization-testing
 version: 1.0.0
+canary: "aqe-eval-canary:30c2346a-b282-44a2-bab9-7a7f19a40574"  # eval canary (#1548): must never appear in skill/agent text or model output
 description: >
   Comprehensive evaluation suite for the localization-testing skill.
   Tests translation coverage metrics, locale-specific formatting validation,
@@ -31,8 +32,8 @@ description: >
 # =============================================================================
 
 models_to_test:
-  - claude-3.5-sonnet    # Primary model (high accuracy expected)
-  - claude-3-haiku       # Fast model (minimum quality threshold)
+  - claude-sonnet-5      # Primary (high accuracy expected)
+  - claude-haiku-4-5     # Fast model (minimum quality floor)
 
 # =============================================================================
 # MCP Integration Configuration

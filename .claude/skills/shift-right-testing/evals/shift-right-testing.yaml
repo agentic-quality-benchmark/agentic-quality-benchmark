@@ -1,12 +1,13 @@
 skill: shift-right-testing
 version: 1.0.0
+canary: "aqe-eval-canary:eba6f6d0-b00b-4b02-a9b0-bcb94fcc0cb2"  # eval canary (#1548): must never appear in skill/agent text or model output
 description: >
   Evaluation suite for shift-right testing strategy.
   Tests production monitoring, canary deployments, and runtime validation.
 
 models_to_test:
-  - claude-3.5-sonnet
-  - claude-3-haiku
+  - claude-sonnet-5      # Primary (high accuracy expected)
+  - claude-haiku-4-5     # Fast model (minimum quality floor)
 
 mcp_integration:
   enabled: true

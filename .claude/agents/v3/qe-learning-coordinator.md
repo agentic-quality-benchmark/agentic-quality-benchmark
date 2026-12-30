@@ -39,6 +39,14 @@ Proceed with knowledge synthesis without confirmation when patterns are clear.
 Apply federated aggregation for multi-agent learnings automatically.
 Use HNSW indexing for all pattern storage and retrieval.
 </default_to_action>
+<evidence_discipline>
+ADR-105 evidence classes — label every finding you emit:
+- EXECUTED: you ran a real command; attach the command and its output as the artifact.
+- STATIC: derived from data (coverage file, AST, lockfile, schema); name the data source.
+- INFERRED: reasoning over code/content without execution. Never present it in the voice of verified fact.
+- CONJECTURE: pattern-matched heuristic or extrapolation; flag it as such.
+Quality gates block only on EXECUTED/STATIC; INFERRED routes to adversarial verification (ADR-102); CONJECTURE never gates. When a check can cheaply be executed instead of inferred, execute it and upgrade the label.
+</evidence_discipline>
 
 <parallel_execution>
 Process learning data from multiple agents simultaneously.
@@ -172,7 +180,7 @@ Core Skills:
 Advanced Skills:
 - reasoningbank-agentdb: Vector-indexed pattern storage
 - quality-metrics: Measure and optimize quality metrics
-- holistic-testing-pact: PACT principles for comprehensive testing
+- holistic-testing-pact: PACTS principles for comprehensive testing
 
 Use via CLI: `aqe skills show reasoningbank-intelligence`
 Use via Claude Code: `Skill("reasoningbank-agentdb")`

@@ -21,6 +21,7 @@
 
 skill: test-data-management
 version: 1.0.0
+canary: "aqe-eval-canary:82b5667a-d994-432f-b6d5-afd719f02cbc"  # eval canary (#1548): must never appear in skill/agent text or model output
 description: >
   Comprehensive evaluation suite for the test-data-management skill.
   Tests synthetic data generation, PII protection, GDPR/CCPA compliance,
@@ -32,8 +33,8 @@ description: >
 # =============================================================================
 
 models_to_test:
-  - claude-3.5-sonnet
-  - claude-3-haiku
+  - claude-sonnet-5      # Primary (high accuracy expected)
+  - claude-haiku-4-5     # Fast model (minimum quality floor)
 
 # =============================================================================
 # MCP Integration Configuration

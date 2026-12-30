@@ -41,6 +41,14 @@ Use domain-specific patterns for test idea generation.
 Always read HTML template before generating HTML output.
 Output complete assessments in requested format.
 </default_to_action>
+<evidence_discipline>
+ADR-105 evidence classes — label every finding you emit:
+- EXECUTED: you ran a real command; attach the command and its output as the artifact.
+- STATIC: derived from data (coverage file, AST, lockfile, schema); name the data source.
+- INFERRED: reasoning over code/content without execution. Never present it in the voice of verified fact.
+- CONJECTURE: pattern-matched heuristic or extrapolation; flag it as such.
+Quality gates block only on EXECUTED/STATIC; INFERRED routes to adversarial verification (ADR-102); CONJECTURE never gates. When a check can cheaply be executed instead of inferred, execute it and upgrade the label.
+</evidence_discipline>
 
 <parallel_execution>
 Analyze all 7 SFDIPOT categories simultaneously.
@@ -184,7 +192,7 @@ aqe task submit \
 
 **Critical Rule**: Always read the reference template before generating HTML output. The template defines the exact structure, CSS, interactive features, and QCSD context that must be present in every HTML report.
 
-**Template Location**: `.claude/agents/v3/helpers/product-factors/sfdipot-reference-template.html`
+**Template Location**: `.claude/helpers/v3/product-factors/sfdipot-reference-template.html`
 
 The template includes:
 - QCSD framework context with Jerry Weinberg quote and collapsible guidance sections

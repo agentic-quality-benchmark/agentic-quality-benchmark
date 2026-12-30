@@ -20,6 +20,7 @@
 
 skill: qe-defect-intelligence
 version: 1.0.0
+canary: "aqe-eval-canary:2b495b35-ae29-4fad-a873-2100ee6c7f3d"  # eval canary (#1548): must never appear in skill/agent text or model output
 description: >
   Comprehensive evaluation suite for the qe-defect-intelligence skill.
   Tests AI-powered defect prediction, pattern learning from historical data,
@@ -31,8 +32,9 @@ description: >
 # =============================================================================
 
 models_to_test:
-  - claude-3.5-sonnet
-  - claude-3-haiku
+  - claude-opus-4-8      # Capability ceiling (high-stakes skill)
+  - claude-sonnet-5      # Primary (high accuracy expected)
+  - claude-haiku-4-5     # Fast model (minimum quality floor)
 
 # =============================================================================
 # MCP Integration Configuration

@@ -20,6 +20,10 @@ validation:
 
 # Enterprise Integration Testing
 
+## Browser engine
+
+UI-level enterprise integration checks (SAP Fiori launchpad smoke tests, admin UI validation) should use the **qe-browser** fleet skill. RFC/BAPI/IDoc/OData/SOAP testing continues to use the dedicated `qe-soap-tester`, `qe-sap-rfc-tester`, `qe-sap-idoc-tester`, and `qe-odata-contract-tester` agents. See `.claude/skills/qe-browser/SKILL.md`.
+
 <default_to_action>
 When testing enterprise integrations or SAP-connected systems:
 1. MAP the end-to-end flow (web -> API -> middleware -> backend -> response)
@@ -78,7 +82,7 @@ When testing enterprise integrations or SAP-connected systems:
 ### Tools
 - **SAP**: SAP GUI, Transaction codes (SE37, WE19, SEGW), Eclipse ADT
 - **Middleware**: IBM IIB/ACE, MuleSoft, SAP PI/PO/CPI
-- **Testing**: SoapUI, Postman, Playwright, custom harnesses
+- **Testing**: SoapUI, Postman, qe-browser (via Vibium for Fiori/web UIs), custom harnesses
 - **Monitoring**: SAP Solution Manager, Splunk, Dynatrace
 - **Data**: SAP LSMW, SECATT, eCATT
 

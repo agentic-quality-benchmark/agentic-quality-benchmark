@@ -21,6 +21,7 @@
 
 skill: n8n-expression-testing
 version: 1.0.0
+canary: "aqe-eval-canary:74ae4faf-07b7-4ffe-8878-845eca4db9a9"  # eval canary (#1548): must never appear in skill/agent text or model output
 description: >
   Comprehensive evaluation suite for n8n expression testing skill.
   Tests JavaScript expression validation in n8n context, context-aware
@@ -32,8 +33,8 @@ description: >
 # =============================================================================
 
 models_to_test:
-  - claude-3.5-sonnet
-  - claude-3-haiku
+  - claude-sonnet-5      # Primary (high accuracy expected)
+  - claude-haiku-4-5     # Fast model (minimum quality floor)
 
 # =============================================================================
 # MCP Integration Configuration

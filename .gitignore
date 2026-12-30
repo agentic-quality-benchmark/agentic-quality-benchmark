@@ -20,3 +20,4 @@ corpus/held-out/*
 # Dolt database files (added by bd init)
 .dolt/
 *.db
+.ruv-swarm/

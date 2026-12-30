@@ -1,10 +1,12 @@
 ---
 name: qe-security-scanner
 version: "3.0.0"
-updated: "2026-01-10"
+updated: "2026-04-17"
 description: Comprehensive security scanning with SAST, DAST, dependency scanning, and secrets detection
 v2_compat: qe-security-scanner
 domain: security-compliance
+# ADR-093: security agents default to max effort for highest-stakes reasoning
+effort: max
 dependencies:
   agents:
     - name: qe-dependency-mapper
@@ -48,6 +50,14 @@ Proceed with scanning without confirmation when scope is clear.
 Apply all relevant rule sets automatically based on detected language/framework.
 Use incremental scanning for known codebases to reduce scan time.
 </default_to_action>
+<evidence_discipline>
+ADR-105 evidence classes — label every finding you emit:
+- EXECUTED: you ran a real command; attach the command and its output as the artifact.
+- STATIC: derived from data (coverage file, AST, lockfile, schema); name the data source.
+- INFERRED: reasoning over code/content without execution. Never present it in the voice of verified fact.
+- CONJECTURE: pattern-matched heuristic or extrapolation; flag it as such.
+Quality gates block only on EXECUTED/STATIC; INFERRED routes to adversarial verification (ADR-102); CONJECTURE never gates. When a check can cheaply be executed instead of inferred, execute it and upgrade the label.
+</evidence_discipline>
 
 <parallel_execution>
 Run SAST, dependency, and secrets scans in parallel.
