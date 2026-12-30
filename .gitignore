@@ -29,7 +29,10 @@ corpus/held-out/*
 .claude-flow/logs/
 .claude-flow/sessions/
 
-# Codex local configuration
+# Local agent setup: each contributor keeps their own
+.claude/
+.agents/
 .codex/
+.mcp.json
 # Claude Flow runtime data
 # Environment variables

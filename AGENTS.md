@@ -121,28 +121,12 @@ Work alone on small or single-module changes. Use several agents only for indepe
 with one writer per worktree and one owner for shared files such as `types.ts`,
 `package-lock.json` and `manifest.json`.
 
-### Codex skills (`.agents/skills/`)
+### Local setup and precedence
 
-| Skill | Use for |
-|-------|---------|
-| `$aqe-plan-quality` | Risk-based test plan for a change |
-| `$aqe-plan-work` | Phased plan for complex, multi-part work |
-| `$aqe-research` | Evidence-first technical research |
-| `$aqe-review-quality` | Code review with a PASS / CONDITIONAL / FAIL verdict |
-| `$aqe-test-change` | Write and run tests for a change |
-| `$swarm-orchestration`, `$memory-management`, `$sparc-methodology`, `$security-audit` | Ruflo workflows |
-
-### Antigravity
-
-The Agentic QE workspace plugin is in `.agents/plugins/agentic-qe/` (MCP server, hooks, agents,
-skills and its own `rules/AGENTS.md`).
-
-### Precedence
-
-The skills, the plugin and the AQE block below are generated, and parts of them are written for
-other repositories. Where they differ from the sections above, this file's commands, rules and
-conventions win. In particular, the gate for finished work is build, lint, tests and
-`validate-corpus`, not a `quality_assess` score.
+Agent configuration (`.claude/`, `.agents/`, `.codex/`, `.mcp.json`) is personal and is not part of this
+repository. If yours includes generated skills, plugins or rules, this file's commands, rules and
+conventions win where they differ. The same goes for the AQE block below. The gate for finished
+work is build, lint, tests and `validate-corpus`, not a `quality_assess` score.
 
 <!-- BEGIN AGENTIC-QE CODEX -->
 # Agentic QE
