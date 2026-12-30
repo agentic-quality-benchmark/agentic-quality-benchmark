@@ -121,5 +121,31 @@ Work alone on small or single-module changes. Use several agents only for indepe
 with one writer per worktree and one owner for shared files such as `types.ts`,
 `package-lock.json` and `manifest.json`.
 
-Codex skills in `.agents/skills/`: `$swarm-orchestration`, `$memory-management`,
-`$sparc-methodology`, `$security-audit`.
+### Codex skills (`.agents/skills/`)
+
+| Skill | Use for |
+|-------|---------|
+| `$aqe-plan-quality` | Risk-based test plan for a change |
+| `$aqe-plan-work` | Phased plan for complex, multi-part work |
+| `$aqe-research` | Evidence-first technical research |
+| `$aqe-review-quality` | Code review with a PASS / CONDITIONAL / FAIL verdict |
+| `$aqe-test-change` | Write and run tests for a change |
+| `$swarm-orchestration`, `$memory-management`, `$sparc-methodology`, `$security-audit` | Ruflo workflows |
+
+### Antigravity
+
+The Agentic QE workspace plugin is in `.agents/plugins/agentic-qe/` (MCP server, hooks, agents,
+skills and its own `rules/AGENTS.md`).
+
+### Precedence
+
+The skills, the plugin and the AQE block below are generated, and parts of them are written for
+other repositories. Where they differ from the sections above, this file's commands, rules and
+conventions win. In particular, the gate for finished work is build, lint, tests and
+`validate-corpus`, not a `quality_assess` score.
+
+<!-- BEGIN AGENTIC-QE CODEX -->
+# Agentic QE
+
+Preserve project data, especially .agentic-qe/memory.db. Read affected code and tests before editing, validate inputs at system boundaries, and run focused checks before broader gates. Discover AQE tools and skills from their live schemas.
+<!-- END AGENTIC-QE CODEX -->

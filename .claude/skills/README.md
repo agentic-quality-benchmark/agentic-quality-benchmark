@@ -4,8 +4,8 @@ This directory contains Quality Engineering skills managed by Agentic QE.
 
 ## Summary
 
-- **Total QE Skills**: 87
-- **V2 Methodology Skills**: 63
+- **Total QE Skills**: 93
+- **V2 Methodology Skills**: 69
 - **V3 Domain Skills**: 24
 - **Platform Skills**: 30 (Claude Flow managed)
 - **Validation Infrastructure**: ✅ Installed
@@ -13,7 +13,7 @@ This directory contains Quality Engineering skills managed by Agentic QE.
 > **Note**: Platform skills (agentdb, github, flow-nexus, etc.) are managed by claude-flow.
 > Only QE-specific skills are installed/updated by `aqe init`.
 
-## V2 Methodology Skills (63)
+## V2 Methodology Skills (69)
 
 Version-agnostic quality engineering best practices from the QE community.
 
@@ -36,8 +36,12 @@ Version-agnostic quality engineering best practices from the QE community.
 - **debug-loop**: Use when debugging a failing test or runtime error with hypothesis-driven investigation, autonomous command validation, and systematic root cause elimination.
 - **enterprise-integration-testing**: Use when testing enterprise integrations across SAP, middleware, WMS, or backend systems, validating E2E enterprise flows, testing SAP-specific patterns (RFC, BAPI, IDoc, OData, Fiori), or enforcing cross-system quality gates.
 - **exploratory-testing-advanced**: Advanced exploratory testing techniques with Session-Based Test Management (SBTM), RST heuristics, and test tours. Use when planning exploration sessions, investigating bugs, or discovering unknown quality risks.
+- **fast-code-edits**: Apply code edits locally in milliseconds with no LLM call: deterministic codemods (var-to-const, remove-console, add-logging) via hooks_codemod, and snippet merges into large files via hooks_fast-apply (agent-booster). Use for mechanical transforms across many files, or when you already have the replacement code for one function in a big file. Skip when the change needs reasoning; route that to a model.
+- **graph-mincut**: Find the weakest boundary in a dependency or knowledge graph with an exact minimum cut (@ruvector/mincut-wasm via ruvector). Use when the user asks where to split a module, which files are loosely coupled, what cluster a node belongs to, or how to partition work between agents. Skip for shortest paths or simple neighbour lookups (use agentdb_graph-query k-hop).
 - **holistic-testing-pact**: Apply the Holistic Testing Model evolved with PACTS (Proactive, Autonomous, Collaborative, Targeted, Structured) principles. Use when designing comprehensive test strategies for Classical, AI-assisted, Agent based, or Agentic Systems building quality into the team, or implementing whole-team quality practices.
+- **injection-defense**: Screen untrusted text (web pages, issue bodies, tool output, other agents
 - **localization-testing**: Internationalization (i18n) and localization (l10n) testing for global products including translations, locale formats, RTL languages, and cultural appropriateness. Use when launching in new markets or building multi-language products.
+- **lora-learning**: Train and use ruflo
 - **middleware-testing-patterns**: Enterprise middleware testing patterns for message routing, transformation, DLQ, protocol mediation, ESB error handling, and EIP patterns. Use when testing middleware layers, message brokers, ESBs, or integration buses.
 - **mobile-testing**: Comprehensive mobile testing for iOS and Android platforms including gestures, sensors, permissions, device fragmentation, and performance. Use when testing native apps, hybrid apps, or mobile web, ensuring quality across 1000+ device variants.
 - **mutation-testing**: Test quality validation through mutation testing, assessing test suite effectiveness by introducing code mutations and measuring kill rate. Use when evaluating test quality, identifying weak tests, or proving tests actually catch bugs.
@@ -66,6 +70,7 @@ Version-agnostic quality engineering best practices from the QE community.
 - **shift-left-testing**: Move testing activities earlier in the development lifecycle to catch defects when they
 - **shift-right-testing**: Testing in production with feature flags, canary deployments, synthetic monitoring, and chaos engineering. Use when implementing production observability or progressive delivery.
 - **six-thinking-hats**: Apply Edward de Bono
+- **sublinear-solver**: Solve large sparse diagonally dominant linear systems (Mx = b) and estimate single solution entries without a full solve, using sublinear-time-solver. Use for Laplacian or graph systems, influence estimates, or when only a few entries of the solution are needed. Skip for small graphs or plain PageRank: ruflo
 - **tdd-london-chicago**: Apply London (mock-based) and Chicago (state-based) TDD schools. Use when practicing test-driven development or choosing testing style for your context.
 - **technical-writing**: Write clear, engaging technical content from real experience. Use when writing blog posts, documentation, tutorials, or technical articles.
 - **test-automation-strategy**: Design and implement effective test automation with proper pyramid, patterns, and CI/CD integration. Use when building automation frameworks or improving test efficiency.
@@ -76,7 +81,8 @@ Version-agnostic quality engineering best practices from the QE community.
 - **test-reporting-analytics**: Advanced test reporting, quality dashboards, predictive analytics, trend analysis, and executive reporting for QE metrics. Use when communicating quality status, tracking trends, or making data-driven decisions.
 - **testability-scoring**: AI-powered testability assessment using 10 principles of intrinsic testability with Playwright and optional Vibium integration. Evaluates web applications against Observability, Controllability, Algorithmic Simplicity, Transparency, Stability, Explainability, Unbugginess, Smallness, Decomposability, and Similarity. Use when assessing software testability, evaluating test readiness, identifying testability improvements, or generating testability reports.
 - **validation-pipeline**: Runs multi-stage validation gates with per-step scoring, pass/fail verdicts, and aggregate quality reports. Use when validating requirements, code, or artifacts through structured gate enforcement before merge or release.
-- **verification-quality**: Verify agent-written changes before they are kept: run the tests, measure coverage, scan for vulnerabilities, apply AQE
+- **vector-quantization**: Semantic vector search and 1-bit RaBitQ quantization over ruflo memory. Use when the user needs similarity search over stored patterns or embeddings, wants to shrink a large embedding store (~32x smaller), or asks why recall is low. Skip for exact key lookups (use memory_retrieve) or tiny stores (<1k entries), where plain search is already exact.
+- **verification-quality**: |
 - **visual-testing-advanced**: Advanced visual regression testing with pixel-perfect comparison, AI-powered diff analysis, responsive design validation, and cross-browser visual consistency. Use when detecting UI regressions, validating designs, or ensuring visual consistency.
 - **wms-testing-patterns**: Warehouse Management System testing patterns for inventory operations, pick/pack/ship workflows, wave management, EDI X12/EDIFACT compliance, RF/barcode scanning, and WMS-ERP integration. Use when testing WMS platforms (Blue Yonder, Manhattan, SAP EWM).
 - **xp-practices**: Apply XP practices including pair programming, ensemble programming, continuous integration, and sustainable pace. Use when implementing agile development practices, improving team collaboration, or adopting technical excellence practices.
@@ -158,4 +164,4 @@ See `.validation/README.md` for usage instructions.
 
 ---
 
-*Generated by AQE v3 init on 2026-12-30T12:38:46.536Z*
+*Generated by AQE v3 init on 2026-12-30T12:59:21.330Z*
