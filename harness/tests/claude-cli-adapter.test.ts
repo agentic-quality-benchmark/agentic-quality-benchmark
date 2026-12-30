@@ -113,7 +113,9 @@ describe('ClaudeCliAdapter', () => {
   });
 
   it('declares no tools, network access and the model it was asked for', () => {
-    expect(new ClaudeCliAdapter().declareResources()).toEqual({ tools: [], network: true, model: 'haiku' });
+    expect(new ClaudeCliAdapter().declareResources()).toEqual({ tools: [], network: true, model: 'haiku', call_timeout_ms: 180_000 });
+    // the adapter's own limit is on the record: it applies inside the run's per-sample timeout
+    expect(new ClaudeCliAdapter({ callTimeoutMs: 5000 }).declareResources().call_timeout_ms).toBe(5000);
     expect(new ClaudeCliAdapter({ model: 'sonnet' }).declareResources().model).toBe('sonnet');
   });
 });

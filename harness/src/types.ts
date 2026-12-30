@@ -232,6 +232,11 @@ export interface DeclaredResources {
   token_budget_per_sample?: number;
   /** Recorded, not compared: the model is usually what is being compared */
   model?: string;
+  /**
+   * The adapter's own time limit on one call to its tool, in ms. It applies
+   * inside the run's per-sample timeout, so the shorter of the two is the real limit.
+   */
+  call_timeout_ms?: number;
 }
 
 /** What an adapter spent on a run. */
@@ -312,6 +317,7 @@ export interface AQBResult {
   /** What the tool was given; required to compare two runs */
   conditions?: import('./conditions.js').RunConditions;
   /** Samples the tool gave no answer for, and why. Their issues are counted as missed. */
+  /** Samples that failed, with the reason; empty when none did. Absent on files written before this field. */
   errors?: Array<{ sample_id: string; error: string }>;
 }
 

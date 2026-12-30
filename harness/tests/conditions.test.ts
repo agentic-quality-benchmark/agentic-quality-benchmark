@@ -54,6 +54,16 @@ describe('conditions', () => {
     expect(differs(conditions({ ...full, tools: ['shell'] }))).toContain('tools granted');
   });
 
+  it('compare the adapter call limit when both declare one, and say so when only one does', () => {
+    const c = compareConditions(conditions({ ...full, call_timeout_ms: 180_000 }), conditions({ ...full, call_timeout_ms: 30_000 }));
+    expect(c.status).toBe('unequal');
+    expect(c.differences.join('\n')).toContain('adapter call limit');
+    expect(compareConditions(conditions({ ...full, call_timeout_ms: 5 }), conditions({ ...full, call_timeout_ms: 5 })).status).toBe('equal');
+    const one = compareConditions(conditions({ ...full, call_timeout_ms: 5 }), conditions(full));
+    expect(one.status).toBe('unverified');
+    expect(one.unverified.join('\n')).toContain('adapter call limit');
+  });
+
   it('do not compare the model name', () => {
     const c = compareConditions(conditions({ ...full, model: 'a' }), conditions({ ...full, model: 'b' }));
     expect(c.status).toBe('equal');

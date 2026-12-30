@@ -63,6 +63,10 @@ files. A public score that came from having seen the samples would show as a hig
 | Sonnet, security | 83.5% | 89.3% | 0.16 | 15.5% | 15.0% | 0.96 |
 | Sonnet, defects | 51.1% | 53.8% | 0.49 | 49.0% | 52.0% | 0.67 |
 
+The two Haiku per-domain rows are from the runs at the 30-second limit. They were run again at
+240 seconds on 2026-12-30: see `results/2026-12-30-claude-cli/`, which replaces those two rows
+(defects 34.3% and 35.5%, p = 0.75; security 74.0% and 78.6%, p = 0.36).
+
 No run has higher recall on the public set than on the held-out one. Clean files flagged
 differs in both directions (Sonnet on defects flags 3 points fewer of the public clean files).
 No difference is beyond chance. The blind control on the same two sets (a tool

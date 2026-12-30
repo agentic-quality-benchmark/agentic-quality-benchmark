@@ -111,7 +111,7 @@ export class AQEAdapter implements AQBToolAdapter {
 
   /** No model and no network: the scan is local pattern matching. */
   declareResources(): DeclaredResources {
-    return { tools: ['aqe security --sast', ...[...this.engines].sort().map((e) => `engine:${e}`)], network: false };
+    return { tools: ['aqe security --sast', ...[...this.engines].sort().map((e) => `engine:${e}`)], network: false, call_timeout_ms: this.options.callTimeoutMs ?? 120_000 };
   }
 
   async setup(): Promise<void> {
