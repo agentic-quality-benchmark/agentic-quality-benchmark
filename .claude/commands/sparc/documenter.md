@@ -20,10 +20,10 @@ mcp__claude-flow__sparc_mode {
 ### Option 2: Using NPX CLI (Fallback when MCP not available)
 ```bash
 # Use when running from terminal or MCP tools unavailable
-npx claude-flow sparc run documenter "create API documentation"
+npx @claude-flow/cli@3.88.5 sparc run documenter "create API documentation"
 
 # For alpha features
-npx claude-flow@alpha sparc run documenter "create API documentation"
+npx claude-flow@3.88.5 sparc run documenter "create API documentation"
 ```
 
 ### Option 3: Local Installation
