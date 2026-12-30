@@ -79,8 +79,9 @@ Options:
   -v, --version     Show version number
 
 Run Options:
-  -a, --adapter <name>     Built-in adapter (eslint, semgrep, axe, blind) or a path
-                           to an adapter module, e.g. ./my-adapter.ts (required)
+  -a, --adapter <name>     Built-in adapter (eslint, semgrep, axe, aqe, claude-cli,
+                           claude-cli:<model>, blind) or a path to an adapter module,
+                           e.g. ./my-adapter.ts (required)
   -c, --corpus <path>      Path to corpus directory (required)
   -o, --output <path>      Save results to file (default: stdout)
   -f, --format <format>    Output format: table, json, markdown (default: table)
@@ -168,7 +169,10 @@ export async function runCommand(args: ParsedArgs): Promise<string> {
     timestamp: new Date().toISOString(),
     corpus_version: runResult.scorecard.corpus_version,
     coverage: runResult.scorecard.coverage,
-    findings: runResult.raw.true_positives.map(tp => tp.finding),
+    findings: [
+      ...runResult.raw.true_positives.map(tp => tp.finding),
+      ...runResult.raw.false_positives.map(fp => fp.finding),
+    ],
     matches: {
       true_positives: runResult.raw.true_positives,
       false_positives: runResult.raw.false_positives,
@@ -251,16 +255,28 @@ export async function scoreCommand(args: ParsedArgs): Promise<string> {
     token_cost_usd: result.metrics.token_cost_usd || 0,
   });
 
-  // Recompute domain metrics
+  // Recompute domain metrics, preserving recorded sample counts and latencies
+  const domainLatencies: Partial<Record<Domain, number[]>> = {};
+  const domainSampleCounts: Partial<Record<Domain, number>> = {};
+  for (const [domain, cov] of Object.entries(result.coverage?.domains ?? {})) {
+    if (cov && cov.evaluated > 0) domainSampleCounts[domain as Domain] = cov.evaluated;
+  }
+  for (const [domain, dm] of Object.entries(result.domain_metrics ?? {})) {
+    if (!dm) continue;
+    domainSampleCounts[domain as Domain] = dm.samples_evaluated;
+    if (dm.avg_latency_ms > 0) domainLatencies[domain as Domain] = [dm.avg_latency_ms];
+  }
+
   const domainMet = computeDomainMetrics(
     result.matches.true_positives,
     result.matches.false_positives,
     result.matches.false_negatives,
-    {} as Record<Domain, number[]>,
-    {} as Record<Domain, number>,
+    domainLatencies as Record<Domain, number[]>,
+    domainSampleCounts as Record<Domain, number>,
   );
 
-  const scored = formatOutput(args.format, metrics, domainMet, result);
+  const rescored: AQBResult = { ...result, metrics, domain_metrics: domainMet };
+  const scored = formatOutput(args.format, metrics, domainMet, rescored);
   return args.format === 'json' ? scored : scored + '\n' + formatCoverage(result.coverage);
 }
 

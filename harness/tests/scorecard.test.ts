@@ -446,6 +446,106 @@ describe('generateScorecard', () => {
     expect(scorecard.by_language['python' as Language].recall).toBe(0);
   });
 
+  it('should attribute per-language FPs accurately when adapters emit colliding finding IDs', () => {
+    const rustSample = makeSample({
+      id: 'rust-1',
+      language: 'rust',
+      files: [{ path: 'src/lib.rs', content: '' }],
+      ground_truth: {
+        issues: [makeGroundTruth({ location: { file: 'src/lib.rs', line_start: 1, line_end: 1 } })],
+        false_positives: [],
+      },
+    });
+    const goSample = makeSample({
+      id: 'go-1',
+      language: 'go',
+      files: [{ path: 'pkg/main.go', content: '' }],
+      ground_truth: {
+        issues: [makeGroundTruth({ location: { file: 'pkg/main.go', line_start: 1, line_end: 1 } })],
+        false_positives: [],
+      },
+    });
+
+    const data = makeEvaluationData({
+      true_positives: [
+        {
+          sample_id: 'rust-1',
+          finding: makeFinding({ id: 'generic-finding-1', location: { file: 'src/lib.rs', line_start: 1, line_end: 1 } }),
+          ground_truth: rustSample.ground_truth.issues[0],
+          match_type: 'full',
+          match_score: 1.0,
+        },
+        {
+          sample_id: 'go-1',
+          finding: makeFinding({ id: 'generic-finding-1', location: { file: 'pkg/main.go', line_start: 1, line_end: 1 } }),
+          ground_truth: goSample.ground_truth.issues[0],
+          match_type: 'full',
+          match_score: 1.0,
+        },
+      ],
+      false_positives: [
+        {
+          sample_id: 'rust-1',
+          finding: makeFinding({ id: 'generic-finding-1', location: { file: 'src/lib.rs', line_start: 20, line_end: 20 } }),
+          reason: 'no_ground_truth',
+        },
+        {
+          sample_id: 'rust-1',
+          finding: makeFinding({ id: 'generic-finding-2', location: { file: 'src/lib.rs', line_start: 30, line_end: 30 } }),
+          reason: 'no_ground_truth',
+        },
+        {
+          sample_id: 'go-1',
+          finding: makeFinding({ id: 'generic-finding-1', location: { file: 'pkg/main.go', line_start: 20, line_end: 20 } }),
+          reason: 'no_ground_truth',
+        },
+      ],
+      false_negatives: [],
+      samples: [rustSample, goSample],
+    });
+
+    const scorecard = generateScorecard(data);
+
+    expect(scorecard.by_language['rust' as Language].precision).toBeCloseTo(1 / 3, 5);
+    expect(scorecard.by_language['go' as Language].precision).toBeCloseTo(0.5, 5);
+  });
+
+  it('should not let a finding ID equal to another sample ID clobber that sample language', () => {
+    const rustSample = makeSample({
+      id: 'rust-1',
+      language: 'rust',
+      files: [{ path: 'src/lib.rs', content: '' }],
+    });
+    const goSample = makeSample({
+      id: 'go-1',
+      language: 'go',
+      files: [{ path: 'pkg/main.go', content: '' }],
+    });
+
+    const data = makeEvaluationData({
+      true_positives: [],
+      false_positives: [
+        {
+          sample_id: 'go-1',
+          // finding.id collides with rustSample.id
+          finding: makeFinding({ id: 'rust-1', location: { file: 'pkg/main.go', line_start: 1, line_end: 1 } }),
+          reason: 'no_ground_truth',
+        },
+      ],
+      false_negatives: [
+        { ground_truth: rustSample.ground_truth.issues[0], sample_id: 'rust-1', domain: 'security' },
+      ],
+      samples: [rustSample, goSample],
+    });
+
+    const scorecard = generateScorecard(data);
+
+    expect(scorecard.by_language['rust' as Language]).toBeDefined();
+    expect(scorecard.by_language['rust' as Language].recall).toBe(0);
+    expect(scorecard.by_language['go' as Language]).toBeDefined();
+    expect(scorecard.by_language['go' as Language].precision).toBe(0);
+  });
+
   it('should produce zero metrics for empty evaluation data', () => {
     const data = makeEvaluationData({
       true_positives: [],
@@ -554,6 +654,51 @@ describe('buildPerSampleResults', () => {
     expect(results[0].fn).toBe(0);
     expect(results[0].fabrications).toBe(0);
     expect(results[0].total_findings).toBe(1);
+  });
+
+  it('should attribute FPs and fabrications via sample_id when finding IDs collide', () => {
+    const cleanSample = makeSample({
+      id: 'clean-1',
+      files: [{ path: 'src/clean.ts', content: '' }],
+      ground_truth: { issues: [], false_positives: [] },
+      metadata: {
+        source: 'synthetic',
+        sourcing_method: 'adversarial_negative',
+        human_verified: false,
+        verification_date: '2026-01-01',
+        verified_by: ['r1', 'r2'],
+      },
+    });
+    const buggySample = makeSample({
+      id: 'buggy-1',
+      files: [{ path: 'src/buggy.ts', content: '' }],
+    });
+
+    const data = makeEvaluationData({
+      true_positives: [],
+      false_positives: [
+        {
+          sample_id: 'clean-1',
+          finding: makeFinding({ id: 'generic-finding-1', location: { file: 'src/clean.ts', line_start: 1, line_end: 1 } }),
+          reason: 'fabrication',
+        },
+        {
+          sample_id: 'buggy-1',
+          finding: makeFinding({ id: 'generic-finding-1', location: { file: 'src/buggy.ts', line_start: 5, line_end: 5 } }),
+          reason: 'no_ground_truth',
+        },
+      ],
+      false_negatives: [],
+      samples: [cleanSample, buggySample],
+    });
+
+    const results = buildPerSampleResults(data);
+
+    expect(results).toHaveLength(2);
+    expect(results[0].fp).toBe(1);
+    expect(results[0].fabrications).toBe(1);
+    expect(results[1].fp).toBe(1);
+    expect(results[1].fabrications).toBe(0);
   });
 });
 

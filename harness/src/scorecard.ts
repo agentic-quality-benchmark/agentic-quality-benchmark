@@ -200,10 +200,11 @@ function computeLanguageBreakdown(
     sampleLanguageMap.set(sample.id, sample.language);
   }
   // Also map finding IDs to their sample's language via file path matching
+  // without ever overwriting an existing sample.id entry
   const findingSampleMap = buildFindingSampleMap(data);
   for (const [findingId, sampleId] of findingSampleMap) {
     const lang = sampleLanguageMap.get(sampleId);
-    if (lang) sampleLanguageMap.set(findingId, lang);
+    if (lang && !sampleLanguageMap.has(findingId)) sampleLanguageMap.set(findingId, lang);
   }
 
   // Delegate to canonical computeLanguageMetrics from metrics.ts
@@ -292,7 +293,7 @@ export function buildPerSampleResults(data: EvaluationData): PerSampleResult[] {
 
   // Count FPs per sample
   for (const fp of data.false_positives) {
-    const sampleId = findingSampleMap.get(fp.finding.id);
+    const sampleId = fp.sample_id ?? findingSampleMap.get(fp.finding.id);
     if (sampleId && sampleResults.has(sampleId)) {
       const r = sampleResults.get(sampleId)!;
       r.fp++;

@@ -85,8 +85,9 @@ export function loadManifest(dir: string): Manifest | undefined {
   return parsed.domains;
 }
 
-/** The whole manifest, including its language and total targets. */
+/** The whole manifest, including its version, language and total targets. */
 export interface CorpusManifest {
+  version?: string;
   domains: Record<string, ManifestDomain>;
   languages?: Record<string, string>;
   total_target_samples?: number;
