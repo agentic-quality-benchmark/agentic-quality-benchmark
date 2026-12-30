@@ -53,6 +53,9 @@ export interface ClaudeCliOptions {
   call?: ModelCall;
 }
 
+/** Time limit of one CLI call when none is given */
+const DEFAULT_CALL_TIMEOUT_MS = 180_000;
+
 const REVIEW_SYSTEM = `You review source code for defects. You are given one or more files with line numbers.
 Report only defects you can point to at specific lines. If you find none, report none.
 
@@ -165,13 +168,13 @@ export class ClaudeCliAdapter implements AQBToolAdapter {
 
   /** The model gets the prompt and nothing else: the CLI runs with no tools. */
   declareResources(): DeclaredResources {
-    return { tools: [], network: true, model: this.options.model ?? 'haiku' };
+    return { tools: [], network: true, model: this.options.model ?? 'haiku', call_timeout_ms: this.options.callTimeoutMs ?? DEFAULT_CALL_TIMEOUT_MS };
   }
 
   async setup(): Promise<void> {
     if (this.call) return;
     this.workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aqb-claude-cli-'));
-    this.call = claudeCliCall(this.options.model ?? 'haiku', this.options.command ?? 'claude', this.options.callTimeoutMs ?? 180_000, this.workDir);
+    this.call = claudeCliCall(this.options.model ?? 'haiku', this.options.command ?? 'claude', this.options.callTimeoutMs ?? DEFAULT_CALL_TIMEOUT_MS, this.workDir);
   }
 
   async teardown(): Promise<void> {

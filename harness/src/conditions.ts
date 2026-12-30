@@ -185,6 +185,13 @@ export function compareConditions(
     else same(label, Array.isArray(x) ? [...x].sort() : x, Array.isArray(y) ? [...y].sort() : y);
   }
 
+  // A shorter inner limit is a smaller budget. Older records, and adapters with no
+  // limit of their own, do not carry it: one side alone cannot be compared.
+  const limitA = a.resources?.call_timeout_ms;
+  const limitB = b.resources?.call_timeout_ms;
+  if (limitA !== undefined && limitB !== undefined) same('adapter call limit (ms)', limitA, limitB);
+  else if (limitA !== undefined || limitB !== undefined) unverified.push('adapter call limit not declared by both tools');
+
   const status = differences.length > 0 ? 'unequal' : unverified.length > 0 ? 'unverified' : 'equal';
   return { status, differences, unverified };
 }

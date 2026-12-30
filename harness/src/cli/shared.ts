@@ -54,6 +54,17 @@ export function failureKind(message: string): 'timeout' | 'unreadable reply' | '
   return 'tool error';
 }
 
+/**
+ * A failure message fit for a results file that is published: absolute paths
+ * are cut to their last part, so the machine's user name and temporary
+ * directories do not appear, and the text is cut to 300 characters.
+ */
+export function publicError(message: string): string {
+  return message
+    .replace(/(?<![\w/:.\\-])(?:[A-Za-z]:)?(?:[\\/][\w.@+~-]+){2,}/g, (p) => `<path>/${p.split(/[\\/]/).pop()}`)
+    .slice(0, 300);
+}
+
 /** How many samples failed for each kind of reason. */
 export function failuresByKind(errors: ReadonlyArray<{ error: string }>): Record<string, number> {
   const out: Record<string, number> = {};

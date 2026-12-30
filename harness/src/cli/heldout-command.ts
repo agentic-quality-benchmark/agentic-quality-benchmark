@@ -180,7 +180,11 @@ async function run(args: ParsedArgs): Promise<string> {
         failures: failuresByKind(result.errors),
       },
       usage: result.usage,
-      budget: { timeout_ms: timeout, concurrency: args.concurrency ?? 4, retries: args.retries ?? DEFAULT_RETRIES },
+      budget: {
+        timeout_ms: timeout, concurrency: args.concurrency ?? 4, retries: args.retries ?? DEFAULT_RETRIES,
+        // The adapter's own limit on one call, when it declares one: the shorter limit is the real one
+        adapter_call_timeout_ms: result.scorecard.conditions?.resources?.call_timeout_ms ?? null,
+      },
     };
     if (args.against) {
       const publicResult = JSON.parse(fs.readFileSync(args.against, 'utf-8')) as AQBResult;
