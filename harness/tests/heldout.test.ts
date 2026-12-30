@@ -12,7 +12,7 @@ import {
   parseKey, sealHeldOut, selectHeldOut,
 } from '../src/heldout.js';
 import { countsOf, heldOutCommand } from '../src/cli/heldout-command.js';
-import { failureKind, failuresByKind } from '../src/cli/shared.js';
+import { failureKind, failuresByKind, publicError } from '../src/cli/shared.js';
 import { parseCliArgs } from '../src/cli.js';
 import { registry } from '../src/adapters/registry.js';
 import { loadCorpusFromDirectory } from '../src/corpus/loader.js';
@@ -227,6 +227,21 @@ describe('why samples failed', () => {
   });
 });
 
+describe('a failure message in a published results file', () => {
+  it('keeps the last part of an absolute path and drops the rest', () => {
+    const out = publicError('/Users/someone/.local/bin/claude failed: ENOENT, cwd /private/var/folders/ab/T/aqb-claude-cli-x1');
+    expect(out).toBe('<path>/claude failed: ENOENT, cwd <path>/aqb-claude-cli-x1');
+    expect(publicError('C:\\Users\\someone\\tool.exe was killed by SIGKILL')).toBe('<path>/tool.exe was killed by SIGKILL');
+  });
+
+  it('leaves relative paths, URLs and plain text alone, and cuts long text', () => {
+    expect(publicError('claude timed out after 240000ms')).toBe('claude timed out after 240000ms');
+    expect(publicError('no such file src/app/main.py')).toBe('no such file src/app/main.py');
+    expect(publicError('503 from https://api.example.com/v1/messages')).toBe('503 from https://api.example.com/v1/messages');
+    expect(publicError('x'.repeat(500))).toHaveLength(300);
+  });
+});
+
 describe('aqb held-out commands', () => {
   const run = (argv: string[]) => heldOutCommand(parseCliArgs(argv));
   const plainDir = (samples: CorpusSample[]) => {
@@ -273,7 +288,7 @@ describe('aqb held-out commands', () => {
     expect(summary.usage).toEqual({ reported: false, total_tokens: null, cost_usd: null });
     expect(summary.held_out.failures).toEqual({});
     // the limits the run used are on the record, so two runs can be compared
-    expect(summary.budget).toEqual({ timeout_ms: 30000, concurrency: 4, retries: 2 });
+    expect(summary.budget).toEqual({ timeout_ms: 30000, concurrency: 4, retries: 2, adapter_call_timeout_ms: null });
     expect(summary.gap.map((l: { measure: string }) => l.measure)).toEqual(['recall', 'fabrication rate']);
     for (const sample of samples) expect(out).not.toContain(sample.id);
     expect(out).not.toContain('held-out variant');

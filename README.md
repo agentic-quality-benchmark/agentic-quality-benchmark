@@ -108,6 +108,10 @@ a failed call or an answer with no findings list, so neither can pass as "nothin
 A call that fails with a transient error (a rate limit, an overloaded service, a dropped
 connection) is tried again, twice by default (`--retries N`), inside the same per-sample time
 limit. Any other error is final at once. The retry limit is part of the recorded conditions.
+`aqb run --format json` lists the failed samples under `errors` (empty when none failed); absolute
+paths in the messages are cut to their last part. An adapter with a time limit of its own on one
+call (`claude-cli`: 180 s, `aqe`: 120 s) declares it, and it is recorded with the run: the shorter
+of that limit and `--timeout` is the real one.
 
 `harness/tests/controls.test.ts` pins what the numbers mean by running four control adapters over
 the real corpus. One that returns the ground truth scores 1.0. One that returns nothing, one that
@@ -272,7 +276,7 @@ harness/src/        runner, matcher, metrics, adapters, importers, agentic phase
 harness/tests/      unit tests, control adapters, CLI spawn tests
 docs/proposal.md    the full design
 corpus/held-out/    the sealed held-out set and its commitment (never the plain samples)
-docs/adr/           25 architecture decision records; ADR-019 says where v0.1 differs from the earlier ones
+docs/adr/           26 architecture decision records; ADR-019 says where v0.1 differs from the earlier ones
 results/            results of runs, by tool
 ```
 

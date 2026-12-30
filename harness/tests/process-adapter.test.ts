@@ -190,5 +190,20 @@ describe('aqb run', () => {
     const untimed = ({ mean_time_to_detect_ms: _m, total_latency_ms: _t, ...rest }: Record<string, unknown>) => rest;
     expect(untimed(isolated.metrics)).toEqual(untimed(inProcess.metrics));
     expect(isolated.findings.length).toBe(inProcess.findings.length);
+    // a run with no failed sample says so with an empty list, not a missing field
+    expect(isolated.errors).toEqual([]);
+  });
+
+  it('writes failed samples without the absolute paths in their messages', async () => {
+    registry.clear();
+    registry.register({
+      name: 'lost', version: '1',
+      analyze: async () => { throw new Error(`ENOENT: ${os.homedir()}/.local/bin/tool in ${os.tmpdir()}/aqb-work-1`); },
+    });
+    const out = await runCommand(parseCliArgs(['run', '--adapter', 'lost', '--corpus', CORPUS, '--domain', 'contracts', '--limit', '2', '--format', 'json', '--in-process', '--retries', '0']));
+    const errors = JSON.parse(out).errors as Array<{ sample_id: string; error: string }>;
+    expect(errors).toHaveLength(2);
+    for (const e of errors) expect(e.error).toBe('ENOENT: <path>/tool in <path>/aqb-work-1');
+    expect(out).not.toContain(os.homedir());
   });
 });

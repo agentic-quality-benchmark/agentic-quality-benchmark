@@ -32,7 +32,7 @@
 |---|---|
 | `information` | The fields of a sample a tool is shown, and a hash of the issue-type vocabulary and shown content |
 | `samples` | Counts and hashes of the samples selected and of those scored |
-| `resources` | What the adapter declares through `declareResources()`: tools, network, token budget, model. Null when it declares nothing |
+| `resources` | What the adapter declares through `declareResources()`: tools, network, token budget, model, and its own time limit on one call (`call_timeout_ms`, added 2026-12-30). Null when it declares nothing |
 | `budget` | Time limit per sample, concurrency, and retries after a transient error (absent on older records, where it was 0) |
 | `grader` | Harness version, and a hash of the matcher settings and of its results on fixed probes |
 | `isolation` | `in-process`: adapter code can read the corpus |
@@ -50,7 +50,7 @@ misses, so a change to the matching or metric rules changes the hash.
 | not verified | Nothing differs, but something was not declared or not recorded | Table printed under a warning |
 | unequal | Something differs; each difference is named | Refused, exit code 5. `--allow-unequal` prints under a warning |
 
-The model name is recorded and not compared.
+The model name is recorded and not compared. The adapter's own call limit is compared when both runs declare it; when one does not, the comparison is "not verified". The limit applies inside the per-sample time limit, so the shorter of the two is the real one.
 
 ## Sample ids
 

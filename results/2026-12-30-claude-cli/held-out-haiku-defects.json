@@ -1,0 +1,58 @@
+{
+  "tool": "claude-cli-haiku",
+  "version": "1.0.0",
+  "held_out": {
+    "samples_scored": 312,
+    "samples_failed": 0,
+    "commitment": "4678c7ecb42d226005e0c447631d2e45760364a34d77d891442e14ce448558b8",
+    "precision": 0.14454645233333752,
+    "recall": 0.31615937183666254,
+    "f1": 0.19839000582750574,
+    "fabrication_rate": 0.56,
+    "found": 89,
+    "missed": 162,
+    "clean": 75,
+    "clean_flagged": 42,
+    "failures": {}
+  },
+  "usage": {
+    "reported": true,
+    "total_tokens": 1709763,
+    "cost_usd": 0.4842570000000001,
+    "served_models": [
+      "claude-haiku-5-5"
+    ]
+  },
+  "budget": {
+    "timeout_ms": 240000,
+    "concurrency": 8,
+    "retries": 2,
+    "adapter_call_timeout_ms": 180000
+  },
+  "public": {
+    "tool": "claude-cli-haiku",
+    "version": "1.0.0",
+    "found": 171,
+    "missed": 328,
+    "clean": 147,
+    "clean_flagged": 87
+  },
+  "gap": [
+    {
+      "measure": "recall",
+      "public": 0.342685370741483,
+      "held_out": 0.3545816733067729,
+      "difference": -0.011896302565289951,
+      "p_value": 0.7466714146137814,
+      "public_better_beyond_chance": false
+    },
+    {
+      "measure": "fabrication rate",
+      "public": 0.5918367346938775,
+      "held_out": 0.56,
+      "difference": 0.03183673469387749,
+      "p_value": 0.6493002404013732,
+      "public_better_beyond_chance": false
+    }
+  ]
+}

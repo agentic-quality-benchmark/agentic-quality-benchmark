@@ -72,7 +72,7 @@ describe('AQEAdapter', () => {
     });
     expect(findings[1]).toMatchObject({ category: 'Debug enabled', severity: 'medium' });
     expect(fs.existsSync(seen[0].cwd)).toBe(false); // the sample directory is removed
-    expect(adapter.declareResources()).toEqual({ tools: ['aqe security --sast', 'engine:patterns'], network: false });
+    expect(adapter.declareResources()).toEqual({ tools: ['aqe security --sast', 'engine:patterns'], network: false, call_timeout_ms: 120_000 });
     expect(adapter.getUsage()).toEqual({ total_tokens: 0, cost_usd: 0 });
     await adapter.teardown();
   });

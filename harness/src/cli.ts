@@ -30,7 +30,7 @@ import { runEvaluation } from './runner.js';
 import { evalCommand } from './cli/eval-command.js';
 import { importCommand } from './cli/import-command.js';
 import { compareCommand } from './cli/compare.js';
-import { CliError } from './cli/shared.js';
+import { CliError, publicError } from './cli/shared.js';
 import type { ParsedArgs } from './cli/shared.js';
 import { parseCliArgs } from './cli/args.js';
 import { heldOutCommand } from './cli/heldout-command.js';
@@ -182,9 +182,7 @@ export async function runCommand(args: ParsedArgs): Promise<string> {
     difficulty_metrics: runResult.scorecard.by_difficulty,
     language_metrics: runResult.scorecard.by_language,
     conditions: runResult.scorecard.conditions,
-    ...(runResult.errors.length > 0
-      ? { errors: runResult.errors.map((e) => ({ sample_id: e.sample_id, error: e.error.slice(0, 300) })) }
-      : {}),
+    errors: runResult.errors.map((e) => ({ sample_id: e.sample_id, error: publicError(e.error) })),
   };
 
   // Format output
