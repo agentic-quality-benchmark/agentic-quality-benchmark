@@ -17,6 +17,22 @@ corpus/held-out/*
 .claude-flow/
 .agentic-qe/
 
-# Dolt database files (added by bd init)
-.dolt/
+# Local database files
 *.db
+.ruv-swarm/
+.swarm/
+
+# Ruflo local secrets and runtime data
+.env.local
+.env.*.local
+.claude-flow/data/
+.claude-flow/logs/
+.claude-flow/sessions/
+
+# Local agent setup: each contributor keeps their own
+.claude/
+.agents/
+.codex/
+.mcp.json
+# Claude Flow runtime data
+# Environment variables
