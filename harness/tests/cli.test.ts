@@ -319,6 +319,8 @@ describe('Help and Version', () => {
     expect(help).toContain('--format');
     expect(help).toContain('--help');
     expect(help).toContain('--version');
+    expect(help).toContain('aqe');
+    expect(help).toContain('claude-cli');
   });
 
   it('should include examples in help text', () => {
@@ -393,6 +395,79 @@ describe('runCommand', () => {
       expect((err as CliError).message).toContain('test-adapter');
     }
   });
+
+  it('should include both TP and FP findings in JSON output', async () => {
+    const fs = await import('node:fs');
+    const os = await import('node:os');
+    const path = await import('node:path');
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aqb-cli-run-'));
+    try {
+      fs.writeFileSync(
+        path.join(tmpDir, 'sample.json'),
+        JSON.stringify({
+          id: 'security-sqli-001',
+          domain: 'security',
+          category: 'sql-injection',
+          language: 'typescript',
+          difficulty: 2,
+          files: [{ path: 'src/app.ts', content: 'const q = input;\nconst x = 1;' }],
+          ground_truth: {
+            issues: [{
+              type: 'CWE-89',
+              severity: 'high',
+              location: { file: 'src/app.ts', line_start: 1, line_end: 1 },
+              description: 'sqli',
+              fix_available: true,
+            }],
+            false_positives: [],
+          },
+          metadata: {
+            source: 'synthetic',
+            sourcing_method: 'synthetic',
+            human_verified: false,
+            verification_date: '2026-01-01',
+            verified_by: ['r1', 'r2'],
+          },
+        }),
+      );
+
+      registry.register({
+        name: 'tp-fp-adapter',
+        version: '1.0.0',
+        async analyze(): Promise<Finding[]> {
+          return [
+            {
+              id: 'f-tp',
+              domain: 'security',
+              category: 'CWE-89',
+              severity: 'high',
+              confidence: 0.9,
+              location: { file: 'src/app.ts', line_start: 1, line_end: 1 },
+              description: 'real sqli',
+            },
+            {
+              id: 'f-fp',
+              domain: 'security',
+              category: 'CWE-79',
+              severity: 'low',
+              confidence: 0.5,
+              location: { file: 'src/app.ts', line_start: 2, line_end: 2 },
+              description: 'false alarm',
+            },
+          ];
+        },
+      });
+
+      const args = parseCliArgs([
+        'run', '--adapter', 'tp-fp-adapter', '--corpus', tmpDir, '--format', 'json', '--in-process',
+      ]);
+      const parsed = JSON.parse(await runCommand(args)) as { findings: Finding[] };
+      expect(parsed.findings).toHaveLength(2);
+      expect(parsed.findings.map((f) => f.id)).toEqual(['f-tp', 'f-fp']);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
 });
 
 // ─── 7. Score Command ───────────────────────────────────────────────────────
@@ -418,6 +493,62 @@ describe('scoreCommand', () => {
     } catch (err) {
       expect((err as CliError).exitCode).toBe(2);
       expect((err as CliError).message).toContain('Failed to read');
+    }
+  });
+
+  it('should preserve domain sample counts, latencies, and zero-finding domains when rescoring', async () => {
+    const fs = await import('node:fs');
+    const os = await import('node:os');
+    const path = await import('node:path');
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aqb-cli-score-'));
+    const inputPath = path.join(tmpDir, 'result.json');
+    try {
+      fs.writeFileSync(
+        inputPath,
+        JSON.stringify({
+          tool: 'test-tool',
+          version: '1.0.0',
+          run_id: 'run_1',
+          timestamp: '2026-12-30T00:00:00.000Z',
+          corpus_version: 'v0.1',
+          findings: [],
+          matches: {
+            true_positives: [],
+            false_positives: [],
+            false_negatives: [{
+              sample_id: 'defects-001',
+              domain: 'defects',
+              ground_truth: {
+                type: 'null-deref',
+                severity: 'high',
+                location: { file: 'a.ts', line_start: 1, line_end: 1 },
+                description: 'null',
+                fix_available: false,
+              },
+            }],
+            true_negatives: 0,
+          },
+          metrics: makeMetrics({ precision: 0.99, recall: 0.99, f1: 0.99 }),
+          domain_metrics: {
+            defects: { precision: 0.99, recall: 0.99, f1: 0.99, samples_evaluated: 5, avg_latency_ms: 42 },
+          },
+          difficulty_metrics: {},
+          language_metrics: {},
+        }),
+      );
+
+      const args = parseCliArgs(['score', '--input', inputPath, '--format', 'json']);
+      const parsed = JSON.parse(await scoreCommand(args)) as {
+        metrics: AQBMetrics;
+        domain_metrics: Record<string, DomainMetrics>;
+      };
+      expect(parsed.metrics.recall).toBe(0);
+      expect(parsed.domain_metrics.defects).toBeDefined();
+      expect(parsed.domain_metrics.defects.recall).toBe(0);
+      expect(parsed.domain_metrics.defects.samples_evaluated).toBe(5);
+      expect(parsed.domain_metrics.defects.avg_latency_ms).toBe(42);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
     }
   });
 });

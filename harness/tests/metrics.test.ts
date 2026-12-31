@@ -772,6 +772,30 @@ describe('computeDomainMetrics', () => {
 
     expect(result.security.samples_evaluated).toBe(0);
   });
+
+  it('should_include_domains_with_zero_findings_when_only_FNs_or_samples_exist', () => {
+    const tps: MatchedFinding[] = [];
+    const fps: UnmatchedFinding[] = [];
+    const fns: MissedIssue[] = [makeMissedIssue({ domain: 'defects' })];
+    const latencies = {
+      defects: [120],
+      security: [80],
+    } as Record<Domain, number[]>;
+    const sampleCounts = {
+      defects: 2,
+      security: 1,
+    } as Record<Domain, number>;
+
+    const result = computeDomainMetrics(tps, fps, fns, latencies, sampleCounts);
+
+    expect(result.defects).toBeDefined();
+    expect(result.defects.recall).toBe(0);
+    expect(result.defects.samples_evaluated).toBe(2);
+    expect(result.defects.avg_latency_ms).toBeCloseTo(120, 5);
+    expect(result.security).toBeDefined();
+    expect(result.security.samples_evaluated).toBe(1);
+    expect(result.security.avg_latency_ms).toBeCloseTo(80, 5);
+  });
 });
 
 // ─── computeDifficultyMetrics ──────────────────────────────────────────────
@@ -881,6 +905,28 @@ describe('computeDifficultyMetrics', () => {
     expect(result[3].recall).toBe(0);
     expect(result[4].recall).toBe(0);
     expect(result[5].recall).toBe(0);
+  });
+
+  it('should_resolve_TP_difficulty_via_sample_id_when_finding_ids_repeat', () => {
+    const difficulties = new Map<string, Difficulty>([
+      ['sample-easy', 1],
+      ['sample-hard', 5],
+    ]);
+    const tpEasy = makeMatchedFinding({
+      sample_id: 'sample-easy',
+      finding: makeFinding({ id: 'generic-finding-1' }),
+    });
+    const tpHard = makeMatchedFinding({
+      sample_id: 'sample-hard',
+      finding: makeFinding({ id: 'generic-finding-1' }),
+    });
+    const fnHard = makeMissedIssue({ sample_id: 'sample-hard' });
+
+    const result = computeDifficultyMetrics([tpEasy, tpHard], [fnHard], difficulties);
+
+    expect(result[1].recall).toBe(1);
+    expect(result[3].recall).toBe(0);
+    expect(result[5].recall).toBeCloseTo(0.5, 5);
   });
 });
 
@@ -1185,6 +1231,33 @@ describe('computeLanguageMetrics', () => {
 
     // Assert
     expect(result['typescript'].samples_evaluated).toBe(3); // s1, s2, s3
+  });
+
+  it('should_attribute_FPs_via_sample_id_even_when_finding_ids_collide_across_languages', () => {
+    const sampleLanguages = new Map<string, string>([
+      ['s-rust', 'rust'],
+      ['s-go', 'go'],
+      // Simulates buildFindingSampleMap overwriting colliding finding.id with last sample
+      ['generic-finding-1', 'go'],
+      ['generic-finding-2', 'go'],
+    ]);
+
+    const tps: MatchedFinding[] = [
+      makeMatchedFinding({ sample_id: 's-rust', finding: makeFinding({ id: 'generic-finding-1' }) }),
+      makeMatchedFinding({ sample_id: 's-go', finding: makeFinding({ id: 'generic-finding-1' }) }),
+    ];
+    const fps: UnmatchedFinding[] = [
+      makeUnmatchedFinding({ sample_id: 's-rust', finding: makeFinding({ id: 'generic-finding-1' }) }),
+      makeUnmatchedFinding({ sample_id: 's-rust', finding: makeFinding({ id: 'generic-finding-2' }) }),
+      makeUnmatchedFinding({ sample_id: 's-go', finding: makeFinding({ id: 'generic-finding-1' }) }),
+    ];
+
+    const result = computeLanguageMetrics(tps, fps, [], sampleLanguages);
+
+    expect(result['rust'].precision).toBeCloseTo(1 / 3, 5);
+    expect(result['rust'].total_findings).toBe(3);
+    expect(result['go'].precision).toBeCloseTo(0.5, 5);
+    expect(result['go'].total_findings).toBe(2);
   });
 });
 

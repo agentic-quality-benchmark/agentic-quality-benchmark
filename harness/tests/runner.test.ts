@@ -330,6 +330,48 @@ describe('Evaluation Runner', () => {
 
       expect(callOrder).toEqual(['setup', 'analyze', 'teardown']);
     });
+
+    it('should call adapter teardown() even when an unexpected error aborts the run', async () => {
+      const adapter = createPerfectAdapter();
+      registry.register(adapter);
+      setupFixtures([makeSample()]);
+
+      await expect(
+        runEvaluation({
+          adapter: 'perfect-test',
+          corpusDir: FIXTURE_DIR,
+          concurrency: 1,
+          timeout: 5000,
+          onProgress: () => {
+            throw new Error('progress callback boom');
+          },
+        }),
+      ).rejects.toThrow('progress callback boom');
+
+      expect(adapter.setup).toHaveBeenCalledTimes(1);
+      expect(adapter.teardown).toHaveBeenCalledTimes(1);
+    });
+
+    it('should preserve the primary error if adapter teardown() also throws', async () => {
+      const adapter = createPerfectAdapter();
+      adapter.teardown = vi.fn().mockRejectedValue(new Error('teardown boom'));
+      registry.register(adapter);
+      setupFixtures([makeSample()]);
+
+      await expect(
+        runEvaluation({
+          adapter: 'perfect-test',
+          corpusDir: FIXTURE_DIR,
+          concurrency: 1,
+          timeout: 5000,
+          onProgress: () => {
+            throw new Error('primary boom');
+          },
+        }),
+      ).rejects.toThrow('primary boom');
+
+      expect(adapter.teardown).toHaveBeenCalledTimes(1);
+    });
   });
 
   // ─── Adapter not found ───────────────────────────────────────────────────
@@ -728,6 +770,31 @@ describe('Evaluation Runner', () => {
       expect(result.scorecard.corpus_version).toBe('v0.1');
       expect(result.scorecard.sample_count).toBe(1);
       expect(result.scorecard.run_date).toBeTruthy();
+    });
+
+    it('should read corpus_version from manifest.json when present', async () => {
+      setupFixtures([makeSample()]);
+      fs.writeFileSync(
+        path.join(FIXTURE_DIR, 'manifest.json'),
+        JSON.stringify({
+          version: '0.2.0',
+          domains: {
+            security: { categories: ['sql-injection'], target_samples: 10, current_samples: 1, status: 'in-progress' },
+          },
+        }),
+      );
+
+      const adapter = createPerfectAdapter();
+      registry.register(adapter);
+
+      const result = await runEvaluation({
+        adapter: 'perfect-test',
+        corpusDir: FIXTURE_DIR,
+        concurrency: 1,
+        timeout: 5000,
+      });
+
+      expect(result.scorecard.corpus_version).toBe('0.2.0');
     });
 
     it('should produce scorecard with per-domain breakdown', async () => {

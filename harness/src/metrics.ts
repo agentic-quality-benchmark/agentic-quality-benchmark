@@ -151,6 +151,10 @@ export function computeDomainMetrics(
 
   for (const tp of true_positives) domains.add(tp.finding.domain);
   for (const fp of false_positives) domains.add(fp.finding.domain);
+  for (const fn of false_negatives) domains.add(fn.domain);
+  for (const domain of Object.keys(domainSampleCounts) as Domain[]) {
+    if (domainSampleCounts[domain] > 0) domains.add(domain);
+  }
 
   const result: Partial<Record<Domain, DomainMetrics>> = {};
 
@@ -201,9 +205,13 @@ export function computeDifficultyMetrics(
     5: { tp: 0, total: 0 },
   };
 
-  // Count by difficulty (approximate - using sample difficulty for TPs)
+  // Count by difficulty (prefer sample_id when present; fall back to finding.id for legacy callers)
   for (const tp of true_positives) {
-    const difficulty = sampleDifficulties.get(tp.finding.id) || 3;
+    const difficulty =
+      (tp.sample_id !== undefined
+        ? sampleDifficulties.get(tp.sample_id)
+        : sampleDifficulties.get(tp.finding.id))
+      ?? 3;
     result[difficulty].tp += tp.match_score;
     result[difficulty].total++;
   }
@@ -275,20 +283,23 @@ export function computeLanguageMetrics(
   };
 
   for (const match of true_positives) {
-    const known = match.sample_id && sampleLanguages.has(match.sample_id) ? match.sample_id : undefined;
-    const lang = known ? sampleLanguages.get(known)! : findingLanguage(match.finding);
+    const lang = match.sample_id !== undefined
+      ? (sampleLanguages.get(match.sample_id) ?? 'other')
+      : findingLanguage(match.finding);
     ensureLang(lang);
     langStats[lang].tp++;
     langStats[lang].credit += match.match_score;
-    const sid = known ?? findingSampleId(match.finding);
+    const sid = match.sample_id ?? findingSampleId(match.finding);
     if (sid) langStats[lang].samples.add(sid);
   }
 
   for (const fp of false_positives) {
-    const lang = findingLanguage(fp.finding);
+    const lang = fp.sample_id !== undefined
+      ? (sampleLanguages.get(fp.sample_id) ?? 'other')
+      : findingLanguage(fp.finding);
     ensureLang(lang);
     langStats[lang].fp++;
-    const sid = findingSampleId(fp.finding);
+    const sid = fp.sample_id ?? findingSampleId(fp.finding);
     if (sid) langStats[lang].samples.add(sid);
   }
 

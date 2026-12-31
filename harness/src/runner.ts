@@ -261,189 +261,210 @@ export async function runEvaluation(config: RunnerConfig): Promise<RunResult> {
   const retry = retryPolicy(config);
   let retriedCalls = 0;
 
-  await withConcurrency(indexedSamples, config.concurrency, async ({ sample, index }) => {
-    const sampleStart = Date.now();
+  let allTP: MatchedFinding[];
+  let allFP: UnmatchedFinding[];
+  let allFN: MissedIssue[];
+  let trueNegatives: number;
+  let usage: RunUsage;
+  let scorecard: Scorecard;
 
-    // Emit sample:start
-    if (events) {
-      events.emit('sample:start', {
-        sample_id: sample.id,
-        domain: sample.domain,
-        index,
-        timestamp: new Date().toISOString(),
-      });
-    }
+  let teardownError: unknown;
+  try {
+    await withConcurrency(indexedSamples, config.concurrency, async ({ sample, index }) => {
+      const sampleStart = Date.now();
 
-    try {
-      await adapter.ready?.();
-      // Run adapter with timeout
-      // The time limit covers all attempts; once it passes, no retry starts
-      let gaveUp = false;
-      const findings = await withTimeout(
-        withRetry(() => adapter.analyze(toAdapterSample(sample)), retry, () => { retriedCalls++; }, () => gaveUp),
-        config.timeout,
-      ).finally(() => { gaveUp = true; });
-
-      const latency = Date.now() - sampleStart;
-
-      // Match findings against ground truth
-      const matchResult = matchFindings(findings, sample);
-
-      // Emit match:complete
+      // Emit sample:start
       if (events) {
-        events.emit('match:complete', {
-          sample_id: sample.id,
-          tp_count: matchResult.true_positives.length,
-          fp_count: matchResult.false_positives.length,
-          fn_count: matchResult.false_negatives.length,
-          timestamp: new Date().toISOString(),
-        });
-      }
-
-      results.push({
-        sample,
-        findings,
-        true_positives: matchResult.true_positives,
-        false_positives: matchResult.false_positives,
-        false_negatives: matchResult.false_negatives,
-        latency_ms: latency,
-      });
-
-      samplesProcessed++;
-
-      // Emit sample:complete
-      if (events) {
-        events.emit('sample:complete', {
+        events.emit('sample:start', {
           sample_id: sample.id,
           domain: sample.domain,
-          findings_count: findings.length,
-          tp_count: matchResult.true_positives.length,
-          fp_count: matchResult.false_positives.length,
-          fn_count: matchResult.false_negatives.length,
-          latency_ms: latency,
+          index,
           timestamp: new Date().toISOString(),
         });
       }
-    } catch (err) {
-      samplesFailed++;
-      const message = err instanceof Error ? err.message : String(err);
-      errors.push({ sample_id: sample.id, error: message });
 
-      // Emit sample:error or sample:timeout
-      const isTimeout = message.includes('Timed out');
-      const errorPayload = {
-        sample_id: sample.id,
-        error: message,
-        timestamp: new Date().toISOString(),
-      };
-      if (events) {
-        if (isTimeout) {
-          events.emit('sample:timeout', errorPayload);
-        } else {
-          events.emit('sample:error', errorPayload);
+      try {
+        await adapter.ready?.();
+        // Run adapter with timeout
+        // The time limit covers all attempts; once it passes, no retry starts
+        let gaveUp = false;
+        const findings = await withTimeout(
+          withRetry(() => adapter.analyze(toAdapterSample(sample)), retry, () => { retriedCalls++; }, () => gaveUp),
+          config.timeout,
+        ).finally(() => { gaveUp = true; });
+
+        const latency = Date.now() - sampleStart;
+
+        // Match findings against ground truth
+        const matchResult = matchFindings(findings, sample);
+
+        // Emit match:complete
+        if (events) {
+          events.emit('match:complete', {
+            sample_id: sample.id,
+            tp_count: matchResult.true_positives.length,
+            fp_count: matchResult.false_positives.length,
+            fn_count: matchResult.false_negatives.length,
+            timestamp: new Date().toISOString(),
+          });
         }
+
+        results.push({
+          sample,
+          findings,
+          true_positives: matchResult.true_positives,
+          false_positives: matchResult.false_positives,
+          false_negatives: matchResult.false_negatives,
+          latency_ms: latency,
+        });
+
+        samplesProcessed++;
+
+        // Emit sample:complete
+        if (events) {
+          events.emit('sample:complete', {
+            sample_id: sample.id,
+            domain: sample.domain,
+            findings_count: findings.length,
+            tp_count: matchResult.true_positives.length,
+            fp_count: matchResult.false_positives.length,
+            fn_count: matchResult.false_negatives.length,
+            latency_ms: latency,
+            timestamp: new Date().toISOString(),
+          });
+        }
+      } catch (err) {
+        samplesFailed++;
+        const message = err instanceof Error ? err.message : String(err);
+        errors.push({ sample_id: sample.id, error: message });
+
+        // Emit sample:error or sample:timeout
+        const isTimeout = message.includes('Timed out');
+        const errorPayload = {
+          sample_id: sample.id,
+          error: message,
+          timestamp: new Date().toISOString(),
+        };
+        if (events) {
+          if (isTimeout) {
+            events.emit('sample:timeout', errorPayload);
+          } else {
+            events.emit('sample:error', errorPayload);
+          }
+        }
+      }
+
+      completed++;
+
+      // Report progress
+      if (config.onProgress) {
+        config.onProgress({
+          completed,
+          total: samples.length,
+          current_sample: sample.id,
+          elapsed_ms: Date.now() - startTime,
+        });
+      }
+    });
+
+    // 5. Aggregate results
+    allTP = [];
+    allFP = [];
+    allFN = [];
+    let totalLatency = 0;
+    trueNegatives = 0;
+
+    for (const result of results) {
+      allTP.push(...result.true_positives);
+      allFP.push(...result.false_positives);
+      allFN.push(...result.false_negatives);
+      totalLatency += result.latency_ms;
+
+      // Count true negatives: adversarial_negative samples with zero findings
+      const isAdversarial = result.sample.metadata.sourcing_method === 'adversarial_negative';
+      if (isAdversarial && result.findings.length === 0) {
+        trueNegatives++;
       }
     }
 
-    completed++;
+    // A sample the tool gave no answer for is not left out of the score: every
+    // issue in it was missed. A clean one earns no true negative either.
+    const erroredIds = new Set(errors.map((e) => e.sample_id));
+    const erroredSamples = samples.filter((s) => erroredIds.has(s.id));
+    const erroredMisses = erroredSamples.flatMap(missedByError);
+    allFN.push(...erroredMisses);
 
-    // Report progress
-    if (config.onProgress) {
-      config.onProgress({
-        completed,
-        total: samples.length,
-        current_sample: sample.id,
-        elapsed_ms: Date.now() - startTime,
-      });
-    }
-  });
+    // Cost: only what the adapter itself reports. An adapter that reports
+    // nothing has an unknown cost, which is recorded as such.
+    const reportedUsage = adapter.getUsage?.();
+    usage = reportedUsage
+      ? {
+        reported: true, total_tokens: reportedUsage.total_tokens, cost_usd: reportedUsage.cost_usd,
+        ...(reportedUsage.served_models ? { served_models: reportedUsage.served_models } : {}),
+      }
+      : { reported: false, total_tokens: null, cost_usd: null };
 
-  // 5. Aggregate results
-  const allTP: MatchedFinding[] = [];
-  const allFP: UnmatchedFinding[] = [];
-  const allFN: MissedIssue[] = [];
-  let totalLatency = 0;
-  let trueNegatives = 0;
-
-  for (const result of results) {
-    allTP.push(...result.true_positives);
-    allFP.push(...result.false_positives);
-    allFN.push(...result.false_negatives);
-    totalLatency += result.latency_ms;
-
-    // Count true negatives: adversarial_negative samples with zero findings
-    const isAdversarial = result.sample.metadata.sourcing_method === 'adversarial_negative';
-    if (isAdversarial && result.findings.length === 0) {
-      trueNegatives++;
-    }
-  }
-
-  // A sample the tool gave no answer for is not left out of the score: every
-  // issue in it was missed. A clean one earns no true negative either.
-  const erroredIds = new Set(errors.map((e) => e.sample_id));
-  const erroredSamples = samples.filter((s) => erroredIds.has(s.id));
-  const erroredMisses = erroredSamples.flatMap(missedByError);
-  allFN.push(...erroredMisses);
-
-  // Cost: only what the adapter itself reports. An adapter that reports
-  // nothing has an unknown cost, which is recorded as such.
-  const reportedUsage = adapter.getUsage?.();
-  const usage: RunUsage = reportedUsage
-    ? {
-      reported: true, total_tokens: reportedUsage.total_tokens, cost_usd: reportedUsage.cost_usd,
-      ...(reportedUsage.served_models ? { served_models: reportedUsage.served_models } : {}),
-    }
-    : { reported: false, total_tokens: null, cost_usd: null };
-
-  // 6. Generate scorecard
-  const processedSamples = results.map((r) => r.sample);
-  const evaluationData: EvaluationData = {
-    tool_name: adapter.name,
-    tool_version: adapter.version,
-    corpus_version: 'v0.1',
-    conditions: describeConditions({
-      adapter,
-      selected: samples,
-      scored: processedSamples,
-      timeout_ms: config.timeout,
-      concurrency: config.concurrency,
-      retries: retry.retries,
-    }),
-    true_positives: allTP,
-    false_positives: allFP,
-    false_negatives: allFN,
-    samples: processedSamples,
-    total_latency_ms: totalLatency,
-    token_cost_usd: usage.cost_usd ?? 0,
-    true_negatives: trueNegatives,
-    wall_clock_duration_ms: Date.now() - startTime,
-    coverage: {
-      corpus,
-      manifest: loadCorpusManifest(config.corpusDir),
-      failed: erroredSamples,
-    },
-  };
-
-  const scorecard = generateScorecard(evaluationData);
-  if (erroredSamples.length > 0) {
-    scorecard.errored = {
-      samples: erroredSamples.length,
-      issues_counted_as_missed: erroredMisses.length,
+    // 6. Generate scorecard
+    const manifest = loadCorpusManifest(config.corpusDir);
+    const corpusVersion = typeof manifest?.version === 'string' && manifest.version.trim()
+      ? manifest.version.trim()
+      : 'v0.1';
+    const processedSamples = results.map((r) => r.sample);
+    const evaluationData: EvaluationData = {
+      tool_name: adapter.name,
+      tool_version: adapter.version,
+      corpus_version: corpusVersion,
+      conditions: describeConditions({
+        adapter,
+        selected: samples,
+        scored: processedSamples,
+        timeout_ms: config.timeout,
+        concurrency: config.concurrency,
+        retries: retry.retries,
+      }),
+      true_positives: allTP,
+      false_positives: allFP,
+      false_negatives: allFN,
+      samples: processedSamples,
+      total_latency_ms: totalLatency,
+      token_cost_usd: usage.cost_usd ?? 0,
+      true_negatives: trueNegatives,
+      wall_clock_duration_ms: Date.now() - startTime,
+      coverage: {
+        corpus,
+        manifest,
+        failed: erroredSamples,
+      },
     };
-  }
-  scorecard.usage = usage;
-  scorecard.guess_neutral = computeGuessNeutral(samples, results, blindRates);
 
-  // 7. Teardown adapter
-  if (events) {
-    events.emit('adapter:teardown', {
-      adapter: config.adapter,
-      timestamp: new Date().toISOString(),
-    });
+    scorecard = generateScorecard(evaluationData);
+    if (erroredSamples.length > 0) {
+      scorecard.errored = {
+        samples: erroredSamples.length,
+        issues_counted_as_missed: erroredMisses.length,
+      };
+    }
+    scorecard.usage = usage;
+    scorecard.guess_neutral = computeGuessNeutral(samples, results, blindRates);
+  } finally {
+    // 7. Teardown adapter (always runs if setup succeeded; never masks a primary error)
+    try {
+      events?.emit('adapter:teardown', {
+        adapter: config.adapter,
+        timestamp: new Date().toISOString(),
+      });
+    } catch (err) {
+      teardownError = err;
+    }
+    if (adapter.teardown) {
+      try {
+        await adapter.teardown();
+      } catch (err) {
+        teardownError ??= err;
+      }
+    }
   }
-  if (adapter.teardown) {
-    await adapter.teardown();
-  }
+  if (teardownError !== undefined) throw teardownError;
 
   // 8. Return result
   const duration = Date.now() - startTime;
